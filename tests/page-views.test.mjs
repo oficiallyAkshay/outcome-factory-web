@@ -46,8 +46,6 @@ const CLOCK = /Date\.now\(|new Date\(\)|performance\.now/, GLOBAL = /\bwindow\.|
 // Not pure views: they draw into the page or are the demo. graph/render.js builds the canvas with `document`, so it may use that.
 const DRIVERS = new Set(['card/hover.js', 'draw.js', 'demo.js']);
 const MAY_USE_DOCUMENT = new Set(['graph/render.js']);
-// card/view.js once took the clock as a default argument (front-end audit M4); its own test below keeps it clock-free.
-const CLOCK_PENDING = new Set(['card/view.js']);
 const renderers = () => jsFiles('').filter(f => rendersHtml(code(f)) && !DRIVERS.has(f));
 
 test('the HTML-rendering modules are found: the views, the card view, the graph render and the lanes', () => {
@@ -58,12 +56,12 @@ test('the HTML-rendering modules are found: the views, the card view, the graph 
 test('no module that renders HTML reads the clock, the page or storage', () => {
   for (const f of renderers()) {
     const src = code(f);
-    if (!CLOCK_PENDING.has(f)) assert.doesNotMatch(src, CLOCK, `${f} reads the clock`);
+    assert.doesNotMatch(src, CLOCK, `${f} reads the clock`);
     if (!MAY_USE_DOCUMENT.has(f)) assert.doesNotMatch(src, GLOBAL, `${f} reads a global`);
     else assert.doesNotMatch(src, /\bwindow\.|localStorage|sessionStorage/, `${f} reads a global`);
   }
 });
 
 test('the card view reads no clock', () => {
-  for (const f of CLOCK_PENDING) assert.doesNotMatch(code(f), CLOCK, `${f} reads the clock`);
+  assert.doesNotMatch(code('card/view.js'), CLOCK, 'card/view.js reads the clock');
 });

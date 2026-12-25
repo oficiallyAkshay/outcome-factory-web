@@ -1,11 +1,12 @@
 // The new ticket pane (preview only, open with ?pane=new): it opens on where the ticket stands. First screen: the title, its state,
 // one specific sentence, the result (a picture or the pull request) and the one action for the state. Everything else sits one
 // click below, in "More". Built from model/pane.js; the old pane (views/sheet.js) stays until the last ticket of this outcome.
-import { paneModel, STATE_WORD } from '../model/pane.js';
-import { history } from '../model/questions.js';
+import { paneModel, STATE_WORD, briefOf, decisionsOf, historyOf, pictures } from '../model/pane.js';
 import { plural } from '../model/words.js';
 import { esc, prose } from '../ui/html.js';
-import { ciHtml, redoFormHtml, noteFormHtml, runsHtml, historyHtml, briefHtml, qaHtml, plainBody, voiceHtml } from './sheet.js';
+import { ciHtml, redoFormHtml, noteFormHtml, voiceHtml, changeForm } from './sheet.js';
+import { choiceCardsHtml } from './question.js';
+import { rel } from '../ui/time.js';
 import { rounds } from '../model/questions.js';
 
 const SKELETON = '<div class="skel" style="width:40%"></div><div class="skel" style="width:80%;height:18px"></div><div class="skel"></div>';
@@ -20,21 +21,51 @@ function actionHtml(m, d, { note, redo, live }) {
   return noteFormHtml(d, note);
 }
 function resultHtml(m, hideLink) {
-  const pic = m.pictures[0] ? `<img class="p2-pic" src="${esc(m.pictures[0].href)}" alt="${esc(m.pictures[0].name)}">` : '';
+  const pic = m.pictures[0] ? `<img class="p2-pic oimg" src="${esc(m.pictures[0].href)}" alt="${esc(m.pictures[0].name)}">` : '';
   const pr = m.pr && m.pr.url !== hideLink ? `<div class="p2-pr">${ciHtml(m.pr)}</div>` : '';
   return pic || pr ? `<div class="p2-res">${pic}${pr}</div>` : '';
 }
-// What sits below the first screen: the questions still open beyond the first, the controls the state did not put first, then the record.
+const pic = (f, cls = 'oimg') => `<span class="ofig"><img class="${cls}" src="${esc(f.href)}" alt="${esc(f.name)}" loading="lazy"><span class="ocap">${esc(f.name)}</span></span>`;
+const when = at => (at ? ` · ${rel(at, 'ago')}` : '');
+
+function briefPart(d) {
+  const b = briefOf(d.body);
+  if (!b) return '<p class="empty">The record holds no brief for this ticket.</p>';
+  const dw = b.done.length ? `<div class="lab">Done when</div><ul class="p2-dw">${b.done.map(l => `<li>${prose(l)}</li>`).join('')}</ul>` : '<p class="empty">The record holds no Done when line.</p>';
+  return `${b.brief ? `<div class="p2-brief">${esc(b.brief)}</div>` : ''}${dw}`;
+}
+function decisionsPart(d, m, o) {
+  const top = m.pictures[0]?.href, ds = decisionsOf(d.entries, o.api).map(x => ({ ...x, pictures: x.pictures.filter(p => p.href !== top) })), seen = new Set(ds.flatMap(x => x.pictures.map(p => p.href)).concat(top ?? []));
+  const loose = pictures(d.entries, o.api).filter(p => !seen.has(p.href));
+  const one = x => {
+    const r = rounds(d.entries).find(q => q.round === x.round), said = r.answer.body?.text ?? '';
+    const others = (x.choices ?? []).length ? `<details class="p2-opts"><summary>Other options</summary>${choiceCardsHtml(x.choices, r.answer.body)}</details>` : '';
+    const reply = o.redo.round === x.round ? changeForm(r, o.redo, said, o.live) : `<button type="button" class="lnk sm" data-act="redo:round:${x.round}">Change the answer</button>`;
+    return `<div class="rnd ans"><span class="k">Question ${x.round}${when(x.at)}</span><p class="rq">${prose(x.text)}</p>
+      <div class="ra"><span class="m">Your answer:</span> “${prose(said)}”</div>
+      ${x.pictures.length ? `<div class="ogrid">${x.pictures.map(p => pic(p)).join('')}</div>` : ''}
+      ${x.files.length ? `<div class="qfiles">${x.files.map(f => `<a class="lnk" href="${esc(f.href)}" target="_blank" rel="noopener">${esc(f.name)}</a>`).join('')}</div>` : ''}
+      ${others}${reply}</div>`;
+  };
+  const rest = loose.length ? `<div class="rnd"><span class="k">Pictures of the ticket</span><div class="ogrid">${loose.map(p => pic(p)).join('')}</div></div>` : '';
+  return ds.length || rest ? `${ds.map(one).join('')}${rest}${voiceHtml(d.entries ?? [], o.play)}` : '<p class="empty">No question has been answered on this ticket.</p>';
+}
+function historyPart(d) {
+  const rows = historyOf(d);
+  return rows.length ? `<div class="cyc">${rows.map(r => `<div><span class="m">${r.at ? rel(r.at, 'ago') : ''}</span><span>${prose(r.text)}</span></div>`).join('')}</div>` : '<p class="empty">The record holds no events for this ticket.</p>';
+}
+// What sits below the first screen: three parts, each one click (the brief with its Done when, the decisions, the history), then the
+// controls the state did not put first. The details share a name, so one is open at a time.
 function moreHtml(m, d, o) {
-  const k = m.action?.kind, entries = d.entries ?? [];
-  const bits = [];
-  if (m.others) bits.push(`<div class="p2-others">${plural(m.others, 'more open question')}: <a class="lnk" href="#/needs/${encodeURIComponent(d.id)}">answer them after the first</a></div>`);
-  if (k !== 'redo' && m.state !== 'cancelled') bits.push(redoFormHtml(o.redo, o.live));
-  if (k !== 'note' && !['cancelled', 'done'].includes(m.state)) bits.push(noteFormHtml(d, o.note));
-  const rs = rounds(entries);
-  bits.push(qaHtml(rs.filter(r => r.answer), { d, now: o.now, redo: o.redo, live: o.live, api: o.api, docs: o.docs, rs }), voiceHtml(entries, o.play), briefHtml(plainBody(d.body), false),
-    runsHtml(d, o.now, false), historyHtml(history(entries).filter(e => !['result', 'summary', 'attachment'].includes(e.kind)).slice(0, 8), o.now));
-  return `<details class="p2-more"><summary>More</summary><div class="p2-below">${bits.filter(Boolean).join('')}</div></details>`;
+  const k = m.action?.kind, ctl = [];
+  if (m.others) ctl.push(`<div class="p2-others">${plural(m.others, 'more open question')}: <a class="lnk" href="#/needs/${encodeURIComponent(d.id)}">answer them after the first</a></div>`);
+  if (k !== 'redo' && m.state !== 'cancelled') ctl.push(redoFormHtml(o.redo, o.live));
+  if (k !== 'note' && !['cancelled', 'done'].includes(m.state)) ctl.push(noteFormHtml(d, o.note));
+  const part = (key, title, body) => `<details class="p2-part" name="p2" data-part="${key}"><summary>${title}</summary><div class="p2-below">${body}</div></details>`;
+  const parts = [part('brief', 'Brief', briefPart(d)), part('decisions', 'Decisions', decisionsPart(d, m, o)), part('history', 'History', historyPart(d))];
+  const c = ctl.filter(Boolean).join('');
+  if (c) parts.push(part('actions', 'Redo or add a note', c));
+  return `<div class="p2-more">${parts.join('')}</div>`;
 }
 
 export function paneHtml(d, { now, ctx, note = {}, why, redo = {}, ci = null, api = '', docs = {}, play = null } = {}) {

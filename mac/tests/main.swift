@@ -1266,6 +1266,10 @@ do {
   check(CodePlace(file: "\(UD)/someone/mac/main.swift", line: 3) == nil, "an absolute path is no place")
   eq(CodePlace(file: "mac/main.swift", line: 3, function: "closure #1 in x")?.function, nil, "a name that is not plain is left out")
   check(L.problem("app_fault", ["kind": "crash", "file": "/tmp/x.swift", "line": 1]) != nil, "the allowlist refuses a file that is a path")
+  check(L.problem("app_fault", ["kind": "uncaught", "error_name": "TypeError", "origin": "ours"]) == nil, "the allowlist takes a class and an origin")
+  check(L.problem("app_fault", ["kind": "uncaught", "error_name": "Cannot read x of ada"]) != nil, "the allowlist refuses a message as a class")
+  eq(f.report("uncaught", CodePlace(file: "mac/page.swift", line: 77), ["error_name": "RangeError", "origin": "ours"])?["properties"].flatMap { ($0 as? [String: Any])?["error_name"] as? String }, "RangeError", "an uncaught report keeps its class")
+  eq(f.report("slow", CodePlace(file: "mac/page.swift", line: 78))?["properties"].flatMap { ($0 as? [String: Any])?["origin"] as? String }, "ours", "a report with a place and no error object names its origin")
   check(L.problem("app_fault", ["kind": "crash", "function": "a b"]) != nil, "the allowlist refuses a function that is not a name")
   let page = [(file: "web/views/home.js", text: "import x from 'y';\nexport function homeHtml(a) {\n  const msg = a;\n  return `<div class=\"hmsg\" role=\"alert\">${msg}</div>`;\n}")]
   eq(CodePlace.alert(class: "hmsg", in: page), CodePlace(file: "web/views/home.js", line: 4, function: "homeHtml"), "an alert's place is the line that draws it and its function")

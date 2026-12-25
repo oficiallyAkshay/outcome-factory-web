@@ -749,6 +749,7 @@ final class Faults {
     guard on || (!told && FaultNotice.seen.contains(kind)) else { return nil }
     var p = extra
     p["kind"] = kind
+    if p["origin"] == nil { p["origin"] = place == nil ? "none" : "ours" } // a report from no error object has origin none
     if let place { p["file"] = place.file; p["line"] = place.line; if let f = place.function { p["function"] = f } }
     let key = p.filter { $0.key != "exit_code" }.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: "|")
     if on { times[key, default: 0] += 1 }

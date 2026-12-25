@@ -143,6 +143,8 @@
       "function": { "type": "symbol", "summary": "The function of our own code where the fault was met." },
       "problem": { "type": "word", "values": ["node", "start", "port", "missing", "crash", "slow"], "summary": "For an error shown on the problem screen: which problem it was." },
       "step": { "type": "word", "values": ["welcome", "replay", "connect", "project", "choices", "first", "plan"], "summary": "For a setup step left open too long: the step." },
+      "error_name": { "type": "word", "values": ["TypeError", "RangeError", "ReferenceError", "SyntaxError", "other"], "summary": "For an error from a script: its class, from a fixed list. Never its message." },
+      "origin": { "type": "word", "values": ["ours", "outside", "none", "unplaced"], "summary": "Where the error came from: our own code, code outside ours, no error object, or our code with a place the app cannot read." },
       "exit_code": { "type": "number", "summary": "For an engine crash: the code the engine ended with." }
     } },
     "run_failed": { "kind": "error", "sender": "engine", "summary": "A run ended with an error.", "fields": {

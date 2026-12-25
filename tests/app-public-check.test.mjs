@@ -72,3 +72,10 @@ test('works prints 999 when it cannot read, names an unknown group, or counts no
 });
 
 test('SWITCH_AT is a time', () => assert.ok(Number.isFinite(Date.parse(SWITCH_AT))));
+
+test('the command line counts all groups when no group is named, and one group when it is', () => {
+  const f = ev({});
+  const run = (...a) => execFileSync('node', ['scripts/app-public/check.mjs', 'works', ...a, '--evidence', f], { cwd: root, encoding: 'utf8' });
+  assert.equal(Number(run()), items(root).workflows.length + items(root).jobs.length + 1);
+  assert.equal(run('fork'), '1\n');
+});

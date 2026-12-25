@@ -162,7 +162,7 @@ function drawPage() {
   document.documentElement.dataset.view = S.r.view; // the screen an alert shows on: the Mac app's fault report names it (a fixed word, never a title)
   drawBar();
   const main = $('main'), outs = vm.outs;
-  if (fullPageError(S.live, vm.loaded)) { setCls(main, 'full'); setHtml(main, pausedHtml({ error: S.error })); return; }
+  if (fullPageError(S.live, vm.loaded)) { setCls(main, 'full'); setHtml(main, pausedHtml({ error: S.error })); drawn({ view: S.r.view, failed: true }); return; }
   if (S.r.view === 'new') return drawNew();
   const kept = keepUi(main);
   const focus = kept.focus;
@@ -197,7 +197,7 @@ function drawPage() {
   };
   if (now) graphView();
   requestAnimationFrame(() => {
-    drawn({ view: S.r.view, placeholder: !!main.querySelector('[aria-busy="true"]'), held: !!vm.loaded }); // a click's page is drawn: its time stops (core/times.js)
+    drawn({ view: S.r.view, placeholder: !!main.querySelector('[aria-busy="true"]') }); // a click's page is drawn: its time stops (core/times.js)
     drawCharts(main);
     mountChats(main); // the Chat tab's island: a fresh session in a new box, and one whose box left the page ends
     if (S.r.view === 'outcomes' && S.r.tab === 'plan' && outs && S.r.id) // the Plan tab draws the same graph component as home

@@ -1,6 +1,6 @@
 // The one ticket view (beside the graph, in the Plan, the Tickets list and as a full view), its pull-request checks, the modal
 // and the page of a ticket that belongs to no outcome.
-import { rounds, history, openQuestion } from '../model/questions.js';
+import { rounds, history, openQuestion, attachments } from '../model/questions.js';
 import { whyNot } from '../model/tickets.js';
 import { stageWord, cap, plural, clock, dur } from '../model/words.js';
 import { runEndWord } from '../model/runs.js';
@@ -9,7 +9,7 @@ import { makeHash } from '../model/route.js';
 import { esc, prose } from '../ui/html.js';
 import { unlink } from '../model/text.js';
 import { rel, runDur } from '../ui/time.js';
-import { choiceCardsHtml, docsHtml, pageBtnHtml } from './question.js';
+import { choiceCardsHtml, docsHtml, pageBtnHtml, pastMediaHtml, picsOf } from './question.js';
 import { storedNotes } from '../model/voice.js';
 import { storedNoteHtml } from './voice.js';
 
@@ -74,7 +74,8 @@ function entryText(e) {
   if (e.kind === 'finding' && b.error) return `${b.step ?? 'A step'} ${b.state ?? 'failed'}: ${String(b.error).split('\n')[0]}`;
   if (e.kind === 'plan') return `Planned for ${b.lane ?? 'a lane'}`;
   if (e.kind === 'attachment' && b.name) return b.name;
-  return e.kind;
+  if (e.kind === 'status' && b.state) return `Status: ${b.state}`;
+  return '';
 }
 const FENCE = String.fromCharCode(96).repeat(3);
 const plainBody = b => unlink(b).split(FENCE).join('').replace(/^#+\s*/gm, '').replace(/\*\*(.+?)\*\*/g, '$1').trim().slice(0, 1200);
@@ -112,7 +113,7 @@ const WHY_WORDS = {
 export const whyOf = w => (w?.code ? { tone: w.tone ?? (w.code === 'engine' && /question/.test(w.text) ? 'ask' : 'neutral'), text: (WHY_WORDS[w.code] ?? (() => ''))(w) } : w);
 function whyHtml(d, w0, rs) {
   const w = whyOf(w0);
-  if (!w || (w.tone === 'ask' && rs.some(r => !r.answer))) return '';
+  if (!w || d.stage === 'done' || (w.tone === 'ask' && rs.some(r => !r.answer))) return '';
   const cls = w.tone === 'ask' ? 'q' : w.tone === 'bad' ? 'bad' : '';
   const lead = d.stage === 'stopped' ? 'Failed' : d.stage === 'cancelled' ? 'Cancelled' : 'Why it is not moving';
   return `<div class="why ${cls}"><b class="${w.tone === 'ask' ? 'need' : ''}">${lead}:</b> ${prose(w.text)}</div>`;
@@ -128,7 +129,7 @@ function changeForm(r, redo, said, live) {
 }
 function answerLine(r, said, now) {
   const when = r.answer.at ? `, ${rel(r.answer.at, 'ago')}` : '';
-  return `<div class="ra"><span class="m">You${when}:</span> “${prose(said)}” <button type="button" class="lnk sm" data-act="redo:round:${r.round}">Change</button></div>`;
+  return `<div class="ra"><span class="m">You${when}${said?.trim() ? ':' : ' answered'}</span>${said?.trim() ? ` “${prose(said)}”` : ''} <button type="button" class="lnk sm" data-act="redo:round:${r.round}">Change</button></div>`;
 }
 function roundHtml(r, { d, now, redo, live, api, docs, rs = [] }) {
   const opts = (r.choices ?? []).map(c => (typeof c === 'string' ? c : c?.label)).filter(Boolean);
@@ -140,6 +141,7 @@ function roundHtml(r, { d, now, redo, live, api, docs, rs = [] }) {
   return `<div class="rnd ${r.answer ? 'ans' : 'open'}">${tag}${pg}<p class="rq">${prose(r.text)}</p>
       ${docsHtml({ body: r }, api, docs, { history: rs, earlier: false })}
       ${opts.length ? choiceCardsHtml(r.choices, r.answer?.body) : ''}
+      ${pastMediaHtml({ body: r }, r.answer, api)}
       ${reply}</div>`;
 }
 // The voice notes sent to this ticket, each with its transcript, to play back from the engine's copy (views/voice.js).
@@ -147,7 +149,16 @@ function voiceHtml(entries, play) {
   const ns = storedNotes(entries);
   return ns.length ? `<section class="tv-voice"><div class="lab">Voice notes <span>${ns.length}</span></div>${ns.map(n => storedNoteHtml(n, play)).join('')}</section>` : '';
 }
-const qaHtml = (rs, c) => (rs.length ? `<section class="tv-qa"><div class="lab">Questions and answers <span>${rs.length}</span></div>${rs.map(r => roundHtml(r, c)).join('')}</section>` : '');
+// The open question first, then the answered ones in order.
+export const openFirst = rs => [...rs.filter(r => !r.answer), ...rs.filter(r => r.answer)];
+const qaHtml = (rs, c) => (rs.length ? `<section class="tv-qa"><div class="lab">Questions and answers <span>${rs.length}</span></div>${openFirst(rs).map(r => roundHtml(r, c)).join('')}</section>` : '');
+// Every picture and file the ticket's runs and notes stored, apart from the question rounds' own and voice notes.
+function filesHtml(entries, api) {
+  const fs = (entries ?? []).filter(e => e.kind === 'attachment' && e.body?.hash && !/^audio\//.test(e.body.type ?? '')).flatMap(e => attachments({ body: { attachments: [e.body] } }, api)).filter(f => !f.document);
+  if (!fs.length) return '';
+  const pics = fs.filter(f => f.image).map(f => ({ src: f.href, label: '' })), rest = fs.filter(f => !f.image);
+  return `<section class="tv-files"><div class="lab">Pictures and files <span>${fs.length}</span></div>${picsOf(pics)}${rest.length ? `<div class="qfiles">${rest.map(f => `<a class="lnk" href="${esc(f.href)}" target="_blank" rel="noopener">${esc(f.name)}</a>`).join('')}</div>` : ''}</section>`;
+}
 function redoFormHtml(redo, live) {
   if (redo.round != null) return '';
   const busy = live || redo.state === 'busy' ? 'disabled' : '';
@@ -168,9 +179,10 @@ function runsHtml(d, now, wide) {
   const row = r => `<div><span class="m">${rel(r.started, 'ago')}</span>${word(r)}<span class="f">${runDur(r)}</span></div>`;
   return `<div><div class="lab" style="margin-bottom:var(--s1)">Runs <span>${d.runs.length}</span></div><div class="cyc">${d.runs.slice(0, wide ? 20 : 6).map(row).join('')}</div></div>`;
 }
-function historyHtml(hist, now) {
+function historyHtml(hist0, now) {
+  const hist = hist0.filter(e => entryText(e));
   if (!hist.length) return '';
-  const row = e => `<div><span class="m">${e.at ? rel(e.at, 'ago') : ''}</span><span>${prose(entryText(e))}</span><span class="f">${esc(cap(e.kind))}</span></div>`;
+  const row = e => `<div><span class="m">${e.at ? rel(e.at, 'ago') : '–'}</span><span>${prose(entryText(e))}</span><span class="f">${esc(cap(e.kind))}</span></div>`;
   return `<div><div class="lab" style="margin-bottom:var(--s1)">History</div><div class="cyc">${hist.map(row).join('')}</div></div>`;
 }
 const briefHtml = (brief, wide) => (brief ? `<details class="brief" ${wide ? 'open' : ''}><summary>The brief</summary><div>${esc(brief)}</div></details>` : '');
@@ -183,9 +195,9 @@ export function sheetHtml(d, { now, ctx, note = {}, why, inList = false, wide = 
   const rs = rounds(d.entries ?? []);
   const live = (d.runs ?? []).some(r => r.ended == null && ['running', 'cancelling'].includes(r.state));
   const head = headHtml(d, wide), facts = factsHtml(d, { now, ctx, ci });
-  const ask = whyHtml(d, why ?? whyNot(d, d.entries ?? [], ctx), rs), qa = qaHtml(rs, { d, now, redo, live, api, docs, rs }) + voiceHtml(d.entries, play);
+  const ask = whyHtml(d, why ?? whyNot(d, d.entries ?? [], ctx), rs), qa = qaHtml(rs, { d, now, redo, live, api, docs, rs }) + filesHtml(d.entries, api) + voiceHtml(d.entries, play);
   const redoForm = redoFormHtml(redo, live), noteForm = d.stage === 'cancelled' || d.stage === 'done' ? '' : noteFormHtml(d, note); // no next run reads a note
-  const hist = historyHtml(history(d.entries ?? []).slice(0, wide ? 30 : 8), now), runs = runsHtml(d, now, wide), brief = briefHtml(plainBody(d.body), wide);
+  const hist = historyHtml(history(d.entries ?? []).filter(e => e.kind !== 'attachment').slice(0, wide ? 30 : 8), now), runs = runsHtml(d, now, wide), brief = briefHtml(plainBody(d.body), wide);
   const label = `aria-label="Ticket ${esc(d.id)}"`;
   if (wide) {
     const cols = `<div class="tv-cols"><div class="tv-main">${ask}${qa}${brief}${hist}</div><div class="tv-side">${facts}${redoForm}${noteForm}${runs}</div></div>`;

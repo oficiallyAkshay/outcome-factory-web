@@ -13,7 +13,7 @@ You need macOS 13 or newer. You need no GitHub sign-in to download or open the a
 
 1. [Download Outcome Factory for Mac](https://github.com/oficiallyAkshay/outcome-factory/releases/latest/download/OutcomeFactory.dmg). Open the disk image and drag the app to Applications.
 2. Open Outcome Factory from Applications. The app is signed and notarized, so macOS shows no security warning.
-3. The first screen is the setup guide, at Connect your tools. It checks the engine, Linear, GitHub and Claude Code, and signs you in to the ones you choose.
+3. The first open plays a short welcome film. Press Return, or choose Skip, and the setup guide opens at Connect your tools. It checks the engine, Linear, GitHub and Claude Code, and signs you in to the ones you choose.
 
 ## Run the page
 

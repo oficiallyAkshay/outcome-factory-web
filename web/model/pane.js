@@ -15,7 +15,9 @@ export const STATE_WORD = { new: 'Not started', running: 'Running', sign: 'On ho
 // The pane's height budget in px at 420 x 800 (views/pane.js draws to it, pane.css caps each part to it): the sum stays under 800.
 export const BUDGET = { head: 96, state: 32, sentence: 112, result: 170, action: 150, more: 128, gaps: 80 };
 
-const first = (s, n = 180) => { const t = String(s ?? '').replace(/\s+/g, ' ').trim(); const one = t.split(/(?<=[.!?])\s/)[0]; return (one.length > n ? `${one.slice(0, n - 1)}…` : one); };
+// A ticket's own key tag, such as [some-key-words], is the board's bookkeeping: it never reads in a sentence.
+const TAG = /\s*\[[a-z0-9]+(?:-[a-z0-9]+)+\]/g;
+const first = (s, n = 180) => { const t = String(s ?? '').replace(TAG, '').replace(/\s+/g, ' ').trim(); const one = t.split(/(?<=[.!?])\s/)[0]; return (one.length > n ? `${one.slice(0, n - 1)}…` : one); };
 const byId = ctx => ctx?.byId ?? {};
 
 // The open question rounds, oldest first: the oldest is the action.
@@ -100,7 +102,7 @@ export function paneModel(d, { ctx = {}, ci = null, now = Date.now(), api = '', 
   }
   return {
     id: d.id, title: d.title ?? d.id, state, stateWord: STATE_WORD[state], sentence, action, others: Math.max(0, open.length - 1),
-    pictures: state === 'done' || state === 'running' ? pics.slice(0, 1) : [], pr: pr && state !== 'cancelled' ? pr : null,
+    pictures: state === 'done' || state === 'running' ? pics.slice(0, 1) : [], pr: pr && state === 'done' ? pr : null,
     pictureCount: pics.length, live: !!live,
   };
 }

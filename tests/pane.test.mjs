@@ -240,3 +240,11 @@ test('a done ticket shows its stored proof result and its newest run, whatever o
   const lateFail = { state: 'failed', started: NOW - 5e6, ended: NOW - 4e6 };
   assert.match(paneModel(T('X-1', { stage: 'stopped', runs: [lateFail, fin] }), opts()).sentence, /last run ended: failed/i);
 });
+
+test('a pull request shows only on a done ticket; a key tag never reads in a sentence', () => {
+  const asking = paneModel(T('A-1', { stage: 'waiting', entries: [Q(1, 'Drop the blocker B-1 "Build it [some-key-words] [other-key-tag]", or wait?')] }), opts({ ci }));
+  assert.equal(asking.pr, null);
+  assert.doesNotMatch(asking.sentence, /\[some-key-words\]|\[other-key-tag\]/);
+  assert.match(asking.sentence, /Build it", or wait\?/);
+  assert.equal(paneModel(T('A-1', { stage: 'done' }), opts({ ci })).pr?.pr, 7);
+});

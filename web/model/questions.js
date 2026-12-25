@@ -219,25 +219,26 @@ export function pictureOf(q, v, api = '') {
 export const picturesOf = (q, op, api = '') => (op?.images ?? (op?.image ? [op.image] : [])).map(i => (typeof i === 'object' && i ? i : { src: i }))
   .map(i => ({ src: pictureOf(q, i.src ?? i.href, api), label: String(i.label ?? i.name ?? '') })).filter(i => i.src);
 
+// The rounds before the open one, each { round, q: { body }, answer }, oldest first: the tabs of a question's earlier rounds.
+export function pastRounds(entries = [], q = null) {
+  const by = new Map();
+  for (const e of entries ?? []) if (e.kind === 'question' && (e.round ?? 0) < (q?.round ?? 0)) by.set(e.round, e);
+  return [...by.values()].sort((a, b) => a.round - b.round).map(e => ({ round: e.round, q: { round: e.round, body: e.body ?? {} }, answer: (entries ?? []).find(x => x.kind === 'answer' && x.round === e.round) ?? null }));
+}
+
 // A follow-up: an open question after you asked something and the engine replied (its `reply` entry: your words in `to`, its answer
-// in `text`), on this round or the one before it. pictures: every picture the earlier rounds showed (their choices', then their own),
-// each once, in order. null when there is no such reply. The engine's own follow-up carries `follows` on its body (src/questions.mjs
+// in `text`), on this round or the one before it. pictures: always empty (each round's pictures show in its own tab). null when there is no such reply. The engine's own follow-up carries `follows` on its body (src/questions.mjs
 // followsOf): your words on the question before (`said`) and its pictures, each { caption, image }; that wins.
 const timeOf = x => Date.parse(x ?? '') || Number(x) || 0;
 export function followUp(entries = [], q = null, api = '') {
   if (!q) return null;
   const fw = q.body?.follows;
-  if (fw?.said) return { asked: String(fw.said), reply: '', pictures: picturesOf(q, { images: (fw.pictures ?? []).map(p => ({ src: p.image, label: p.caption })) }, api) };
+  if (fw?.said) return { asked: String(fw.said), reply: '', pictures: [] };
   const before = (entries ?? []).filter(e => e.kind === 'question' && (e.round ?? 0) < (q.round ?? 0));
   const since = timeOf(before.at(-1)?.at ?? q.at);
   const r = (entries ?? []).filter(e => e.kind === 'reply' && e.body?.to && timeOf(e.at) >= since).at(-1);
   if (!r) return null;
-  const seen = new Set(), pictures = [];
-  for (const e of before) {
-    const b = { body: e.body ?? {} };
-    for (const p of [...options(b), { images: [b.body.images ?? []].flat() }].flatMap(o => picturesOf(b, o, api))) if (!seen.has(p.src)) { seen.add(p.src); pictures.push(p); }
-  }
-  return { asked: String(r.body.to), reply: String(r.body.text ?? ''), pictures };
+  return { asked: String(r.body.to), reply: String(r.body.text ?? ''), pictures: [] };
 }
 
 // The tests behind a question's options: body.tests = [{ name, note, values: { A: '4.1%', … }, best }]

@@ -475,12 +475,7 @@ html.rz-drag .gside { animation:none }
 .ofig { display:grid; justify-items:start; gap:var(--s0); min-width:0 }
 .ofig img.oimg { border-radius:var(--r-sm); box-shadow:0 0 0 1px var(--line2) }
 .ofig .ocap { font-size:var(--t4); color:var(--muted); overflow-wrap:anywhere }
-/* A follow-up's earlier pictures: two to a row in equal tiles that share the pane's width, as the approved mock-up. Each picture
-   fills its tile's width at one shape (7 by 2, its top part; a click opens it whole), its caption under it; Show all pictures under the grid. */
-.qprev { margin-top:var(--s3); grid-template-columns:repeat(2, minmax(0, 1fr)); align-items:stretch }
-.qprev .ofig { justify-items:stretch; align-content:start; gap:var(--s1); padding:var(--s2); border:1px solid var(--line2); border-radius:var(--r) } .qprev .ofig .ocap { color:var(--dim) }
-.qprev .ofig img { width:100%; max-width:none; height:auto; max-height:none; aspect-ratio:7 / 2; object-fit:cover; object-position:top }
-.qmore { display:block; margin-top:var(--s2); text-decoration:none } .dq .qasked { margin:var(--s2) 0 0; color:var(--dim); overflow-wrap:anywhere }
+.dq .qasked { margin:var(--s2) 0 0; color:var(--dim); overflow-wrap:anywhere }
 .zoom { position:fixed; inset:0; z-index:var(--z-dialog); display:grid; place-items:center; overflow:hidden; padding:var(--s4); background:var(--shade-700); cursor:zoom-out; touch-action:none }
 .zoom img { max-width:100%; max-height:calc(100vh - 2 * var(--s4)); transform-origin:0 0; cursor:zoom-in; user-select:none; -webkit-user-drag:none }
 .zoom.big img { cursor:grab } .zoom.drag img { cursor:grabbing }
@@ -519,3 +514,9 @@ html.rz-drag .gside { animation:none }
 .tb-cells-m { color:var(--dim); margin-bottom:var(--s1) }
 .tb-cells-h { color:var(--text); margin:var(--s2) 0 var(--s1) } .tb-cells-h:first-child { margin-top:0 }
 .tb-cells-r { display:flex; align-items:baseline; gap:var(--s2); padding:var(--s1) 0 } .tb-cells-r span { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis } .tb-cells-r b { flex:none } .tb-cells-r b { font-weight:var(--w-med); color:var(--text); min-width:64px } .tb-cells-r.free span, .tb-cells-r.held span, .tb-cells-r.starting span { opacity:.7 }
+
+/* The rounds of a question: one tab each, the open round last. An earlier round is read only. */
+.rtabs { display:flex; gap:var(--s0); margin-bottom:var(--s3); overflow-x:auto; scrollbar-width:none }
+.rtabs [role=tab] { height:var(--h-btn); padding:0 var(--s3); border:0; border-radius:var(--r-sm); background:none; color:var(--muted); font:inherit; font-weight:var(--w-med); cursor:pointer; white-space:nowrap } .rtabs [role=tab]:hover { color:var(--text) } .rtabs [role=tab][aria-selected=true] { background:var(--lift-70); color:var(--text) } .rtabs [role=tab]:focus-visible { outline:2px solid var(--text); outline-offset:1px }
+.dq.rnd.past { border-top:0; padding:0; gap:var(--s2); font-size:inherit } .dq.rnd.past .qopts { margin-top:var(--s3) } .qscroll [data-rounds] { padding-bottom:var(--s6) }
+.plist.ro .op.many { grid-template-columns:minmax(0,1fr) } .plist.ro .op.many .rec { color:var(--acc) }

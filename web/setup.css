@@ -93,7 +93,7 @@
 .st-nav:focus-visible { outline:2px solid var(--text); outline-offset:-2px }
 .st-head { display:grid; gap:var(--s1); padding-bottom:var(--s4); border-bottom:1px solid var(--line) }
 .st-head h2 { margin:0; font-size:var(--t1); font-weight:var(--w-semi); letter-spacing:-.01em } .st-head p { margin:0; color:var(--muted); font-size:var(--t3) }
-.st-split .st-body { max-width:760px }
+.st-split .st-body { max-width:1040px }
 @media (max-width:720px) { .set.st-split { grid-template-columns:1fr; grid-template-rows:auto minmax(0,1fr); align-content:start } /* the menu is as tall as its links, no taller */ .st-side { position:static; border-right:0; border-bottom:1px solid var(--line); grid-auto-flow:column; overflow-x:auto } .st-group { align-content:start } }
 /* Permission controls: stateful buttons. The label is the state; Allowed is a done button with a check. */
 .st-pnote { color:var(--acc) !important }
@@ -211,3 +211,32 @@
 .st-sub { padding:var(--s3) 0 var(--s1); border-top:1px solid var(--line); font-size:var(--t4); font-weight:var(--w-med); color:var(--muted) } .st-sub:first-child { border-top:0 }
 .st-savebar { position:sticky; bottom:0; z-index:1; margin:0 calc(-1 * var(--s4)); padding:var(--s3) var(--s4); background:var(--surf); border-top:1px solid var(--acc-line); border-radius:0 0 var(--r) var(--r) }
 .st-head + .sec { margin-top:calc(-1 * var(--s3)) }
+
+/* ---- Second redo: use the width, one fact once, what needs him first ---- */
+.st-split .st-body { max-width:1040px }
+.st-2up { grid-template-columns:1fr 1fr } .st-2up > .st-row { border-top:0 } .st-2up > .st-row + .st-row { border-left:1px solid var(--line); padding-left:var(--s5); margin-left:var(--s5) }
+.st-2up > .st-row > .st-res { grid-column:1 / -1 }
+.st-evs { display:flex; flex-wrap:wrap; gap:var(--s2); justify-content:flex-end } .st-ev { font-size:var(--t4); color:var(--dim); border:1px solid var(--line2); border-radius:var(--r-pill); padding:0 var(--s3); line-height:24px }
+.st-machs { grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); padding:0 } .st-mach { display:grid; gap:var(--s4); align-content:start; padding:var(--s4) }
+.st-mach + .st-mach { border-left:1px solid var(--line) }
+.st-mctl { display:flex; align-items:center; gap:var(--s3); flex-wrap:wrap } .st-mctl .cells { flex:1; min-width:0 }
+.st-mach .st-adv { border-top:0; padding:0 } .st-mach .st-adv p { font-size:var(--t4); color:var(--muted) }
+@media (max-width:860px) { .st-mach + .st-mach { border-left:0; border-top:1px solid var(--line) } .st-2up { grid-template-columns:1fr } .st-2up > .st-row + .st-row { border-left:0; padding-left:0; margin-left:0; border-top:1px solid var(--line) } }
+.st-find { display:flex; align-items:center; gap:var(--s4) } .st-find .inp { width:320px } .st-find span { color:var(--muted); font-size:var(--t4) }
+.st-ws { grid-template-columns:[name] minmax(0,11rem) [field] minmax(12rem,1fr) [cells] auto [count] auto [minus] auto [plus] auto [busy] 12px }
+.st-repos { min-height:var(--h-inp); resize:none; line-height:1.4; padding-top:5px; padding-bottom:5px; box-sizing:border-box }
+.st-ws .slwhy { display:none } .st-wrow .st-t span { font-size:var(--t4) }
+@container ws (max-width:700px) { .st-ws { grid-template-columns:[name] minmax(0,1fr) [cells] auto [count] auto [minus] auto [plus] auto [busy] 12px } .st-wrow .st-in { grid-column:1 / -1; grid-row:2 } .st-wall .st-t { grid-column:name } }
+.st-needs { border-color:var(--acc-line) }
+.st-asexp { padding:0 } .st-fold { display:grid }
+.st-foldb { display:flex; align-items:center; gap:var(--s3); width:100%; padding:var(--s3) var(--s4); background:none; border:0; font:inherit; color:var(--text); text-align:left; cursor:pointer } .st-foldb span { color:var(--muted); font-size:var(--t4) } .st-foldb:hover { background:var(--hover) }
+.st-foldb:focus-visible { outline:2px solid var(--text); outline-offset:-2px }
+.st-foldbody { border-top:1px solid var(--line); padding:0 var(--s4) }
+.st-savealone { position:sticky; bottom:0; z-index:1; margin:0; border:1px solid var(--acc-line); border-radius:var(--r) }
+.st-tools { grid-template-columns:repeat(auto-fit, minmax(380px, 1fr)); padding:0 }
+.st-trow { grid-template-columns:minmax(0,1fr) auto; align-items:center; padding:var(--s4); border-bottom:0; border-right:1px solid var(--sep); border-top:1px solid var(--sep); align-content:start }
+.st-trow .st-inst, .st-trow > .st-lbl, .st-trow > .st-res { grid-column:1 / -1 } .st-trow.need { background:var(--acc-wash) }
+@media (max-width:720px) { .st-tools { grid-template-columns:1fr } }
+.st-foldb svg { flex:none; color:var(--faint) }
+.st-mctl { justify-content:space-between } .st-mctl .st-step { margin-left:auto }
+textarea.inp.st-repos { min-height:var(--h-inp); height:auto; padding:5px var(--s3) }

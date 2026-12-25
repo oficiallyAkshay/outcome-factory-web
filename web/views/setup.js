@@ -42,122 +42,142 @@ function generalHtml(view) {
   const run = row(known ? (paused ? 'Paused' : 'Running') : 'Reading…', known ? (paused ? 'Starts no new tickets. Runs already going finish.' : 'Starts tickets as slots come free.') : 'Reading the factory state from Outcome Factory.',
     `${busyMark('pause', view.pending)}${sw('set:pause', known && !paused, 'Factory running', 'pause', known ? view.pending : { pause: true }, 'lg')}`, known ? result('pause', view.msg) : '');
   const name = row('Factory name', 'Shown at the top of every page.', `<span class="st-fc"><input class="inp st-name" id="st-name" type="text" maxlength="${NAME_MAX}" value="${esc(view.name)}" placeholder="Outcome Factory" aria-label="Factory name" autocomplete="off" spellcheck="false"></span>`);
-  return section('', `<div class="st-card">${run}${name}</div>`);
+  return section('', `<div class="st-card st-2up">${run}${name}</div>`);
 }
 
 // ---- Phone alerts: this device's switch. `p` is S.push (ctl/push.js); null until the page has read the engine and the browser.
+// The head says the job; the row says only the state; the events it covers are listed once, as chips, and only where they can happen.
+const ALERT_EVENTS = ['A question waits for you', 'The factory has no work', 'The factory stops'];
 function phoneHtml(p) {
   if (!p) return section('', '<div class="skel"></div>');
-  const [word, hint] = WORDS[p.phase], can = p.phase === 'on' || p.phase === 'off';
+  const can = p.phase === 'on' || p.phase === 'off';
+  const [word, hint] = can ? ['Alerts on this device', p.phase === 'on' ? `On${p.count ? `. ${p.count} ${p.count === 1 ? 'device' : 'devices'} saved` : ''}.` : 'Off. Nothing reaches this device.'] : WORDS[p.phase];
   const msg = p.msg?.text ? `<p class="st-res ${p.msg.err ? 'err' : 'ok'}" role="${p.msg.err ? 'alert' : 'status'}"${p.msg.err ? ' data-why="save_failed_push"' : ''}>${esc(p.msg.text)}</p>` : '';
   const ctl = `${busyMark('push', { push: p.busy })}${can ? sw(`push:${p.phase === 'on' ? 'off' : 'on'}`, p.phase === 'on', 'Alerts on this device', 'push', { push: p.busy }, 'lg') : ''}`;
-  const test = p.phase === 'on' ? row('Test alert', `Sends one alert to every saved device${p.count ? `: ${p.count} saved` : ''}.`, `<button type="button" class="btn sm" data-act="push:test"${p.busy ? ' disabled' : ''}>Send a test</button>`) : '';
-  return section('', `<div class="st-card">${row(word, hint, ctl, msg)}${test}</div>`);
+  const events = can ? row('What reaches it', 'A count, never a ticket title or question text.', `<span class="st-evs">${ALERT_EVENTS.map(e => `<span class="st-ev">${esc(e)}</span>`).join('')}</span>`) : '';
+  const test = p.phase === 'on' ? row('Test alert', 'Sends one alert to every saved device.', `<button type="button" class="btn sm" data-act="push:test"${p.busy ? ' disabled' : ''}>Send a test</button>`) : '';
+  return section('', `<div class="st-card">${row(word, hint, ctl, msg)}${events}${test}</div>`);
 }
 
-// ---- Slots: this machine, the advice, the count ---------------------------------------------------------
-function slotsHtml(view) {
-  const host = view.stats?.host, total = totalOf(view), used = view.stats?.slots?.used ?? 0, adv = host?.advice;
-  const figs = host ? `<p class="st-host" aria-label="This machine">${esc(host.cores ?? '–')} cores · ${esc(gb(host.memory) ?? '–')} memory · load ${Number.isFinite(host.load) ? esc(host.load.toFixed(1)) : '–'}</p>` : '';
-  const limit = LIMIT_WORD[adv?.limit];
-  const advice = Number.isInteger(adv?.slots)
-    ? `<div class="st-adv"><p>Recommended: ${esc(adv.slots)} ${adv.slots === 1 ? 'slot' : 'slots'}${limit ? `, limited by ${limit}` : ''}.</p>${adv.slots !== total ? `<button type="button" class="btn sm acc" data-act="set:slots:advice" ${view.pending?.slots ? 'disabled' : ''}>Use ${esc(adv.slots)}</button>` : ''}</div>`
-    : `<p class="st-note">${host ? 'No advice from Outcome Factory yet.' : 'Outcome Factory does not report this machine yet.'}</p>`;
-  const count = total == null ? '' : row('Slots', 'Tickets that run at once.',
-    `${cells(used, total)}${stepper('Slots', total, 'set:slots:-1', 'set:slots:+1', { id: 'slots', pending: view.pending, canDown: total > 1, canUp: total < MAX_SLOTS, lo: 1, hi: MAX_SLOTS })}`, result('slots', view.msg));
-  return section('', `<div class="st-card st-slots">${count}${cellsRowHtml(view)}${advice}${figs}</div>`);
-}
-
-// ---- Cells: this Mac's count and the other machine's, set through PUT /api/config/slots; Railway's through PUT /api/cells/limits --
-// The counts come from GET /api/cells (the header strip's route); while a save is on its way the row shows the counts it sends.
+// ---- Capacity: how many tickets run at once, machine by machine ------------------------------------------------
+// The count of slots is the sum of the machine counts, so it is set where it is made: one tile for each machine (This Mac, the other
+// machine, Railway), each with its cells (in use and free), its own stepper and, for this Mac, the advice beside the control it is about.
+// There is no separate total to keep equal by hand: the top bar already shows the factory's slots. An engine that reports no machine
+// split keeps the single Slots count.
 // Each count is a spin button between − and +: Tab reaches it, the arrow keys step it, a typed number saves on Enter (ctl/setup.js),
 // and each step saves at once. A save disables nothing and its mark keeps its place, so no control moves.
-// With a burst block in the engine a third count, On Railway, is the limit of its cells, and a line under the row says how many
-// are up now (model/setup.js railwayLine).
 const CELL_WHERE = { local: 'on this Mac', remote: 'on the other machine', burst: 'on Railway' };
 function cellStep(which, label, n, c, busy) {
   const [lo, hi] = cellRange(which, c), where = CELL_WHERE[which];
   const btn = (by, sign, words, ok) => `<button type="button" class="btn sm" data-act="set:cells:${which}:${by}" aria-label="${words}" ${ok ? '' : 'disabled'}>${sign}</button>`;
-  return `<span class="st-cstep"><span class="st-clab" aria-hidden="true">${esc(label)}</span><span class="st-step" role="group" aria-label="${esc(label)}">
+  return `<span class="st-step" role="group" aria-label="${esc(label)}">
     ${btn('-1', '−', `One fewer cell ${where}`, n > lo)}
     ${countInput(`cellkey:${which}`, n, label, { lo, hi, busy })}
-    ${btn('+1', '+', `One more cell ${where}`, n < hi)}</span></span>`;
+    ${btn('+1', '+', `One more cell ${where}`, n < hi)}</span>`;
 }
-function cellsRowHtml(view) {
-  const read = cellCounts(view.cells);
-  if (!read) return '';
-  const busy = !!view.pending?.cells, c = busy && view.cellsWant ? { ...read, ...view.cellsWant, total: view.cellsWant.local + (view.cellsWant.remote ?? 0) } : read;
-  const steps = cellStep('local', 'This Mac', c.local, c, busy) + (c.remote == null ? '' : cellStep('remote', 'On the other machine', c.remote, c, busy))
-    + (c.burst == null ? '' : cellStep('burst', 'On Railway', c.burst, c, busy));
-  const railway = railwayLine(view.cells);
-  return row('Where they run', 'Slots split by machine.', `<span class="st-cells">${steps}</span>${holdMark(busy)}`,
-    (railway ? `<p class="st-rail" role="status"><b>Railway</b> ${esc(railway)}</p>` : '') + result('cells', view.msg));
+const inUse = list => (Array.isArray(list) ? list.filter(x => x && x.run).length : 0);
+function machineTile(which, title, sub, n, used, c, busy, extra = '') {
+  return `<div class="st-mach"><div class="st-t"><b>${esc(title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</div>
+    <div class="st-mctl">${cells(used, which === 'burst' ? Math.max(n, used) : n)}${cellStep(which, title, n, c, busy)}${holdMark(busy)}</div>${extra}</div>`;
+}
+function slotsHtml(view) {
+  const host = view.stats?.host, adv = host?.advice, total = totalOf(view), used = view.stats?.slots?.used ?? 0;
+  const read = cellCounts(view.cells), busy = !!view.pending?.cells;
+  const limit = LIMIT_WORD[adv?.limit];
+  const figs = host ? `${esc(host.cores ?? '–')} cores · ${esc(gb(host.memory) ?? '–')} memory · load ${Number.isFinite(host.load) ? esc(host.load.toFixed(1)) : '–'}` : '';
+  if (!read) { // no machine split: the single count, with its advice beside it
+    if (total == null) return section('', view.stats || view.config ? '<p class="zero">Outcome Factory does not report its slots yet.</p>' : '<div class="skel"></div>');
+    const advise = Number.isInteger(adv?.slots) && adv.slots !== total ? `<button type="button" class="btn sm acc" data-act="set:slots:advice" ${view.pending?.slots ? 'disabled' : ''}>Use ${esc(adv.slots)}</button>` : '';
+    return section('', `<div class="st-card">${row('Slots', `Tickets that run at once.${Number.isInteger(adv?.slots) ? ` Recommended: ${adv.slots}${limit ? `, limited by ${limit}` : ''}.` : ''}${figs ? ` ${figs}.` : ''}`,
+      `${advise}${cells(used, total)}${stepper('Slots', total, 'set:slots:-1', 'set:slots:+1', { id: 'slots', pending: view.pending, canDown: total > 1, canUp: total < MAX_SLOTS, lo: 1, hi: MAX_SLOTS })}`, result('slots', view.msg))}</div>`);
+  }
+  const c = busy && view.cellsWant ? { ...read, ...view.cellsWant, total: view.cellsWant['local'] + (view.cellsWant.remote ?? 0) } : read;
+  const cc = view.cells, up = Array.isArray(cc.burstCells) ? cc.burstCells.filter(x => x?.state === 'up') : [];
+  const recommend = Number.isInteger(adv?.slots) && adv.slots !== c['local']
+    ? `<div class="st-adv"><p>Recommended ${esc(adv.slots)}${limit ? `, limited by ${limit}` : ''}.</p><button type="button" class="btn sm acc" data-act="set:cells:local:=${esc(adv.slots)}" ${busy ? 'disabled' : ''}>Use ${esc(adv.slots)}</button></div>` : '';
+  const tiles = machineTile('local', 'This Mac', figs, c['local'], inUse(cc['local']), c, busy, recommend)
+    + (c.remote == null ? '' : machineTile('remote', 'Other machine', '', c.remote, inUse(cc.remote), c, busy))
+    + (c.burst == null ? '' : machineTile('burst', 'Railway', railwayLine(cc), c.burst, up.filter(x => x.run).length, c, busy));
+  return section('', `<div class="st-card st-machs">${tiles}</div>${result('cells', view.msg)}`);
 }
 
 // ---- Work streams: the repositories (or teams) each one takes, and its slots ------------------------------------------
-// The lists are a draft that Save sends whole; a stream's slots save at once, alone. Save sends the whole model; the engine keeps each stream's listed outcomes, mode and
-// slots, and the catch-all stream takes everything else.
+// The job is two: move a repository to another stream, and give a stream more or fewer slots. The find box shows the streams that hold a
+// word (a stream's name or one of its repositories), so "which stream takes this repository" is one typed word, not a read of every field.
+// The lists are a draft that Save sends whole; a stream's slots save at once, alone. The catch-all stream takes everything else.
+const wfind = view => String(view.wfind ?? '').trim().toLowerCase();
 function streamsHtml(view) {
   if (!view.laneCfg) return section('', view.lanesRead ? '<p class="zero">Outcome Factory does not report its work streams yet.</p>' : '<div class="skel"></div>');
-  const d = view.ldraft ?? laneDraft(view.laneCfg), kind = d.key === 'team' ? 'Teams' : 'Repositories', busy = !!view.pending?.lanes;
-  const clash = laneClash(d, wsName), dirty = lanesDirty(d, view.laneCfg);
-  // Each stream's slots: the same control as on its graph, one number in both places (ctl/lanes.js slotsWrite).
-  // Every row is a subgrid of the card's columns (setup.css .st-ws): name, field, cells, count, − and +, so they line up on all rows.
-  const rows = d.lanes.map((l, i) => { const step = slotStepHtml(streamSlots(view.laneCfg, l.id, view.stats), view.pending), name = wsName(l.id); return l.catchAll
-    ? `<div class="st-row st-wrow st-wall"><div class="st-t"><b>${esc(name)}</b><span>Every ${d.key === 'team' ? 'team' : 'repository'} no other work stream takes.</span></div>${step}</div>`
-    : `<div class="st-row st-wrow"><div class="st-t"><b>${esc(name)}</b></div><input class="inp st-in" data-lane="lane:${i}:values" value="${esc(l.values)}" placeholder="Separate with commas" aria-label="${esc(`${kind} of ${name}`)}" autocomplete="off" spellcheck="false">${step}</div>`; }).join('');
+  const d = view.ldraft ?? laneDraft(view.laneCfg), kind = d.key === 'team' ? 'Teams' : 'Repositories', one = d.key === 'team' ? 'team' : 'repository', busy = !!view.pending?.lanes;
+  const clash = laneClash(d, wsName), dirty = lanesDirty(d, view.laneCfg), q = wfind(view);
+  const shown = d.lanes.map((l, i) => [l, i]).filter(([l]) => !q || wsName(l.id).toLowerCase().includes(q) || String(l.values).toLowerCase().includes(q));
+  const rows = shown.map(([l, i]) => { const step = slotStepHtml(streamSlots(view.laneCfg, l.id, view.stats), view.pending), name = wsName(l.id), n = String(l.values).split(/[,\n]/).filter(x => x.trim()).length;
+    return l.catchAll
+      ? `<div class="st-row st-wrow st-wall"><div class="st-t"><b>${esc(name)}</b><span>Every ${one} no other work stream takes.</span></div>${step}</div>`
+      : `<div class="st-row st-wrow"><div class="st-t"><b>${esc(name)}</b><span>${n ? `${n} ${n === 1 ? one : one === 'team' ? 'teams' : 'repositories'}` : `No ${one}`}</span></div><textarea class="inp st-in st-repos" rows="${Math.min(6, Math.max(1, Math.ceil(String(l.values).length / 40)))}" data-lane="lane:${i}:values" placeholder="Separate with commas" aria-label="${esc(`${kind} of ${name}`)}" autocomplete="off" spellcheck="false">${esc(l.values)}</textarea>${step}</div>`; }).join('');
+  const find = `<div class="st-find"><input class="inp" id="st-wfind" type="search" value="${esc(view.wfind ?? '')}" placeholder="Find a work stream or ${one}" aria-label="Find a work stream or ${one}" autocomplete="off" spellcheck="false"><span>${q ? `${shown.length} of ${d.lanes.length}` : `${d.lanes.length} work streams. A ${one} is in one only.`}</span></div>`;
   const save = dirty || clash || (view.msg?.id === 'lanes') ? `<div class="st-row st-wsave st-savebar">${clash ? `<p class="st-res err" role="alert" data-why="streams_clash">${esc(clash)}</p>` : result('lanes', view.msg) || '<span></span>'}
     <div class="st-c"><button type="button" class="btn sm acc" data-act="lanes:save" ${dirty && !clash && !busy ? '' : 'disabled'}${busy ? ' aria-busy="true"' : ''}>${busy ? 'Saving…' : 'Save'}</button>${busyMark('lanes', view.pending)}</div></div>` : '';
-  return section(kind, `<div class="st-wsq"><div class="st-card st-ws">${rows}${save}</div></div>`);
+  return `${find}<div class="st-wsq"><div class="st-card st-ws">${rows || `<p class="st-note">No work stream or ${one} holds "${esc(view.wfind)}".</p>`}${save}</div></div>`;
 }
 
 // ---- Statuses: what each tracker status means, and where a write moves a ticket ---------------------------
-// The four meanings are a visible switcher; a write's status is a drop-down (a tracker can have many). A write that two
-// statuses fit comes first, as a question with no pick made: Outcome Factory moves nothing there until the owner picks.
+// One list, "Needs a look", holds everything that is not as expected: a write two statuses fit (a question, no pick made), a status
+// no meaning is set for, a meaning changed from its default, a write changed from its default or aimed at a status the tracker lacks.
+// What is as expected folds into one line that opens. A status is one row by its name: the engine keeps one meaning for a name,
+// so the same name in six teams is one control, not six. The split reads the saved state, so a row never moves while it is edited.
 const TRACKER = { linear: 'Linear', 'github-issues': 'GitHub Issues' };
 const chips = (label, opts, cur, act, busy) => `<div class="st-chips" role="group" aria-label="${esc(label)}">${opts.map(([k, word, hint]) =>
   `<button type="button" class="chip" aria-pressed="${k === cur}" data-act="${esc(act)}:${esc(k)}"${hint ? ` title="${esc(hint)}"` : ''}${busy ? ' disabled' : ''}>${esc(word)}</button>`).join('')}</div>`;
+const byName = v => { const m = new Map(); for (const s of v.statuses) { const o = m.get(s.name); if (o) o.teams.push(s.team); else m.set(s.name, { ...s, teams: [s.team].filter(Boolean) }); } return [...m.values()]; };
+// The rows that need a look, in order: [kind, item]. Shared by the list and the head's count, so the two always agree.
+function statusesNeed(view) {
+  const v = view.statuses; if (!v || v.error || !Array.isArray(v.statuses)) return [];
+  const saved = statusDraft(v);
+  return [...statusAsks(saved, v).map(a => ['ask', a]), ...byName(v).filter(s => saved.in[s.name] == null || saved.in[s.name] !== s.default).map(s => ['in', s]),
+    ...v.writes.filter(w => saved.out[w.stage] !== (w.default ?? null) || statusMissing(saved, w)).map(w => ['out', w])];
+}
 function statusesHtml(view) {
   const v = view.statuses;
   if (v === undefined) return section('', '<div class="skel"></div>');
   if (v === null) return section('', '<p class="zero">This Outcome Factory cannot show its tracker statuses yet.</p>');
   if (v.error) return section('', `<div class="st-card"><div class="st-row"><p class="st-res err" role="alert" data-why="statuses_load_failed">Could not load the statuses: ${esc(String(v.error).replace(/[.\s]+$/, ''))}.</p><div class="st-c"><button type="button" class="btn sm" data-act="stat:load">Try again</button></div></div></div>`);
   const d = view.sdraft ?? statusDraft(v), busy = !!view.pending?.statuses, name = TRACKER[v.tracker] ?? v.tracker;
-  const teams = new Set(v.statuses.map(s => s.team).filter(Boolean)).size > 1;
-  const asks = statusAsks(d, v).map(a => `<div class="st-row st-ask"><div class="st-t"><b>${esc(WRITES.find(([k]) => k === a.stage)?.[1] ?? a.stage)}: which status?</b>
+  const teamCount = new Set(v.statuses.map(s => s.team).filter(Boolean)).size;
+  const names = [...new Set(v.statuses.map(s => s.name))];
+  const askRow = a => `<div class="st-row st-ask"><div class="st-t"><b>${esc(WRITES.find(([k]) => k === a.stage)?.[1] ?? a.stage)}: which status?</b>
       <span>${esc(`"${a.status}" fits ${a.fits.join(' and ')}. Outcome Factory moves no ticket there until you pick one.`)}</span></div>
-    <div class="st-c">${chips(`Status for ${a.stage}`, a.fits.map(f => [f, f]), null, `stat:out:${a.stage}`, busy)}</div></div>`).join('');
-  // Rows that need a look (unmapped, or changed from the default as saved) come first; the rest follow, dense. The split reads the saved
-  // state, not the draft, so a row never moves while it is being edited.
-  const saved = statusDraft(v), look = s => saved.in[s.name] == null || saved.in[s.name] !== s.default;
-  const statRow = s => {
+    <div class="st-c">${chips(`Status for ${a.stage}`, a.fits.map(f => [f, f]), null, `stat:out:${a.stage}`, busy)}</div></div>`;
+  const inRow = s => {
     const cur = d.in[s.name], changed = cur !== s.default;
-    const where = [s.type && `${name} category: ${s.type}`, teams && s.team && `team ${s.team}`].filter(Boolean).join(' · ');
+    const where = [s.type && `${name} category: ${s.type}`, teamCount > 1 && s.teams.length && (s.teams.length === teamCount ? `all ${teamCount} teams` : `team ${s.teams.join(', ')}`)].filter(Boolean).join(' · ');
     const note = cur == null ? '<span class="st-lbl warn">Not mapped. Its tickets are held.</span>' : changed ? `<span class="st-lbl">Default: ${esc(MEANS.find(([k]) => k === s.default)?.[1] ?? 'not mapped')}</span>` : '';
     return `<div class="st-row"><div class="st-t"><b>${esc(s.name)}</b>${where || note ? `<span>${esc(where)}${where && note ? ' · ' : ''}${note}</span>` : ''}</div>
       <div class="st-c">${chips(`${s.name} means`, MEANS, cur, `stat:in:${s.name}`, busy)}${changed && s.default != null ? `<button type="button" class="btn sm ghost" data-act="stat:reset:${esc(s.name)}"${busy ? ' disabled' : ''}>Reset</button>` : ''}</div></div>`;
   };
-  const first = v.statuses.filter(look), rest = v.statuses.filter(s => !look(s));
-  const rows = (first.length ? `<div class="st-sub">Needs a look</div>${first.map(statRow).join('')}` : '') + (rest.length ? `<div class="st-sub">${first.length ? 'Mapped as expected' : 'All mapped as expected'}</div>${rest.map(statRow).join('')}` : '');
-  const names = [...new Set(v.statuses.map(s => s.name))];
-  const writes = v.writes.map(w => {
+  const outRow = w => {
     const cur = d.out[w.stage], label = WRITES.find(([k]) => k === w.stage)?.[1] ?? w.stage;
     const opts = [...new Set([...names, ...(cur ? [cur] : [])])];
-    const sub = statusMissing(d, w) ? `<span class="st-lbl warn">${esc(`${name} has no "${cur}". Nothing is written.`)}</span>` : cur !== (w.default ?? null) ? `<span>Default: ${esc(w.default ?? 'nothing')}</span>` : '';
-    return `<div class="st-row"><div class="st-t"><b>${esc(label)}</b>${sub}</div><div class="st-c">
+    const sub = statusMissing(d, w) ? `<span class="st-lbl warn">${esc(`${name} has no "${cur}". Nothing is written.`)}</span>` : cur !== (w.default ?? null) ? `<span class="st-lbl">Default: ${esc(w.default ?? 'nothing')}</span>` : '';
+    return `<div class="st-row"><div class="st-t"><b>${esc(`${label} moves a ticket to`)}</b>${sub}</div><div class="st-c">
       <select class="inp st-in" data-act="stat:out:${esc(w.stage)}" aria-label="${esc(`${label}: status`)}"${busy ? ' disabled' : ''}>
         <option value=""${cur == null ? ' selected' : ''}>Nothing</option>${opts.map(o => `<option value="${esc(o)}"${o === cur ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></div></div>`;
-  }).join('');
+  };
+  const need = statusesNeed(view), isNeed = new Set(need.map(([k, x]) => `${k}:${x.name ?? x.stage}`));
+  const first = need.map(([k, x]) => (k === 'ask' ? askRow(x) : k === 'in' ? inRow(x) : outRow(x))).join('');
+  const restIn = byName(v).filter(s => !isNeed.has(`in:${s.name}`)), restOut = v.writes.filter(w => !isNeed.has(`out:${w.stage}`));
+  const open = !!view.statOpen || !need.length && false;
+  const foldWords = `${restIn.length} ${restIn.length === 1 ? 'status' : 'statuses'} and ${restOut.length} ${restOut.length === 1 ? 'move' : 'moves'}${teamCount > 1 ? `, the same in ${teamCount} teams` : ''}`;
+  const rest = restIn.length || restOut.length ? `<div class="st-fold"><button type="button" class="st-foldb" data-act="stat:fold" aria-expanded="${open}">${shareIcon(open ? 'down' : 'right', 14)}<b>${need.length ? 'As expected' : 'All as expected'}</b><span>${esc(foldWords)}</span></button>
+    ${open ? `<div class="st-foldbody">${restIn.map(inRow).join('')}${restOut.map(outRow).join('')}</div>` : ''}</div>` : '';
   const dirty = statusDirty(d, v);
   const save = dirty || view.msg?.id === 'statuses' ? `<div class="st-row st-wsave st-savebar">${result('statuses', view.msg) || '<span></span>'}
     <div class="st-c">${dirty ? `<button type="button" class="btn sm" data-act="stat:undo"${busy ? ' disabled' : ''}>Undo changes</button>` : ''}<button type="button" class="btn sm acc" data-act="stat:save" ${dirty && !busy ? '' : 'disabled'}${busy ? ' aria-busy="true"' : ''}>${busy ? 'Saving…' : 'Save'}</button>${busyMark('statuses', view.pending)}</div></div>` : '';
-  return (asks ? section('Needs you', `<div class="st-card st-asks">${asks}</div>`) : '')
-    + section(`${name} statuses`, `<div class="st-card st-stat">${rows}</div>`)
-    + section('Where Outcome Factory moves a ticket', `<div class="st-card st-stat">${writes}${save}</div>`);
+  return `${first ? section('Needs a look', `<div class="st-card st-stat st-needs">${first}</div>`) : ''}${rest ? section('', `<div class="st-card st-stat st-asexp">${rest}</div>`) : ''}${save ? save.replace("st-savebar", "st-savebar st-savealone") : ''}`;
 }
 
 // ---- Tools by role --------------------------------------------------------------------------------------
-// Up to five tools are a visible row of choices; six or more are a drop-down.
+// One tile for each kind of work: its question, the menu picker, and what is wrong with it (not chosen, not installed).
 // The logos the page ships (web/integrations); a tool without one gets its initial on a tile.
 const LOGOS = { 'trash-panda': 'trash-panda.png', 'claude-swap': 'claude-swap.svg', poolshark: 'poolshark.svg', 'mission-status': 'mission-status.png' };
 const logo = t => t.logo || LOGOS[t.id] ? `<img class="tlogo" src="${esc(t.logo || `integrations/${LOGOS[t.id]}`)}" alt="" width="20" height="20">`
@@ -169,16 +189,21 @@ function pickerHtml(r, busy) {
   return `<details class="tpick"${busy ? ' aria-busy="true"' : ''}><summary class="tbtn" aria-label="${esc(r.name ?? r.role)}: ${esc(pick?.name ?? 'Choose')}">${pick ? `${logo(pick)}<span>${esc(pick.name ?? pick.id)}</span>` : '<span class="f">Choose</span>'}${icon('chevron-down', 14)}</summary>
     <div class="tmenu" role="menu">${r.tools.map(t => `<button type="button" role="menuitemradio" aria-checked="${t.id === r.chosen}" data-act="set:role:${esc(r.role)}:${esc(t.id)}"${busy ? ' disabled' : ''}>${logo(t)}<span class="tn">${esc(t.name ?? t.id)}</span>${t.recommended ? '<span class="trec">Recommended</span>' : ''}${t.installed === false ? '<span class="f">Not installed</span>' : ''}</button>`).join('')}</div></details>`;
 }
+// A role needs a look when a tool exists and none is chosen, or the chosen one is not installed. A role with no tool listed needs nothing from him.
+const roleNeed = r => (r.tools.length && !r.chosen ? 'Not chosen.' : r.tools.find(t => t.id === r.chosen)?.installed === false ? 'Not installed.' : null);
+const toolsNeed = view => (view.roles ? rolesView(view.roles, view.integrations).filter(roleNeed) : []);
 function roleHtml(r, { pending, msg }) {
-  const id = `role:${r.role}`, pick = r.tools.find(t => t.id === r.chosen);
-  const state = pick?.installed === false ? `<span class="st-inst"><span class="st-lbl warn">Not installed</span>${pick.install ? ` Run <code>${esc(pick.install)}</code>` : ''}</span>` : '';
-  return `<div class="st-trow" aria-label="${esc(r.name ?? r.role)}"><span class="st-tname">${esc(r.name ?? r.role)}</span>${pickerHtml(r, !!pending?.[id])}${busyMark(id, pending)}${state}${result(id, msg)}</div>`;
+  const id = `role:${r.role}`, pick = r.tools.find(t => t.id === r.chosen), need = roleNeed(r);
+  const state = pick?.installed === false ? `<span class="st-inst"><span class="st-lbl warn">Not installed.</span>${pick.install ? ` Run <code>${esc(pick.install)}</code>` : ''}</span>`
+    : need ? '<span class="st-lbl warn">Not chosen yet.</span>' : '';
+  return `<div class="st-trow${need ? ' need' : ''}" aria-label="${esc(r.name ?? r.role)}"><div class="st-t"><b>${esc(r.name ?? r.role)}</b>${r.question ? `<span>${esc(r.question)}</span>` : ''}</div><div class="st-c">${pickerHtml(r, !!pending?.[id])}${busyMark(id, pending)}</div>${state}${result(id, msg)}</div>`;
 }
 function toolsHtml(view) {
   if (view.roles === undefined) return section('', '<div class="skel"></div>');
   const rs = rolesView(view.roles, view.integrations);
   if (!rs.length) return section('', '<p class="zero">Outcome Factory does not list tools by role yet.</p>');
-  return section('', `<div class="st-card st-tools">${rs.map(r => roleHtml(r, view)).join('')}</div>`);
+  const first = [...rs.filter(roleNeed), ...rs.filter(r => !roleNeed(r))]; // a role that needs a look comes first
+  return section('', `<div class="st-card st-tools">${first.map(r => roleHtml(r, view)).join('')}</div>`);
 }
 
 // ---- The page -------------------------------------------------------------------------------------------
@@ -273,19 +298,13 @@ const NAV = [
   { group: 'Appearance', pages: [['appearance', 'Accent colour', 'The one colour for what waits on you, what you picked and what has focus.']] },
   { group: 'This Mac', app: true, pages: [['app', 'App', 'How the app keeps Outcome Factory running.'], ['notifications', 'Notifications', 'What the app tells you about.'], ['permissions', 'Permissions', 'What macOS lets Outcome Factory do.'], ['privacy', 'Updates and privacy', 'Updates, and what the app shares.'], ['voice', 'Voice', 'Whisper turns speech into text on this Mac. Nothing leaves it.'], ['advanced', 'Advanced', 'Only when you run the engine yourself.']] },
 ];
-// The one line each Factory page says about itself, in the head: [words, needs you?]. Null on pages that hold no live state.
+// The one line a page says about itself in its head, only when something waits on the owner: [words, true]. Null otherwise, so a pill always means "look here".
+// Each count is the length of the list the page shows under that name (statusesNeed, toolsNeed).
 function pageState(k, view) {
-  const used = view.stats?.slots?.used, total = totalOf(view); // used by Capacity
-  // General and Phone alerts say their state in their first row, so the head adds nothing there.
-  if (k === 'capacity') return total == null ? null : [`${used ?? 0} of ${total} slots in use`, false];
-  if (k === 'streams') return view.laneCfg ? [`${(view.ldraft ?? laneDraft(view.laneCfg)).lanes.length} work streams`, !!view.ldraft && lanesDirty(view.ldraft, view.laneCfg)] : null;
-  if (k === 'statuses') {
-    const v = view.statuses; if (!v || v.error) return null;
-    const d = statusDraft(v), n = statusAsks(d, v).length + v.statuses.filter(s => d.in[s.name] == null).length;
-    return n ? [`${n} need${n === 1 ? 's' : ''} a look`, true] : ['All mapped', false];
-  }
-  if (k === 'tools') { const rs = view.roles ? rolesView(view.roles, view.integrations) : []; const bad = rs.filter(r => r.tools.find(t => t.id === r.chosen)?.installed === false).length;
-    return rs.length ? [bad ? `${bad} not installed` : `${rs.length} tools set`, !!bad] : null; }
+  if (k === 'statuses') { const n = statusesNeed(view).length; return n ? [`${n} need${n === 1 ? 's' : ''} a look`, true] : null; }
+  if (k === 'tools') { const n = toolsNeed(view).length; return n ? [`${n} to set`, true] : null; }
+  if (k === 'streams' && view.laneCfg) { const d = view.ldraft; return d && (laneClash(d, wsName) || lanesDirty(d, view.laneCfg)) ? ['Not saved', true] : null; }
+  if (k === 'phone' && view.push?.phase === 'denied') return ['Blocked', true];
   return null;
 }
 export function setupHtml(a, b) {

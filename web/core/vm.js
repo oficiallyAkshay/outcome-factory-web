@@ -18,7 +18,7 @@ import { urgentFixes } from '../model/urgent.js';
 
 // The typical claim-to-done time: the median of the last ten timed tickets, so one slow or instant ticket does not move every finish time.
 const typicalMs = c => { const ms = [...(c?.last5?.ms ?? []), ...(c?.prev5?.ms ?? [])].filter(Number.isFinite).sort((a, b) => a - b); return ms.length >= 3 ? ms[ms.length >> 1] : null; };
-export const counts = { builds: 0, graph: 0, asks: 0 }; // for the tests: how often each costly part was built
+export const counts = { builds: 0, graph: 0, asks: 0, derives: 0, orders: 0 }; // for the tests: how often each costly part was built
 
 // ---- The key's cheap signature (L8) -------------------------------------------------------------------------------------
 // The key used to stringify the whole model on every load. Each object is signed once, by identity (a WeakMap), and an array or a map
@@ -61,7 +61,7 @@ const slotWaitOf = (laneCfg, stats) => (waitMemo.fn && waitMemo.laneCfg === lane
 let placeMemo = { tv: null, next: null, laneCfg: null, out: null };
 const placeOf = s => {
   if (placeMemo.out && placeMemo.tv === s.tv && placeMemo.next === s.next && placeMemo.laneCfg === s.laneCfg) return placeMemo.out;
-  return (placeMemo = { tv: s.tv, next: s.next, laneCfg: s.laneCfg, out: runOrder(s.tv ?? [], s.next, s.laneCfg) }).out;
+  return (placeMemo = { tv: s.tv, next: s.next, laneCfg: s.laneCfg, out: (counts.orders++, runOrder(s.tv ?? [], s.next, s.laneCfg)) }).out;
 };
 
 export function buildViewModel(s) {

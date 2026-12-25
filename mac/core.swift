@@ -182,6 +182,13 @@ struct Board: Equatable {
 /// The page route a ticket, question or outcome opens (the hash routes of web/model/route.js).
 enum Route {
   static func enc(_ s: String) -> String { s.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(CharacterSet(charactersIn: "-_."))) ?? s }
+  /// A read's route as a timing row names it: no query, the ticket id as {id} (never a name or id in a row).
+  static func timed(_ path: String) -> String {
+    var parts = (path.split(separator: "?").first.map(String.init) ?? path).split(separator: "/").map(String.init)
+    if parts.first == "api" { parts.removeFirst() }
+    if parts.count > 1, parts[0] == "tickets" { parts[1] = "{id}" }
+    return "GET " + parts.joined(separator: "/")
+  }
   /// The engine route that tries a refused call again.
   static func retry(_ key: String) -> String { "api/alarms/\(enc(key))/retry" }
   static func needs(_ id: String) -> String { "#/needs/\(enc(id))" }

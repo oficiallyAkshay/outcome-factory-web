@@ -19,12 +19,12 @@ const stageCol = t => (t.stage === 'new' ? 'ready' : t.stage);
 const KINDS = [[/^(hand[- ]?over|hand step|owner)/i, 'hand'], [/review|audit/i, 'review'], [/logo|site|design|screenshot|picture|visual|readme/i, 'visual'],
   [/release|ship|publish|gate/i, 'release'], [/spike|verify|check/i, 'spike'], [/fix|bug/i, 'fix']];
 
-// An outcome's card model, kept while everything it is built from is the same object: the outcome, the map of outcomes, the order of the
+// An outcome's card model, kept while everything it is built from is the same object: the outcome, the list of outcomes, the order of the
 // line, what is being asked or read, a pause, the urgent fixes and the slot answer. A frame made for a hover, a pick or a stream message
 // that moved none of these draws the same cards, so it takes them from here and never builds a card again.
 const CARDS = new WeakMap();
-function cardOf(o, outById, place, ctx) {
-  const sig = [outById, place, ctx?.asking, ctx?.reading, ctx?.paused, ctx?.urgent, ctx?.slotWait], hit = CARDS.get(o);
+function cardOf(o, outs, outById, place, ctx) {
+  const sig = [outs, place, ctx?.asking, ctx?.reading, ctx?.paused, ctx?.urgent, ctx?.slotWait], hit = CARDS.get(o);
   if (hit && hit.sig.every((v, i) => v === sig[i])) return hit.card;
   const card = cardModel(o, outById, { place, ctx });
   CARDS.set(o, { sig, card });
@@ -110,7 +110,7 @@ export function graphData(outs = [], { filter = 'open', hideDone = false, show =
     lines: o.lines.slice(0, 3).map(l => { const ts = namedTickets(l.text, o, outById); return { text: l.label ?? lineShown(plain(l.text)), met: l.met, cnt: ts ? { d: ts.filter(k => k.stage === 'done').length, n: ts.length } : null }; }), more: Math.max(0, o.lines.length - 3), allMet: o.lines.length > 0 && o.lines.every(l => l.met), live: o.live.map(l => ({ id: l.t.id, title: plain(l.t.title ?? l.t.id), mins: l.run?.started && now ? Math.max(0, Math.round((now - l.run.started) / 60000)) : null })),
     left: o.lines.filter(l => !l.met).map(l => l.label ?? lineShown(plain(l.text))), met: o.met, nl: o.lines.length, seg: o.seg, askId: o.asks[0]?.id ?? null, repo: o.head.repo ?? o.kids.find(k => k.repo)?.repo ?? null,
     lane: o.head.lane ?? null, order: o.head.order ?? null, team: o.head.team ?? null,
-    pics: o.kids.flatMap(k => [...String(k.body ?? '').matchAll(/!\[[^\]]*\]\(<?([^)\s>]+)>?\)/g)].map(x => x[1])).slice(0, 3), card: cardOf(o, outById, place, ctx) }));
+    pics: o.kids.flatMap(k => [...String(k.body ?? '').matchAll(/!\[[^\]]*\]\(<?([^)\s>]+)>?\)/g)].map(x => x[1])).slice(0, 3), card: cardOf(o, outs, outById, place, ctx) }));
   // Columns by what waits on what (an outcome sits right of the one it waits on); within a column, the ones that need you first.
   const rank = { waiting: 0, running: 1, open: 2, done: 3 };
   nodes.sort((a, b) => rank[a.stage] - rank[b.stage] || b.n - a.n);

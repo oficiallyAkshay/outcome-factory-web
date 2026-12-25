@@ -17,7 +17,7 @@
 // Usage (the gate check, from the base's copy): BASE_DIR=base HEAD_DIR=. PR_BODY="<body>" node base/scripts/new-controls.mjs
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { isMain } from './is-main.mjs';
 import { kindOf } from './pr-kind.mjs';
 
 const INTERACTIVE = new Set(['button', 'a', 'summary', 'input', 'select', 'textarea']);
@@ -168,7 +168,7 @@ export function judge({ kind, body = '', before, after }) {
   };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta.url)) {
   const body = process.env.PR_BODY ?? '';
   const v = judge({ kind: kindOf(body) ?? 'fix', body, before: controlsOfDir(process.env.BASE_DIR || 'base'), after: controlsOfDir(process.env.HEAD_DIR || '.') });
   (v.refused ? console.error : console.log)(v.message);

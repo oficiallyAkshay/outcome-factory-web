@@ -2,7 +2,7 @@
 // copied by this script, so the two never drift: `node scripts/appui-tokens.mjs` rewrites the block, `--check` exits 1 when it differs
 // (tests/appui-tokens.test.mjs runs the same check).
 import { readFileSync, writeFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { isMain } from './is-main.mjs';
 
 const APP = new URL('../web/app.css', import.meta.url), UI = new URL('../mac/onboarding/appui.css', import.meta.url);
 const uncomment = s => s.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -30,7 +30,7 @@ export const wantedBlock = () => `.appui { color-scheme: dark; ${appTokens().map
 const tokenLine = css => css.split('\n').findIndex(l => l.startsWith('.appui {') && l.includes('--bg:'));
 export const haveBlock = () => { const lines = readFileSync(UI, 'utf8').split('\n'), i = tokenLine(lines.join('\n')); return i < 0 ? null : lines[i]; };
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   const want = wantedBlock(), have = haveBlock();
   if (process.argv.includes('--check')) { if (have !== want) { console.error('appui.css tokens differ from web/app.css :root; run node scripts/appui-tokens.mjs'); process.exit(1); } }
   else { const lines = readFileSync(UI, 'utf8').split('\n'); lines[tokenLine(lines.join('\n'))] = want; writeFileSync(UI, lines.join('\n')); }

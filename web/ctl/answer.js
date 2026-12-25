@@ -191,7 +191,7 @@ const pickMany = ({ name, args, act, el }) => {
   else { pickOption(id, key); if (pickedElse(id, key, fieldOf(el))) return; }
   invalidate(); focusAfterPaint(() => [...document.querySelectorAll('[data-act]')].find(x => x.dataset.act === act));
 };
-register('allpics', ({ arg }) => { S.allPics[arg] = true; invalidate(); }); // a follow-up's earlier pictures, all of them
+register('rtab', ({ args }) => { S.roundTab[args[0]] = Number(args[1]); invalidate(); }); // a question's round tab; the draft stays in S.draft
 register('mall', pickMany); register('mpick', pickMany);
 register('gpick', ({ args, act }) => { // the pick keeps the focus, so Tab and Space go on from it
   const [id, ...rest] = args, key = rest.join(':');

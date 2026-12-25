@@ -127,7 +127,7 @@ export const makeState = () => ({
   attachMsg: {}, // why a file was not added or not sent, by box key
   voice: null, // the voice note a box records: { key, state: 'rec' | 'writing', at, stopped, levels } (ctl/voice.js)
   play: null, // the voice note that plays: { id, t, dur, on } (ctl/voice.js)
-  allPics: {}, // Show all pictures was clicked on a follow-up question, by ticket
+  roundTab: {}, // the round tab looked at on a question with earlier rounds, by ticket (none: the open round)
   whisperSetup: null, // Voice settings' open Whisper setup (ctl/whisper.js): { pick, getting }; null when closed
   dict: null, // dictation into one field (ctl/dictate.js): { fid, owner, at: { value, start, end }, state: 'on'|'denied'|'error', why }
   sent: null, // the answer's send state: { id, err, msg }

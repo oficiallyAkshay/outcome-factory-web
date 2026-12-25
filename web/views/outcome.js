@@ -25,9 +25,9 @@ function ongoingLine(o) {
   const state = o.lines.length ? `${o.met} of ${plural(o.lines.length, 'line')} holding` : 'Ongoing';
   return `${holdDot(o.asks.length)}<span><b>${word}</b> · ${state}${o.running.length ? ' · Checking' : ''}</span>`;
 }
-function doneLine(o, now, byOut, side) {
+function doneLine(o, now, byOut, side, ctx) {
   const when = o.reached ? '<b>Reached</b>' : o.left != null ? `<b>Done about ${rel(o.left, 'eta')}</b>` : o.n ? '' : '<span>No tickets yet</span>';
-  const m = o.n ? outcomeMarks(o, { byOut }) : null;
+  const m = o.n ? outcomeMarks(o, { byOut, ctx }) : null;
   return `${o.n ? `<a class="strip" href="${side ? '#' : outHref(o.id, 'tickets')}" data-act="gstrip:${esc(o.id)}" title="Open the tickets">${cells(m.seg, 30, { ids: m.ids })}</a>` : ''}${when}`;
 }
 function headTabs(o, tab, runsN, side, byOut) {
@@ -42,9 +42,10 @@ const tabLink = (o, side, tab) => ([k, l, n]) => {
 export const closeTools = () => `<div class="gside-tools"><button type="button" class="btn sm ghost gside-x" data-act="gside:close" aria-label="Close">${icon('x', 14)}</button></div>`;
 
 // side: drawn in the graph's outcome pane, where a tab switches in place (data-act="gtab:…") and Plan is left out,
-// because the graph beside it already is the plan. now: the clock for "Done about"; byOut: outcome id to outcome.
-export function headHtml(o, tab, runsN, { side = false, now, byOut = {} } = {}) {
-  const line = o.ongoing ? ongoingLine(o) : doneLine(o, now, byOut, side);
+// because the graph beside it already is the plan. now: the clock for "Done about"; byOut: outcome id to outcome;
+// ctx: what the page knows (the answers being read), so the strip draws the same cells as the rail.
+export function headHtml(o, tab, runsN, { side = false, now, byOut = {}, ctx = null } = {}) {
+  const line = o.ongoing ? ongoingLine(o) : doneLine(o, now, byOut, side, ctx);
   const tabs = headTabs(o, tab, runsN, side, byOut);
   return `<div class="phead">${side ? closeTools() : ''}<span class="id">${esc(o.id)}</span><h1>${esc(o.title)}</h1><div class="pr">${line}</div></div>
     <nav class="ptabs" aria-label="Outcome">${tabs.map(tabLink(o, side, tab)).join('')}</nav>`;
@@ -269,7 +270,7 @@ function ticketRow(t, c) {
     anyRuns ? `<td class="nowrap m">${runCell(byT[t.id] ?? [], now)}</td>` : '',
     anyWaits ? `<td class="nowrap m">${b.length ? esc(b.join(', ')) : '<span class="f">–</span>'}</td>` : '',
   ].join('');
-  const mark = `<td>${stageCell(t, liveTk.has(t.id), ctx)}<span class="sr">${esc(stateWords(t))}</span></td>`;
+  const mark = `<td>${stageCell(t, liveTk.has(t.id), ctx)}<span class="sr">${esc(stateWords(t, { reading: ctx?.reading }))}</span></td>`;
   return `<tr class="row" data-ticket="${esc(t.id)}" tabindex="0" aria-selected="${t.id === sel}">${mark}${nameCell}${cols}<td class="nowrap m">${rel(t.updated ?? 0, 'ago')}</td></tr>`;
 }
 function ticketTable(shown, c) {

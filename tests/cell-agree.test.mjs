@@ -31,6 +31,9 @@ test('cellOf: every stage, every context', () => {
   assert.equal(cellOf(T('a', 'waiting'), { asking: new Set(['a']) }), 'q');
   assert.equal(cellOf(T('a', 'waiting'), { asking: new Set(['b']) }), 'g');
   assert.equal(cellOf(T('a', 'waiting'), { asking: new Set(['a']), reading: new Map([['a', {}]]) }), 'a', 'your answer is being read');
+  assert.equal(cellOf(T('a', 'waiting'), { asking: new Set(['b']), reading: new Map([['b', {}]]) }), 'g', 'only the answered ticket reads');
+  assert.equal(cellOf(T('a', 'waiting'), { asking: new Set(['a']), reading: new Map() }), 'q', 'the read ended: back to the tracker cell');
+  for (const s of ['done', 'running', 'held', 'stopped', 'ready']) assert.notEqual(cellOf(T('a', s), { reading: new Map([['a', {}]]) }), 'a', `only a waiting ticket reads: ${s}`);
   assert.equal(cellOf(T('a', 'waiting'), { asking: new Set(['b']), paused: true }), 'g');
   assert.equal(cellOf(T('a', 'held')), 'g');
   assert.equal(cellOf(T('a', 'stopped')), 'x');

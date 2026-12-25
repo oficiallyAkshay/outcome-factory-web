@@ -32,8 +32,7 @@
 .st-factory .st-res { margin:var(--s2) 0 0 }
 
 /* Slots: this machine's figures, the advice, the count. */
-.st-host { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--s4); padding:var(--s3) 0 }
-.st-host div { display:grid; gap:var(--s0) } .st-host b { font-size:var(--t1); font-weight:var(--w-med); letter-spacing:-.01em } .st-host span { font-size:var(--t4); color:var(--muted) }
+.st-host { margin:0; padding:var(--s3) 0; border-top:1px solid var(--line); font-size:var(--t4); color:var(--muted) }
 .st-adv { display:flex; align-items:center; gap:var(--s3); flex-wrap:wrap; padding:var(--s3) 0; border-top:1px solid var(--line) }
 .st-adv p { margin:0; font-size:var(--t3); flex:1; min-width:0 }
 .st-slots .st-note { border-top:1px solid var(--line) } .st-slots .st-note:first-child { border-top:0 }
@@ -204,3 +203,11 @@
 .st-vok { display:flex; align-items:center; gap:var(--s3); min-width:0 }
 .st-okmark { width:28px; height:28px; border-radius:50%; background:var(--done); color:var(--done-ink); display:grid; place-items:center; flex:none }
 @media (prefers-reduced-motion:reduce) { .st-bar i { transition:none } }
+
+/* The shared frame (owner redo): the head says the page's job and, in one pill, its state; a draft page's Save stays in view at the foot. */
+.st-h2 { display:flex; align-items:center; gap:var(--s3); flex-wrap:wrap }
+.st-state { display:inline-flex; align-items:center; gap:var(--s2); height:var(--h-sm); padding:0 var(--s3); border:1px solid var(--line2); border-radius:var(--r-pill); font-size:var(--t4); color:var(--dim) }
+.st-state i { width:6px; height:6px; border-radius:50%; background:var(--ok) } .st-state.warn { color:var(--acc); border-color:var(--acc-line); background:var(--acc-wash) } .st-state.warn i { background:var(--acc) }
+.st-sub { padding:var(--s3) 0 var(--s1); border-top:1px solid var(--line); font-size:var(--t4); font-weight:var(--w-med); color:var(--muted) } .st-sub:first-child { border-top:0 }
+.st-savebar { position:sticky; bottom:0; z-index:1; margin:0 calc(-1 * var(--s4)); padding:var(--s3) var(--s4); background:var(--surf); border-top:1px solid var(--acc-line); border-radius:0 0 var(--r) var(--r) }
+.st-head + .sec { margin-top:calc(-1 * var(--s3)) }

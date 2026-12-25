@@ -3,7 +3,7 @@
 // keep one). A feature gives an app user or a developer more power; a fix is a fix or internal work.
 // The same rule as the engine's scripts/pr-kind.mjs; the gate check fails a pull request without one.
 // Usage (the gate check): PR_BODY="<body>" node scripts/pr-kind.mjs
-import { pathToFileURL } from 'node:url';
+import { isMain } from './is-main.mjs';
 
 export const KINDS = ['feature', 'fix'];
 
@@ -13,7 +13,7 @@ export function kindOf(body) {
   return named.size === 1 ? [...named][0] : null;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta.url)) {
   const kind = kindOf(process.env.PR_BODY);
   if (!kind) {
     console.error('This pull request names no kind. Keep one line in its description: "Kind: feature" (it gives an app user or a developer more power) or "Kind: fix" (fixes and internal work).');

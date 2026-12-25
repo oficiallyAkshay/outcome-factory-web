@@ -100,6 +100,6 @@ export function works({ group, evidence, tree, now = Date.now() } = {}) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [part, ...rest] = process.argv.slice(2);
   const opt = n => { const i = rest.indexOf(n); return i >= 0 ? rest[i + 1] : undefined; };
-  const n = part === 'works' ? works({ group: rest.find(a => !a.startsWith('--')), evidence: opt('--evidence') ?? process.env.OF_WORKS_EVIDENCE }) : part === 'config' ? await config({ saved: opt('--saved') ?? process.env.OF_CONFIG_SAVED, ...(opt('--tree') ? { tree: opt('--tree') } : {}) }) : FAIL;
+  const n = part === 'works' ? works({ group: rest.find((a, i) => !a.startsWith('--') && !rest[i - 1]?.startsWith('--')), evidence: opt('--evidence') ?? process.env.OF_WORKS_EVIDENCE }) : part === 'config' ? await config({ saved: opt('--saved') ?? process.env.OF_CONFIG_SAVED, ...(opt('--tree') ? { tree: opt('--tree') } : {}) }) : FAIL;
   process.stdout.write(`${n}\n`);
 }

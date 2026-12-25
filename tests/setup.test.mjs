@@ -64,7 +64,7 @@ test('Settings is grouped pages: Factory (General, Capacity, Tools), and This Ma
   assert.match(h, /class="st-glab">Factory<[^]*data-act="setup:general"[^]*data-act="setup:capacity"[^]*data-act="setup:tools"/);
   assert.doesNotMatch(h, /This Mac/, 'no app pages in a browser');
   assert.match(h, /class="st-nav on" data-act="setup:general" aria-current="page"/, 'General opens first');
-  assert.match(h, /class="st-state"[^>]*>[^]*Running/, 'the head says the page state in one pill');
+  assert.match(setupHtml({ ...S(), page: 'capacity' }), /class="st-state"[^>]*>[^]*in use/, 'the head says the page state in one pill');
   assert.doesNotMatch(setupHtml({ ...S(), page: 'capacity' }), /class="lab">Slots</, 'a page of one card has no label that repeats its title');
   assert.doesNotMatch(setupHtml({ ...S(), page: 'tools' }), /class="lab">Tools</);
   assert.match(setupHtml({ ...S(), page: 'nope' }), /aria-current="page">General</, 'an unknown page falls back to General');
@@ -75,7 +75,7 @@ test('Settings is grouped pages: Factory (General, Capacity, Tools), and This Ma
 });
 test('the factory pause is a large switch with its state in words', () => {
   const on = setupHtml(S());
-  assert.match(on, /class="st-sw" role="switch" aria-checked="true" aria-label="Factory running"[^>]*data-act="set:pause"/);
+  assert.match(on, /class="st-sw lg" role="switch" aria-checked="true" aria-label="Factory running"[^>]*data-act="set:pause"/);
   assert.match(on, /<b>Running<\/b>/);
   const s = S(); s.config.paused = true;
   const off = setupHtml(s);

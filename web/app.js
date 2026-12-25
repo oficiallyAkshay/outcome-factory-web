@@ -62,6 +62,7 @@ startClocks();
   // Sample lessons stand in through the api layer, and only for a demo, samples or ?fixture=lessons: a plain page asks the engine alone,
   // so an engine without the lessons route is told so (api.missing) and never answered with made-up rows.
   if (params.has('demo') || params.has('samples') || params.has('fixture')) (await import('./fixtures/lessons.js')).installLessonsFixture(base(), { fallback: params.get('fixture') !== 'lessons' });
+  if (!params.has('demo')) startSendingTimes(); // the timing rows go to the engine about once a minute, from the first moment: a slow first read never holds them (core/times.js)
   restore(); // a reload keeps the page you were on
   routed();
   resumeSaves(); // a save that waited when the window closed goes now, once
@@ -70,7 +71,6 @@ startClocks();
   startLive(params);
   startMeters();
   configureTimes({ jobs: () => (S.runs ?? []).filter(r => r.state === 'running').length }); // the jobs running when a click is made ride on its timing row
-  if (!params.has('demo')) startSendingTimes(); // the timing rows go to the engine about once a minute (core/times.js)
   if (touring) startTour(params.get('tour')); // after the first read, so the sample is there
   else whatsNewBoot(); // What's new once after an update: it needs the engine's version from the first read
 })();

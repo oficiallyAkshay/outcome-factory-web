@@ -144,3 +144,17 @@ test('a new route of the window is neither untimed nor unlisted: every route is 
   const names = routes.map(r => `${r.method} ${sample(r.path)}`);
   assert.deepEqual(LEFT_OUT.filter(k => !names.some(n => n.split(' ')[0] === k.split(' ')[0] && leftOut(...n.split(' ')) && new RegExp(`^${k.split(' ')[1].split('*').join('[^/]+')}$`).test(n.split(' ')[1]))), ['POST window-times']);
 });
+
+test('rows go to the engine in small batches; a refused batch is dropped from the try and its rows wait', async () => {
+  const r = rig();
+  for (let i = 0; i < 120; i++) { clicked(); r.tick(5); drawn({ view: 'home' }); r.frames(); }
+  assert.equal(await sendTimes(), true);
+  assert.deepEqual(r.sent.map(b => b.rows.length), [50, 50, 20]);
+  assert.ok(r.sent.every(b => b.rows.every(x => Object.keys(x).sort().join() === 'at,jobs,kind,ms,ok,what')));
+  assert.equal(r.rows().length, 0);
+  const down = rig({ fail: { __down: true } });
+  for (let i = 0; i < 60; i++) { clicked(); down.tick(5); drawn({ view: 'home' }); down.frames(); }
+  assert.equal(await sendTimes(), false);
+  assert.equal(down.sent.length, 1, 'one refused post, no retry loop');
+  assert.equal(down.rows().length, 60);
+});

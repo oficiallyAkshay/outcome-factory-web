@@ -217,8 +217,8 @@ enum AppFaults {
   static let pageScript = """
     (()=>{const h=globalThis.webkit?.messageHandlers?.fault;if(!h)return;
     const top=s=>{for(const l of String(s||'').split('\\n')){const m=/^(?:([^@]*)@)?((?:of-app|of-guide):\\/\\/app\\/[^\\s?#]*?):(\\d+):\\d+$/.exec(l.trim());if(m)return{function:m[1]||'',url:m[2],line:+m[3]}}return{}};
-    const NAMES=['TypeError','RangeError','ReferenceError','SyntaxError'],
-    info=(x,t)=>{if(!(x&&typeof x==='object'))return{origin:'none'};const n=x.name;return{error_name:NAMES.includes(n)?n:'other',origin:t.url?'ours':/:\\d+:\\d+/.test(String(x.stack||''))?'outside':'unplaced'}};
+    const NAMES=['typeerror','rangeerror','referenceerror','syntaxerror'],
+    info=(x,t)=>{if(!(x&&typeof x==='object'))return{origin:'none'};const n=String(x.name).toLowerCase();return{error_name:NAMES.includes(n)?n:'other',origin:t.url?'ours':/:\\d+:\\d+/.test(String(x.stack||''))?'outside':'unplaced'}};
     addEventListener('error',e=>{const t=top(e.error&&e.error.stack);h.postMessage({kind:'uncaught',...(t.url?t:{url:e.filename,line:e.lineno}),...info(e.error,t)})});
     addEventListener('unhandledrejection',e=>{const t=top(e.reason&&e.reason.stack);h.postMessage({kind:'uncaught',...t,...info(e.reason,t)})});
     const seen=new WeakSet(),look=()=>{for(const el of document.querySelectorAll('[role="alert"]')){if(seen.has(el))continue;seen.add(el);h.postMessage({kind:'shown',class:el.getAttribute('class')||'',why:el.getAttribute('data-why')||'',view:document.documentElement.getAttribute('data-view')||''})}};
@@ -241,7 +241,7 @@ enum AppFaults {
       // Its class and origin are fixed words from the page script, never the message or the stack.
       var extra: [String: Any] = [:]
       if let o = b["origin"] as? String, ["ours", "outside", "none", "unplaced"].contains(o) { extra["origin"] = o }
-      if let n = b["error_name"] as? String, ["TypeError", "RangeError", "ReferenceError", "SyntaxError", "other"].contains(n) { extra["error_name"] = n }
+      if let n = b["error_name"] as? String, ["typeerror", "rangeerror", "referenceerror", "syntaxerror", "other"].contains(n) { extra["error_name"] = n }
       let place = (b["url"] as? String).flatMap { CodePlace.page(url: $0, line: (b["line"] as? NSNumber)?.intValue ?? 0, function: b["function"] as? String) }
       if place == nil, extra["origin"] as? String == "ours" { extra["origin"] = "unplaced" }
       shared.report("uncaught", place, extra)

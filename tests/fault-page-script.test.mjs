@@ -26,7 +26,7 @@ const OURS = 'draw@of-app://app/model/tickets.js:12:5';
 
 test('a script error carries its class and origin and never its message', () => {
   const [p] = run(l => l.error({ error: err('TypeError', `${OURS}\nboot@of-app://app/app.js:3:1`), filename: '', lineno: 0 }));
-  assert.equal(p.error_name, 'TypeError');
+  assert.equal(p.error_name, 'typeerror');
   assert.equal(p.origin, 'ours');
   assert.equal(p.line, 12);
   assert.ok(!JSON.stringify(p).includes('secret') && !JSON.stringify(p).includes('private words'));
@@ -37,7 +37,7 @@ test('a class outside the list is other', () => {
 });
 test('a rejection carries class and origin too', () => {
   const [p] = run(l => l.unhandledrejection({ reason: err('RangeError', OURS) }));
-  assert.deepEqual([p.error_name, p.origin], ['RangeError', 'ours']);
+  assert.deepEqual([p.error_name, p.origin], ['rangeerror', 'ours']);
 });
 test('an error with frames but none of ours is outside; with no frames it is unplaced', () => {
   assert.equal(run(l => l.error({ error: err('TypeError', 'x@https://cdn.test/a.js:1:2') }))[0].origin, 'outside');

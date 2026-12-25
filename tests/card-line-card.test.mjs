@@ -251,3 +251,15 @@ test('keyboard focus on a line opens its card beside the outcome card, Esc close
   Object.assign(globalThis, { innerWidth: 1280, innerHeight: 800 }); oc.getBoundingClientRect = wide;
   stop();
 });
+
+test('after a source change no check-in of the earlier source is drawn, and a manual one of the present source is', () => {
+  const proof = { target: { comparison: '>=', number: 3, unit: 'count' }, window: null, trigger: { type: 'event', event: 'pr-merged' }, source: { type: 'command', command: 'npm run probe', read: 'ok' }, readOn: 'mini' };
+  const edits = [{ by: 'owner', at: d(18), changes: [{ field: 'source', from: { type: 'file', path: 'a.txt', read: 'n' }, to: proof.source }] }];
+  const old = { kind: 'value', value: 1, made: d(17), counts: false }, oldManual = { kind: 'value', value: 1, made: d(17) + 60_000, counts: false, manual: true };
+  const none = card(rec({ ...LIVE.waiting, proof, checkIns: [old, oldManual], edits })).line(2).h;
+  assert.equal(cells(none).filter(c => c[0] !== 'due').length, 0, 'no cell of the earlier source');
+  assert.match(none, /lc-c due/, 'the next check shows, as for a new proof');
+  const manual = { kind: 'value', value: 2, made: d(19), counts: false, manual: true };
+  const h = card(rec({ ...LIVE.waiting, proof, checkIns: [old, manual], edits })).line(2).h;
+  assert.deepEqual(cells(h).filter(c => c[0] !== 'due').map(c => c[1]), ['2'], 'only the manual check of the present source');
+});

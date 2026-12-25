@@ -30,6 +30,18 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 ```
 
+## Why Observable Plot draws every chart
+
+The proof card's four forms and the outcome page's chart all use Plot (`web/vendor/plot.js`, one file, loaded by the proof card when a card first needs it). It was drawn beside two other libraries on the same real readings of a number over time against its limit:
+
+| Library | Licence | File, raw / gzip | Drawing | Result |
+|---|---|---|---|---|
+| Observable Plot 0.6.16 | ISC | 391 KB / 132 KB | SVG | Kept. Every reading, limit, floor mark and hover ring is a DOM node, so a test reads it and a screen reader or the card's own styles reach it. |
+| uPlot 1.6.32 | MIT | 51 KB / 22 KB | canvas | Smallest, but a canvas: no node for a reading, its own legend and tick style fight the card, and the limit, skipped and unread marks need custom drawing. |
+| Chart.js 4.4.4 | MIT | 205 KB / 70 KB | canvas | Clear, but a canvas with its own tooltip layer, and no better than Plot for these forms. |
+
+None was clearly better, so Plot stays and no second library is vendored.
+
 ## Chat bundle
 
 `web/vendor/chat/chat.js` and `chat.css` bundle these packages. Each is under its own licence; the copyright is held by that package's authors.

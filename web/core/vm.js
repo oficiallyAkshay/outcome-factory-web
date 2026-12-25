@@ -56,12 +56,23 @@ function perOutcome(s) {
 // The map of outcomes and the slot answer are the same object while the outcomes, the lanes and the stats are: the card models are kept by them.
 let outsMemo = { outs: null, map: null };
 const outByIdOf = outs => (outsMemo.map && outsMemo.outs === outs ? outsMemo.map : (outsMemo = { outs, map: Object.fromEntries((outs ?? []).map(o => [o.id, o])) }).map);
-let waitMemo = { laneCfg: null, stats: null, fn: null };
-const slotWaitOf = (laneCfg, stats) => (waitMemo.fn && waitMemo.laneCfg === laneCfg && waitMemo.stats === stats ? waitMemo.fn : (waitMemo = { laneCfg, stats, fn: lane => slotWait(laneCfg, lane, stats) }).fn);
-let placeMemo = { tv: null, next: null, laneCfg: null, out: null };
+// A write to the lanes (a slot count, a pause) makes a new laneCfg, but the cards hold only what these two read from it. The slot answer
+// stays the same function while it gives the same words for every lane, and the run order stays while the lane ids and the catch-all are
+// the same, so a click on a stepper or a stop sign never builds every card and the whole order again before its first frame.
+let waitMemo = { laneCfg: null, stats: null, fn: null, sig: null };
+const slotWaitOf = (laneCfg, stats) => {
+  if (waitMemo.fn && waitMemo.laneCfg === laneCfg && waitMemo.stats === stats) return waitMemo.fn;
+  const sig = JSON.stringify([null, ...(laneCfg?.lanes ?? []).map(l => l.id)].map(id => slotWait(laneCfg, id, stats)));
+  const same = waitMemo.fn && waitMemo.sig === sig;
+  waitMemo = { laneCfg, stats, sig, fn: same ? waitMemo.fn : lane => slotWait(laneCfg, lane, stats) };
+  return waitMemo.fn;
+};
+let placeMemo = { tv: null, next: null, laneCfg: null, shape: null, out: null };
+const shapeOf = laneCfg => (laneCfg?.lanes ? JSON.stringify(laneCfg.lanes.map(l => [l.id, !!l.catchAll])) : null);
 const placeOf = s => {
-  if (placeMemo.out && placeMemo.tv === s.tv && placeMemo.next === s.next && placeMemo.laneCfg === s.laneCfg) return placeMemo.out;
-  return (placeMemo = { tv: s.tv, next: s.next, laneCfg: s.laneCfg, out: (counts.orders++, runOrder(s.tv ?? [], s.next, s.laneCfg)) }).out;
+  const shape = shapeOf(s.laneCfg);
+  if (placeMemo.out && placeMemo.tv === s.tv && placeMemo.next === s.next && placeMemo.shape === shape && (shape !== null || placeMemo.laneCfg === s.laneCfg)) return placeMemo.out;
+  return (placeMemo = { tv: s.tv, next: s.next, laneCfg: s.laneCfg, shape, out: (counts.orders++, runOrder(s.tv ?? [], s.next, s.laneCfg)) }).out;
 };
 
 export function buildViewModel(s) {

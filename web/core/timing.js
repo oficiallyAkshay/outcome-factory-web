@@ -53,4 +53,5 @@ export const TIMES_READ_LIMIT_MS = 30000; // a read or a save the engine has not
 export const TIMES_STOPPED_MS = 100; // a read a page change stopped before it was this old is left out; an older one is timed as failed
 export const TIMES_AWAY_MS = 3000; // a save that fails to connect this fast met an engine that is gone or restarting (held); a slower failure met one that hung
 export const TIMES_CLICK_STALE_MS = 10000; // a click whose page never drew in full by now is left out
+export const TIMES_CLICK_IDLE_MS = 60; // a click that has asked for no draw by now changes no page: its timing is dropped
 export const SAVE_RETRY_MS = 3000; // a save that waits for the engine is sent again this often (and at once when the browser says it is online)

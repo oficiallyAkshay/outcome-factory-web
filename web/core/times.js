@@ -2,7 +2,7 @@
 // that draws a page. The rows wait in the window's own storage while the engine is away, so a freeze is never lost.
 // A row: { at, kind: read | poll | save | restart | draw, ms, jobs, ok, what } and no other field. `what` is the route with its ids as {id};
 // `jobs` is the number of jobs running when the call or click was made. No ticket id, text or name is ever kept.
-import { TIMES_SEND_MS, TIMES_READ_LIMIT_MS, TIMES_STOPPED_MS, TIMES_AWAY_MS, TIMES_CLICK_STALE_MS } from './timing.js';
+import { TIMES_SEND_MS, TIMES_READ_LIMIT_MS, TIMES_STOPPED_MS, TIMES_AWAY_MS, TIMES_CLICK_STALE_MS, TIMES_CLICK_IDLE_MS } from './timing.js';
 import { send, TYPES, canTimes } from './bridge.js';
 import { KEYS, local, kept, set, remove } from './persist.js';
 
@@ -27,7 +27,7 @@ export const leftOut = (method, path) => OUT.some(o => o.m === method && o.re.te
 export const routeOf = (method, path) => `${method} ${clean(path).replace(/^(tickets|outcomes|lessons|lanes|streams|reports|roles|integrations)\/(?!order$)[^/]+/, '$1/{id}/').replace(/\/\/+/g, '/').replace(/\/$/, '').replace(/\/lines\/[^/]+/, '/lines/{id}').replace(/\/layout\/[^/]+\/[^/]+$/, '/layout/{id}/{id}')}`;
 
 const realTimeout = globalThis.setTimeout.bind(globalThis); // kept at load: a page or a test that swaps the clock's timers never sees this one
-let env = { jobs: () => 0, now: () => globalThis.performance?.now?.() ?? Date.now(), wall: () => new Date().getTime(), store: () => local(), hidden: () => globalThis.document?.visibilityState === 'hidden', raf: f => (globalThis.requestAnimationFrame ?? (g => setTimeout(g, 16)))(f), after: (f, ms) => realTimeout(f, ms), mirror: rows => { if (canTimes()) send(TYPES.times, { rows }); } };
+let env = { jobs: () => 0, version: () => 0, now: () => globalThis.performance?.now?.() ?? Date.now(), wall: () => new Date().getTime(), store: () => local(), hidden: () => globalThis.document?.visibilityState === 'hidden', raf: f => (globalThis.requestAnimationFrame ?? (g => setTimeout(g, 16)))(f), after: (f, ms) => realTimeout(f, ms), mirror: rows => { if (canTimes()) send(TYPES.times, { rows }); } };
 export const configureTimes = (o = {}) => { env = { ...env, ...o }; };
 // The rows are parsed from the store once and written back in one write for a burst of calls: a page change makes hundreds of reads,
 // and parsing and writing the whole list for each of them was most of the time a click took on a big board.
@@ -88,7 +88,15 @@ export function timeCall(method, path, { poll = false } = {}) {
 }
 // ---- A click that draws a page: from the click to the first full frame -------------------------------------------
 let click = null;
-export function clicked() { click = { t0: env.now(), hidden: env.hidden(), jobs: jobsNow() }; }
+// A click that asks for no draw by TIMES_CLICK_IDLE_MS (the page state did not move) changes no page: its timing is dropped, so a later
+// draw (a stream refresh) is never timed from it. The wait is counted from the end of the click's own work: a handler or a busy window
+// that takes longer than the wait, with the address change still queued behind it, must not lose the row of a click that draws a page.
+// The first look re-arms once; the second is final.
+export function clicked() {
+  const c = click = { t0: env.now(), hidden: env.hidden(), jobs: jobsNow(), v0: env.version() };
+  const look = again => { if (click !== c || env.version() !== c.v0) return; if (again) env.after(() => look(false), TIMES_CLICK_IDLE_MS)?.unref?.(); else click = null; };
+  env.after(() => look(true), TIMES_CLICK_IDLE_MS)?.unref?.();
+}
 // A move of the address with no click (Back, Forward, a typed address) is timed too: it starts a timing only when no click is open.
 export function moved() { if (!click || env.now() - click.t0 > TIMES_CLICK_STALE_MS) clicked(); }
 // Called by the page draw, in the frame after it wrote the page. The first frame is the one that counts, whatever it holds: a part

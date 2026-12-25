@@ -4,13 +4,13 @@
 .wshome > :not(.hbg) { position:relative; z-index:var(--z-base) }
 /* The backdrop: four glows in the page's hues (amber, green, blue, red) that rove slowly and breathe, each on its own period. */
 .hbg { position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:var(--z-back) }
-.hglow { position:absolute; border-radius:50%; filter:blur(150px); mix-blend-mode:screen; animation-name:hrove, hbreath; animation-timing-function:ease-in-out; animation-iteration-count:infinite; animation-direction:alternate }
+.hglow { opacity:.4; position:absolute; border-radius:50%; filter:blur(150px); mix-blend-mode:screen; animation-name:hrove, hbreath; animation-timing-function:ease-in-out; animation-iteration-count:infinite; animation-direction:alternate }
 .hglow.a { animation-delay:0s, 0s; width:56%; height:560px; left:30%; top:-240px; background:color-mix(in srgb, var(--acc) 55%, transparent); animation-duration:47s, 17s }
 .hglow.b { animation-delay:-18.3s, -6.9s; width:46%; height:520px; left:62%; top:-140px; background:color-mix(in srgb, var(--ok) 50%, transparent); animation-duration:61s, 23s }
 .hglow.c { animation-delay:-43.8s, -16.2s; width:48%; height:540px; left:2%; top:-160px; background:color-mix(in srgb, var(--info) 55%, transparent); animation-duration:73s, 27s }
 .hglow.d { animation-delay:-42.4s, -15.2s; width:36%; height:420px; left:44%; top:20px; background:color-mix(in srgb, var(--bad) 32%, transparent); animation-duration:53s, 19s }
 @keyframes hrove { 0% { transform:translate(-10%, -20px) } 33% { transform:translate(8%, 50px) } 66% { transform:translate(-4%, 90px) } 100% { transform:translate(12%, 10px) } }
-@keyframes hbreath { 0% { opacity:.55 } 100% { opacity:1 } }
+@keyframes hbreath { 0% { opacity:.22 } 100% { opacity:.4 } }
 @media (prefers-reduced-motion:reduce) { .hglow { animation:none } }
 .hhero { width:100%; max-width:880px; margin:0 auto; padding:0 0 var(--s6); display:grid; justify-items:center; text-align:center; gap:var(--s4) }
 .htitle { margin:0; font-size:clamp(36px, 5.2vw, 60px); line-height:1.05; font-weight:var(--w-semi); letter-spacing:-.035em; text-wrap:balance;

@@ -89,6 +89,8 @@ export function timeCall(method, path, { poll = false } = {}) {
 // ---- A click that draws a page: from the click to the first full frame -------------------------------------------
 let click = null;
 export function clicked() { click = { t0: env.now(), hidden: env.hidden(), jobs: jobsNow() }; }
+// A move of the address with no click (Back, Forward, a typed address) is timed too: it starts a timing only when no click is open.
+export function moved() { if (!click || env.now() - click.t0 > TIMES_CLICK_STALE_MS) clicked(); }
 // Called by the page draw, in the frame after it wrote the page. The first frame is the one that counts, whatever it holds: a part
 // whose data the window does not hold yet shows its place (`placeholder`) and fills in when its read answers, so a click never waits for
 // an engine read. `ok` is false only for a page that could not draw its view (`failed`: the full-page error).

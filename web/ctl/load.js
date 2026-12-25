@@ -322,7 +322,7 @@ export async function readMeters(doc = globalThis.document) {
   if (metersAsked && Date.now() - metersAsked < METERS_LATE_MS) return; // one read at a time: a slow answer is shown, never overtaken by the next ask
   const asked = metersAsked = Date.now(), current = begin('meters');
   let m;
-  try { m = await optional('meters'); } catch { return; } finally { if (metersAsked === asked) metersAsked = 0; }
+  try { m = await optional('meters', { poll: true }); } catch { return; } finally { if (metersAsked === asked) metersAsked = 0; }
   if (!current() || (!m && !S.meters)) return;
   S.meters = m; S.meterHist = history(S.meterHist, m);
   const far = machineNames(m)?.remote ?? '';

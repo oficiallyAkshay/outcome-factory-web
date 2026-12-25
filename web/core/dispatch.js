@@ -11,6 +11,8 @@
 // listeners never matters between features.
 
 // 'gpick:T-1:a:b' -> { name: 'gpick', arg: 'T-1:a:b', args: ['T-1', 'a', 'b'] }; 'back' -> { name: 'back', arg: '', args: [] }
+import { clicked } from './times.js';
+
 export function parseAct(act) {
   const s = String(act ?? '');
   const i = s.indexOf(':');
@@ -44,6 +46,7 @@ export function createDispatcher() {
 
   // Find the action the event is for and run it. Returns true when a handler took it.
   function dispatch(type, e) {
+    if (type === 'click') clicked(); // the time of a click that draws a page starts here (core/times.js)
     const el = e.target?.closest?.('[data-act]') ?? null;
     if (el) {
       const act = el.dataset.act, { name, arg, args } = parseAct(act);

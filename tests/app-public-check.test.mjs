@@ -59,8 +59,10 @@ test('works counts the items of a group that have no evidence after the switch',
   assert.equal(works({ group: 'fork', evidence: ev({ 'fork:no-secret-no-deploy': ok }) }), 0);
   assert.equal(works({ group: 'fork', evidence: ev({ 'fork:no-secret-no-deploy': { ...ok, at: '2026-12-24T10:00:00Z' } }) }), 1, 'before the switch');
   assert.equal(works({ group: 'fork', evidence: ev({ 'fork:no-secret-no-deploy': { at: ok.at } }) }), 1, 'no link');
-  assert.equal(works({ evidence: ev({}) }), all.workflows.length + all.jobs.length + 1);
-  const full = Object.fromEntries([...all.workflows, ...all.jobs, ...all.fork].map(i => [i, ok]));
+  assert.equal(works({ evidence: ev({}) }), all.workflows.length + all.jobs.length + 1 + all.install.length);
+  assert.equal(works({ group: 'install', evidence: ev({}) }), 3);
+  assert.equal(works({ group: 'install', evidence: ev({ 'install:download': ok }) }), 2);
+  const full = Object.fromEntries([...all.workflows, ...all.jobs, ...all.fork, ...all.install].map(i => [i, ok]));
   assert.equal(works({ evidence: ev(full) }), 0);
 });
 
@@ -76,6 +78,6 @@ test('SWITCH_AT is a time', () => assert.ok(Number.isFinite(Date.parse(SWITCH_AT
 test('the command line counts all groups when no group is named, and one group when it is', () => {
   const f = ev({});
   const run = (...a) => execFileSync('node', ['scripts/app-public/check.mjs', 'works', ...a, '--evidence', f], { cwd: root, encoding: 'utf8' });
-  assert.equal(Number(run()), items(root).workflows.length + items(root).jobs.length + 1);
+  assert.equal(Number(run()), items(root).workflows.length + items(root).jobs.length + 1 + items(root).install.length);
   assert.equal(run('fork'), '1\n');
 });

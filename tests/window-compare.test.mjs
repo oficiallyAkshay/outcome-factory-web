@@ -106,7 +106,7 @@ test('the menu bar and its notices come from the app\'s Swift code: a closed tic
   const full = await menubarShow(tool, copy, copy.tickets), light = await menubarShow(tool, copy, copy.short);
   assert.equal(full.menubar.number, 1, 'one question waits: the number is the questions, in ember');
   assert.equal(full.menubar.ember, true);
-  assert.deepEqual(full.notices.map(n => n.kind).sort(), ['outcomeDone', 'question', 'stopped']);
+  assert.deepEqual(full.notices.map(n => n.kind).sort(), ['outcomeDone', 'outcomeDone', 'question', 'stopped']);
   const planted = await menubarShow(tool, copy, copy.short.map(t => (t.id === 'OF-6' ? { ...t, stage: 'done' } : t)));
   assert.notDeepEqual(planted.notices, full.notices, 'a stopped ticket read as done loses its notice');
   assert.deepEqual(light, full);

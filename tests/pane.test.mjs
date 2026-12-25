@@ -20,7 +20,7 @@ const cases = {
   asking: [T('A-1', { stage: 'waiting', entries: [Q(1, 'Ship it today?')] }), {}, /Question 1: Ship it today\?/, 'answer'],
   failed: [T('A-1', { stage: 'stopped', entries: [{ kind: 'finding', body: { step: 'build', state: 'failed', error: 'tests are red\nmore' } }] }), {}, /A step failed: tests are red/, 'redo'],
   done: [T('A-1', { stage: 'done', entries: [{ kind: 'result', body: { summary: 'Added the export button. Tests pass.' } }, pic] }), { ci }, /^Added the export button\.$/, 'open'],
-  cancelled: [T('A-1', { stage: 'stopped', intent: 'cancelled' }), {}, /Cancelled/, null],
+  cancelled: [T('A-1', { stage: 'stopped', intent: 'cancelled' }), {}, /Closed on the tracker/, null],
 };
 
 for (const [name, [d, extra, say, act]] of Object.entries(cases)) {
@@ -259,4 +259,11 @@ test('the section below names the controls it holds', () => {
   assert.match(html(T('A-1', { stage: 'done', entries: [{ kind: 'result', body: { summary: 'Done it.' } }] })), /<summary>Redo<\/summary>/);
   assert.match(html(T('A-1', { stage: 'stopped' })), /<summary>Add a note<\/summary>/);
   assert.match(html(T('A-1', { stage: 'waiting', entries: [Q(1)] })), /<summary>Redo or add a note<\/summary>/);
+});
+
+test('a question keeps its second sentence; a done ticket with no result names the missing result first', () => {
+  const q = paneModel(T('A-1', { stage: 'waiting', entries: [Q(1, 'Ship it today? Say yes to ship, no to wait.')] }), opts());
+  assert.match(q.sentence, /Say yes to ship, no to wait\.$/);
+  const d = paneModel(T('A-1', { stage: 'done', runs: [{ id: 'r', state: 'done', started: NOW - 9e5, ended: NOW - 6e5 }] }), opts());
+  assert.match(d.sentence, /^The record holds no written result\. The last run ended/);
 });

@@ -20,6 +20,8 @@ const TAG = /\s*\[[a-z0-9]+(?:-[a-z0-9]+)+\]/g;
 const first = (s, n = 180) => { const t = String(s ?? '').replace(TAG, '').replace(/\s+/g, ' ').trim(); const one = t.split(/(?<=[.!?])\s/)[0]; return (one.length > n ? `${one.slice(0, n - 1)}…` : one); };
 // One whole sentence from a fragment the engine words ("waits for checks on pull request 63"): a capital first, a full stop last.
 const whole = t => { const x = String(t ?? '').trim(); return x ? `${x[0].toUpperCase()}${x.slice(1)}${/[.!?]$/.test(x) ? '' : '.'}` : x; };
+// The whole text cut at a word, not at its first sentence: a question's second sentence can hold the ask.
+const cut = (s, n) => { const t = String(s ?? '').replace(TAG, '').replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n).replace(/\s+\S*$/, '')}…` : t; };
 const byId = ctx => ctx?.byId ?? {};
 
 // The open question rounds, oldest first: the oldest is the action.
@@ -73,12 +75,12 @@ export function paneModel(d, { ctx = {}, ci = null, now = Date.now(), api = '', 
   const open = openRounds(entries), pics = pictures(entries, api), pr = ci?.pr ? ci : null;
   const live = liveRun(d), row = all[d.id]?.now, nowStep = row ?? d.now;
   let sentence, action = null;
-  if (state === 'cancelled') sentence = 'Cancelled on the tracker. It is not work any more.';
+  if (state === 'cancelled') sentence = 'Closed on the tracker. It is not work any more.';
   else if (state === 'done') {
     const res = lastResult(entries);
     const ran = newestEnded(d.runs);
     sentence = res ?? (pr?.state === 'merged' ? (pr.title ? `Merged as pull request #${pr.pr}: ${first(pr.title, 140).replace(/[.!?]+$/, '')}.` : `Merged as pull request #${pr.pr}. The record holds no written result.`)
-      : ran ? `The last run ended: ${runEndWord(ran).toLowerCase()}, ${ago(now - ran.ended).toLowerCase()}. The record holds no written result.` : 'The record holds no result for this ticket.');
+      : ran ? `The record holds no written result. The last run ended: ${runEndWord(ran).toLowerCase()}, ${ago(now - ran.ended).toLowerCase()}.` : 'The record holds no result for this ticket.');
     const href = pics[0]?.href ?? pr?.url ?? null;
     if (href) action = { kind: 'open', label: pics[0] ? 'Open the result' : 'Open the pull request', href };
   } else if (state === 'running') {
@@ -90,7 +92,7 @@ export function paneModel(d, { ctx = {}, ci = null, now = Date.now(), api = '', 
     action = { kind: 'redo', label: 'Redo' };
   } else if (state === 'asking') {
     const q = open[0];
-    sentence = `Question ${q.round}: ${first(q.text, 200) || 'the record holds no text for it'}`;
+    sentence = `Question ${q.round}: ${whole(cut(q.text, 220)) || 'the record holds no text for it'}`;
     action = { kind: 'answer', label: `Answer question ${q.round}`, href: `#/needs/${encodeURIComponent(d.id)}` };
   } else if (state === 'sign') {
     const id = signHolder(d, ctx);

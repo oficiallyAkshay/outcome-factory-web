@@ -13,8 +13,8 @@ test('the cpu time of ps is read in seconds', () => {
 
 test('a process that spins reads as busy and one that waits reads as idle', async () => {
   const spin = spawn(process.execPath, ['-e', 'for (;;) {}']), wait = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 10000)']);
-  try {
-    const [a, b] = await Promise.all([busy(spin.pid, 1), busy(wait.pid, 1)]);
+  try { // Linux ps counts whole seconds: a window of 3 gives a spinner 2 to 3 and a waiter 0
+    const [a, b] = await Promise.all([busy(spin.pid, 3), busy(wait.pid, 3)]);
     assert.ok(a.busy > 0.5, JSON.stringify(a));
     assert.ok(b.busy < 0.2, JSON.stringify(b));
   } finally { spin.kill(); wait.kill(); }

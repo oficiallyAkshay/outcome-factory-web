@@ -9,6 +9,7 @@ import { draw } from './draw.js';
 import { install } from './core/dispatch.js';
 import { restore, onRoute, settleRoute, routeListener } from './core/router.js';
 import { base, startSendingTimes } from './core/api.js';
+import { resumeSaves } from './core/save.js';
 import { savedAccent } from './core/model.js';
 import { initResize } from './resize.js';
 import { attachPlan } from './plan-hover.js';
@@ -62,6 +63,7 @@ startClocks();
   if (params.has('demo') || params.has('samples') || params.has('fixture')) (await import('./fixtures/lessons.js')).installLessonsFixture(base(), { fallback: params.get('fixture') !== 'lessons' });
   restore(); // a reload keeps the page you were on
   routed();
+  resumeSaves(); // a save that waited when the window closed goes now, once
   await load();
   settleRoute(); // the redirects that need the outcomes (an outcome to open, the oldest question), once they are read
   startLive(params);

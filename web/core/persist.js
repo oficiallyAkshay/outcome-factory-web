@@ -21,6 +21,7 @@ export const KEYS = Object.freeze({
   lastWs: 'of.lastws', // the work stream whose graph was opened last, for a graph address with none
   tourFrom: 'of.tour.from', // where a tour started from a real page goes back to: the page's search and hash (session store)
   pauseAll: 'of.pauseall', // [lane ids] the workstreams Pause all stopped, so Resume all brings back only those (ctl/pause.js)
+  saveQueue: 'of.savequeue', // [{ id, path, body, method }] the saves that wait for the engine, sent once when it is back (core/save.js)
   windowTimes: 'of.window-times', // the timing rows not yet sent to the engine (core/times.js)
   seen: id => `${SEEN}${id}`, // when an outcome was last opened, one key each (pruned, see pruneSeen)
   layout: scope => `${LAYOUT}${scope}`, // the arranged positions of one graph

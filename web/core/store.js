@@ -149,6 +149,8 @@ export const makeState = () => ({
   push: null, // the phone alerts page: { phase, key, count, msg, busy } (ctl/push.js); null until Settings > Phone alerts is opened
   ldraft: null, // the lane editor's draft
   sdraft: null, // the statuses editor's draft (model/statuses.js)
+  statOpen: false, // Settings > Statuses: the as-expected line is open
+  wfind: '', // Settings > Work streams: the find box text
   lesson: null, // the selected lesson
   ltab: 'proposed', // the lessons tab
   lscope: 'all', // the lessons scope

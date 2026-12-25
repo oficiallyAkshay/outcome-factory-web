@@ -98,6 +98,7 @@ register('app', ({ arg }) => {
 });
 on('input', e => {
   if (e.target.id === 'st-accent') { setAccent(e.target.value); invalidate(); } // the swatches show the saved accent (views/setup.js); the focused picker keeps its value
+  if (e.target.id === 'st-wfind') { S.wfind = e.target.value; invalidate(); }
   if (e.target.id === 'st-name') { keep(KEYS.name, e.target.value.slice(0, NAME_MAX)); invalidate('bar'); }
 });
 on('change', e => {

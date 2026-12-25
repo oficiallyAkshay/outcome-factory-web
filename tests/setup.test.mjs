@@ -64,9 +64,9 @@ test('Settings is grouped pages: Factory (General, Capacity, Tools), and This Ma
   assert.match(h, /class="st-glab">Factory<[^]*data-act="setup:general"[^]*data-act="setup:capacity"[^]*data-act="setup:tools"/);
   assert.doesNotMatch(h, /This Mac/, 'no app pages in a browser');
   assert.match(h, /class="st-nav on" data-act="setup:general" aria-current="page"/, 'General opens first');
-  for (const l of ['Name', 'Factory']) assert.match(h, new RegExp(`class="lab">${l}<`));
-  assert.match(setupHtml({ ...S(), page: 'capacity' }), /class="lab">Slots</);
-  assert.match(setupHtml({ ...S(), page: 'tools' }), /class="lab">Tools</);
+  assert.match(h, /class="st-state"[^>]*>[^]*Running/, 'the head says the page state in one pill');
+  assert.doesNotMatch(setupHtml({ ...S(), page: 'capacity' }), /class="lab">Slots</, 'a page of one card has no label that repeats its title');
+  assert.doesNotMatch(setupHtml({ ...S(), page: 'tools' }), /class="lab">Tools</);
   assert.match(setupHtml({ ...S(), page: 'nope' }), /aria-current="page">General</, 'an unknown page falls back to General');
   assert.doesNotMatch(h, /Connection|Start new tickets|Health|Average run|Tickets by stage/);
   assert.doesNotMatch(h, /data-lane=|set:lane-|Lanes and slots/, 'lane config is gone from Settings');
@@ -75,19 +75,19 @@ test('Settings is grouped pages: Factory (General, Capacity, Tools), and This Ma
 });
 test('the factory pause is a large switch with its state in words', () => {
   const on = setupHtml(S());
-  assert.match(on, /class="st-sw lg" role="switch" aria-checked="true" aria-label="Factory running"[^>]*data-act="set:pause"/);
-  assert.match(on, /<b class="st-word">Running<\/b>/);
+  assert.match(on, /class="st-sw" role="switch" aria-checked="true" aria-label="Factory running"[^>]*data-act="set:pause"/);
+  assert.match(on, /<b>Running<\/b>/);
   const s = S(); s.config.paused = true;
   const off = setupHtml(s);
   assert.match(off, /aria-checked="false" aria-label="Factory running"/);
-  assert.match(off, /<b class="st-word">Paused<\/b>/);
+  assert.match(off, /<b>Paused<\/b>/);
   assert.match(off, /Starts no new tickets/);
   assert.match(setupHtml({ ...S(), pending: { pause: true } }), /set:pause" disabled aria-busy="true"/);
 });
 test('before the config and the stats arrive the factory switch says Reading, not Running', () => {
   const h = setupHtml({ ...S(), config: undefined, stats: null });
-  assert.match(h, /<b class="st-word">Reading…<\/b>/);
-  assert.doesNotMatch(h, /st-word">Running/);
+  assert.match(h, /<b>Reading…<\/b>/);
+  assert.doesNotMatch(h, /<b>Running<\/b>/);
   assert.match(h, /aria-checked="false" aria-label="Factory running"[^>]*data-act="set:pause" disabled aria-busy="true"/);
 });
 test('the switch has a round track and a round thumb', () => {
@@ -98,9 +98,7 @@ test('the switch has a round track and a round thumb', () => {
 });
 test('slots card: cores, memory in GB, load, the advice line and a stepper', () => {
   const h = setupHtml({ ...S(), page: 'capacity' });
-  assert.match(h, /<b>10<\/b><span>Cores<\/span>/);
-  assert.match(h, /<b>32 GB<\/b><span>Memory<\/span>/);
-  assert.match(h, /<b>3\.4<\/b><span>Load, last minute<\/span>/);
+  assert.match(h, /10 cores · 32 GB memory · load 3\.4/);
   assert.match(h, /Recommended: 5 slots, limited by memory\./);
   assert.match(h, /data-act="set:slots:advice"/);
   assert.match(h, /data-act="set:slots:-1"/); assert.match(h, /data-act="set:slots:\+1"/);

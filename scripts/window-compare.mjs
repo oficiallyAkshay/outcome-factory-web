@@ -115,7 +115,10 @@ export async function trial(copyFile, { tickets = 200, mac = true, free = freeme
     const asked = Object.fromEntries((copy.questions ?? []).map(q => [q.ticket, details?.[q.ticket]]).filter(([, d]) => d));
     copy.details = asked;
     const tool = mac ? await menubarTool() : null;
-    const show = async reader => windowShow(files[reader], reader, { tickets, parts: partsFor(statSync(files[reader]).size, copyBytes, free()) });
+    // Both readers draw their pages in the same number of processes: a process draws every n-th page, so what it has visited before a
+    // page (what a page reads depends on it) is the same for the same page in each reader. The count is the least either reader allows.
+    const parts = Math.min(...['full', 'short'].map(r => partsFor(statSync(files[r]).size, copyBytes, free())));
+    const show = async reader => windowShow(files[reader], reader, { tickets, parts });
     const o = await show('full'), n = await show('short');
     const om = tool && await menubarShow(tool, copy, copy.tickets), nm = tool && await menubarShow(tool, copy, copy.short);
     return compare({ ...o, ...om }, { ...n, ...nm });

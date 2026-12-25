@@ -33,7 +33,9 @@ const answer = path => {
   if (p === 'questions') return copy.questions;
   return { lanes: copy.lanes, next: copy.next, stats: copy.stats, version: copy.version, config: copy.config }[p];
 };
-globalThis.fetch = async url => {
+let inflight = 0; // reads the page has asked and the engine has not yet answered: a page is read only once none is left
+globalThis.fetch = async url => { inflight++; try { return await answerFetch(url); } finally { inflight--; } };
+const answerFetch = async url => {
   const m = String(url).match(/\/api\/(.*)$/), body = m ? answer(m[1]) : undefined;
   if (body === undefined) return { ok: false, status: 404, json: async () => ({ error: 'no route' }), text: async () => '' };
   return { ok: true, status: 200, json: async () => structuredClone(body), text: async () => JSON.stringify(body) };
@@ -44,12 +46,27 @@ dom.install();
 const win = dom.window, loc = win.location;
 Object.assign(loc, { href: 'http://engine.test/', hash: '', search: '', origin: 'http://engine.test', hostname: 'engine.test' });
 const realST = globalThis.setTimeout, realSI = globalThis.setInterval;
-globalThis.setTimeout = (...a) => { const t = realST(...a); t.unref?.(); return t; };
+// A short wait the page set (a debounce, a settling pause) is a read it has not asked yet: the page is read only once none is left, so how
+// busy the Mac is never decides what a page shows.
+let pendingTimers = 0;
+globalThis.setTimeout = (fn, ms, ...rest) => {
+  const short = typeof fn === 'function' && !(ms > 2000);
+  if (short) pendingTimers++;
+  const t = realST((...x) => { if (t.__short) { t.__short = false; pendingTimers--; } return fn(...x); }, ms, ...rest);
+  t.unref?.(); t.__short = short;
+  return t;
+};
+const realClear = globalThis.clearTimeout;
+globalThis.clearTimeout = t => { if (t?.__short) { pendingTimers--; t.__short = false; } return realClear(t); };
 globalThis.setInterval = (...a) => { const t = realSI(...a); t.unref?.(); return t; };
 Object.assign(globalThis, { history: { length: 1, pushState(_s, _t, h) { loc.hash = h; }, replaceState(_s, _t, h) { loc.hash = h; }, back() {} },
   addEventListener: win.addEventListener.bind(win), removeEventListener: win.removeEventListener.bind(win), dispatchEvent: win.dispatchEvent.bind(win) });
 const quiet = () => {}; console.warn = quiet; // the page's own warnings are not what the window shows
-const settle = async (n = 6) => { for (let i = 0; i < n; i++) { await new Promise(r => realST(r, 2)); dom.flushFrames(3); } };
+// The page reads in steps (a read starts the next), so the fixed ticks are followed by more until nothing is in flight and a tick starts none.
+const settle = async (n = 6) => {
+  for (let i = 0; i < n; i++) { await new Promise(r => realST(r, 2)); dom.flushFrames(3); }
+  for (let quiet = 0, i = 0; quiet < 3 && i < 2500; i++) { await new Promise(r => realST(r, 2)); dom.flushFrames(3); quiet = inflight || pendingTimers > 0 ? 0 : quiet + 1; }
+};
 
 await import('../web/app.js');
 await settle(12);
@@ -59,7 +76,10 @@ const { railOrder } = await import('../web/core/model.js');
 const { cellOf } = await import('../web/model/cells.js');
 
 const $ = id => dom.document.getElementById(id);
-const shown = () => [$('tabs')?.innerHTML ?? '', $('slots')?.textContent ?? '', $('main')?.innerHTML ?? ''].join('\n');
+// The order of a tag's attributes follows how the node was made (drawn fresh, or patched in place), which says nothing of what is shown:
+// each tag's attributes are sorted, so two windows that draw the same page read the same.
+const sortAttrs = html => html.replace(/<([a-zA-Z][\w:-]*)((?:\s+[^\s=>\/]+(?:="[^"]*")?)+)(\s*\/?)>/g, (m, tag, attrs, end) => `<${tag} ${(attrs.match(/[^\s=]+(?:="[^"]*")?/g) ?? []).sort().join(' ')}${end}>`);
+const shown = () => sortAttrs([$('tabs')?.innerHTML ?? '', $('slots')?.textContent ?? '', $('main')?.innerHTML ?? ''].join('\n'));
 const visit = async hash => {
   loc.hash = hash; win.dispatchEvent(new win.Event('hashchange'));
   await settle(3); flush?.(); await settle(1);
@@ -76,7 +96,9 @@ const hashes = ['#/home', '#/needs', ...vm0.asks.map(a => `#/needs/${encodeURICo
   '#/setup',
   ...[...tv.filter(closed), ...tv.filter(t => !closed(t))].slice(0, maxTickets).map(t => `#/ticket/${encodeURIComponent(t.id)}`)];
 const pages = {}; // in the order of `hashes`, so the first difference is the first page that differs
-for (const h of hashes.filter((_, i) => i % parts === part)) pages[h] = await visit(h);
+const only = opt('--only')?.split(',').map(decodeURIComponent); // a trial of a few pages: `--only '#/outcomes/X,#/home'`
+const upto = opt('--upto'); if (upto) hashes.splice(hashes.indexOf(upto) + 1); // a trial of every page up to this one, in the same order
+for (const h of hashes.filter((h, i) => (only ? only.includes(h) : i % parts === part))) pages[h] = await visit(h);
 
 // The counts, waits and search results, read from the same view model the pages draw from (by part 0 only).
 if (part !== 0) process.stdout.write(JSON.stringify({ reader, order: hashes, pages }) + '\n', () => process.exit(0));

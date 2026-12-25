@@ -15,6 +15,7 @@ import { snapPack, snapUnpack } from '../model/status.js';
 import { normalizeLanes, inOrder } from '../model/lanes.js';
 import { lanesDirty } from '../model/setup.js';
 import { viewModel } from '../core/vm.js';
+import { deepKids } from '../model/tree.js';
 import { holdEdits } from '../model/graph-edit.js';
 import { layoutChanged } from './layout.js';
 import { canHold, heldBoard } from '../model/held.js';
@@ -143,7 +144,11 @@ export function heldGap() { board.gap(); }
 
 // A short row (a closed ticket the engine sent without its text) that has been read in full, opened, searched for or linked to, is that full
 // ticket again: the page shows the whole of it. The rows of closed tickets nobody opened stay short.
-export const withFullText = (tickets, detail) => tickets.map(t => { const d = t.short ? detail[t.id] : null; if (!d || d.error || d.partial) return t; const { short, ...full } = { ...t, ...d }; return full; });
+// A ticket's own read holds more of each Done-when line than the board list sends (its parents, lock, next check, typed proof and reason). A
+// short row read whole keeps the list's form of a line, then takes the ticket's read as the list does (withLineReads), so a closed outcome reads the same as one the list sent whole.
+const LINE_EXTRAS = ['parents', 'nextCheck', 'locked', 'waitsFor', 'typedProof', 'reason'];
+const dropLineExtras = l => { if (!l || typeof l !== 'object') return l; const o = { ...l }; for (const k of LINE_EXTRAS) delete o[k]; return o; };
+export const withFullText = (tickets, detail) => tickets.map(t => { const d = t.short ? detail[t.id] : null; if (!d || d.error || d.partial) return t; const { short, ...full } = { ...t, ...d }; if (!Array.isArray(full.lines)) return full; return withLineReads([{ ...full, lines: full.lines.map(dropLineExtras) }], { [t.id]: d })[0]; });
 
 // After reads: the short rows read whole replace their rows, and the page works from them at once.
 export function fillShort() {
@@ -212,7 +217,7 @@ export async function loadDetails() {
   const want = new Set(S.tickets.filter(t => t.stage === 'waiting').slice(0, 100).map(t => t.id));
   // The outcome in view: the Outcomes page's, or the one picked on the graph (its side pane).
   const o = outs?.find(x => x.id === r.id && r.view === 'outcomes') ?? outs?.find(x => x.id === r.ticket) ?? outs?.find(x => x.id === r.id);
-  if (o) { for (const k of o.kids.slice(0, 40)) want.add(k.id); for (const k of o.kids) if (k.short) want.add(k.id); } // a short ticket of the outcome in view is read past the 40 too: its lines, order and reason are what the page draws
+  if (o) { const byOut = Object.fromEntries(outs.map(x => [x.id, x])); for (const k of [o, ...o.kids, ...deepKids(o, { byOut })]) want.add(k.id); } // every ticket of the outcome in view is read, short or whole: its lines, order and reason are what the page draws, and its first entry is when the burndown counts it in (a cap of 40 made a long outcome's start count differ between the two windows)
   if (r.ticket) want.add(r.ticket);
   // A closed outcome sent as a short row (a root, or any ticket with tickets under it) is read whole, so its card keeps its Done-when lines
   // and their met count. Each is read once and none is left out: a cap here made the count differ from the full window.

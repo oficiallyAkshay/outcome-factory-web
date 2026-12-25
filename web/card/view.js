@@ -269,7 +269,9 @@ const nextOfLine = (l, now) => {
 function goalHtml(l, sp) {
   const t = sp.target, q = sp.source?.question || l.card.what || '';
   const zero = t !== 'yes' && isZero(t) && !!sp.measure;
-  const num = t === 'yes' ? '' : `<b class="lc-big">${esc(zero ? (ofAll(sp) ? '100%' : 'No') : toReach(t) ? String(t.number) : targetOf(t).replace(/^= /, ''))}</b>`;
+  // A goal to reach says "at least", so its number never reads as the result; all of something is only "100%".
+  const least = t?.comparison === '>=' && !(t.unit === 'percent' && t.number >= 100);
+  const num = t === 'yes' ? '' : `${least ? 'at least ' : ''}<b class="lc-big">${esc(zero ? (ofAll(sp) ? '100%' : 'No') : toReach(t) ? String(t.number) : targetOf(t).replace(/^[=≥] /, ''))}</b>`;
   const n = passesNeeded(sp), hold = sp.window && n ? `, checked ${n} times` : ''; // how long it must hold is the proof facts' (card/proof-facts.js)
   const goal = `<span class="lc-say"><span class="lc-gw">Goal:</span> ${[num, sp.measure ? esc(measureWords(t, sp.measure)) : ''].filter(Boolean).join(' ') || 'yes'}${hold}</span>`;
   if (!sp.measure) return `${goal}${q ? moreHtml('what', q, ' lc-what') : ''}`;
@@ -316,7 +318,13 @@ const EDIT_BTN = `<button type="button" class="btn sm lc-edit" data-act="pedit:o
 const depsHtml = (label, ls) => (ls.length ? `<span class="lc-dl">${label}</span><span class="lc-deps">${ls.map(d => `<span>${markHtml(d)}<span>${esc(d.text)}</span></span>`).join('')}</span>` : '');
 // The line card's sections, for one line of a card model (cardModel lines[i] with its `card`); now places a clock time in Eastern and
 // counts the days a window has held; check is the line's Check now ask (S.pcheck, ctl/proof.js).
+// A change of the proof's source keeps the earlier check-ins as history: they read another thing, so the card draws none made before it.
+const ofPresentSource = c => {
+  const cut = (c.edits ?? []).filter(e => (e.changes ?? []).some(x => x.field === 'source')).at(-1)?.at;
+  return cut == null || !c.checkIns ? c : { ...c, checkIns: c.checkIns.filter(x => x.made > cut) };
+};
 export function lineCardHtml(l, now, check = null) {
+  l = { ...l, card: ofPresentSource(l.card) };
   const c = l.card, sp = l.proof && c.spec?.target != null ? c.spec : null;
   const head = `<span class="lc-h">${markHtml(l)}<span><b>${esc(l.text)}</b>${sp ? '' : `<span class="lc-st">${esc(headPhrase(l))}</span>`}</span>${sp ? EDIT_BTN : ''}</span>`;
   const deps = c.needs.length || c.unlocks.length ? `<span class="lc-sec lc-kv">${depsHtml('Needs', c.needs)}${depsHtml('Unlocks', c.unlocks)}</span>` : '';

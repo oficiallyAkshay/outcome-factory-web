@@ -30,18 +30,24 @@ jobs:
           repository: ${{ vars.PAGE_RELEASE_REPO || format('{0}/outcome-factory', github.repository_owner) }}
           path: engine
           persist-credentials: false
-      - run: node --test --test-timeout=120000 tests/*.test.mjs
-        env: { OF_ENGINE_DIR: engine }
       # The app's telemetry allowlist and the engine's must agree on every pull request, not first at the app release
       # (mac/test.sh runs the same check there).
       - run: node scripts/allowlist-agree.mjs engine/src/telemetry-allowlist.json mac/telemetry-allowlist.json
       # Each pull request says its kind, "Kind: feature" or "Kind: fix" (scripts/pr-kind.mjs).
       # The check is the base's: a pull request cannot weaken the rule it is judged by (and the one that adds it is not judged).
-      - if: github.event_name == 'pull_request'
+      - name: Note checks before tests
+        if: github.event_name == 'pull_request'
         uses: actions/checkout@v4
         with: { ref: '${{ github.event.pull_request.base.sha }}', path: base }
       - if: github.event_name == 'pull_request'
         run: if [ -f base/scripts/pr-kind.mjs ]; then node base/scripts/pr-kind.mjs; else echo "the base has no kind check yet"; fi
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+      # A fix adds no control: the base's list of buttons, links and menu items against the pull request's, whole files
+      # (scripts/new-controls.mjs). A new one under "Kind: fix" fails unless the body says "No new control: <why>". The check is
+      # the base's, as above.
+      - if: github.event_name == 'pull_request'
+        run: if [ -f base/scripts/new-controls.mjs ]; then BASE_DIR=base HEAD_DIR=. node base/scripts/new-controls.mjs; else echo "the base has no new-controls check yet"; fi
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
       # A feature's note, held to the engine's rules so it reaches the engine's release whole: a title of 2 to 6 words, one
@@ -58,3 +64,5 @@ jobs:
           HEAD_DIR: .
           NOTES_FEED: ${{ runner.temp }}/notes.json
           OF_ENGINE_DIR: engine
+      - run: node --test --test-timeout=120000 tests/*.test.mjs
+        env: { OF_ENGINE_DIR: engine }

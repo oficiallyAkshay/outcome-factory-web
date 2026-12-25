@@ -1,0 +1,146 @@
+// What the person feels, timed and sent to the engine (POST window-times, about once a minute): each read, each save and each click
+// that draws a page. The rows wait in the window's own storage while the engine is away, so a freeze is never lost.
+// The engine's file holds only these rows, from POST window-times: the app writes none of its own.
+// A row: { at, kind: read | poll | save | restart | draw, ms, jobs, ok, what } and no other field. `what` is the route with its ids as {id};
+// `jobs` is the number of jobs running when the call or click was made. No ticket id, text or name is ever kept.
+import { TIMES_SEND_MS, TIMES_READ_LIMIT_MS, TIMES_STOPPED_MS, TIMES_AWAY_MS, TIMES_CLICK_STALE_MS, TIMES_CLICK_IDLE_MS } from './timing.js';
+import { KEYS, local, kept, set, remove } from './persist.js';
+
+const KEEP_ROWS = 500; // the window keeps this many unsent rows
+// Over the limit, reads and polls go first (the oldest first): a page change makes hundreds of reads, and they must never push out the
+// few saves and clicks between two sends. Only when no read is left does the oldest row of any kind go.
+const trim = rows => {
+  let over = rows.length - KEEP_ROWS;
+  if (over <= 0) return rows;
+  const out = [];
+  for (const r of rows) { if (over > 0 && (r.kind === 'read' || r.kind === 'poll')) over--; else out.push(r); }
+  return over > 0 ? out.slice(over) : out;
+};
+
+// The routes of the window that are NOT timed, in one list: they are slow by nature (a planner or chat answer, an install, a sign-in, a read that
+// must ask GitHub or another service) and would only fill the count. `METHOD path`, a * is one path part, a query is ignored.
+// tests/times.test.mjs fails when a route the window calls is neither timed nor here, or one here is no route of the window.
+export const LEFT_OUT = [
+  'POST planner', 'POST outcomes/*/chat', // the planner and the chat agents (installs and sign-ins are the Mac app's, not the window's)
+  'GET tickets/*/ci', // asks GitHub
+  'POST tickets/*/lines/*/check', 'PUT tickets/*/lines/*/proof', // runs the line's command or reads another service
+  'POST tickets/*/preview', 'DELETE tickets/*/preview', // starts a site preview
+  'GET push', 'POST push/subscriptions', 'DELETE push/subscriptions', 'POST push/test', // the phone's push service
+  'POST events', 'POST window-times', // the window's own reports
+];
+const pattern = p => new RegExp(`^${p.split('*').map(s => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('[^/]+')}$`);
+const OUT = LEFT_OUT.map(k => { const [m, p] = k.split(' '); return { m, re: pattern(p) }; });
+const clean = path => path.split('?')[0].replace(/^\/?(api\/)?/, '');
+export const leftOut = (method, path) => OUT.some(o => o.m === method && o.re.test(clean(path)));
+// The route as the row names it: ids as {id}.
+export const routeOf = (method, path) => `${method} ${clean(path).replace(/^(tickets|outcomes|lessons|lanes|streams|reports|roles|integrations)\/(?!order$)[^/]+/, '$1/{id}/').replace(/\/\/+/g, '/').replace(/\/$/, '').replace(/\/lines\/[^/]+/, '/lines/{id}').replace(/\/layout\/[^/]+\/[^/]+$/, '/layout/{id}/{id}')}`;
+
+const realTimeout = globalThis.setTimeout.bind(globalThis); // kept at load: a page or a test that swaps the clock's timers never sees this one
+let env = { jobs: () => 0, version: () => 0, now: () => globalThis.performance?.now?.() ?? Date.now(), wall: () => new Date().getTime(), store: () => local(), hidden: () => globalThis.document?.visibilityState === 'hidden', raf: f => (globalThis.requestAnimationFrame ?? (g => setTimeout(g, 16)))(f), after: (f, ms) => realTimeout(f, ms) };
+export const configureTimes = (o = {}) => { env = { ...env, ...o }; };
+// The rows are parsed from the store once and written back in one write for a burst of calls: a page change makes hundreds of reads,
+// and parsing and writing the whole list for each of them was most of the time a click took on a big board.
+let last = null, pendingRows = null, flushing = false; // last: { raw, rows } as the store holds them; pendingRows: rows not yet written
+const load = () => {
+  if (pendingRows) return pendingRows;
+  const raw = kept(KEYS.windowTimes, env.store());
+  if (last && last.raw === raw) return last.rows;
+  let r = []; try { r = JSON.parse(raw ?? 'null'); } catch { /* a broken value is no rows */ }
+  r = Array.isArray(r) ? r : [];
+  last = { raw, rows: r };
+  return r;
+};
+const save = rows => { // storage full or off: the rows of this minute are lost, the page is not
+  const kept_ = trim(rows), raw = JSON.stringify(kept_);
+  if (set(KEYS.windowTimes, raw, env.store())) last = { raw, rows: kept_ };
+};
+const flushRows = () => { flushing = false; const rows = pendingRows; pendingRows = null; if (rows) save(rows); };
+export const heldRows = () => { flushRows(); return load(); };
+export const clearRows = () => { pendingRows = null; last = null; remove(KEYS.windowTimes, env.store()); };
+
+const jobsNow = () => { try { const n = Math.round(env.jobs()); return n > 0 ? n : 0; } catch { return 0; } }; // a count that cannot be read is 0: timing never throws into a click
+export function record(kind, what, ms, ok, jobs = jobsNow()) {
+  if (!Number.isFinite(ms)) return;
+  const at = env.wall();
+  pendingRows = trim([...load(), { at, kind, ms: Math.round(ms), jobs, ok: !!ok, what }]);
+  if (!flushing) { flushing = true; env.after(flushRows, 250)?.unref?.(); }
+}
+
+// ---- A read or a save: from the ask to the full answer ------------------------------------------------------------
+const pending = new Set(); // (a read the page stopped by a page change aborts its fetch: AbortError below)
+// Start timing one call. `done(outcome)` ends it: { ok } or { error } (a thrown error, with `status` when the engine answered). Returns done.
+export function timeCall(method, path, { poll = false } = {}) {
+  if (leftOut(method, path)) return () => {};
+  const route = routeOf(method, path), t0 = env.now(), hidden0 = env.hidden(), jobs0 = jobsNow();
+  const c = { settled: false, t0 };
+  const kindOf = (away) => (method === 'GET' ? (poll ? 'poll' : 'read') : away ? 'restart' : 'save');
+  const finish = (ok, away, ms = env.now() - t0) => {
+    if (c.settled) return; c.settled = true; pending.delete(c); clearTimeout(c.timer);
+    if (!hidden0 && !env.hidden()) record(kindOf(away), route, ms, ok, jobs0); // a time taken while the window is hidden is never sent
+  };
+  c.stop = () => { if (env.now() - t0 >= TIMES_STOPPED_MS) finish(false, false); else { c.settled = true; pending.delete(c); clearTimeout(c.timer); } };
+  c.timer = env.after(() => finish(false, false, TIMES_READ_LIMIT_MS), TIMES_READ_LIMIT_MS); c.timer?.unref?.();
+  pending.add(c);
+  return ({ error, status } = {}) => {
+    if (!error) return finish(true, false); // a read that rightly says no (a not found) is the engine answering; a save the engine refuses is not saved: ok false
+    if (error.name === 'AbortError') return c.stop(); // stopped by a page change
+    const ms = env.now() - t0;
+    if (status == null) return finish(false, ms < TIMES_AWAY_MS); // never answered: a quick refusal means the engine process is gone or restarting
+    return finish(method === 'GET' && status < 500, status === 502 || status === 503 ? true : false); // 502 and 503: a restarting engine; a 5xx is a failed read
+  };
+}
+// ---- A click that draws a page: from the click to the first full frame -------------------------------------------
+let click = null;
+// A click that asks for no draw by TIMES_CLICK_IDLE_MS (the page state did not move) changes no page: its timing is dropped, so a later
+// draw (a stream refresh) is never timed from it. The wait is counted from the end of the click's own work: a handler or a busy window
+// that takes longer than the wait, with the address change still queued behind it, must not lose the row of a click that draws a page.
+// The first look re-arms once; the second is final.
+export function clicked() {
+  const c = click = { t0: env.now(), hidden: env.hidden(), jobs: jobsNow(), v0: env.version() };
+  const look = again => { if (click !== c || env.version() !== c.v0) return; if (again) env.after(() => look(false), TIMES_CLICK_IDLE_MS)?.unref?.(); else click = null; };
+  env.after(() => look(true), TIMES_CLICK_IDLE_MS)?.unref?.();
+}
+// A move of the address with no click (Back, Forward, a typed address) is timed too: it starts a timing only when no click is open.
+export function moved() { if (!click || env.now() - click.t0 > TIMES_CLICK_STALE_MS) clicked(); }
+// Called by the page draw, in the frame after it wrote the page. The first frame is the one that counts, whatever it holds: a part
+// whose data the window does not hold yet shows its place (`placeholder`) and fills in when its read answers, so a click never waits for
+// an engine read. `ok` is false only for a page that could not draw its view (`failed`: the full-page error).
+export function drawn({ view, placeholder = false, failed = false } = {}) {
+  void placeholder; // a place held for a read is a full first frame
+  const c = click;
+  if (!c) return;
+  click = null;
+  if (env.now() - c.t0 > TIMES_CLICK_STALE_MS) return;
+  env.raf(() => { // the frame after the write is the first one the person sees
+    if (!c.hidden && !env.hidden()) record('draw', `page ${view}`, env.now() - c.t0, !failed, c.jobs);
+  });
+}
+
+// ---- Sending ------------------------------------------------------------------------------------------------------
+let sending = false;
+const BATCH_ROWS = 50; // a post holds this many rows at most: small batches, so a long gap never makes one big post
+// `send(rows)` answers true when the engine took them; only then are they dropped. Rows made while it was away go with the next try.
+// A failed or refused batch is dropped from this try (the rows stay in storage for the next minute); there is no retry loop.
+export async function flushTimes(send) {
+  if (sending) return false;
+  flushRows();
+  if (!load().length) return true;
+  sending = true;
+  try {
+    while (load().length) {
+      const batch = load().slice(0, BATCH_ROWS);
+      if (!(await send(batch))) return false;
+      save(load().slice(batch.length));
+    }
+    return true;
+  } catch { return false; } finally { sending = false; }
+}
+export function startTimes(send) {
+  const t = setInterval(() => flushTimes(send), TIMES_SEND_MS);
+  t?.unref?.();
+  // A window that hides or closes sends what it holds at once, so a short visit is not lost. Posting never waits for a draw.
+  const away = () => { if (env.hidden()) flushTimes(send); };
+  globalThis.document?.addEventListener?.('visibilitychange', away);
+  globalThis.addEventListener?.('pagehide', () => flushTimes(send));
+  return t;
+}

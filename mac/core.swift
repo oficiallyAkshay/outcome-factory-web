@@ -182,6 +182,13 @@ struct Board: Equatable {
 /// The page route a ticket, question or outcome opens (the hash routes of web/model/route.js).
 enum Route {
   static func enc(_ s: String) -> String { s.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(CharacterSet(charactersIn: "-_."))) ?? s }
+  /// A read's route as a timing row names it: no query, the ticket id as {id} (never a name or id in a row).
+  static func timed(_ path: String) -> String {
+    var parts = (path.split(separator: "?").first.map(String.init) ?? path).split(separator: "/").map(String.init)
+    if parts.first == "api" { parts.removeFirst() }
+    if parts.count > 1, parts[0] == "tickets" { parts[1] = "{id}" }
+    return "GET " + parts.joined(separator: "/")
+  }
   /// The engine route that tries a refused call again.
   static func retry(_ key: String) -> String { "api/alarms/\(enc(key))/retry" }
   static func needs(_ id: String) -> String { "#/needs/\(enc(id))" }
@@ -457,9 +464,9 @@ struct Allowlist {
 
   /// Why this value may not go under field `f`, or nil when it may.
   private static func problem(_ v: Any, _ f: [String: Any], at: String) -> String? {
-    if f["type"] as? String != "source", let s = v as? String, s.range(of: #"[\s/\\@~:]"#, options: .regularExpression) != nil { return "\(at) holds a path, an email or a title" }
+    if !["source", "app_source"].contains(f["type"] as? String ?? ""), let s = v as? String, s.range(of: #"[\s/\\@~:]"#, options: .regularExpression) != nil { return "\(at) holds a path, an email or a title" }
     switch f["type"] as? String {
-    case "source":
+    case "source", "app_source":
       guard let s = v as? String, s.count <= 120, s.range(of: source, options: .regularExpression) != nil else { return "\(at) is not a file of our own code" }
     case "symbol":
       guard let s = v as? String, s.count <= 80, s.range(of: symbol, options: .regularExpression) != nil else { return "\(at) is not a function name" }
@@ -1494,8 +1501,11 @@ enum EngineChoice: Equatable {
   /// A live file (its process is alive and its port answers) wins. Without one, the saved port and then the config's
   /// port are used when they answer, so an old engine that writes no file is never started twice. Only when nothing
   /// answers anywhere the app knows of does it start one.
-  static func choose(file: EngineFile?, pidAlive: Bool, answering: Set<Int>, saved: Int, config: Int?) -> EngineChoice {
-    if let f = file, pidAlive, answering.contains(f.port) { return .use(port: f.port) }
+  /// A live file that was written seconds ago (`fresh`) is the app's own engine too, though it does not answer yet: the app
+  /// restarted just after it started one (an update). It takes that engine and starts no second one.
+  static let freshLimit: TimeInterval = 60
+  static func choose(file: EngineFile?, pidAlive: Bool, answering: Set<Int>, saved: Int, config: Int?, fresh: Bool = false) -> EngineChoice {
+    if let f = file, pidAlive, answering.contains(f.port) || fresh { return .use(port: f.port) }
     for p in [saved, config] { if let p, answering.contains(p) { return .use(port: p) } }
     return .start
   }
@@ -1631,11 +1641,12 @@ enum Health {
     enum Action: Equatable { case none, start(after: Double), adopt }
     var action: Action, crash: Bool, line: String
   }
-  static func endDecision(code: Int32, signal: Bool, stopping: Bool, leaveRunning: Bool, crashes: [Date], now: Date = Date(), shortRun: Int = 0) -> EndDecision {
+  static func endDecision(code: Int32, signal: Bool, stopping: Bool, leaveRunning: Bool, crashes: [Date], now: Date = Date(), shortRun: Int = 0, otherRuns: Bool = false) -> EndDecision {
     let what = signal ? "ended by signal \(code)" : "ended with exit code \(code)"
     if stopping { return EndDecision(action: .none, crash: false, line: "engine \(what); the app asked for the stop, so it does not start one here") }
     if leaveRunning { return EndDecision(action: .none, crash: false, line: "engine \(what); the app is updating and leaves the engine to the new app, no start") }
-    if code == alreadyRunningCode && !signal {
+    // An older engine ends with 0 when another one holds the lock and the port: a short start with a live engine behind it.
+    if (code == alreadyRunningCode || code == 0 && shortRun >= 1 && otherRuns) && !signal {
       return EndDecision(action: .adopt, crash: false, line: "engine \(what): another engine already runs; the app takes it over and starts none")
     }
     var d: EndDecision
@@ -2188,3 +2199,4 @@ struct SSEParser {
     return nil
   }
 }
+

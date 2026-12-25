@@ -78,6 +78,8 @@ do {
 
 // ---- Routes ----
 do {
+  eq(Route.timed("api/tickets?limit=1000&offset=0"), "GET tickets", "a timed route keeps no query")
+  eq(Route.timed("api/tickets/OF-12"), "GET tickets/{id}", "a timed route keeps no ticket id")
   eq(Route.needs("OF-12"), "#/needs/OF-12", "needs route")
   eq(Route.ticket("a b"), "#/ticket/a%20b", "ids are encoded")
   eq(Route.ticketId(fromInput: " of-12 "), "OF-12", "an id is upper-cased")
@@ -430,6 +432,16 @@ do {
     adopted.answered()
     check(!adopted.holds(now: t0.addingTimeInterval(61)), "once the engine answers the wait ends")
     // a normal stop of the app's own engine, after a run that was not short, still starts again in 1 second
+    // An engine that ends with 0 seconds after its start because another one holds the lock: the app takes the running one.
+    let zeroOther = Health.endDecision(code: 0, signal: false, stopping: false, leaveRunning: false, crashes: [], now: t0, shortRun: 1, otherRuns: true)
+    check(zeroOther.action == .adopt && !zeroOther.crash, "a short exit 0 with another engine alive: adopt, start none")
+    check(Health.endDecision(code: 0, signal: false, stopping: false, leaveRunning: false, crashes: [], now: t0, shortRun: 1, otherRuns: false).action == .start(after: 1), "a short exit 0 with no other engine: start again")
+    check(Health.endDecision(code: 0, signal: false, stopping: false, leaveRunning: false, crashes: [], now: t0, shortRun: 0, otherRuns: true).action == .start(after: 1), "a long-lived engine that stops is not adopted")
+    // The app restarts within a second of starting an engine, before it answers: it takes that engine, no second start.
+    let young = EngineFile(pid: 4242, port: 7436)
+    eq(EngineChoice.choose(file: young, pidAlive: true, answering: [], saved: 7420, config: nil, fresh: true), .use(port: 7436), "a fresh live engine that does not answer yet is taken")
+    eq(EngineChoice.choose(file: young, pidAlive: true, answering: [], saved: 7420, config: nil, fresh: false), .start, "an old live engine that does not answer is left to the unanswered check")
+    eq(EngineChoice.choose(file: young, pidAlive: false, answering: [], saved: 7420, config: nil, fresh: true), .start, "a fresh file whose process is dead starts one")
     check(Health.nextShortRun(previous: 3, lived: 600) == 0, "a start that lived long ends the row of short starts")
     let normal = Health.endDecision(code: 0, signal: false, stopping: false, leaveRunning: false, crashes: [], now: t0, shortRun: 0)
     check(normal.action == .start(after: 1) && !normal.crash, "a normal stop after a long run starts again in 1 second")

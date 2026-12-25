@@ -1,6 +1,6 @@
 // Outcomes: an outcome is a parent ticket; its children are the work. Data in, data out: no DOM, no clock (the time comes in as `now`).
 import { segOf, STAGE_WORD } from './cells.js';
-import { unlink } from './text.js';
+import { unlink, natural } from './text.js';
 
 // An outcome is a parent ticket; its children are the work. An engine with no parents groups by the `outcome` field.
 // An outcome is ongoing (never done, kept true) when its job is `ongoing` or its body says `Ongoing: yes`.
@@ -13,7 +13,16 @@ export const isOngoing = t => t?.job === 'ongoing' || ONGOING.test(t?.body ?? ''
 // "(now 2.7%)" at its end is its value. Whether a line is watched is the engine's call (its line state `wait`), never the words.
 // Tracker text arrives as Markdown. Shown as plain text: links keep their words, marks go, a final stop goes
 // (the page adds its own punctuation).
+// A title is plain-ed on every draw and is the same string each time, so the answers are kept (the map is cleared when it grows large).
+const PLAIN = new Map();
 export function plain(text = '') {
+  const key = typeof text === 'string' ? text : null;
+  if (key !== null && PLAIN.has(key)) return PLAIN.get(key);
+  const out = plainOf(text);
+  if (key !== null) { if (PLAIN.size > 20000) PLAIN.clear(); PLAIN.set(key, out); }
+  return out;
+}
+function plainOf(text) {
   return unlink(String(text ?? '').replace(/!\[[^\]]*\]\([^)]*\)/g, ''))
     .replace(/(\*\*|__)(.+?)\1/g, '$2').replace(/(^|\W)[*_](\S(?:.*?\S)?)[*_](?=\W|$)/g, '$1$2')
     .replace(/`([^`]+)`/g, '$1')
@@ -151,7 +160,7 @@ function status({ asks = [], running, live = [], held, reached, ongoing, open, n
 // Plan order: a ticket comes after what it waits on; then rank, then id.
 export function planOrder(ks) {
   const col = planColumns(ks);
-  return ks.slice().sort((a, b) => col[a.id] - col[b.id] || (b.rank ?? 0) - (a.rank ?? 0) || String(a.id).localeCompare(String(b.id), undefined, { numeric: true }));
+  return ks.slice().sort((a, b) => col[a.id] - col[b.id] || (b.rank ?? 0) - (a.rank ?? 0) || natural(a.id, b.id));
 }
 
 // Each ticket's column in the plan map: one more than the deepest sibling it waits on. Cycles stop at their first repeat.

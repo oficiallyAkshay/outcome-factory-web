@@ -51,7 +51,13 @@ function perOutcome(s) {
 }
 
 // A to-do ticket's place in line: its place in the run order of its whole workstream (model/tickets.js runOrder).
-const placeOf = s => runOrder(s.tv ?? [], s.next, s.laneCfg);
+// Built again only when the tickets, the engine's next list or the lanes are new: a view model is made for each store version, and a version
+// for an answer, a hover or a stream message leaves these three as they were.
+let placeMemo = { tv: null, next: null, laneCfg: null, out: null };
+const placeOf = s => {
+  if (placeMemo.out && placeMemo.tv === s.tv && placeMemo.next === s.next && placeMemo.laneCfg === s.laneCfg) return placeMemo.out;
+  return (placeMemo = { tv: s.tv, next: s.next, laneCfg: s.laneCfg, out: runOrder(s.tv ?? [], s.next, s.laneCfg) }).out;
+};
 
 export function buildViewModel(s) {
   counts.builds++;

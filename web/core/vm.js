@@ -18,7 +18,7 @@ import { urgentFixes } from '../model/urgent.js';
 
 // The typical claim-to-done time: the median of the last ten timed tickets, so one slow or instant ticket does not move every finish time.
 const typicalMs = c => { const ms = [...(c?.last5?.ms ?? []), ...(c?.prev5?.ms ?? [])].filter(Number.isFinite).sort((a, b) => a - b); return ms.length >= 3 ? ms[ms.length >> 1] : null; };
-export const counts = { builds: 0, graph: 0, asks: 0 }; // for the tests: how often each costly part was built
+export const counts = { builds: 0, graph: 0, asks: 0, derives: 0, orders: 0 }; // for the tests: how often each costly part was built
 
 // ---- The key's cheap signature (L8) -------------------------------------------------------------------------------------
 // The key used to stringify the whole model on every load. Each object is signed once, by identity (a WeakMap), and an array or a map
@@ -51,7 +51,18 @@ function perOutcome(s) {
 }
 
 // A to-do ticket's place in line: its place in the run order of its whole workstream (model/tickets.js runOrder).
-const placeOf = s => runOrder(s.tv ?? [], s.next, s.laneCfg);
+// Built again only when the tickets, the engine's next list or the lanes are new: a view model is made for each store version, and a version
+// for an answer, a hover or a stream message leaves these three as they were.
+// The map of outcomes and the slot answer are the same object while the outcomes, the lanes and the stats are: the card models are kept by them.
+let outsMemo = { outs: null, map: null };
+const outByIdOf = outs => (outsMemo.map && outsMemo.outs === outs ? outsMemo.map : (outsMemo = { outs, map: Object.fromEntries((outs ?? []).map(o => [o.id, o])) }).map);
+let waitMemo = { laneCfg: null, stats: null, fn: null };
+const slotWaitOf = (laneCfg, stats) => (waitMemo.fn && waitMemo.laneCfg === laneCfg && waitMemo.stats === stats ? waitMemo.fn : (waitMemo = { laneCfg, stats, fn: lane => slotWait(laneCfg, lane, stats) }).fn);
+let placeMemo = { tv: null, next: null, laneCfg: null, out: null };
+const placeOf = s => {
+  if (placeMemo.out && placeMemo.tv === s.tv && placeMemo.next === s.next && placeMemo.laneCfg === s.laneCfg) return placeMemo.out;
+  return (placeMemo = { tv: s.tv, next: s.next, laneCfg: s.laneCfg, out: (counts.orders++, runOrder(s.tv ?? [], s.next, s.laneCfg)) }).out;
+};
 
 export function buildViewModel(s) {
   counts.builds++;
@@ -59,10 +70,10 @@ export function buildViewModel(s) {
   const depsOn = !!(s.deps && s.depsOn);
   const vm = { now, loaded: !!s.tickets, tv: s.tv, outs: s.outs, detail: s.sending ? { ...s.detail, [s.sending.t.id]: s.sending.d } : s.detail, runs: s.runs, ci: s.ci, why: s.why, metrics: s.metrics, lanes: s.lanes ?? [], laneCfg: s.laneCfg, next: s.next,
     stats: s.stats, config: s.config, meters: s.meters, meterHist: s.meterHist, roles: s.roles, integrations: s.integrations, lessons: s.lessons, qrows: s.qrows, depsOn, ...perOutcome(s),
-    byId: Object.fromEntries((s.tv ?? []).map(t => [t.id, t])), outById: Object.fromEntries((s.outs ?? []).map(o => [o.id, o])),
+    byId: Object.fromEntries((s.tv ?? []).map(t => [t.id, t])), outById: outByIdOf(s.outs),
     // What the page knows that an outcome does not: the open questions, the answers being read, a paused factory.
     // slotWait: why a ticket marked in progress with no job waits for a slot (model/lanes.js), null when one is free.
-    ctx: { asking: s.asking, reading: s.reading, paused: !!(s.config?.paused ?? s.stats?.paused), slotWait: lane => slotWait(s.laneCfg, lane, s.stats), get urgent() { return vm.urgent; } },
+    ctx: { asking: s.asking, reading: s.reading, paused: !!(s.config?.paused ?? s.stats?.paused), slotWait: slotWaitOf(s.laneCfg, s.stats), get urgent() { return vm.urgent; } },
     avgMs: typicalMs(s.stats?.claim_to_done) ?? s.stats?.claim_to_done?.last5?.avg_ms ?? null, slotsTotal: s.stats?.slots?.total ?? null };
   vm.sheetCtx = { byId: vm.byId, lanes: vm.lanes, next: s.next, slots: s.stats?.slots ?? null }; // what a ticket's "why" sentence needs
   return lazy(vm, {

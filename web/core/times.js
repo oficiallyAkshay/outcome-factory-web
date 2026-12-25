@@ -2,7 +2,7 @@
 // that draws a page. The rows wait in the window's own storage while the engine is away, so a freeze is never lost.
 // A row: { kind: read | poll | save | held | draw, route, ms, ok, at }. A route has its ids as {id}; no ticket text or name is ever kept.
 import { TIMES_SEND_MS, TIMES_READ_LIMIT_MS, TIMES_STOPPED_MS, TIMES_AWAY_MS, TIMES_CLICK_STALE_MS } from './timing.js';
-import { KEYS, local, getJson, setJson, remove } from './persist.js';
+import { KEYS, local, kept, set, remove } from './persist.js';
 
 const KEEP_ROWS = 500; // the window keeps this many unsent rows; the oldest go first
 
@@ -27,14 +27,30 @@ export const routeOf = (method, path) => `${method} ${clean(path).replace(/^(tic
 const realTimeout = globalThis.setTimeout.bind(globalThis); // kept at load: a page or a test that swaps the clock's timers never sees this one
 let env = { now: () => globalThis.performance?.now?.() ?? Date.now(), wall: () => new Date().getTime(), store: () => local(), hidden: () => globalThis.document?.visibilityState === 'hidden', raf: f => (globalThis.requestAnimationFrame ?? (g => setTimeout(g, 16)))(f), after: (f, ms) => realTimeout(f, ms) };
 export const configureTimes = (o = {}) => { env = { ...env, ...o }; };
-const load = () => { const r = getJson(KEYS.windowTimes, [], env.store()); return Array.isArray(r) ? r : []; };
-const save = rows => { setJson(KEYS.windowTimes, rows.slice(-KEEP_ROWS), env.store()); }; // storage full or off: the rows of this minute are lost, the page is not
-export const heldRows = () => load();
-export const clearRows = () => remove(KEYS.windowTimes, env.store());
+// The rows are parsed from the store once and written back in one write for a burst of calls: a page change makes hundreds of reads,
+// and parsing and writing the whole list for each of them was most of the time a click took on a big board.
+let last = null, pendingRows = null, flushing = false; // last: { raw, rows } as the store holds them; pendingRows: rows not yet written
+const load = () => {
+  if (pendingRows) return pendingRows;
+  const raw = kept(KEYS.windowTimes, env.store());
+  if (last && last.raw === raw) return last.rows;
+  let r = []; try { r = JSON.parse(raw ?? 'null'); } catch { /* a broken value is no rows */ }
+  r = Array.isArray(r) ? r : [];
+  last = { raw, rows: r };
+  return r;
+};
+const save = rows => { // storage full or off: the rows of this minute are lost, the page is not
+  const kept_ = rows.slice(-KEEP_ROWS), raw = JSON.stringify(kept_);
+  if (set(KEYS.windowTimes, raw, env.store())) last = { raw, rows: kept_ };
+};
+const flushRows = () => { flushing = false; const rows = pendingRows; pendingRows = null; if (rows) save(rows); };
+export const heldRows = () => { flushRows(); return load(); };
+export const clearRows = () => { pendingRows = null; last = null; remove(KEYS.windowTimes, env.store()); };
 
 export function record(kind, route, ms, ok) {
   if (!Number.isFinite(ms)) return;
-  save([...load(), { kind, route, ms: Math.round(ms), ok: !!ok, at: env.wall() }]);
+  pendingRows = [...load(), { kind, route, ms: Math.round(ms), ok: !!ok, at: env.wall() }].slice(-KEEP_ROWS);
+  if (!flushing) { flushing = true; env.after(flushRows, 250)?.unref?.(); }
 }
 
 // ---- A read or a save: from the ask to the full answer ------------------------------------------------------------
@@ -81,6 +97,7 @@ let sending = false;
 // `send(rows)` answers true when the engine took them; only then are they dropped. Rows made while it was away go with the next try.
 export async function flushTimes(send) {
   if (sending) return false;
+  flushRows();
   const rows = load();
   if (!rows.length) return true;
   sending = true;

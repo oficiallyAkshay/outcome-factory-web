@@ -26,7 +26,7 @@ import * as tourViews from './views/tour.js';
 useTourViews(tourViews);
 import { startCells } from './slot-cells.js';
 import { installDevHooks } from './ui/dev-hooks.js';
-import './ctl/answer.js'; import './ctl/preview.js'; import './ctl/notes.js'; import './ctl/new.js'; import './ctl/lanes.js'; import './ctl/home.js'; import './ctl/statuses.js'; import './ctl/pause.js'; import './ctl/lessons.js'; import './ctl/chrome.js'; import './ctl/keys.js'; import './ctl/proof.js'; import './ctl/push.js';
+import './ctl/answer.js'; import './ctl/preview.js'; import './ctl/notes.js'; import './ctl/new.js'; import './ctl/lanes.js'; import './ctl/home.js'; import './ctl/home-phone.js'; import './ctl/statuses.js'; import './ctl/pause.js'; import './ctl/lessons.js'; import './ctl/chrome.js'; import './ctl/keys.js'; import './ctl/proof.js'; import './ctl/push.js';
 
 const params = new URLSearchParams(location.search);
 const touring = params.has('demo') && params.has('tour'); // ?demo&tour=<stop>: the tour, on the demo engine

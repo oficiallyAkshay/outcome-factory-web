@@ -63,8 +63,8 @@ H.kick = () => { if ((H.tp && !H.stale) || Date.now() - asked < 5000) return; as
 globalThis.document?.addEventListener?.('visibilitychange', () => { if (document.hidden) H.stale = true; else if (S.r.view === 'home') readHome(); });
 
 // The refill labels fit the window: a window that crosses the narrow breakpoint draws again.
-let narrow = globalThis.innerWidth <= 760;
-globalThis.addEventListener?.('resize', () => { const now = globalThis.innerWidth <= 760; if (now !== narrow) { narrow = now; if (S.r.view === 'home') invalidate(); } });
+let narrow = `${globalThis.innerWidth <= 760}${globalThis.innerWidth < 760}`; // the refill labels cross at 760, the phone's own page below it
+globalThis.addEventListener?.('resize', () => { const now = `${globalThis.innerWidth <= 760}${globalThis.innerWidth < 760}`; if (now !== narrow) { narrow = now; if (S.r.view === 'home') invalidate(); } });
 
 // ---- The slots of each machine ---------------------------------------------------------------------------------------------------
 // Railway's and the other machine's counts are the owner's cell limits; this Mac's is the machine total less the other machine's share.

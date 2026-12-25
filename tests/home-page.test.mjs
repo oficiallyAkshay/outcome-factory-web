@@ -217,7 +217,7 @@ test('a slot change moves the chart and the time line at once; the dashed earlie
   assert.match(h3, /<path class="was" d="M/); assert.match(h3, new RegExp(`${Math.round(D3.unitsWas.unused - D3.unitsPlan.unused)} fewer go unused than before your change`));
   const h1 = homeHtml(at(1), { now });
   assert.doesNotMatch(h1, /class="was"/, 'back at the first counts: the dashed line goes'); assert.doesNotMatch(h1, /than before your change/);
-  assert.match(homeHtml(at(1), { now, width: 390 }), /class="hx-lost/, 'refills are named on a narrow window too');
+  assert.match(homeHtml(at(1), { now, width: 760 }), /class="hx-lost/, 'refills are named on a narrow desk window too (a phone, under 760 px, has its own page)');
 });
 test('the usage chart runs from none to all the units, names each refill, and sends nothing', () => {
   const h = homeHtml(demoData(now), { now });

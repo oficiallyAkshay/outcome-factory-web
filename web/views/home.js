@@ -14,6 +14,7 @@ import { fixesWord, ticketsWord } from '../model/urgent.js';
 import { view } from '../ui/timescale.js';
 import { refillLabels, UNITS_PER_HOUR } from '../model/usage-plan.js';
 import { atSlots } from '../model/pace.js';
+import { phoneHtml, PHONE } from './home-phone.js';
 
 const H = 36e5;
 // The options of the draw in hand: demo (sample data: its buttons change the sample in place), pending (writes on their way), moving (the
@@ -210,7 +211,8 @@ function selfFig(f) {
 }
 
 // opts: { now, tab ('timeline' or 'slots'), pending, msg, moving, busy, slotErr, urgent, when (model/home-data.js whenOf), live (the stream's state), tryN, width (the window's, for the refill labels) }.
-export function homeHtml(D, { now, tab = 'timeline', pending = {}, msg = null, moving = null, busy = false, slotErr = null, urgent = null, when = null, live = 'live', tryN = null, width = 1280 } = {}) {
+export function homeHtml(D, { now, tab = 'timeline', pending = {}, msg = null, moving = null, busy = false, slotErr = null, urgent = null, when = null, live = 'live', tryN = null, width = 1280, sheet = null } = {}) {
+  if (width < PHONE) return phoneHtml(D, { now, pending, msg, busy, slotErr, urgent, when, live, demo: !!D.demo, sheet }); // a phone has its own page
   ctx = { when, urgent, demo: !!D.demo, pending, moving, busy, slotErr, width, movable: !D.demo && D.streams.length > 1 };
   const frame = body => `<div class="wshome hx" data-state="${D.empty ? "empty" : D.paused ? "paused" : "ready"}" style="--hx-slots:${Math.min(10, Math.max(4, ...D.streams.map(s => s.slots)))}">${glow()}${body}</div>`;
   // With no outcome at all there is nothing to run or pause: the one next step is a first outcome.

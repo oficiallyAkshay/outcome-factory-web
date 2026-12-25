@@ -142,7 +142,7 @@ export const makeState = () => ({
   lorder: null, // the work stream order a Home drag shows before the engine keeps it (ctl/lanes.js), every lane id
   hdrag: null, // the Home row being dragged: { id }
   hmsg: null, // the result of the last Home pause or resume
-  home: { runs: null, finished: null, tp: undefined, cells: null, meters: null, stale: false, try: null, tab: 'timeline', busy: false, slotErr: null, kick: null }, // Home's reads: the engine's throughput answer (undefined until read, null on an engine without it), the machines' slots, the usage meters, whether a change was missed while hidden, the slot count the pace is tried at, the open tab, a slot write in flight, its error; kick asks for a read (ctl/home.js)
+  home: { runs: null, finished: null, tp: undefined, cells: null, meters: null, stale: false, try: null, tab: 'timeline', sheet: null, busy: false, slotErr: null, kick: null }, // Home's reads: the engine's throughput answer (undefined until read, null on an engine without it), the machines' slots, the usage meters, whether a change was missed while hidden, the slot count the pace is tried at, the open tab, a slot write in flight, its error; kick asks for a read (ctl/home.js)
   pcheck: {}, // each Check now asked, by `outcome:line`: { busy, msg } (ctl/proof.js)
   pedit: null, // the proof edited in a line card (ctl/proof.js): { of, n, was, draft, faults, msg, sending, others }
   setup: 'engine', // the Setup page open

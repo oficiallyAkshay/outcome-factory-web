@@ -165,6 +165,9 @@ test('bytes read in MB, a unit the measure repeats is left out, and a zero goal 
   const all = draw(zero, 'of planted items survive', 2);
   assert.match(goal(all), /^Goal: 100% of planted items survive,/);
   assert.deepEqual(cells(all)[0].slice(0, 2), ['no', '2 bad']);
+  // The hover words of a passed zero say what was read, not a bare number.
+  const say = h => JSON.parse(h.match(/data-pc="([^"]*)"/)[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')).pts.map(x => x.say);
+  assert.match(say(no)[0], /^0 found · .* Eastern · passed$/);
 });
 
 test('the card head says how many lines wait for proof and how many are not met', () => {

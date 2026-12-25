@@ -4,7 +4,7 @@
 import { get, optional, bumpData } from '../core/api.js';
 import { S, invalidate, asleep } from '../core/store.js';
 import { on } from '../core/dispatch.js';
-import { rowKey, load } from './load.js';
+import { rowKey, load, sameSet } from './load.js';
 import { derive } from '../core/model.js';
 import { FRESH_DEDUPE_MS, FRESH_HOVER_MS, SETTLE_MS, READ_POLL_MS, READ_BACKOFF_MAX_MS } from '../core/timing.js';
 import { mergeFresh, withParents, asCancelled } from '../model/tickets.js';
@@ -32,7 +32,7 @@ export async function freshen(ids = [], { force = false, now = Date.now } = {}) 
   const was = sigOf(want);
   ({ tickets: S.tickets, held: S.gheld } = holdEdits(mergeFresh(S.tickets, det), S.gheld, now)); Object.assign(S.detail, det); // a line or order change on its way stays
   for (const id of Object.keys(det)) S.detailAt[id] = rowKey(id); // the merged row is what this read saw
-  if (Array.isArray(qs)) { S.qrows = qs; S.asking = new Set(qs.map(q => q.ticket)); }
+  if (Array.isArray(qs)) { S.qrows = qs; S.asking = sameSet(S.asking, qs.map(q => q.ticket)); }
   if (sigOf(want) === was) return false; // nothing changed: nothing is drawn, so a hover or a pop stays as it is
   bumpData(); // a full read that began before this is older than what was just merged
   derive(); S.detail = withOpenQuestions(S.detail, S.qrows); derive();

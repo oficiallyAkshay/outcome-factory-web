@@ -78,6 +78,8 @@ do {
 
 // ---- Routes ----
 do {
+  eq(Route.timed("api/tickets?limit=1000&offset=0"), "GET tickets", "a timed route keeps no query")
+  eq(Route.timed("api/tickets/OF-12"), "GET tickets/{id}", "a timed route keeps no ticket id")
   eq(Route.needs("OF-12"), "#/needs/OF-12", "needs route")
   eq(Route.ticket("a b"), "#/ticket/a%20b", "ids are encoded")
   eq(Route.ticketId(fromInput: " of-12 "), "OF-12", "an id is upper-cased")

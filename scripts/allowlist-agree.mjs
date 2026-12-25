@@ -4,7 +4,7 @@
 // An event only the app lists (its own app_fault, say) is kept: the app bundles its own list beside the engine's for those.
 // Usage (mac/test.sh): node scripts/allowlist-agree.mjs <engine's telemetry-allowlist.json> <the app's copy>
 import { readFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
+import { isMain } from './is-main.mjs';
 
 // Key order does not count: two lists that hold the same things agree.
 const canon = v => (v && typeof v === 'object' ? (Array.isArray(v) ? v.map(canon) : Object.fromEntries(Object.keys(v).sort().map(k => [k, canon(v[k])]))) : v);
@@ -28,7 +28,7 @@ export function disagreements(engine, app) {
   return out;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta.url)) {
   const [engineFile, appFile] = process.argv.slice(2);
   if (!engineFile || !appFile) { console.error('usage: allowlist-agree.mjs <engine allowlist> <app allowlist>'); process.exit(2); }
   const bad = disagreements(JSON.parse(readFileSync(engineFile, 'utf8')), JSON.parse(readFileSync(appFile, 'utf8')));

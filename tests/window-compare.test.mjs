@@ -106,7 +106,7 @@ test('the menu bar and its notices come from the app\'s Swift code: a closed tic
   const full = await menubarShow(tool, copy, copy.tickets), light = await menubarShow(tool, copy, copy.short);
   assert.equal(full.menubar.number, 1, 'one question waits: the number is the questions, in ember');
   assert.equal(full.menubar.ember, true);
-  assert.deepEqual(full.notices.map(n => n.kind).sort(), ['outcomeDone', 'question', 'stopped']);
+  assert.deepEqual(full.notices.map(n => n.kind).sort(), ['outcomeDone', 'outcomeDone', 'question', 'stopped']);
   const planted = await menubarShow(tool, copy, copy.short.map(t => (t.id === 'OF-6' ? { ...t, stage: 'done' } : t)));
   assert.notDeepEqual(planted.notices, full.notices, 'a stopped ticket read as done loses its notice');
   assert.deepEqual(light, full);
@@ -174,5 +174,16 @@ test('the trial finds the same differences however many processes it uses, and r
     assert.deepEqual(beside, inside);
     const same = await trial(plain, { mac: false, free: () => 0 });
     assert.equal(same.mismatches, 2, `only the menu bar and notices, left out here, differ: ${firstLine(same)}`);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('a page reads the same whatever pages the process drew before it (one part or three)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'of-window-order-')), file = join(dir, 'copy.json');
+  try {
+    writeFileSync(file, JSON.stringify(copy));
+    const [a, b] = await Promise.all([windowShow(file, 'full', { parts: 1 }), windowShow(file, 'full', { parts: 3 })]);
+    const bad = Object.keys(a.pages).filter(h => a.pages[h] !== b.pages[h]);
+    assert.deepEqual(bad, [], `pages that differ: ${bad.join(', ')}`);
+    assert.ok(Object.keys(a.pages).length >= 20);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

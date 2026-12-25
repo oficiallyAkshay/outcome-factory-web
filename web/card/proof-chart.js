@@ -34,7 +34,7 @@ function marks(P, spec, c, narrow = false) {
       P.lineY(vals, { x: 't', y: 'v', stroke: c.line, strokeWidth: 1.5 }),
       P.dot(vals, { x: 't', y: 'v', r: 4, fill, stroke: d => (d.manual ? c.text : fill(d)), strokeWidth: 1.5 }),
       floorMark(P, floor, () => spec.floor, c),
-      P.text(vals.slice(-1), { x: 't', y: 'v', text: 'word', dy: -10, fill: c.text, fontSize: 11, stroke: c.bg, strokeWidth: 4, paintOrder: 'stroke' })
+      P.text(vals.slice(-1), { x: 't', y: 'v', text: 'word', dy: -16, fill: c.text, fontSize: 11, stroke: c.bg, strokeWidth: 4, paintOrder: 'stroke' })
     ];
   }
   const slots = Array.from({ length: spec.need }, (_, k) => ({ i: rows.length + k, k }));
@@ -43,14 +43,14 @@ function marks(P, spec, c, narrow = false) {
   if (spec.form === 'count') return [...base, P.barY(rows.filter(r => r.v != null), { x: 'i', y: 'v', fill: c.pass, insetLeft: 1, insetRight: 1, rx: 3 }),
     P.ruleY([spec.goal], { stroke: c.acc, strokeDasharray: '4 3' }), P.text([spec.goal], { frameAnchor: 'right', y: spec.goal, dy: -7, text: () => `goal ${spec.limit}`, fill: c.acc, fontSize: 11, textAnchor: 'end' }),
     floorMark(P, floor, () => spec.floor, c), P.text(rows.filter(r => r.v != null), { x: 'i', y: 'v', text: 'word', dy: -7, fill: c.text, fontSize: 11, stroke: c.bg, strokeWidth: 4, paintOrder: 'stroke' })];
-  const glyph = d => (d.kind === 'skip' ? '◇' : d.kind === 'un' ? '✕' : d.word);
+  const glyph = d => (d.kind === 'skip' ? '◇' : d.kind === 'un' ? '✕' : narrow && d.word.length > 2 ? (d.kind === 'ok' ? '✓' : '!') : d.word); // in a narrow cell a long word gives way to a mark; the reading line has the word
   return [...base, P.rect(rows, { x: 'i', y1: 0, y2: 1, fill: d => (d.kind === 'ok' ? c.pass : d.kind === 'no' ? c.bad : 'none'), stroke: d => (d.kind === 'skip' ? c.text : d.kind === 'un' ? c.bad : 'none'), strokeWidth: 1.5, insetLeft: 1, insetRight: 1, rx: 3 }),
     P.text(rows, { x: 'i', y: 0.5, text: glyph, fill: ink, fontSize: d => (d.kind === 'ok' || d.kind === 'no' ? 11 : 14) })];
 }
 function shell(el, spec) {
   el.querySelector('.pc-draw').replaceChildren();
   const all = spec.pts.length + spec.need, note = !spec.pts.length ? 'No reading yet' : spec.pts.length === 1 ? 'One reading so far' : spec.cutSince ? `Earlier readings are not shown; held since ${spec.cutSince}` : '';
-  const nx = spec.form === 'line' || !spec.wait ? '' : spec.wait === 'now' ? 'Next check due now' : `Next check in ${spec.wait.replace(/^next /, '')}`;
+  const nx = spec.form === 'line' || !spec.wait ? '' : spec.wait === 'now' ? 'Next check due now' : `Next check in ${spec.wait.replace(/^next /, '').replace(/^in /, '')}`;
   return { all, note: [note, nx].filter(Boolean).join(' · ') };
 }
 function colours(el) {
@@ -62,12 +62,12 @@ function render(P, el, spec) {
   const w = Math.floor(el.clientWidth) || 0, host = el.querySelector('.pc-draw'); if (!w) return null;
   const c = colours(el), { all, note } = shell(el, spec), vals = spec.pts.filter(p => p.v != null).map(p => p.v);
   // The scale fits the readings and the limit: a little room over the highest and, for the skipped and unread checks, under the lowest.
-  const nums = [...vals, ...(spec.goal != null ? [spec.goal] : [])], hiV = Math.max(...nums, 1), loV = spec.form === 'count' ? 0 : Math.min(...nums, hiV);
-  const pad = (hiV - loV) * 0.22 || 1, hasFloor = spec.pts.some(p => p.v == null), lo = spec.form === 'count' ? (hasFloor ? -hiV * 0.14 : 0) : loV - pad * (hasFloor ? 1.1 : 0.5), top = hiV + pad;
+  const nums = [...vals, ...(spec.goal != null ? [spec.goal] : [])], hiV = Math.max(...nums, spec.form === 'line' ? -Infinity : 1), loV = spec.form === 'count' ? 0 : Math.min(...nums, hiV);
+  const pad = (hiV - loV) * 0.22 || Math.abs(hiV) * 0.2 || 1, hasFloor = spec.pts.some(p => p.v == null), lo = spec.form === 'count' ? (hasFloor ? -hiV * 0.14 : 0) : loV - pad * (hasFloor ? 1.1 : 0.5), top = hiV + pad;
   spec.floor = lo + (top - lo) * 0.1;
   const t0 = spec.pts[0]?.at ?? spec.now, t1 = Math.max(spec.end ?? 0, spec.pts.at(-1)?.at ?? 0, t0 + 6e4);
   const svg = P.plot({
-    width: w, height: H[spec.form], marginLeft: 4, marginRight: 4, marginTop: 12, marginBottom: spec.form === 'line' ? 10 : 2, style: { background: 'transparent', overflow: 'visible', fontSize: '11px' },
+    width: w, height: H[spec.form], marginLeft: 4, marginRight: 4, marginTop: 18, marginBottom: spec.form === 'line' ? 10 : 2, style: { background: 'transparent', overflow: 'visible', fontSize: '11px' },
     x: spec.form === 'line' ? { type: 'utc', domain: [new Date(t0), new Date(t1)], axis: null } : { type: 'band', domain: Array.from({ length: all }, (_, i) => i), axis: null, padding: 0.12 },
     y: spec.form === 'line' || spec.form === 'count' ? { domain: [lo, top], axis: null } : { domain: [0, 1], axis: null }, marks: marks(P, spec, c, spec.form !== 'line' && (w - 8) / all < 44)
   });
@@ -84,7 +84,7 @@ function mark(el, svg, spec, i) {
   if (!p) { read.textContent = ''; read.classList.remove('on'); dupe(el, null); return; }
   const s = spots(spec, svg)[i], g = document.createElementNS(SVG, 'g'), h = parseFloat(svg.getAttribute('height'));
   g.setAttribute('class', `pc-sel ${p.kind}`);
-  g.innerHTML = spec.form === 'line' ? `<line x1="${s.cx}" x2="${s.cx}" y1="0" y2="${h}"/><circle cx="${s.cx}" cy="${p.v == null ? svg.scale('y').apply(0) : s.cy}" r="6.5"/>` : `<rect x="${s.cx - s.w / 2}" y="1" width="${s.w}" height="${h - 2}" rx="4"/>`;
+  g.innerHTML = spec.form === 'line' ? `<line x1="${s.cx}" x2="${s.cx}" y1="${s.cy + 7}" y2="${h}"/><circle cx="${s.cx}" cy="${s.cy}" r="6.5"/>` : `<rect x="${s.cx - s.w / 2}" y="1" width="${s.w}" height="${h - 2}" rx="4"/>`;
   svg.append(g); read.textContent = p.say; read.classList.add('on'); dupe(el, p);
 }
 function nearest(el, svg, spec, ev) {

@@ -173,8 +173,18 @@ const cardInner = (op, thumb = '') => {
 };
 // A choice's own pictures, each whole at its true shape with its label, in a grid that fits as many as the width holds (app.css).
 // Clicking one opens it over the page (ui/zoom.js) and never picks the choice.
-const fig = (p, hide = false) => `<span class="ofig"${hide ? ' hidden' : ''}><img class="oimg" src="${esc(p.src)}" alt="${esc(p.label)}" loading="lazy">${p.label ? `<span class="ocap">${esc(p.label)}</span>` : ''}</span>`;
+const fig = (p, hide = false) => `<span class="ofig"${hide ? ' hidden' : ''}><img class="oimg" src="${esc(p.src)}" alt="${esc(p.label || 'Picture')}" loading="lazy">${p.label ? `<span class="ocap">${esc(p.label)}</span>` : ''}</span>`;
 export const picsOf = list => (list.length ? `<span class="ogrid">${list.map(p => fig(p)).join('')}</span>` : '');
+// Every picture, video and file a question and its answer carry, for the ticket panel's past rounds: loose attachments, each choice's
+// own pictures, each picture once, each opening large on a click (ui/zoom.js). Documents show as plans (docsHtml), so not here.
+export function pastMediaHtml(q, answer = null, api = '') {
+  const fs = [...attachments(q, api), ...attachments({ body: answer?.body }, api)].filter(f => !f.document);
+  const seen = new Set(), once = p => (seen.has(p.src) ? false : seen.add(p.src));
+  const pics = [...options(q).flatMap(o => picturesOf(q, o, api)), ...fs.filter(f => f.image).map(f => ({ src: f.href, label: '' }))].filter(once);
+  const vids = fs.filter(f => f.video).map(f => `<video class="qvid" src="${esc(f.href)}" controls preload="metadata"></video>`).join('');
+  const files = fs.filter(f => !f.image && !f.video);
+  return `${picsOf(pics)}${vids}${files.length ? `<div class="qfiles">${files.map(fileLink).join('')}</div>` : ''}`;
+}
 // A follow-up's earlier pictures, in the same grid: four at first, then Show all pictures. The hidden ones are drawn too, so an opened
 // picture's arrows step through all of them (ui/zoom.js). all: Show all pictures was clicked for this ticket.
 const FIRST_PICS = 4;

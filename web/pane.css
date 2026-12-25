@@ -10,6 +10,6 @@
 .pane2 .p2-pic { max-width:100%; max-height:220px; object-fit:contain; justify-self:start; border:1px solid var(--line) }
 .pane2 .p2-act { display:grid; gap:var(--s2); max-height:150px; overflow:hidden }
 .pane2 .p2-act .btn, .pane2 .p2-go { justify-self:start }
-.pane2 .p2-more > summary { cursor:pointer; color:var(--muted); font-size:var(--t3); max-height:44px }
+.pane2 .p2-more > summary { color:var(--muted); font-size:var(--t3); max-height:44px }
 .pane2 .p2-below { display:grid; gap:var(--s4); padding-top:var(--s3) }
 .pane2 .p2-others { font-size:var(--t3) }

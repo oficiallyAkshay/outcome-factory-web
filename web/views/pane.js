@@ -37,7 +37,7 @@ function moreHtml(m, d, o) {
   return `<details class="p2-more"><summary>More</summary><div class="p2-below">${bits.filter(Boolean).join('')}</div></details>`;
 }
 
-export function paneHtml(d, { now = Date.now(), ctx, note = {}, why, redo = {}, ci = null, api = '', docs = {}, play = null } = {}) {
+export function paneHtml(d, { now, ctx, note = {}, why, redo = {}, ci = null, api = '', docs = {}, play = null } = {}) {
   if (!d) return `<aside class="sheet pane2" aria-busy="true">${SKELETON}</aside>`;
   if (d.error) return `<aside class="sheet pane2"><p class="empty">${esc(d.error)}</p><button type="button" class="btn sm" data-act="reopen">Try again</button></aside>`;
   const m = paneModel(d, { ctx, ci, now, api, why });
@@ -51,5 +51,5 @@ export function paneHtml(d, { now = Date.now(), ctx, note = {}, why, redo = {}, 
     <div class="p2-act">${actionHtml(m, d, o)}</div>
     ${moreHtml(m, d, o)}</aside>`;
 }
-// The preview address: the app's own address with ?pane=new. Nothing else turns the new pane on.
-export const paneOn = (search = globalThis.location?.search) => new URLSearchParams(search ?? '').get('pane') === 'new';
+// The preview address: the app's own address with ?pane=new (draw.js reads the address and passes it here). Nothing else turns the pane on.
+export const paneOn = search => new URLSearchParams(search ?? '').get('pane') === 'new';

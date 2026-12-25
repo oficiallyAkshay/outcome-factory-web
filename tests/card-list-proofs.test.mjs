@@ -33,7 +33,7 @@ test('met: the check-ins and the met day come from the list, and no next check',
 test('waiting on a clock: its next check is the scheduler\'s time in Eastern', () => {
   const { h } = G(3);
   assert.equal(points(h).length, 4);
-  assert.match(next(h).join(), /\d+[mhd]/, 'the wait, not the clock time');
+  assert.match(text(h), /Next check at [A-Z][a-z]{2} \d+, \d+:\d\d (AM|PM)/, 'the next check in Eastern, once'); assert.doesNotMatch(text(h), /next in/);
   assert.doesNotMatch(text(h), /daily at|anywhere/, 'the wait says when');
 });
 

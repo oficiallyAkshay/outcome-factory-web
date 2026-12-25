@@ -93,9 +93,8 @@ test('each form of proof draws its readings with the library; a reading is marke
       assert.equal(r.sel, 1, `${k}: one reading marked`);
     }
     assert.equal(res.count.idle, '', 'nothing stands as a hint under a chart at rest');
-    assert.match(res.passes.pc, /Next check in 23h/, 'the passes chart keeps the next check');
-    assert.match(res.yesno.pc, /Next check in 23h/);
-    assert.equal(res.passes.dupes, 1, 'the marked unread reading hides its line below, so its reason shows once');
+    assert.doesNotMatch(res.passes.pc + res.yesno.pc, /next check/i, 'the next check is told once, in the facts, never in the chart');
+    assert.equal(res.passes.dupes, 0, 'the line below keeps its full reason while a reading is marked');
     assert.equal(res.count.notes, 1);
     assert.match(res['line-none'].note, /No reading yet/);
     assert.match(res['line-one'].note, /One reading so far/);

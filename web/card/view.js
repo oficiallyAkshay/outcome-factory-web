@@ -239,7 +239,7 @@ function chartHtml(sp, xs, now, wait, since = null) {
     return `<span class="lc-pt${ok ? '' : ' no'}${x.manual ? ' manual' : ''}" style="left:${n(at)}%;top:${n(py(x.value))}%" title="${esc(`${word} · ${etAt(x.made)}${x.manual ? ' · manual' : ''}`)}">${name}</span>`;
   }).join('');
   const label = `${plural(shown.length, 'check')} against ${targetOf(t)}${last ? `, newest ${valueWord(sp, last.value)}` : ''}`;
-  return `<span class="lc-graph"><span class="lc-plot" role="img" aria-label="${esc(label)}"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line class="lim" x1="0" x2="100" y1="${n(py(t.number))}" y2="${n(py(t.number))}"/>${shown.length > 1 ? `<polyline points="${line}"/>` : ''}</svg>${dots}<span class="lc-lim" style="top:${n(py(t.number))}%">${esc(`limit ${inUnit(t.number, t.unit, true)}`)}</span></span><span class="lc-axis"><span>${shown.length ? esc(age(shown[0].made, now)) : ''}</span><span>${wait ? esc(wait === 'now' ? 'checking now' : `next in ${wait}`) : ''}</span><span>${wait !== '' && (since ?? start) != null ? esc(`ends ${end - now > MS.days ? etDay(end) : etTime(end)}`) : ''}</span></span></span>`;
+  return `<span class="lc-graph"><span class="lc-plot" role="img" aria-label="${esc(label)}"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line class="lim" x1="0" x2="100" y1="${n(py(t.number))}" y2="${n(py(t.number))}"/>${shown.length > 1 ? `<polyline points="${line}"/>` : ''}</svg>${dots}<span class="lc-lim" style="top:${n(py(t.number))}%">${esc(`limit ${inUnit(t.number, t.unit, true)}`)}</span></span><span class="lc-axis"><span>${shown.length ? esc(age(shown[0].made, now)) : ''}</span><span></span><span>${wait !== '' && (since ?? start) != null ? esc(`ends ${end - now > MS.days ? etDay(end) : etTime(end)}`) : ''}</span></span></span>`;
 }
 // The newest `n` check-ins, oldest first. A manual one (Check now) answers a press and never counts, so at most MANUAL of them take a
 // cell while a counted one waits for it: many presses never push the newest counted check-ins out of view.
@@ -278,11 +278,13 @@ const windowEnd = (sp, xs, now, since) => {
   for (const x of xs.filter(x => x.kind === 'value' && typeof x.value === 'number' && counts(x))) start = meets(sp.target, x.value) ? start ?? x.made : null;
   return (since ?? start ?? now) + sp.window.count * (MS[sp.window.unit] ?? 0);
 };
+// The reading line says what was read: a zero that must not happen says "0 found", the rest its value as the cells say it.
+const sayWord = (sp, v) => (typeof v === 'number' && isZero(sp.target) && !ofAll(sp) ? `${v} found` : valueWord(sp, v));
 function pcHtml(sp, body, xs, need, now, pending, cut, wait, hold = cut) {
   const t = sp.target, form = formOf(sp), manual = x => (x.manual ? ' · manual, never counts' : '');
   const pts = xs.map(x => {
     const num = x.kind === 'value' && typeof x.value === 'number', ok = x.kind === 'value' && meets(t, x.value);
-    const say = x.kind === 'value' ? `${valueWord(sp, x.value)} · ${etAt(x.made)} Eastern · ${ok ? 'passed' : 'missed'}${manual(x)}` : `${NOTE[x.kind]} · ${etAt(x.made)} Eastern · ${x.reason || 'no reason given'}`;
+    const say = x.kind === 'value' ? `${sayWord(sp, x.value)} · ${etAt(x.made)} Eastern · ${ok ? 'passed' : 'missed'}${manual(x)}` : `${NOTE[x.kind]} · ${etAt(x.made)} Eastern · ${x.reason || 'no reason given'}`;
     return { at: x.made, v: num ? x.value : typeof x.value === 'boolean' ? +x.value : null, kind: x.kind === 'value' ? (ok ? 'ok' : 'no') : x.kind === 'skipped' ? 'skip' : 'un', manual: !!x.manual, say, word: x.kind === 'value' ? valueWord(sp, x.value) : x.kind };
   });
   const spec = { form, goal: t === 'yes' ? null : t.number, limit: t === 'yes' ? 'yes' : inUnit(t.number, t.unit, true), cmp: t === 'yes' ? '=' : t.comparison, pts, need: Math.max(0, need), pending: !!pending, wait: wait || '', end: sp.window && charted(sp) ? Math.max(windowEnd(sp, xs, now, hold), xs.at(-1)?.made ?? 0) : null, now, cutSince: cut != null ? etAt(cut) : null };
@@ -320,7 +322,7 @@ function checkHtml(l, check) {
   const say = lock ? `waits for ${plural(l.card.waitsFor || 1, 'ticket')}` : check?.msg ?? '';
   return `<span class="lc-chk"><button type="button" class="btn sm" data-act="pcheck:run"${lock || busy ? ' disabled' : ''}>${busy ? 'Checking…' : 'Check now'}</button>${say ? `<span class="lc-nx"${lock ? '' : ' role="alert"'}>${esc(say)}</span>` : ''}</span>`;
 }
-const targetHtml = (l, sp, now, check) => `<span class="lc-sec lc-now">${goalHtml(l, sp)}${factsHtml(sp, l.card, l.proof, now, undefined, holdSince(sp, l.card))}${checkInsHtml(l, sp, now)}${checkHtml(l, check)}</span>`;
+const targetHtml = (l, sp, now, check) => `<span class="lc-sec lc-now">${goalHtml(l, sp)}${factsHtml(sp, l.card, l.proof, now, ET.timeZone, holdSince(sp, l.card))}${checkInsHtml(l, sp, now)}${checkHtml(l, check)}</span>`;
 const ticketsHtml = cells => (cells.length ? `<span class="lc-tks">${cells.map(x => `<a class="lc-tk" href="${makeHash({ view: 'ticket', ticket: x.id })}" data-oc-go data-tk-link="${esc(x.id)}">${cellHtml(x.c, { cls: 'lc-sq' })}<span class="lc-id">${esc(x.id)}</span><span>${esc(x.title)}</span></a>`).join('')}</span>` : '<span class="lc-nx">No tickets yet</span>');
 // The head's phrase of a line with no proof: where it stands.
 function headPhrase(l) {

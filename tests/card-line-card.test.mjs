@@ -93,7 +93,8 @@ test('waiting: the target, its window and trigger once, the check-ins as a chart
   assert.deepEqual(points(h), [['ok', '1.7 s'], ['ok', '1.8 s'], ['ok', '1.6 s'], ['ok', '1.9 s']], 'oldest on the left; a skipped or unread one has no point');
   assert.match(h, /<span class="lc-lim"[^>]*>limit 2 s<\/span>/, 'the limit is drawn and named');
   assert.deepEqual(notes(h), [['un', 'Unread 2d ago', 'the status page answered 503'], ['skip', 'Skipped 3d ago', 'the stream was paused']], 'each reason, the newest first');
-  assert.match(h, /<span>next in 23h<\/span>/, 'the wait, under the chart');
+  assert.doesNotMatch(h, /next in 23h/, 'the next check is not told a second time under the chart');
+  assert.equal((h.match(/Next check at Dec 20, 9:00 AM/g) ?? []).length, 1, 'the next check stands once, in the facts, in Eastern');
   assert.equal((h.match(/7 days/g) ?? []).length, 1, 'the window shows once, in the proof facts: Must hold for 7 days');
   assert.doesNotMatch(h, /lc-st|Waiting for proof ·|Tickets/, 'no state phrase and no ticket list: the track says both');
 });
@@ -308,7 +309,7 @@ test('every fact the card showed before is still on it once: the goal, the windo
   const { l } = card(rec(LIVE.waiting), [['done', 'AST-2', 'Load images when seen'], ['ready', 'AST-3', 'Cache the cart call']]).line(2);
   const prove = lineCardHtml(l, NOW, null, 'prove'), build = lineCardHtml(l, NOW, null, 'build'), once = (h, re, what) => assert.equal((h.match(re) ?? []).length, 1, what);
   once(prove, /Goal:<\/span>/, 'the goal'); once(prove, /Must hold for 7 days|7 days/, 'the window');
-  once(prove, /\d+ of 8 passes/, 'the passes so far (on the Prove tab)'); once(prove, /next in 23h/, 'the next check');
+  once(prove, /\d+ of 8 passes/, 'the passes so far (on the Prove tab)'); once(prove, /Next check at Dec 20, 9:00 AM/, 'the next check');
   once(prove, /the status page answered 503/, 'the unread reason'); once(prove, /the stream was paused/, 'the skipped reason');
   assert.match(prove, /data-pc="[^"]*limit/, 'the limit and every reading are in the chart'); assert.match(prove, /Check now/, 'Check now');
   assert.match(prove, /<span class="lc-dl">Needs<\/span>/); once(build, /<span class="lc-dl">Needs<\/span>/, 'Needs');

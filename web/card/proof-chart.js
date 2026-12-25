@@ -21,7 +21,10 @@ function spots(spec, svg) {
 }
 // A skipped or an unread check is marked the same way in every chart: a hollow diamond (skipped) or a cross (unread), at the floor of
 // a line or count chart and in the middle of a cell of the others.
-const floorMark = (P, rows, y, c, size = 4.5) => P.dot(rows, { x: d => d.x, y, r: size, symbol: d => (d.kind === 'skip' ? 'diamond2' : 'cross'), stroke: d => (d.kind === 'un' ? c.bad : c.text), fill: 'none', strokeWidth: 1.8 });
+const floorMark = (P, rows, y, c, size = 4.5) => [P.dot(rows.filter(d => d.kind === 'skip'), { x: d => d.x, y, r: size, symbol: 'diamond2', stroke: c.text, fill: 'none', strokeWidth: 1.8 }),
+  P.text(rows.filter(d => d.kind === 'un'), { x: d => d.x, y, text: () => '?', fill: c.text, fontSize: 14, fontWeight: 700, stroke: c.bg, strokeWidth: 3, paintOrder: 'stroke' })];
+// A missed reading keeps its value on the chart (above its dot or its cell) without hover, in the miss's own text colour.
+const missWord = (P, rows, c, over) => P.text(rows, { ...over, text: 'word', dy: -10, fill: c.badText, fontSize: 11, fontWeight: 600, stroke: c.bg, strokeWidth: 4, paintOrder: 'stroke' });
 function marks(P, spec, c, narrow = false) {
   const rows = spec.pts.map((p, i) => ({ ...p, i, t: new Date(p.at), x: spec.form === 'line' ? new Date(p.at) : i }));
   const fill = d => (d.kind === 'ok' ? c.pass : d.kind === 'no' ? c.bad : 'none');
@@ -29,34 +32,35 @@ function marks(P, spec, c, narrow = false) {
   if (spec.form === 'line') {
     const vals = rows.filter(r => r.v != null);
     return [
-      P.ruleY([spec.goal], { stroke: c.acc, strokeDasharray: '4 3' }),
-      P.text([spec.goal], { frameAnchor: 'right', y: spec.goal, dy: -7, text: () => `limit ${spec.limit}`, fill: c.acc, fontSize: 11, textAnchor: 'end' }),
       P.lineY(vals, { x: 't', y: 'v', stroke: c.line, strokeWidth: 1.5 }),
       P.dot(vals, { x: 't', y: 'v', r: 4, fill, stroke: d => (d.manual ? c.text : fill(d)), strokeWidth: 1.5 }),
-      floorMark(P, floor, () => spec.floor, c),
-      P.text(vals.slice(-1), { x: 't', y: 'v', text: 'word', dy: -16, fill: c.text, fontSize: 11, stroke: c.bg, strokeWidth: 4, paintOrder: 'stroke' })
+      P.ruleY([spec.goal], { stroke: c.acc, strokeDasharray: '4 3', strokeWidth: 1.5 }), // over the dots, so a reading on the limit never hides it
+      P.text([spec.goal], { frameAnchor: 'right', y: spec.goal, dy: -7, text: () => `limit ${spec.limit}`, fill: c.acc, fontSize: 11, textAnchor: 'end' }),
+      ...floorMark(P, floor, () => spec.floor, c),
+      P.text(vals.slice(-1).filter(r => r.kind !== 'no'), { x: 't', y: 'v', text: 'word', dy: -10, fill: c.text, fontSize: 11, stroke: c.bg, strokeWidth: 4, paintOrder: 'stroke' }),
+      missWord(P, vals.filter(r => r.kind === 'no'), c, { x: 't', y: 'v' })
     ];
   }
   const slots = Array.from({ length: spec.need }, (_, k) => ({ i: rows.length + k, k }));
-  const ink = d => (d.kind === 'ok' ? c.passInk : d.kind === 'no' ? c.onBad : d.kind === 'un' ? c.bad : c.text);
+  const ink = d => (d.kind === 'ok' ? c.passInk : d.kind === 'no' ? c.onBad : c.text);
   const base = [P.rect(slots, { x: 'i', y1: 0, y2: spec.form === 'count' ? spec.goal : 1, fill: 'none', stroke: c.line3, strokeDasharray: '3 2', rx: 3, insetLeft: 1, insetRight: 1 })];
   if (spec.form === 'count') return [...base, P.barY(rows.filter(r => r.v != null), { x: 'i', y: 'v', fill: c.pass, insetLeft: 1, insetRight: 1, rx: 3 }),
-    P.ruleY([spec.goal], { stroke: c.acc, strokeDasharray: '4 3' }), P.text([spec.goal], { frameAnchor: 'right', y: spec.goal, dy: -7, text: () => `goal ${spec.limit}`, fill: c.acc, fontSize: 11, textAnchor: 'end' }),
-    floorMark(P, floor, () => spec.floor, c), P.text(rows.filter(r => r.v != null), { x: 'i', y: 'v', text: 'word', dy: -7, fill: c.text, fontSize: 11, stroke: c.bg, strokeWidth: 4, paintOrder: 'stroke' })];
-  const glyph = d => (d.kind === 'skip' ? '◇' : d.kind === 'un' ? '✕' : narrow && d.word.length > 2 ? (d.kind === 'ok' ? '✓' : '!') : d.word); // in a narrow cell a long word gives way to a mark; the reading line has the word
-  return [...base, P.rect(rows, { x: 'i', y1: 0, y2: 1, fill: d => (d.kind === 'ok' ? c.pass : d.kind === 'no' ? c.bad : 'none'), stroke: d => (d.kind === 'skip' ? c.text : d.kind === 'un' ? c.bad : 'none'), strokeWidth: 1.5, insetLeft: 1, insetRight: 1, rx: 3 }),
-    P.text(rows, { x: 'i', y: 0.5, text: glyph, fill: ink, fontSize: d => (d.kind === 'ok' || d.kind === 'no' ? 11 : 14) })];
+    P.ruleY([spec.goal], { stroke: c.acc, strokeDasharray: '4 3', strokeWidth: 1.5 }), P.text([spec.goal], { frameAnchor: 'right', y: spec.goal, dy: -7, text: () => `goal ${spec.limit}`, fill: c.acc, fontSize: 11, textAnchor: 'end' }),
+    ...floorMark(P, floor, () => spec.floor, c), P.text(rows.filter(r => r.v != null), { x: 'i', y: 'v', text: 'word', dy: -7, fill: c.text, fontSize: 11, stroke: c.bg, strokeWidth: 4, paintOrder: 'stroke' })];
+  const glyph = d => (d.kind === 'skip' ? '◇' : d.kind === 'un' ? '?' : d.kind === 'no' ? '✕' : narrow && d.word.length > 2 ? '✓' : d.word); // in a narrow cell a long word gives way to a mark; the reading line has the word
+  return [...base, P.rect(rows, { x: 'i', y1: 0, y2: 1, fill: d => (d.kind === 'ok' ? c.pass : d.kind === 'no' ? c.bad : 'none'), stroke: d => (d.kind === 'skip' ? c.text : d.kind === 'un' ? c.muted : 'none'), strokeDasharray: d => (d.kind === 'un' ? '2 2' : null), strokeWidth: 1.5, insetLeft: 1, insetRight: 1, rx: 3 }),
+    P.text(rows, { x: 'i', y: 0.5, text: glyph, fill: ink, fontSize: d => (d.kind === 'ok' ? 11 : 14), fontWeight: d => (d.kind === 'un' ? 700 : 400) }),
+    missWord(P, rows.filter(r => r.kind === 'no'), c, { x: 'i', y: 1 })];
 }
 function shell(el, spec) {
   el.querySelector('.pc-draw').replaceChildren();
   const all = spec.pts.length + spec.need, note = !spec.pts.length ? 'No reading yet' : spec.pts.length === 1 ? 'One reading so far' : spec.cutSince ? `Earlier readings are not shown; held since ${spec.cutSince}` : '';
-  const nx = spec.form === 'line' || !spec.wait ? '' : spec.wait === 'now' ? 'Next check due now' : `Next check in ${spec.wait.replace(/^next /, '').replace(/^in /, '')}`;
-  return { all, note: [note, nx].filter(Boolean).join(' · ') };
+  return { all, note }; // the next check is told once, in the card's facts
 }
 function colours(el) {
   const g = n => getComputedStyle(el).getPropertyValue(n).trim() || 'currentColor';
   // A passed reading is the done ink on the card (light on dark), never the quiet fill of a done cell, which hardly shows on it.
-  return { pass: g('--done-ink'), passInk: g('--done'), bad: g('--bad'), onBad: g('--bg'), acc: g('--acc'), text: g('--text'), line: g('--muted'), line3: g('--edge'), bg: g('--surf2'), muted: g('--muted') };
+  return { pass: g('--done-ink'), passInk: g('--done'), bad: g('--bad'), badText: g('--bad-text'), onBad: g('--bg'), acc: g('--acc'), text: g('--text'), line: g('--muted'), line3: g('--edge'), bg: g('--surf2'), muted: g('--muted') };
 }
 function render(P, el, spec) {
   const w = Math.floor(el.clientWidth) || 0, host = el.querySelector('.pc-draw'); if (!w) return null;
@@ -75,17 +79,16 @@ function render(P, el, spec) {
   if (note) { const n = document.createElement('span'); n.className = 'pc-note'; n.textContent = note; host.append(n); }
   return svg;
 }
-// A skipped or unread check's reason stands once: while its reading is marked, its line under the card keeps its space and hides.
-function dupe(el, p) { for (const n of el.parentElement?.querySelectorAll('.lc-notes [data-at]') ?? []) n.classList.toggle('pc-dupe', !!p && n.dataset.at === String(p.at)); }
 // The marked reading: a ring and a guide inside the drawing; its words in the line under it.
 function mark(el, svg, spec, i) {
   svg.querySelector('.pc-sel')?.remove();
   const read = el.querySelector('.pc-read'), p = spec.pts[i];
-  if (!p) { read.textContent = ''; read.classList.remove('on'); dupe(el, null); return; }
-  const s = spots(spec, svg)[i], g = document.createElementNS(SVG, 'g'), h = parseFloat(svg.getAttribute('height'));
+  if (!p) { read.textContent = ''; read.classList.remove('on'); return; }
+  const s = spots(spec, svg)[i], g = document.createElementNS(SVG, 'g'), h = parseFloat(svg.getAttribute('height')), y = svg.scale('y');
+  const top = y.apply(spec.form === 'count' ? spec.goal : 1), bot = y.apply(0); // a cell's own box: from its floor to its top
   g.setAttribute('class', `pc-sel ${p.kind}`);
-  g.innerHTML = spec.form === 'line' ? `<line x1="${s.cx}" x2="${s.cx}" y1="${s.cy + 7}" y2="${h}"/><circle cx="${s.cx}" cy="${s.cy}" r="6.5"/>` : `<rect x="${s.cx - s.w / 2}" y="1" width="${s.w}" height="${h - 2}" rx="4"/>`;
-  svg.append(g); read.textContent = p.say; read.classList.add('on'); dupe(el, p);
+  g.innerHTML = spec.form === 'line' ? `<line x1="${s.cx}" x2="${s.cx}" y1="${s.cy + 7}" y2="${h}"/><circle cx="${s.cx}" cy="${s.cy}" r="6.5"/>` : `<rect x="${s.cx - s.w / 2}" y="${top - 1.5}" width="${s.w}" height="${bot - top + 3}" rx="4"/>`;
+  svg.append(g); read.textContent = p.say; read.classList.add('on');
 }
 function nearest(el, svg, spec, ev) {
   const r = svg.getBoundingClientRect(), x = ev.clientX - r.left, sp = spots(spec, svg);

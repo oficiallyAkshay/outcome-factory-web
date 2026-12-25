@@ -10,6 +10,7 @@ import { createHash, createPrivateKey, generateKeyPairSync, sign } from 'node:cr
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { isMain } from './is-main.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -61,7 +62,7 @@ export function pack(out, seconds, privateKey = process.env.OF_PAGE_SIGNING_KEY)
   } finally { rmSync(stage, { recursive: true, force: true }); }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   let seconds;
   try { seconds = Number(execFileSync('git', ['log', '-1', '--format=%ct'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })); }
   catch { seconds = Math.floor(Date.now() / 1000); }

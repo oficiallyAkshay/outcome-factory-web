@@ -4,7 +4,8 @@
 import { rounds, fileKind } from './questions.js';
 import { whyNot, isCancelled } from './tickets.js';
 import { runEndWord } from './runs.js';
-import { ago } from './words.js';
+import { ago, stageWord } from './words.js';
+import { unlink } from './text.js';
 import { whyOf } from './why.js';
 import { stepName } from './card.js';
 
@@ -12,7 +13,7 @@ export const STATES = ['new', 'running', 'sign', 'held', 'asking', 'failed', 'do
 export const STATE_WORD = { new: 'Not started', running: 'Running', sign: 'On hold: your stop sign', held: 'On hold', asking: 'Waiting on you', failed: 'Failed', done: 'Done', cancelled: 'Cancelled' };
 
 // The pane's height budget in px at 420 x 800 (views/pane.js draws to it, pane.css caps each part to it): the sum stays under 800.
-export const BUDGET = { head: 96, state: 32, sentence: 112, result: 260, action: 150, more: 44, gaps: 80 };
+export const BUDGET = { head: 96, state: 32, sentence: 112, result: 170, action: 150, more: 128, gaps: 80 };
 
 const first = (s, n = 180) => { const t = String(s ?? '').replace(/\s+/g, ' ').trim(); const one = t.split(/(?<=[.!?])\s/)[0]; return (one.length > n ? `${one.slice(0, n - 1)}…` : one); };
 const byId = ctx => ctx?.byId ?? {};
@@ -55,7 +56,7 @@ export function lastResult(entries = []) {
 export function lastFailure(d) {
   for (let i = (d.entries ?? []).length - 1; i >= 0; i--) {
     const e = d.entries[i], b = e.body ?? {};
-    if (e.kind === 'finding' && b.error) return `${b.step ?? 'A step'} ${b.state ?? 'failed'}: ${first(String(b.error).split('\n')[0], 140)}`;
+    if (e.kind === 'finding' && b.error) return `A step ${b.state ?? 'failed'}: ${first(String(b.error).split('\n')[0], 140)}`;
   }
   const r = (d.runs ?? [])[0];
   return r && ['failed', 'interrupted'].includes(r.state) ? `The last run ended: ${runEndWord(r).toLowerCase()}. The record holds no cause.` : null;
@@ -100,4 +101,51 @@ export function paneModel(d, { ctx = {}, ci = null, now = Date.now(), api = '', 
     pictures: state === 'done' || state === 'running' ? pics.slice(0, 1) : [], pr: pr && state !== 'cancelled' ? pr : null,
     pictureCount: pics.length, live: !!live,
   };
+}
+
+// ---- The parts one click below the first screen -------------------------------------------------------------
+
+const FENCE = String.fromCharCode(96).repeat(3);
+// The brief and its Done when lines, from the ticket's text. null for a part the record lacks.
+export function briefOf(body) {
+  const t = unlink(body).split(FENCE).join('').replace(/\*\*(.+?)\*\*/g, '$1').trim();
+  if (!t) return null;
+  const m = /^#*\s*(done when|kept true when)\s*:?\s*$/im.exec(t);
+  const head = (m ? t.slice(0, m.index) : t).replace(/^#+\s*/gm, '').trim().slice(0, 4000);
+  const done = m ? t.slice(m.index + m[0].length).split('\n').map(l => l.replace(/^\s*(?:[-*]\s*(?:\[[ xX]\]\s*)?|\d+[.)]\s*)/, '').trim()).filter(l => l && !/^#/.test(l)).slice(0, 12) : [];
+  return { brief: head, done };
+}
+
+// Every answered round with its answer, its pictures and files, and its other options (kept apart: shown only when opened).
+export function decisionsOf(entries = [], api = '') {
+  return rounds(entries).filter(r => r.answer).map(r => {
+    const fs = (r.attachments ?? []).filter(a => a?.hash).map(a => ({ href: `${api}/api/blobs/${encodeURIComponent(a.hash)}`, name: a.name ?? 'Attachment', kind: fileKind(a) }));
+    const said = r.answer.body?.text ?? r.answer.body?.choice ?? '';
+    return { round: r.round, text: r.text, said, at: r.answer.at, pictures: fs.filter(f => f.kind === 'image'), files: fs.filter(f => f.kind !== 'image'), choices: r.choices };
+  });
+}
+
+// Only these kinds are read into the history, each in plain words. An entry of any other kind (a run's proof, an instruction, a prompt)
+// holds step names, model names, cost or instructions, which stay on the run's own page.
+const KINDS = ['stage', 'finding', 'plan', 'note', 'redo', 'comment', 'stopped'];
+const STOP = { hot: 'the Mac was hot', order: 'the order changed', pause: 'the board was paused', sign: 'a stop sign held it', blocker: 'it waits for another ticket', outcome: 'it waits for another outcome' };
+function eventWords(e, stage) {
+  const b = e.body ?? {};
+  if (e.kind === 'stage') { const to = b.stage ?? b.to; return !to || to === stage ? null : `Moved to ${stageWord(to).toLowerCase()}`; }
+  if (e.kind === 'finding') return b.error ? `A step ${b.state ?? 'failed'}: ${first(String(b.error).split('\n')[0], 140)}` : null;
+  if (e.kind === 'plan') return 'It was planned';
+  if (e.kind === 'stopped') return `A run was stopped: ${STOP[b.reason] ?? 'the engine took the slot back'}`;
+  const t = first(b.text ?? b.summary, 160);
+  return t ? `${e.kind === 'redo' ? 'Redo asked' : 'Note'}: ${t}` : null;
+}
+// One list, newest first, joining the runs and the events. The live run is left out (the first screen says when it started), and so
+// is any move to the stage the ticket is in now (the first screen says where it stands).
+export function historyOf(d, { limit = 30 } = {}) {
+  const rows = [];
+  for (const e of d.entries ?? []) if (KINDS.includes(e.kind)) { const text = eventWords(e, d.stage); if (text) rows.push({ at: e.at ?? 0, text }); }
+  for (const r of d.runs ?? []) {
+    if (r.ended == null && ['running', 'cancelling'].includes(r.state)) continue;
+    rows.push({ at: r.started ?? 0, text: `A run${r.lane ? ` in ${r.lane}` : ''} ${r.ended == null && !['failed', 'interrupted', 'done', 'cancelled'].includes(r.state) ? 'was started' : `ended: ${runEndWord(r).toLowerCase()}`}` });
+  }
+  return rows.sort((a, b) => b.at - a.at).slice(0, limit);
 }

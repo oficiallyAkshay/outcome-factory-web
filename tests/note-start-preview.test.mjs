@@ -22,3 +22,12 @@ test('the walkthrough target matches the drawn Start preview button', () => {
   assert.match(html, /data-act="previewstart"/);
   assert.match(html, />Start preview</);
 });
+
+test('the picture shows the Open and Stop controls the ready preview really draws', () => {
+  const a = { t: { id: 'P-1' }, q: { body: { preview: { state: 'ready', url: 'http://localhost:4100/' } } } };
+  const html = previewHtml(a, { preview: {}, phone: false });
+  assert.match(html, /data-open-preview/);
+  assert.match(html, />Stop</);
+  assert.match(svg, />Open ↗</);
+  assert.match(svg, />Stop</);
+});

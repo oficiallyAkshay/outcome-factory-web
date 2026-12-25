@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 384" width="640" height="384" role="img" aria-label="A proof card with its goal, how often it is checked, its next check, how much is left and the tickets it waits for">
+<title>A proof card with its goal, how often it is checked, its next check, how much is left and the tickets it waits for</title>
+<defs><pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="rgba(255,255,255,.08)"/></pattern></defs>
+<rect width="640" height="384" fill="#0D1117"/><rect width="640" height="384" fill="url(#dots)"/>
+<g font-family="Inter, -apple-system, Segoe UI, sans-serif">
+<rect x="64" y="32" width="512" height="320" rx="10" fill="#141516" stroke="#34343A"/>
+<text x="88" y="66" font-size="16" font-weight="600" fill="#F7F8F8">Goal: at least 3</text>
+<text x="88" y="90" font-size="15" fill="#A4A9B2">Checked every day</text>
+<rect x="88" y="106" width="36" height="36" rx="6" fill="#18191b" stroke="#34343A"/>
+<rect x="132" y="106" width="36" height="36" rx="6" fill="#18191b" stroke="#34343A"/>
+<rect x="176" y="106" width="36" height="36" rx="6" fill="none" stroke="#A4A9B2" stroke-dasharray="4 4"/>
+<text x="228" y="130" font-size="15" fill="#A4A9B2">2 of 3 · 1 left</text>
+<rect x="88" y="162" width="464" height="44" rx="6" fill="#18191b" stroke="#E0A458"/>
+<text x="104" y="190" font-size="16" font-weight="600" fill="#F7F8F8">Next check · 9:00 AM Eastern</text>
+<text x="88" y="238" font-size="15" fill="#A4A9B2">Waits for 2 tickets</text>
+<rect x="88" y="254" width="14" height="14" rx="3" fill="none" stroke="#A4A9B2"/>
+<text x="112" y="267" font-size="15" fill="#F7F8F8">Fix the report</text>
+<rect x="88" y="282" width="14" height="14" rx="3" fill="none" stroke="#A4A9B2"/>
+<text x="112" y="295" font-size="15" fill="#F7F8F8">Check the totals</text>
+</g>
+</svg>

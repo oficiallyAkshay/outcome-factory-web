@@ -49,16 +49,18 @@ export const pictures = (entries = [], api = '') => entries.filter(e => e.kind =
 
 // The last result in words: the newest result entry's summary or text.
 export function lastResult(entries = []) {
-  for (let i = entries.length - 1; i >= 0; i--) { const e = entries[i], b = e.body ?? {}; if (['result', 'summary'].includes(e.kind) && (b.summary || b.text)) return first(b.summary ?? b.text); }
+  for (let i = entries.length - 1; i >= 0; i--) { const e = entries[i], b = e.body ?? {}; if (['result', 'summary', 'proof'].includes(e.kind) && (b.summary || b.text)) return first(b.summary ?? b.text); }
   return null;
 }
+// The run that ended last (the greatest `ended`), whatever order the runs come in; undefined when none ended.
+export const newestEnded = runs => (runs ?? []).filter(r => r.ended != null).reduce((a, r) => (!a || r.ended > a.ended ? r : a), undefined);
 // The last failure in words: the newest finding that carries an error, else the last run's end.
 export function lastFailure(d) {
   for (let i = (d.entries ?? []).length - 1; i >= 0; i--) {
     const e = d.entries[i], b = e.body ?? {};
     if (e.kind === 'finding' && b.error) return `A step ${b.state ?? 'failed'}: ${first(String(b.error).split('\n')[0], 140)}`;
   }
-  const r = (d.runs ?? [])[0];
+  const r = newestEnded(d.runs);
   return r && ['failed', 'interrupted'].includes(r.state) ? `The last run ended: ${runEndWord(r).toLowerCase()}. The record holds no cause.` : null;
 }
 
@@ -70,7 +72,7 @@ export function paneModel(d, { ctx = {}, ci = null, now = Date.now(), api = '', 
   if (state === 'cancelled') sentence = 'Cancelled on the tracker. It is not work any more.';
   else if (state === 'done') {
     const res = lastResult(entries);
-    const ran = (d.runs ?? []).find(r => r.ended != null);
+    const ran = newestEnded(d.runs);
     sentence = res ?? (pr?.state === 'merged' ? (pr.title ? `Merged as pull request #${pr.pr}: ${first(pr.title, 140).replace(/[.!?]+$/, '')}.` : `Merged as pull request #${pr.pr}. The record holds no written result.`)
       : ran ? `The last run ended: ${runEndWord(ran).toLowerCase()}, ${ago(now - ran.ended).toLowerCase()}. The record holds no written result.` : 'The record holds no result for this ticket.');
     const href = pics[0]?.href ?? pr?.url ?? null;

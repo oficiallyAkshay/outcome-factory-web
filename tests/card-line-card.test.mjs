@@ -303,3 +303,17 @@ test('after a source change no check-in of the earlier source is drawn, and a ma
   const h = card(rec({ ...LIVE.waiting, proof, checkIns: [old, manual], edits })).line(2).h;
   assert.deepEqual(cells(h).filter(c => c[0] !== 'due').map(c => c[1]), ['2'], 'only the manual check of the present source');
 });
+
+test('every fact the card showed before is still on it once: the goal, the window, the passes, the next check, the reasons, the tickets, Needs and Unlocks', () => {
+  const { l } = card(rec(LIVE.waiting), [['done', 'AST-2', 'Load images when seen'], ['ready', 'AST-3', 'Cache the cart call']]).line(2);
+  const prove = lineCardHtml(l, NOW, null, 'prove'), build = lineCardHtml(l, NOW, null, 'build'), once = (h, re, what) => assert.equal((h.match(re) ?? []).length, 1, what);
+  once(prove, /Goal:<\/span>/, 'the goal'); once(prove, /Must hold for 7 days|7 days/, 'the window');
+  once(prove, /\d+ of 8 passes/, 'the passes so far (on the Prove tab)'); once(prove, /next in 23h/, 'the next check');
+  once(prove, /the status page answered 503/, 'the unread reason'); once(prove, /the stream was paused/, 'the skipped reason');
+  assert.match(prove, /data-pc="[^"]*limit/, 'the limit and every reading are in the chart'); assert.match(prove, /Check now/, 'Check now');
+  assert.match(prove, /<span class="lc-dl">Needs<\/span>/); once(build, /<span class="lc-dl">Needs<\/span>/, 'Needs');
+  for (const id of ['AST-2', 'AST-3']) { once(build, new RegExp(`<span class="lc-id">${id}</span>`), `${id} on Build`); assert.doesNotMatch(prove, new RegExp(`lc-id">${id}`), `${id} not on Prove`); }
+  assert.doesNotMatch(build, /Goal:|lc-pc|Check now/, 'Build holds no proof');
+  const met = lineCardHtml(card(rec(LIVE.met)).line(2).l, NOW, null, 'prove');
+  once(met, /met Dec 19/, 'met, with its day, only on the Prove tab'); assert.doesNotMatch(met, /Next check|>Met</);
+});

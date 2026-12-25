@@ -196,7 +196,7 @@ const metDay = (sp, c) => { const at = metBy(sp, c)?.made ?? c.metAt; return at 
 // change it (card/hover.js). While the proof is edited, Prove is the tab shown. The Prove tab says met (with its day) or not met, and
 // nothing else on the card repeats it.
 export const stageNow = (l, editing = false) => (editing || l.proof !== 'locked' ? 'prove' : 'build');
-const proveSub = (l, sp, editing) => (editing ? 'editing' : l.proof === 'met' && metBy(sp, l.card) ? `met ${metDay(sp, l.card)}${l.card.waitsFor > 0 ? `, waits for ${plural(l.card.waitsFor, 'ticket')}` : ''}` : proveWords(l, sp));
+const proveSub = (l, sp, editing) => (editing ? 'editing' : l.proof === 'met' && metDay(sp, l.card) !== '–' ? `met ${metDay(sp, l.card)}${metBy(sp, l.card) ? '' : `, ${l.card.checkIns ? 'by a review' : 'proved'}`}${l.card.waitsFor > 0 ? `, waits for ${plural(l.card.waitsFor, 'ticket')}` : ''}` : proveWords(l, sp));
 export function trackHtml(l, sp, now, editing = false, tab = stageNow(l, editing)) {
   const done = l.cells.filter(x => x.c === 'd').length, now1 = editing ? 'prove' : tab;
   const t = (k, name, sub, cls = '') => `<button type="button" role="tab" class="lc-sg${cls}${now1 === k ? ' sel' : ''}" id="lc-tab-${k}" data-tab="${k}" aria-selected="${now1 === k}" aria-controls="lc-pane" tabindex="${now1 === k ? 0 : -1}"${editing ? ' disabled' : ''}><b>${name}</b>${esc(sub)}</button>`;

@@ -85,3 +85,14 @@ test('a past round draws no checkbox, marks the answered choice and shows the ti
   const words = pastRoundHtml({ round: 1, q: { body: { text: 'Pick', choices: [{ label: 'Option A' }] } }, answer: { body: { text: 'Option A\nmake it blue' } } }, { id: 'T-1' });
   assert.match(words, /You answered: &quot;make it blue&quot;/);
 });
+
+test('the round tabs use the app tab bar and the chosen tab is kept for the session', async () => {
+  const store = new Map();
+  globalThis.sessionStorage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: k => store.delete(k) };
+  const { setJson, getJson, KEYS, session } = await import('../web/core/persist.js');
+  setJson(KEYS.roundTab, { 'X-1': 1 }, session());
+  assert.deepEqual(getJson(KEYS.roundTab, {}, session()), { 'X-1': 1 });
+  const { roundTabsHtml } = await import('../web/views/question.js');
+  assert.match(roundTabsHtml('X-1', [{ round: 1 }], 2, null), /class="tabs rtabs" role="tablist"/);
+  delete globalThis.sessionStorage;
+});

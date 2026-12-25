@@ -516,7 +516,7 @@ html.rz-drag .gside { animation:none }
 .tb-cells-r { display:flex; align-items:baseline; gap:var(--s2); padding:var(--s1) 0 } .tb-cells-r span { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis } .tb-cells-r b { flex:none } .tb-cells-r b { font-weight:var(--w-med); color:var(--text); min-width:64px } .tb-cells-r.free span, .tb-cells-r.held span, .tb-cells-r.starting span { opacity:.7 }
 
 /* The rounds of a question: one tab each, the open round last. An earlier round is read only. */
-.rtabs { display:flex; gap:var(--s0); margin-bottom:var(--s3); overflow-x:auto; scrollbar-width:none }
-.rtabs [role=tab] { height:var(--h-btn); padding:0 var(--s3); border:0; border-radius:var(--r-sm); background:none; color:var(--muted); font:inherit; font-weight:var(--w-med); cursor:pointer; white-space:nowrap } .rtabs [role=tab]:hover { color:var(--text) } .rtabs [role=tab][aria-selected=true] { background:var(--lift-70); color:var(--text) } .rtabs [role=tab]:focus-visible { outline:2px solid var(--text); outline-offset:1px }
+.rtabs { margin-bottom:var(--s3) }
+.tabs [role=tab] { display:inline-flex; align-items:center; height:var(--h-btn); padding:var(--s1) var(--s3); border:0; border-radius:var(--r-sm); background:none; color:var(--muted); font:inherit; font-weight:var(--w-med); cursor:pointer; white-space:nowrap } .tabs [role=tab]:hover { color:var(--text); background:var(--hover) } .tabs [role=tab][aria-selected=true] { background:var(--lift-70); color:var(--text) } .tabs [role=tab]:focus-visible { outline:2px solid var(--text); outline-offset:1px }
 .dq.rnd.past { border-top:0; padding:0; gap:var(--s2); font-size:inherit } .dq.rnd.past .qopts { margin-top:var(--s3) } .qscroll [data-rounds] { padding-bottom:var(--s6) }
 .plist.ro .op.many { grid-template-columns:minmax(0,1fr) } .plist.ro .op.many .rec { color:var(--acc) }

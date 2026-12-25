@@ -206,7 +206,7 @@ export function roundTabsHtml(id, past, cur, sel) {
   if (!past.length) return '';
   const on = sel ?? cur, e = esc(id);
   const tab = (n, open) => `<button type="button" role="tab" data-act="rtab:${e}:${n}" aria-selected="${n === on}">Round ${n}${open ? ' · Open' : ''}</button>`;
-  return `<div class="rtabs" role="tablist" aria-label="Rounds">${past.map(r => tab(r.round, false)).join('')}${tab(cur, true)}</div>`;
+  return `<div class="tabs rtabs" role="tablist" aria-label="Rounds">${past.map(r => tab(r.round, false)).join('')}${tab(cur, true)}</div>`;
 }
 // The tab shown: an earlier round chosen, else the open one. Returns the past round to draw, or null for the open round.
 const shownPast = (past, cur, tab) => (tab != null && tab !== cur ? past.find(r => r.round === tab) ?? null : null);

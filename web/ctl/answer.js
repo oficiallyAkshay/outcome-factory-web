@@ -1,5 +1,6 @@
 // Answering a question. ONE submitAnswer serves the Needs page, an outcome's Needs tab, the graph's pane and the graph's question
 // box; only what happens after the send differs (`where`). Also: picking options, the draft text and the compare line.
+import { KEYS, setJson, session } from '../core/persist.js';
 import { S, invalidate } from '../core/store.js';
 import { post, getText, fail, writeErr, noRoute } from '../core/api.js';
 import { send, TYPES, inApp, canSave } from '../core/bridge.js';
@@ -191,7 +192,7 @@ const pickMany = ({ name, args, act, el }) => {
   else { pickOption(id, key); if (pickedElse(id, key, fieldOf(el))) return; }
   invalidate(); focusAfterPaint(() => [...document.querySelectorAll('[data-act]')].find(x => x.dataset.act === act));
 };
-register('rtab', ({ args }) => { S.roundTab[args[0]] = Number(args[1]); invalidate(); }); // a question's round tab; the draft stays in S.draft
+register('rtab', ({ args }) => { S.roundTab[args[0]] = Number(args[1]); setJson(KEYS.roundTab, S.roundTab, session()); invalidate(); }); // a question's round tab; the draft stays in S.draft
 register('mall', pickMany); register('mpick', pickMany);
 register('gpick', ({ args, act }) => { // the pick keeps the focus, so Tab and Space go on from it
   const [id, ...rest] = args, key = rest.join(':');

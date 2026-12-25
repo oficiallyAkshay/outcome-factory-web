@@ -5,7 +5,7 @@
 //   model  derived from raw once per load (core/model.js derive)
 //   ui     what the person is doing: the route, open boxes, drafts, messages
 // Only controllers (web/ctl) change S, and they call invalidate(); nothing calls draw().
-import { KEYS, kept, getJson } from './persist.js';
+import { KEYS, kept, getJson, session } from './persist.js';
 import { missing } from './api.js';
 import { HOLD_MAX_MS } from './timing.js';
 
@@ -127,7 +127,7 @@ export const makeState = () => ({
   attachMsg: {}, // why a file was not added or not sent, by box key
   voice: null, // the voice note a box records: { key, state: 'rec' | 'writing', at, stopped, levels } (ctl/voice.js)
   play: null, // the voice note that plays: { id, t, dur, on } (ctl/voice.js)
-  roundTab: {}, // the round tab looked at on a question with earlier rounds, by ticket (none: the open round)
+  roundTab: getJson(KEYS.roundTab, {}, session()), // the round tab looked at on a question with earlier rounds, by ticket (none: the open round)
   whisperSetup: null, // Voice settings' open Whisper setup (ctl/whisper.js): { pick, getting }; null when closed
   dict: null, // dictation into one field (ctl/dictate.js): { fid, owner, at: { value, start, end }, state: 'on'|'denied'|'error', why }
   sent: null, // the answer's send state: { id, err, msg }

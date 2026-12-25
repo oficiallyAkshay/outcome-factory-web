@@ -6,6 +6,8 @@ import { whyNot, isCancelled } from './tickets.js';
 import { runEndWord } from './runs.js';
 import { ago, stageWord } from './words.js';
 import { unlink } from './text.js';
+import { whyOf } from './why.js';
+import { stepName } from './card.js';
 
 export const STATES = ['new', 'running', 'sign', 'held', 'asking', 'failed', 'done', 'cancelled'];
 export const STATE_WORD = { new: 'Not started', running: 'Running', sign: 'On hold: your stop sign', held: 'On hold', asking: 'Waiting on you', failed: 'Failed', done: 'Done', cancelled: 'Cancelled' };
@@ -34,7 +36,7 @@ export function stateOf(d, ctx = {}) {
   if (d.stage === 'stopped') return 'failed';
   if (openRounds(d.entries).length) return 'asking';
   if (signHolder(d, ctx)) return 'sign';
-  if (d.stage === 'held' || openBlockers(d, ctx).length || ctx.paused) return 'held';
+  if (d.stage === 'held' || d.stage === 'waiting' || openBlockers(d, ctx).length || ctx.paused) return 'held';
   return 'new';
 }
 
@@ -69,7 +71,8 @@ export function paneModel(d, { ctx = {}, ci = null, now = Date.now(), api = '', 
     const href = pics[0]?.href ?? pr?.url ?? null;
     if (href) action = { kind: 'open', label: pics[0] ? 'Open the result' : 'Open the pull request', href };
   } else if (state === 'running') {
-    sentence = live ? `Running${live.lane ? ` in ${live.lane}` : ''}, started ${ago(now - live.started).toLowerCase()}.` : 'A run is going.';
+    const step = d.now?.label || stepName(d.now?.step) || live?.label || stepName(live?.step), lane = live?.lane ? ` in ${live.lane}` : '';
+    sentence = live ? `${step ? `${step}${lane}` : `Running${lane}`}, started ${ago(now - live.started).toLowerCase()}.` : step ? `${step}.` : 'A run is going.';
     action = { kind: 'note', label: 'Send a note' };
   } else if (state === 'failed') {
     sentence = lastFailure(d) ?? 'It failed. The record holds no cause.';
@@ -83,8 +86,8 @@ export function paneModel(d, { ctx = {}, ci = null, now = Date.now(), api = '', 
     sentence = `${id === d.id ? 'Your stop sign is on it' : `Your stop sign on ${id} holds it`}. Nothing starts until you take the sign off.`;
     action = { kind: 'sign', label: `Remove the sign${id === d.id ? '' : ` on ${id}`}`, id };
   } else {
-    const open2 = openBlockers(d, ctx), w = why ?? whyNot(d, entries, ctx);
-    sentence = state === 'held' && open2.length ? `It waits on ${open2.map(b => `${b}${all[b] ? ` (${all[b].stage})` : ''}`).join(', ')}.` : (w?.text ?? 'It has not started.');
+    const open2 = openBlockers(d, ctx), w = whyOf(why ?? (d.stage === 'waiting' ? null : whyNot(d, entries, ctx)));
+    sentence = state === 'held' && open2.length ? `It waits on ${open2.map(b => `${b}${all[b] ? ` (${all[b].stage})` : ''}`).join(', ')}.` : (w?.text || (d.stage === 'waiting' ? 'It waits on a check the engine is running.' : 'It has not started.'));
     action = { kind: 'note', label: 'Send a note' };
   }
   return {

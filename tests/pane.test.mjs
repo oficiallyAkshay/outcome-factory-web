@@ -171,3 +171,22 @@ test('redo and a note stay one click away in every state but cancelled', () => {
     if (name !== 'done') assert.match(h, /data-act="note"/, name);
   }
 });
+
+test('a waiting ticket says it is on hold, in words from its reason, and names no workstream', () => {
+  const whys = [{ code: 'step-wait', step: 'merged', error: 'CI is running' }, { code: 'wait-check' }, { code: 'answer-in' }, { code: 'answer-paused' }, { code: 'explain', text: 'Waiting for the rate limit.' }, null];
+  for (const why of whys) {
+    const m = paneModel(T('X-1', { stage: 'waiting', job: 'build' }), opts({ why }));
+    assert.equal(m.state, 'held', JSON.stringify(why));
+    assert.notEqual(m.sentence, 'It has not started.');
+    assert.ok(!/workstream/i.test(m.sentence), m.sentence);
+  }
+  assert.match(paneModel(T('X-1', { stage: 'waiting' }), opts({ why: { code: 'step-wait', step: 'merged', error: 'CI is running' } })).sentence, /merged step waits on a check: CI is running/);
+  assert.match(paneModel(T('X-1', { stage: 'waiting' }), opts()).sentence, /check the engine is running/);
+  assert.equal(paneModel(T('X-1', { stage: 'waiting', entries: [Q(1)] }), opts()).state, 'asking');
+});
+
+test('a running ticket names its current step in plain words', () => {
+  const run = { state: 'running', lane: 'OF-System', started: NOW - 5 * 60000, ended: null };
+  assert.match(paneModel(T('X-1', { stage: 'running', runs: [run], now: { step: 'build/make' } }), opts()).sentence, /^Making the change in OF-System, started 5 min ago/);
+  assert.match(paneModel(T('X-1', { stage: 'running', runs: [run], now: { label: 'Reading the ticket' } }), opts()).sentence, /^Reading the ticket in OF-System/);
+});

@@ -1,7 +1,7 @@
 // The new ticket pane, pure: from the ticket's record, where it stands (one of eight states), one specific sentence, the result
 // and the one action. The sentence is built from the record (blockers, runs, the open question, the pull request, the last result),
 // never written by a model. A fact the record lacks is said as missing; nothing here makes one up.
-import { rounds, fileKind } from './questions.js';
+import { rounds, fileKind, answeredLabels } from './questions.js';
 import { whyNot, isCancelled } from './tickets.js';
 import { runEndWord } from './runs.js';
 import { ago, stageWord } from './words.js';
@@ -122,8 +122,13 @@ export function briefOf(body) {
 export function decisionsOf(entries = [], api = '') {
   return rounds(entries).filter(r => r.answer).map(r => {
     const fs = (r.attachments ?? []).filter(a => a?.hash).map(a => ({ href: `${api}/api/blobs/${encodeURIComponent(a.hash)}`, name: a.name ?? 'Attachment', kind: fileKind(a) }));
-    const said = r.answer.body?.text ?? r.answer.body?.choice ?? '';
-    return { round: r.round, text: r.text, said, at: r.answer.at, pictures: fs.filter(f => f.kind === 'image'), files: fs.filter(f => f.kind !== 'image'), choices: r.choices };
+    const body = r.answer.body ?? {}, text = String(body.text ?? '').trim();
+    const labels = (r.choices ?? []).map(c => (typeof c === 'string' ? c : c?.label)).filter(Boolean);
+    let picked = [], note = text;
+    if (body.choice) picked = [body.choice];
+    else { { const hit = answeredLabels(labels, body); picked = labels.filter(l => hit.includes(l)); } if (picked.length) note = text.split('\n').slice(1).join('\n').trim(); }
+    const said = body.text ?? body.choice ?? '';
+    return { round: r.round, text: r.text, said, picked, note, at: r.answer.at, pictures: fs.filter(f => f.kind === 'image'), files: fs.filter(f => f.kind !== 'image'), choices: r.choices };
   });
 }
 

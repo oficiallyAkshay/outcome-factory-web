@@ -15,6 +15,7 @@ test('the note checks run before the node --test step', () => {
     'base/scripts/pr-kind.mjs',
     'notes.json" ||',
     'base/scripts/note-gate.mjs',
+    'base/scripts/new-controls.mjs',
   ]) {
     const at = idx(piece);
     assert.ok(at > 0, `${piece} is still present`);

@@ -176,3 +176,14 @@ test('the trial finds the same differences however many processes it uses, and r
     assert.equal(same.mismatches, 2, `only the menu bar and notices, left out here, differ: ${firstLine(same)}`);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('a page reads the same whatever pages the process drew before it (one part or three)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'of-window-order-')), file = join(dir, 'copy.json');
+  try {
+    writeFileSync(file, JSON.stringify(copy));
+    const [a, b] = await Promise.all([windowShow(file, 'full', { parts: 1 }), windowShow(file, 'full', { parts: 3 })]);
+    const bad = Object.keys(a.pages).filter(h => a.pages[h] !== b.pages[h]);
+    assert.deepEqual(bad, [], `pages that differ: ${bad.join(', ')}`);
+    assert.ok(Object.keys(a.pages).length >= 20);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

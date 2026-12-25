@@ -20,7 +20,7 @@ function spots(spec, svg) {
   return spec.pts.map((p, i) => ({ cx: spec.form === 'line' ? x.apply(new Date(p.at)) : x.apply(i) + band / 2, cy: spec.form === 'line' ? y.apply(p.v ?? 0) : spec.form === 'count' ? y.apply(p.v ?? 0) : y.range[0] - 0, w: band }));
 }
 function marks(P, spec, c) {
-  const ok = d => d.kind === 'ok', fill = d => (d.kind === 'ok' ? c.done : d.kind === 'no' ? c.bad : 'none');
+  const fill = d => (d.kind === 'ok' ? c.done : d.kind === 'no' ? c.bad : 'none');
   const rows = spec.pts.map((p, i) => ({ ...p, i, t: new Date(p.at) }));
   if (spec.form === 'line') {
     const vals = rows.filter(r => r.v != null), floor = rows.filter(r => r.v == null);
@@ -36,7 +36,7 @@ function marks(P, spec, c) {
   const slots = Array.from({ length: spec.need }, (_, k) => ({ i: rows.length + k, k }));
   const ink = d => (d.kind === 'ok' ? c.doneInk : d.kind === 'no' ? c.accInk : d.kind === 'un' ? c.bad : c.muted);
   const base = [P.rect(slots, { x: 'i', y1: 0, y2: spec.form === 'count' ? spec.goal : 1, fill: 'none', stroke: c.line3, strokeDasharray: '3 2', rx: 3, insetLeft: 1, insetRight: 1 })];
-  if (spec.form === 'count') return [...base, P.barY(rows, { x: 'i', y: d => d.v ?? 0, fill: d => (d.kind === 'no' ? c.bad : d.kind === 'ok' ? c.done : 'none'), stroke: d => (ok(d) || d.kind === 'no' ? 'none' : c.line3), insetLeft: 1, insetRight: 1, rx: 3 }),
+  if (spec.form === 'count') return [...base, P.barY(rows, { x: 'i', y: d => d.v ?? 0, fill: d => (d.v == null ? 'none' : c.done), stroke: d => (d.v == null ? c.line3 : 'none'), insetLeft: 1, insetRight: 1, rx: 3 }),
     P.ruleY([spec.goal], { stroke: c.acc, strokeDasharray: '4 3' }), P.text(rows, { x: 'i', y: d => d.v ?? 0, text: d => (d.v == null ? '·' : d.word), dy: -7, fill: c.text, fontSize: 11 })];
   return [...base, P.rect(rows, { x: 'i', y1: 0, y2: 1, fill: d => (d.kind === 'ok' ? c.done : d.kind === 'no' ? c.bad : 'none'), stroke: d => (d.kind === 'skip' ? c.line3 : d.kind === 'un' ? c.bad : 'none'), insetLeft: 1, insetRight: 1, rx: 3 }),
     P.text(rows, { x: 'i', y: 0.5, text: d => (d.kind === 'skip' ? 'skip' : d.kind === 'un' ? 'unread' : d.word), fill: ink, fontSize: 11 }),
@@ -57,7 +57,7 @@ function render(P, el, spec) {
   const top = Math.max(spec.goal ?? 1, ...vals, 1) * 1.2;
   const t0 = spec.pts[0]?.at ?? spec.now, t1 = Math.max(spec.end ?? 0, spec.pts.at(-1)?.at ?? 0, t0 + 6e4);
   const svg = P.plot({
-    width: w, height: H[spec.form], marginLeft: 4, marginRight: 4, marginTop: 12, marginBottom: spec.form === 'line' ? 4 : 2, style: { background: 'transparent', overflow: 'visible', fontSize: '11px' },
+    width: w, height: H[spec.form], marginLeft: 4, marginRight: 4, marginTop: 12, marginBottom: spec.form === 'line' ? 10 : 2, style: { background: 'transparent', overflow: 'visible', fontSize: '11px' },
     x: spec.form === 'line' ? { type: 'utc', domain: [new Date(t0), new Date(t1)], axis: null } : { type: 'band', domain: Array.from({ length: all }, (_, i) => i), axis: null, padding: 0.12 },
     y: spec.form === 'line' || spec.form === 'count' ? { domain: [0, top], axis: null } : { domain: [0, 1], axis: null }, marks: marks(P, spec, c)
   });

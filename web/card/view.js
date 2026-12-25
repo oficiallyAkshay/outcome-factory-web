@@ -279,7 +279,7 @@ function pcHtml(sp, body, xs, need, now, pending, cut, wait) {
   });
   const spec = { form, goal: t === 'yes' ? null : t.number, limit: t === 'yes' ? 'yes' : inUnit(t.number, t.unit, true), cmp: t === 'yes' ? '=' : t.comparison, pts, need: Math.max(0, need), pending: !!pending, wait: wait || '', end: sp.window && charted(sp) ? Math.max(windowEnd(sp, xs, now, cut), xs.at(-1)?.made ?? 0) : null, now, cutSince: cut != null ? etAt(cut) : null };
   const label = `${plural(pts.length, 'reading')} against ${targetOf(t)}. Use the left and right arrow keys to read each.`;
-  return `<span class="lc-pc" data-pc="${esc(JSON.stringify(spec))}" role="group" aria-label="${esc(label)}" tabindex="0"><span class="pc-fb">${body}</span><span class="pc-draw" aria-hidden="true"></span><span class="pc-read" aria-live="polite"></span></span>`;
+  return `<span class="lc-pc" data-pc="${esc(JSON.stringify(spec))}" role="group" aria-label="${esc(label)}" tabindex="0"><span class="pc-draw" aria-hidden="true"></span><span class="pc-fb">${body}</span><span class="pc-read" aria-live="polite"></span></span>`;
 }
 // The next check of an unmet proof, in words: the scheduler's kind (model/card.js nextOf).
 const NEXT = { running: () => 'running now', due: () => 'due now', clock: x => `${etAt(x.at)} Eastern`, daily: x => `${etAt(x.at)} Eastern`,

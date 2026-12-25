@@ -21,8 +21,11 @@ const V = () => ({ tracker: 'linear',
   ] });
 
 test('the screen shows each status of the connected tracker with its meaning', () => {
-  const h = setupHtml({ page: 'statuses', statuses: V() });
-  assert.match(h, /class="lab">Linear statuses</);
+  let h = setupHtml({ page: 'statuses', statuses: V() });
+  assert.match(h, /class="lab">Needs a look</);
+  assert.match(h, /As expected/, 'what is as expected folds into one line');
+  assert.doesNotMatch(h, /<b>Backlog<\/b>/, 'a status as expected is not drawn until the line opens');
+  h = setupHtml({ page: 'statuses', statuses: V(), statOpen: true });
   for (const n of ['Backlog', 'Next', 'Up next', 'Parked', 'Done']) assert.match(h, new RegExp(`<b>${n}</b>`));
   assert.match(h, /aria-label="Next means"><button type="button" class="chip" aria-pressed="true" data-act="stat:in:Next:open" title="Builds">Open</);
   assert.match(h, /Not mapped\. Its tickets are held\./); // Parked
@@ -49,9 +52,9 @@ test('a write that two statuses fit is asked first, with no pick made; a pick en
   const v = V(), d = statusDraft(v);
   assert.deepEqual(statusAsks(d, v), [{ stage: 'ready', status: 'Todo', fits: ['Next', 'Up next'] }]);
   const h = setupHtml({ page: 'statuses', statuses: v });
-  assert.ok(h.indexOf('Ready to start: which status?') < h.indexOf('Linear statuses'), 'the ask comes first');
+  assert.ok(h.indexOf('Ready to start: which status?') < h.indexOf('As expected'), 'the ask comes first');
   assert.match(h, /&quot;Todo&quot; fits Next and Up next\. Outcome Factory moves no ticket there until you pick one\./);
-  const ask = h.slice(h.indexOf('st-asks'), h.indexOf('Linear statuses'));
+  const ask = h.slice(h.indexOf('st-ask'), h.indexOf('As expected'));
   assert.doesNotMatch(ask, /aria-pressed="true"/); // never guessed
   statusEdit(d, 'out:ready:Up next', v);
   assert.deepEqual(statusAsks(d, v), []);

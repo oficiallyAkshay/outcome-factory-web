@@ -16,6 +16,7 @@ export async function statusesAct(act, el) {
   const [, what] = act.split(':');
   if (what === 'load') { S.statuses = undefined; invalidate(); return loadStatuses(); }
   if (what === 'undo') { S.sdraft = null; S.smsg = null; return invalidate(); }
+  if (what === 'fold') { S.statOpen = !S.statOpen; return invalidate(); }
   if (what === 'save') {
     const req = statusSave(S.sdraft ?? statusDraft(S.statuses), S.statuses);
     S.pending.statuses = true; S.smsg = null; invalidate();

@@ -113,14 +113,15 @@ test('a time taken while the window is hidden is not kept', async () => {
   assert.deepEqual(r.rows(), []);
 });
 
-test('a click counts only when every part whose data the window holds is drawn', async () => {
+test('a click draws its row at the first frame, also over data not read yet, and a page that cannot draw is not ok', async () => {
   const r = rig();
-  clicked(); r.tick(50); drawn({ view: 'graph', placeholder: true, held: false }); r.frames();
-  assert.deepEqual(r.rows(), [], 'a placeholder over data not read yet: the click waits for the next draw');
-  r.tick(70); drawn({ view: 'graph', placeholder: true, held: true }); r.frames();
-  assert.deepEqual(r.rows(), [{ kind: 'draw', what: 'page graph', ms: 120, ok: false }]);
+  clicked(); r.tick(50); drawn({ view: 'graph', placeholder: true }); r.frames();
+  assert.deepEqual(r.rows(), [{ kind: 'draw', what: 'page graph', ms: 50, ok: true }], 'a place held for a read is a full first frame');
+  clicked(); r.tick(40); drawn({ view: 'home', failed: true }); r.frames();
+  assert.equal(r.rows().at(-1).ok, false);
   clicked(); r.tick(40); drawn({ view: 'graph' }); r.frames();
   assert.equal(r.rows().at(-1).ok, true);
+  assert.equal(r.rows().length, 3, 'one row for each click');
 });
 
 test('routes left out of the timing are not timed', async () => {

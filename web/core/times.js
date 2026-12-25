@@ -96,21 +96,29 @@ export function drawn({ view, placeholder = false, held = true } = {}) {
 
 // ---- Sending ------------------------------------------------------------------------------------------------------
 let sending = false;
+const BATCH_ROWS = 50; // a post holds this many rows at most: small batches, so a long gap never makes one big post
 // `send(rows)` answers true when the engine took them; only then are they dropped. Rows made while it was away go with the next try.
+// A failed or refused batch is dropped from this try (the rows stay in storage for the next minute); there is no retry loop.
 export async function flushTimes(send) {
   if (sending) return false;
   flushRows();
-  const rows = load();
-  if (!rows.length) return true;
+  if (!load().length) return true;
   sending = true;
   try {
-    if (!(await send(rows))) return false;
-    save(load().slice(rows.length));
+    while (load().length) {
+      const batch = load().slice(0, BATCH_ROWS);
+      if (!(await send(batch))) return false;
+      save(load().slice(batch.length));
+    }
     return true;
   } catch { return false; } finally { sending = false; }
 }
 export function startTimes(send) {
   const t = setInterval(() => flushTimes(send), TIMES_SEND_MS);
   t?.unref?.();
+  // A window that hides or closes sends what it holds at once, so a short visit is not lost. Posting never waits for a draw.
+  const away = () => { if (env.hidden()) flushTimes(send); };
+  globalThis.document?.addEventListener?.('visibilitychange', away);
+  globalThis.addEventListener?.('pagehide', () => flushTimes(send));
   return t;
 }

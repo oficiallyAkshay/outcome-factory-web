@@ -240,3 +240,12 @@
 .st-foldb svg { flex:none; color:var(--faint) }
 .st-mctl { justify-content:space-between } .st-mctl .st-step { margin-left:auto }
 textarea.inp.st-repos { min-height:var(--h-inp); height:auto; padding:5px var(--s3) }
+
+/* Review fixes: the full width, plain event words, no resize grip, room between a stream's cells and its count. */
+.st-split .st-body { max-width:none }
+.st-ev { border:0; padding:0; line-height:1.4 } .st-ev + .st-ev::before { content:"\00B7"; margin:0 var(--s2); color:var(--faint) }
+.st-evs { gap:0 }
+textarea.inp.st-repos { resize:none }
+.st-wrow .slots { column-gap:var(--s3) }
+.st-tools { grid-template-columns:repeat(auto-fit, minmax(440px, 1fr)) }
+.st-mach { grid-template-columns:minmax(0,1fr) auto; align-items:center } .st-mach .st-adv { grid-column:1 / -1 } .st-mach .st-mctl { justify-content:flex-end }

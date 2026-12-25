@@ -93,6 +93,7 @@ test('the allowlist check passes what only the engine lists and fails what only 
   // A field, a common field or a type only the app holds fails, and so does a field the two define differently.
   assert.deepEqual(disagreements(engine, { ...engine, events: { x: { kind: 'k', fields: { f: 1, h: 3 } } } }), ['events.x.h']);
   assert.deepEqual(disagreements(engine, { ...engine, events: { x: { kind: 'k', fields: { f: 9 } } } }), ['events.x.f']);
+  assert.deepEqual(disagreements({ ...engine, events: { a: { sender: 'app', fields: { f: 1 } } } }, { ...engine, events: { a: { sender: 'app', fields: { f: 2 } } } }), []); // the app's own event is the app's
   assert.deepEqual(disagreements(engine, { ...engine, common: { a: 1, c: 3 } }), ['common.c']);
   assert.deepEqual(disagreements(engine, { ...engine, types: { u: 1 } }), ['types.u']);
   assert.deepEqual(disagreements(engine, { ...engine, common: { a: 2 } }), ['common.a']);

@@ -189,7 +189,7 @@ final class MenuTimes {
   private var rows: [[String: Any]] = [], lastSent = Date(), sending = false
 
   func add(_ path: String, _ began: Date, ok: Bool) {
-    let row: [String: Any] = ["kind": "read", "route": Route.timed(path), "ms": Int(Date().timeIntervalSince(began) * 1000), "ok": ok, "at": Int(Date().timeIntervalSince1970 * 1000)]
+    let row: [String: Any] = ["kind": "read", "what": Route.timed(path), "ms": Int(Date().timeIntervalSince(began) * 1000), "jobs": 0, "ok": ok, "at": Int(Date().timeIntervalSince1970 * 1000)]
     lock.lock(); rows.append(row); if rows.count > 500 { rows.removeFirst(rows.count - 500) }; lock.unlock()
   }
 

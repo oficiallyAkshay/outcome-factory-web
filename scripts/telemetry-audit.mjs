@@ -9,6 +9,7 @@
 // `count` how many stored events hold exactly this row (1 when left out). Exit code 1 when anything is found.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { isMain } from './is-main.mjs';
 
 export const LIBS = ['outcome-factory-mac', 'outcome-factory-engine'];
 
@@ -125,7 +126,7 @@ async function main(argv) {
   return result.findings.length ? 1 : 0;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   if (!process.argv.includes('--from') && !(process.env.POSTHOG_PERSONAL_API_KEY && (process.argv.includes('--project') || process.env.POSTHOG_PROJECT_ID))) {
     console.error('Set POSTHOG_PERSONAL_API_KEY (a read-only personal key) and POSTHOG_PROJECT_ID, or pass --from <rows.jsonl>.');
     process.exit(2);

@@ -18,7 +18,7 @@ const cases = {
   sign: [T('A-1', { parent: 'O-1' }), { ctx: { byId: { 'O-1': { id: 'O-1', signed: true } } } }, /stop sign on O-1 holds it/, 'sign'],
   held: [T('A-1', { stage: 'held', blockers: ['B-1'] }), { ctx: { byId: { 'B-1': { id: 'B-1', stage: 'running' } } } }, /waits on B-1 \(running\)/, 'note'],
   asking: [T('A-1', { stage: 'waiting', entries: [Q(1, 'Ship it today?')] }), {}, /Question 1: Ship it today\?/, 'answer'],
-  failed: [T('A-1', { stage: 'stopped', entries: [{ kind: 'finding', body: { step: 'build', state: 'failed', error: 'tests are red\nmore' } }] }), {}, /build failed: tests are red/, 'redo'],
+  failed: [T('A-1', { stage: 'stopped', entries: [{ kind: 'finding', body: { step: 'build', state: 'failed', error: 'tests are red\nmore' } }] }), {}, /A step failed: tests are red/, 'redo'],
   done: [T('A-1', { stage: 'done', entries: [{ kind: 'result', body: { summary: 'Added the export button. Tests pass.' } }, pic] }), { ci }, /^Added the export button\.$/, 'open'],
   cancelled: [T('A-1', { stage: 'stopped', intent: 'cancelled' }), {}, /Cancelled/, null],
 };
@@ -38,7 +38,7 @@ for (const [name, [d, extra, say, act]] of Object.entries(cases)) {
     if (act === 'note') assert.match(h.split('p2-more')[0], /data-act="note"/);
     if (name === 'cancelled') assert.doesNotMatch(h.split('p2-more')[0], /<form|<button|class="btn/, 'no control shows');
     if (name === 'done') {
-      assert.match(h.split('p2-more')[0], /<img class="p2-pic" src="\/api\/blobs\/abc123"|<img class="p2-pic" src="[^"]*abc123/);
+      assert.match(h.split('p2-more')[0], /<img class="p2-pic oimg" src="[^"]*abc123/);
       assert.match(h, /href="[^"]*abc123[^"]*"[^>]*>Open the result/);
     }
   });
@@ -95,14 +95,14 @@ test('the first screen fits 420 x 800 with no scroll: every part is capped, and 
   const css = readFileSync(new URL('../web/pane.css', import.meta.url), 'utf8');
   const cap = (sel, px) => assert.match(css, new RegExp(`${sel.replace('.', '\\.')}[^}]*max-height:${px}px`), `${sel} capped at ${px}px`);
   cap('.pane2 .p2-h', BUDGET.head); cap('.pane2 .p2-state', BUDGET.state); cap('.pane2 .p2-say', BUDGET.sentence);
-  cap('.pane2 .p2-res', BUDGET.result); cap('.pane2 .p2-act', BUDGET.action); cap('.pane2 .p2-more > summary', BUDGET.more);
+  cap('.pane2 .p2-res', BUDGET.result); cap('.pane2 .p2-act', BUDGET.action); cap('.pane2 .p2-part > summary', BUDGET.more / 4);
   // Nothing past the action is in the first screen: the rest sits inside the closed "More".
   for (const [d, extra] of Object.values(cases).map(c => [c[0], c[1]])) {
     const h = paneHtml(d, opts(extra));
     const after = h.split('class="p2-act"')[1];
-    assert.match(after, /^[\s\S]*<details class="p2-more"><summary>More<\/summary>/);
+    assert.match(after, /^[\s\S]*<div class="p2-more"><details class="p2-part" name="p2" data-part="brief"><summary>Brief<\/summary>/);
     assert.doesNotMatch(after.split('<details')[0], /class="(brief|cyc|tv-qa)"/);
-    assert.doesNotMatch(h, /<details class="p2-more" open/);
+    assert.doesNotMatch(h, /<details class="p2-part"[^>]* open/);
   }
 });
 
@@ -111,4 +111,63 @@ test('the pane is open only at its preview address', () => {
   assert.equal(paneOn(''), false);
   assert.equal(paneOn('?pane=old'), false);
   assert.equal(stateOf(T('A-1'), {}), 'new');
+});
+
+// ---- The three parts below the first screen ----------------------------------------------------------------
+
+const asked = (round, text, extra = {}) => ({ kind: 'question', round, at: round * 1000, body: { text, choices: [{ label: 'Option red' }, { label: 'Option blue' }], attachments: [{ name: `shot${round}.png`, hash: `qh${round}` }], ...extra } });
+const said = (round, text) => ({ kind: 'answer', round, at: round * 1000 + 500, body: { text } });
+const body = '## Goal\nShow the thing.\n\n## Done when\n- [ ] First line holds\n- [ ] Second line holds\n';
+const rich = () => T('A-1', { stage: 'done', body, entries: [
+  asked(1, 'Which colour?'), said(1, 'Option red answer'), asked(2, 'Which size?'), said(2, 'Option blue answer'),
+  { kind: 'stage', at: 3000, body: { stage: 'running' } }, { kind: 'stage', at: 4000, body: { stage: 'done' } }, { kind: 'note', at: 3500, body: { text: 'Please keep it small' } },
+  { kind: 'proof', at: 3600, body: { step: 'forge-step', turns: 9, costUsd: 4.56, model: 'claude-test-model-9' } },
+  { kind: 'instruction', at: 3700, body: { text: 'AGENT-ONLY-INSTRUCTION do the thing' } },
+  { kind: 'result', body: { summary: 'Shipped it.' } }, pic, { kind: 'attachment', body: { name: 'extra.png', hash: 'loose9' } }],
+  runs: [{ id: 'r1', state: 'done', started: 2000, ended: 3000, lane: 'main', model: 'claude-test-model-9', cost: 7.77 }] });
+
+test('a done ticket with two answered questions and pictures shows both answers and every picture, with no open question', () => {
+  const h = paneHtml(rich(), opts());
+  for (const t of ['Option red answer', 'Option blue answer', 'Which colour?', 'Which size?']) assert.match(h, new RegExp(t));
+  for (const hash of ['qh1', 'qh2', 'abc123', 'loose9']) assert.match(h, new RegExp(`/api/blobs/${hash}`), hash);
+  assert.doesNotMatch(h, /Answer question|data-state="asking"/);
+  assert.match(h, /class="oimg"/, 'pictures open large through the shared zoom');
+});
+test('the brief with its Done when, the decisions and the history each open in one click, and the other options only when opened', () => {
+  const h = paneHtml(rich(), opts());
+  for (const part of ['brief', 'decisions', 'history']) assert.match(h, new RegExp(`<details class="p2-part" name="p2" data-part="${part}"><summary>`));
+  assert.match(h, /First line holds/); assert.match(h, /Second line holds/);
+  assert.match(h, /<details class="p2-opts"><summary>Other options<\/summary>/);
+  assert.match(h, /Change the answer/); assert.match(h, /data-act="redo"/); assert.match(h, /data-act="redo:round:1"/);
+  const hist = h.split('data-part="history"')[1];
+  assert.match(hist, /Note: Please keep it small/); assert.match(hist, /A run in main ended: finished/);
+});
+test('no agent instruction, step name, model name or cost is in the pane', () => {
+  for (const d of [rich(), T('A-2', { stage: 'stopped', entries: [{ kind: 'finding', body: { step: 'forge-step', error: 'boom' } }] })]) {
+    const h = paneHtml(d, opts());
+    assert.doesNotMatch(h, /AGENT-ONLY-INSTRUCTION|forge-step|claude-test-model|4\.56|7\.77|\$\d/);
+  }
+});
+test('no fact of the first screen shows again below it: state, date and answer', () => {
+  const run = T('A-1', { stage: 'running', entries: [{ kind: 'stage', at: NOW - 60e3, body: { stage: 'running' } }], runs: [{ id: 'r1', state: 'running', started: NOW - 5 * 60e3, lane: 'main' }] });
+  const [first, below] = paneHtml(run, opts()).split('class="p2-more"');
+  assert.match(first, /Running in main, started 5 min ago/);
+  assert.doesNotMatch(below, /Running|min ago|Moved to running/);
+  const h = paneHtml(rich(), opts());
+  assert.equal((h.match(/Option red answer/g) ?? []).length, 1);
+  assert.equal((h.match(/Shipped it\./g) ?? []).length, 1);
+  assert.doesNotMatch(h.split('data-part="history"')[1], /Moved to done/);
+  assert.equal((h.match(/\/api\/blobs\/abc123/g) ?? []).length >= 1, true);
+});
+test('a part the record lacks says what is missing, and no heading is empty', () => {
+  const h = paneHtml(T('A-1', { stage: 'done' }), opts());
+  assert.match(h, /holds no brief/); assert.match(h, /No question has been answered/); assert.match(h, /holds no events/);
+});
+test('redo and a note stay one click away in every state but cancelled', () => {
+  for (const [name, [d, extra]] of Object.entries(cases)) {
+    const h = paneHtml(d, opts(extra));
+    if (name === 'cancelled') { assert.doesNotMatch(h, /data-act="(redo|note)"/); continue; }
+    assert.match(h, /data-act="redo"/, name);
+    if (name !== 'done') assert.match(h, /data-act="note"/, name);
+  }
 });

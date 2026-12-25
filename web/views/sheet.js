@@ -81,7 +81,7 @@ export const plainBody = b => unlink(b).split(FENCE).join('').replace(/^#+\s*/gm
 
 // ---- The sheet's parts ------------------------------------------------------------------------------------
 
-const status = (state, msg) => `<span class="${state === 'err' ? 'msg-err' : 'msg-ok'}" role="status">${esc(msg)}</span>`;
+export const status = (state, msg) => `<span class="${state === 'err' ? 'msg-err' : 'msg-ok'}" role="status">${esc(msg)}</span>`;
 
 function factsHtml(d, { now, ctx, ci }) {
   const all = ctx?.byId ?? {};
@@ -119,7 +119,7 @@ function whyHtml(d, w0, rs) {
 }
 // Question history: every round, what was asked, what was offered, what you said. An answered round can be changed:
 // the new answer goes to the ticket as a redo.
-function changeForm(r, redo, said, live) {
+export function changeForm(r, redo, said, live) {
   const busy = live || redo.state === 'busy' ? 'disabled' : '';
   const msg = redo.msg ? status(redo.state, redo.msg) : '';
   const field = `<input type="hidden" name="round" value="${r.round}"><textarea class="inp" name="text" rows="3" aria-label="Your new answer">${esc(redo.draft ?? said)}</textarea>`;

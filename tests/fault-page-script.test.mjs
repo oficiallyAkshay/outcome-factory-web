@@ -21,7 +21,7 @@ function run(fire) {
   fire(listeners);
   return posts;
 }
-const err = (name, stack) => ({ name, message: 'secret note: ada@example.test', stack });
+const err = (name, stack) => ({ name, message: 'secret note: private words here', stack });
 const OURS = 'draw@of-app://app/model/tickets.js:12:5';
 
 test('a script error carries its class and origin and never its message', () => {
@@ -29,7 +29,7 @@ test('a script error carries its class and origin and never its message', () => 
   assert.equal(p.error_name, 'TypeError');
   assert.equal(p.origin, 'ours');
   assert.equal(p.line, 12);
-  assert.ok(!JSON.stringify(p).includes('secret') && !JSON.stringify(p).includes('ada@'));
+  assert.ok(!JSON.stringify(p).includes('secret') && !JSON.stringify(p).includes('private words'));
 });
 test('a class outside the list is other', () => {
   const [p] = run(l => l.error({ error: err('CustomError', OURS) }));

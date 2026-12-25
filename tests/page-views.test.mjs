@@ -61,7 +61,3 @@ test('no module that renders HTML reads the clock, the page or storage', () => {
     else assert.doesNotMatch(src, /\bwindow\.|localStorage|sessionStorage/, `${f} reads a global`);
   }
 });
-
-test('the card view reads no clock', () => {
-  assert.doesNotMatch(code('card/view.js'), CLOCK, 'card/view.js reads the clock');
-});

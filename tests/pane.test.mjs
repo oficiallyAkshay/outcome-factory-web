@@ -253,3 +253,10 @@ test('a held or waiting ticket says a whole sentence, with a capital and a full 
   const m = paneModel(T('A-1', { stage: 'waiting' }), opts({ why: { tone: 'neutral', text: 'waits for checks on pull request 63' } }));
   assert.equal(m.sentence, 'Waits for checks on pull request 63.');
 });
+
+test('the section below names the controls it holds', () => {
+  const html = (d, o = {}) => paneHtml(d, opts(o));
+  assert.match(html(T('A-1', { stage: 'done', entries: [{ kind: 'result', body: { summary: 'Done it.' } }] })), /<summary>Redo<\/summary>/);
+  assert.match(html(T('A-1', { stage: 'stopped' })), /<summary>Add a note<\/summary>/);
+  assert.match(html(T('A-1', { stage: 'waiting', entries: [Q(1)] })), /<summary>Redo or add a note<\/summary>/);
+});

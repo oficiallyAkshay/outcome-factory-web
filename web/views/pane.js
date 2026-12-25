@@ -64,7 +64,8 @@ function moreHtml(m, d, o) {
   const part = (key, title, body) => `<details class="p2-part" name="p2" data-part="${key}"><summary>${title}</summary><div class="p2-below">${body}</div></details>`;
   const parts = [part('brief', 'Brief', briefPart(d)), part('decisions', 'Decisions', decisionsPart(d, m, o)), part('history', 'History', historyPart(d))];
   const c = ctl.filter(Boolean).join('');
-  if (c) parts.push(part('actions', 'Redo or add a note', c));
+  const redo = k !== 'redo' && m.state !== 'cancelled', note = k !== 'note' && !['cancelled', 'done'].includes(m.state);
+  if (c) parts.push(part('actions', redo && note ? 'Redo or add a note' : redo ? 'Redo' : note ? 'Add a note' : 'More questions', c));
   return `<div class="p2-more">${parts.join('')}</div>`;
 }
 

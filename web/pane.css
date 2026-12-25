@@ -17,3 +17,6 @@
 .pane2 .p2-opts > summary { color:var(--muted); font-size:var(--t4) }
 .pane2 .p2-below { display:grid; gap:var(--s4); padding-top:var(--s3) }
 .pane2 .p2-others { font-size:var(--t3) }
+/* On a ticket's own page the address bar of the page already names the ticket and its stage: the pane says each once. */
+.solo:has(.pane2) > .f, .solo .pane2 .p2-h .id { display:none }
+.solo .pane2 { max-width:640px }

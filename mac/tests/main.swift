@@ -1559,5 +1559,14 @@ do {
   _ = p.feed("data: x"); eq(p.feed("")?.event ?? "", "message", "an event with no name is a message")
 }
 
+// ---- The window's timings file ----
+do {
+  let rows: [[String: Any]] = [["kind": "draw", "ms": 120, "ok": false, "jobs": 3, "ts": 1_765_000_000_000, "what": "page home"], ["kind": "save", "ms": 5, "ok": true, "jobs": 0, "ts": 1], ["kind": "read", "ms": 7, "ok": true, "jobs": 0, "ts": 2]]
+  let ls = TimesFile.lines(rows)
+  eq(ls.count, 2, "only draw and read rows are written")
+  eq(ls[0], "{\"kind\":\"draw\",\"ms\":120,\"ok\":false,\"jobs\":3,\"ts\":1765000000000}", "a failed draw is ok false, with no other field")
+  eq(TimesFile.next("a\nb\n", adding: ["c", "d"], keep: 3), "b\nc\nd\n", "the file keeps the newest lines")
+}
+
 print("\(passed) passed, \(failed) failed")
 exit(failed == 0 ? 0 : 1)

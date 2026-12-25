@@ -13,6 +13,7 @@ import { whatsNewHtml } from './views/whatsnew.js';
 import { updateHtml } from './views/update.js';
 import { newestVersion } from './model/update.js';
 import { ticketPageHtml, ticketModalHtml, sheetHtml } from './views/sheet.js';
+import { paneHtml, paneOn } from './views/pane.js';
 import { needsHtml, askNodeHtml } from './views/question.js';
 import { graphHtml } from './views/graph-chrome.js';
 import { learningHtml } from './views/learning.js';
@@ -167,7 +168,7 @@ function drawPage() {
   setCls(main, S.r.view === 'outcomes' ? 'main' : 'full');
   let html = null; // what the view says, written once below, only when it differs from the last write
   if (S.r.view === 'outcomes') html = outcomesHtml(vm);
-  else if (S.r.view === 'ticket') html = vm.loaded ? ticketPageHtml(vm.detail[S.r.ticket], { id: S.r.ticket, t: vm.byId[S.r.ticket], now: vm.now, ctx: vm.sheetCtx, note: S.note, why: vm.why[S.r.ticket], redo: S.redo ?? {}, ci: vm.ci?.[S.r.ticket] ?? null, api: base(), docs: S.docs, play: S.play }) : loadingHtml();
+  else if (S.r.view === 'ticket') html = vm.loaded ? ticketPageHtml(vm.detail[S.r.ticket], { id: S.r.ticket, t: vm.byId[S.r.ticket], now: vm.now, ctx: vm.sheetCtx, note: S.note, why: vm.why[S.r.ticket], redo: S.redo ?? {}, ci: vm.ci?.[S.r.ticket] ?? null, api: base(), docs: S.docs, play: S.play, render: paneOn(globalThis.location?.search) ? paneHtml : sheetHtml }) : loadingHtml();
   else if (S.r.view === 'needs') html = !vm.loaded ? loadingHtml() : needsHtml(vm.asks, { sel: S.r.ticket, detail: vm.detail, pick: pickOf(S.r.ticket), draft: S.draft[S.r.ticket] ?? '', note: !!S.noteOpen[S.r.ticket], sent: S.sent?.id === S.r.ticket ? S.sent : null, answered: vm.answered, api: base(), now: vm.now, copied: S.copied, browse: vm.openIds, docs: S.docs, allPics: S.allPics, attach: attachView(), mic: micFor('p-ans'), preview: S.preview });
   else if (S.r.view === 'home') html = homePage(vm);
   else if (S.r.view === 'graph') html = outs ? graphHtml(vm.graph, graphOpts(vm)) + graphSideHtml(vm) : loadingHtml();
@@ -207,7 +208,7 @@ function drawPage() {
 // is open the side one is left out, so the page has one of each form.
 export function sheetFor(id, wide = false, vm = viewModel()) {
   if (!id || (S.tmodal && !wide)) return '';
-  return sheetHtml(vm.detail[id], { now: vm.now, wide, ctx: vm.sheetCtx, note: S.note, why: vm.why[id], redo: S.redo ?? {}, ci: vm.ci?.[id] ?? null, api: base(), docs: S.docs, play: S.play });
+  return (paneOn(globalThis.location?.search) ? paneHtml : sheetHtml)(vm.detail[id], { now: vm.now, wide, ctx: vm.sheetCtx, note: S.note, why: vm.why[id], redo: S.redo ?? {}, ci: vm.ci?.[id] ?? null, api: base(), docs: S.docs, play: S.play });
 }
 const railOpts = vm => ({ q: S.railQ ?? '', showDone: !!S.railDone, tab: S.r.tab ?? 'overview', app: !!native, byOut: vm.outById, ctx: vm.ctx });
 function outcomesHtml(vm) {

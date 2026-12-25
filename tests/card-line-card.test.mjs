@@ -133,6 +133,9 @@ test('bytes read in MB, a unit the measure repeats is left out, and a zero goal 
   assert.match(goal(mem), /^Goal: ≤ 150 MB of memory held,/);
   assert.deepEqual(points(mem), [['ok', '120 MB']]);
   assert.match(goal(draw({ comparison: '<=', number: 5, unit: 'minutes' }, 'minutes for the longest spell to end', 1.9171)), /^Goal: ≤ 5 minutes for the longest spell to end,/);
+  assert.match(goal(draw({ comparison: '>=', number: 54, unit: 'count' }, 'of 60 supplier rows are right', 23)), /^Goal: at least 54 of 60 supplier rows are right,/);
+  assert.match(goal(draw({ comparison: '>=', number: 90, unit: 'percent' }, 'of duties are right', 44)), /^Goal: at least 90% of duties are right,/);
+  assert.match(goal(draw({ comparison: '>=', number: 100, unit: 'percent' }, 'of cards carry a label', 40)), /^Goal: 100% of cards carry a label,/);
   const zero = { comparison: '=', number: 0, unit: 'count' };
   const no = draw(zero, 'items wrongly removed', 0);
   assert.match(goal(no), /^Goal: No items wrongly removed,/);
@@ -250,4 +253,16 @@ test('keyboard focus on a line opens its card beside the outcome card, Esc close
   assert.equal(tip(), null, 'a line the pointer left before the rest opens nothing');
   Object.assign(globalThis, { innerWidth: 1280, innerHeight: 800 }); oc.getBoundingClientRect = wide;
   stop();
+});
+
+test('after a source change no check-in of the earlier source is drawn, and a manual one of the present source is', () => {
+  const proof = { target: { comparison: '>=', number: 3, unit: 'count' }, window: null, trigger: { type: 'event', event: 'pr-merged' }, source: { type: 'command', command: 'npm run probe', read: 'ok' }, readOn: 'mini' };
+  const edits = [{ by: 'owner', at: d(18), changes: [{ field: 'source', from: { type: 'file', path: 'a.txt', read: 'n' }, to: proof.source }] }];
+  const old = { kind: 'value', value: 1, made: d(17), counts: false }, oldManual = { kind: 'value', value: 1, made: d(17) + 60_000, counts: false, manual: true };
+  const none = card(rec({ ...LIVE.waiting, proof, checkIns: [old, oldManual], edits })).line(2).h;
+  assert.equal(cells(none).filter(c => c[0] !== 'due').length, 0, 'no cell of the earlier source');
+  assert.match(none, /lc-c due/, 'the next check shows, as for a new proof');
+  const manual = { kind: 'value', value: 2, made: d(19), counts: false, manual: true };
+  const h = card(rec({ ...LIVE.waiting, proof, checkIns: [old, manual], edits })).line(2).h;
+  assert.deepEqual(cells(h).filter(c => c[0] !== 'due').map(c => c[1]), ['2'], 'only the manual check of the present source');
 });

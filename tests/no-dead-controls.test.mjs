@@ -85,6 +85,7 @@ const CLICKS = {
   '.gn.portal .pt-row': 'data-oc-go: the outcome opens in its own stream (ctl/graph onCardLink)',
   '.oc-lt .pe-seg > button': 'data-act pedit:set: a switch of the proof editor sets its value (ctl/proof)',
   '.hx-sign': 'data-act opause: remove the sign (views/home.js, ctl/pause)', '.hx-idea': 'a link to the workstream\'s ideas', '.hx-panel [role=tab]': 'data-act hxtab: the Timeline and Slots tabs (ctl/home)', '.hx-wstep': 'data-act lslot or dslot: one fewer or one more slot (ctl/lanes, ctl/home)',
+  '.pg-row': 'data-act psheet: a workstream row opens its sheet on the phone (views/home-phone.js, ctl/home-phone)', '.pg-btn': 'data-act or a link: the phone Home\'s buttons, 44 px (views/home-phone.js)',
   '.hx-tryn': 'data-act ptry:now: the pace figure goes back to the slots on now (ctl/home)',
   '.oc-sign': 'data-act opause: the sign comes off (ctl/pause)', '.gcanvas.signing .gn.ocn': 'canvas pick in the Stop sign mode puts the sign there (ctl/pause signPick)',
 };

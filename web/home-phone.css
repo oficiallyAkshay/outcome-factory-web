@@ -1,0 +1,85 @@
+/* Home on a phone (a window under 760 px: views/home-phone.js). Its own layout, not the desk page made narrow; the desk Home's rules in
+   home.css are untouched. Tokens only. Every control is 44 px or more, text is in rem so the system's text size applies, the safe areas
+   pad the page, and nothing depends on hover. */
+.wshome.hxp { --tap:max(44px, 2.75rem); display:block; height:100%; padding:var(--s4) max(var(--s4), env(safe-area-inset-right)) calc(var(--s6) + env(safe-area-inset-bottom)) max(var(--s4), env(safe-area-inset-left)); overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; font:-apple-system-body; font-family:var(--ui); font-size:1rem; line-height:1.4; -webkit-text-size-adjust:100% }
+.hxp *, .hxp *::before, .hxp *::after { box-sizing:border-box; min-width:0; overflow-wrap:anywhere }
+.hxp small { font-size:.8125rem; color:var(--muted); font-weight:var(--w-reg) }
+.hxp h1, .hxp h2, .hxp h3, .hxp p, .hxp ul { margin:0; padding:0 } .hxp ul { list-style:none }
+.hxp :focus-visible { outline:2px solid var(--text); outline-offset:2px }
+
+/* Can I walk away: the hours, and until when. */
+.pg-hero { display:grid; gap:var(--s3); padding:var(--s4) 0 var(--s5); text-align:left }
+.pg-hero h1 { font-size:1rem; font-weight:var(--w-med); color:var(--muted); letter-spacing:0 }
+.pg-fig { display:grid; gap:var(--s1) } .pg-fig b { font-size:3.25rem; line-height:1; font-weight:var(--w-semi); letter-spacing:-.03em; color:var(--acc) } .pg-fig > span { font-size:1.0625rem; color:var(--text) }
+.pg-sub { font-size:.9375rem; color:var(--muted) } .pg-sub b, .pg-foot b { font-weight:var(--w-med); color:var(--text) }
+.pg-err { font-size:.9375rem; color:var(--bad-text) }
+
+/* Sections: one head, then the content. */
+.pg-sec { display:grid; gap:var(--s3); margin-top:var(--s5) }
+.pg-sec > h2 { display:flex; flex-wrap:wrap; align-items:baseline; gap:var(--s1) var(--s3); font-size:1.0625rem; font-weight:var(--w-semi) } .pg-sec > h2 small { font-weight:var(--w-reg) }
+.pg-card { display:grid; gap:var(--s2); padding:var(--s2) var(--s4); background:var(--surf); border:1px solid var(--line); border-radius:var(--r-lg) }
+
+/* What needs me: one big tap to the questions. */
+.pg-need { display:flex; align-items:center; gap:var(--s4); min-height:calc(var(--tap) + var(--s4)); padding:var(--s3) var(--s4); color:var(--text); text-decoration:none; background:var(--info-wash); border:1px solid var(--info-line); border-radius:var(--r-lg) }
+.pg-need-n { flex:none; display:grid; place-items:center; width:2.5rem; height:2.5rem; border-radius:50%; background:var(--ask); color:var(--ask-ink); font-weight:var(--w-semi); font-size:1.125rem }
+.pg-need-t { flex:1; display:grid; gap:var(--s0) } .pg-need-t b { font-weight:var(--w-semi); font-size:1.0625rem } .pg-chev { flex:none; font-size:1.5rem; color:var(--muted) }
+.pg-clear { padding:var(--s3) 0; color:var(--muted) }
+
+/* The workstreams: one scale, so the shortest bar is the one that runs dry first. */
+.pg-scale { display:flex; justify-content:space-between; padding:0 var(--s1); font-size:.8125rem; color:var(--muted) }
+.pg-rows { display:grid; gap:var(--s2) }
+.pg-row { display:grid; gap:var(--s2); width:100%; min-height:var(--tap); padding:var(--s3) var(--s4); text-align:left; font:inherit; color:var(--text); background:var(--surf); border:1px solid var(--line); border-radius:var(--r-lg); cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent }
+.pg-row:active { background:var(--surf2) } .pg-row.first { border-color:var(--acc-line) }
+.pg-top { display:flex; align-items:baseline; justify-content:space-between; gap:var(--s3) } .pg-name { font-size:1.0625rem; font-weight:var(--w-semi) }
+.pg-st { flex:none; font-size:.8125rem; font-weight:var(--w-med); color:var(--muted) } .pg-st.running { color:var(--ok) } .pg-st.needs { color:var(--info) } .pg-st.paused { color:var(--muted) }
+.pg-meta { display:flex; flex-wrap:wrap; gap:var(--s1) var(--s4); font-size:.875rem; color:var(--muted) } .pg-q { display:inline-flex; align-items:center; gap:var(--s1); color:var(--info) }
+.pg-bar { position:relative; display:block; height:1.25rem; border-radius:var(--r-xs); background:var(--lift-70); overflow:hidden }
+.pg-bar i { position:absolute; top:0; bottom:0; display:block; min-width:4px }
+.pg-run { background:color-mix(in srgb, var(--acc) 55%, var(--surf)); border-radius:var(--r-xs) } .pg-row.paused .pg-run { background:var(--line3) }
+.pg-gap { top:calc(50% - 1px) !important; bottom:auto !important; height:2px; background:var(--hx-join, var(--line3)) }
+.pg-held { border:1px dashed var(--info-line); background:var(--info-wash); border-radius:var(--r-xs) }
+.pg-dry { width:2px; min-width:2px !important; background:var(--text); opacity:.55 }
+.pg-when { font-size:.9375rem; color:var(--text); font-variant-numeric:tabular-nums } .pg-row.paused .pg-when { color:var(--muted) }
+
+/* Buttons: 44 px at the least, a thumb's width. */
+.pg-btn { display:inline-flex; align-items:center; justify-content:center; gap:var(--s2); min-height:var(--tap); min-width:var(--tap); padding:0 var(--s4); font:inherit; font-weight:var(--w-med); color:var(--text); text-decoration:none; background:var(--lift-80); border:1px solid var(--line2); border-radius:var(--r); cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent }
+.pg-btn:active:not(:disabled) { background:var(--lift-160) } .pg-btn:disabled { opacity:.45; cursor:default }
+.pg-btn.wide { display:flex; width:100% } .pg-btn.big { min-height:3.25rem; font-size:1.0625rem } .pg-btn.acc { background:var(--acc); border-color:var(--acc); color:var(--acc-ink) }
+.pg-btn svg { flex:none } .pg-step { padding:0; font-size:1.375rem } .pg-x { padding:0 }
+
+/* The machines' slots. */
+.pg-mach { display:grid; grid-template-columns:minmax(0,1fr) var(--tap) var(--tap); align-items:center; gap:var(--s2); padding:var(--s2) 0; border-top:1px solid var(--sep) } .pg-mach:first-child { border-top:0 }
+.pg-mn { display:grid } .pg-mn b { font-weight:var(--w-med) }
+.pg-mc { grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:var(--s1); --cell:18px; --cell-min:18px; --r-cell:4px }
+
+/* Units and credit. */
+.pg-use { gap:0; padding:0 var(--s4) } .pg-u { display:grid; gap:var(--s1); padding:var(--s3) 0; border-top:1px solid var(--sep) } .pg-u:first-child { border-top:0 }
+.pg-u > span { font-size:.875rem; color:var(--muted) } .pg-u b { font-size:1.5rem; font-weight:var(--w-semi); line-height:1.1 } .pg-u b small { font-size:.9375rem }
+.pg-u meter { width:100%; height:.5rem; accent-color:var(--acc) }
+.pg-foot { margin-top:var(--s4); font-size:.875rem; color:var(--muted); text-align:left }
+
+/* The sheet of one workstream, in the lower part of the screen; a swipe down on its head closes it. */
+.wshome.hxp > .pg-scrim { position:fixed; inset:0; z-index:var(--z-menu); background:var(--scrim); animation:pg-fade var(--dur2) var(--ease) }
+.wshome.hxp > .pg-sheet { position:fixed; left:0; right:0; bottom:0; z-index:var(--z-modal); display:flex; flex-direction:column; max-height:min(88dvh, 88vh); padding-bottom:env(safe-area-inset-bottom); background:var(--win); border:1px solid var(--line2); border-bottom:0; border-radius:var(--r-lg) var(--r-lg) 0 0; box-shadow:var(--shadow-lg); animation:pg-up var(--dur2) var(--ease); overscroll-behavior:contain; outline:0 }
+.pg-sheet.drag { animation:none } .pg-sheet.snap { transition:transform var(--dur2) var(--ease) }
+.pg-grab { display:grid; place-items:center; height:1.25rem; touch-action:none } .pg-grab i { width:2.5rem; height:.3125rem; border-radius:var(--r-pill); background:var(--line3) }
+.pg-sheet > header { display:flex; align-items:flex-start; justify-content:space-between; gap:var(--s3); padding:0 max(var(--s4), env(safe-area-inset-right)) var(--s3) max(var(--s4), env(safe-area-inset-left)); touch-action:none }
+.pg-sheet h2 { font-size:1.25rem; font-weight:var(--w-semi) } .pg-sheet header p { font-size:.9375rem }
+.pg-body { display:grid; gap:var(--s4); padding:var(--s2) max(var(--s4), env(safe-area-inset-right)) var(--s4) max(var(--s4), env(safe-area-inset-left)); overflow-y:auto; overscroll-behavior:contain }
+.pg-body section { display:grid; gap:var(--s2) } .pg-body h3 { font-size:.875rem; font-weight:var(--w-med); color:var(--muted) }
+.pg-body li { display:grid; gap:var(--s0); padding:var(--s2) 0; border-top:1px solid var(--sep) } .pg-body li:first-child { border-top:0 }
+.pg-slots { display:grid; grid-template-columns:minmax(0,1fr) var(--tap) 2.5rem var(--tap); align-items:center; gap:var(--s2) } .pg-slots > span { display:grid } .pg-slots b { text-align:center; font-size:1.25rem; font-weight:var(--w-semi) }
+.pg-links { margin-top:var(--s1) }
+.hxp.sheeted { overflow-y:hidden }
+@keyframes pg-up { from { transform:translateY(100%) } } @keyframes pg-fade { from { opacity:0 } }
+@media (prefers-reduced-motion:reduce) { .pg-sheet, .pg-scrim { animation:none } .pg-sheet.snap { transition:none } }
+
+/* Light: the page's tokens, for this layout only, when the phone asks for light. The bars above follow, since they read the same tokens. */
+@media (prefers-color-scheme:light) {
+  :root:has(.hxp) { color-scheme:light; --bg:#F4F5F7; --win:#FFFFFF; --side:#F4F5F7; --surf:#F6F7F9; --surf2:#EDEFF2; --line:#DADDE3; --line2:#C9CDD5; --line3:#B4B9C3; --text:#14161A; --dim:#2C3038; --muted:#4B515C; --faint:#5C626D; --edge:#7A808B;
+    --acc:#9A5B00; --acc-ink:#FFFFFF; --ask:#2F5FCB; --ask-ink:#FFFFFF; --ok:#2F7A33; --bad-text:#B03A25; --info:#2F5FCB; --info-wash:rgba(47,95,203,.08); --info-line:rgba(47,95,203,.4); --acc-line:rgba(154,91,0,.45);
+    --lift-70:rgba(0,0,0,.06); --lift-80:rgba(0,0,0,.05); --lift-160:rgba(0,0,0,.1); --sep:rgba(0,0,0,.08); --scrim:rgba(20,22,26,.4); --shadow-lg:0 -10px 40px rgba(0,0,0,.18) }
+}
+@media (prefers-contrast:more) { .pg-row, .pg-card, .pg-btn { border-color:var(--text) } }
+body:has(.hxp .pg-sheet) #wn, body:has(.hxp .pg-sheet) #upd { display:none } /* the notices wait while a sheet is open */
+body:has(.wn-corner) .wshome.hxp { padding-bottom:calc(var(--s6) * 3 + env(safe-area-inset-bottom)) } /* the "What's new" card sits over the foot of the page */

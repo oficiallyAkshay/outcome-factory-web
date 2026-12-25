@@ -21,7 +21,8 @@ export const leftOut = (method, path) => OUT.some(o => o.m === method && o.re.te
 // The route as the row names it: ids as {id}.
 export const routeOf = (method, path) => `${method} ${clean(path).replace(/^(tickets|outcomes|lessons|lanes|streams|reports|roles|integrations)\/(?!order$)[^/]+/, '$1/{id}/').replace(/\/\/+/g, '/').replace(/\/$/, '').replace(/\/lines\/[^/]+/, '/lines/{id}').replace(/\/layout\/[^/]+\/[^/]+$/, '/layout/{id}/{id}')}`;
 
-let env = { now: () => globalThis.performance?.now?.() ?? Date.now(), wall: () => Date.now(), store: () => globalThis.localStorage ?? null, hidden: () => globalThis.document?.visibilityState === 'hidden', raf: f => (globalThis.requestAnimationFrame ?? (g => setTimeout(g, 16)))(f), after: (f, ms) => setTimeout(f, ms) };
+const realTimeout = globalThis.setTimeout.bind(globalThis); // kept at load: a page or a test that swaps the clock's timers never sees this one
+let env = { now: () => globalThis.performance?.now?.() ?? Date.now(), wall: () => new Date().getTime(), store: () => globalThis.localStorage ?? null, hidden: () => globalThis.document?.visibilityState === 'hidden', raf: f => (globalThis.requestAnimationFrame ?? (g => setTimeout(g, 16)))(f), after: (f, ms) => realTimeout(f, ms) };
 export const configureTimes = (o = {}) => { env = { ...env, ...o }; };
 const KEY = 'of.window-times';
 const load = () => { try { return JSON.parse(env.store()?.getItem(KEY) ?? '[]'); } catch { return []; } };

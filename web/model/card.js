@@ -2,7 +2,7 @@
 // No module state. What the page knows and the outcome does not (the open questions, the answers being read, a paused factory)
 // comes in as `ctx` = { asking: Set|null, reading: Map, paused: bool }, the same shape model/cells.js cellOf takes.
 import { FILED_SHOW_MS } from '../core/timing.js';
-import { cellOf, noCtx, forYou, onMerge, STAGE_WORD } from './cells.js';
+import { cellOf, cellWord, noCtx, forYou, onMerge, STAGE_WORD } from './cells.js';
 import { cap } from './words.js';
 import { plain, bareTitle, namedTickets, proofNow } from './outcomes.js';
 import { deepKids, outcomesBelow } from './tree.js';
@@ -28,7 +28,7 @@ const reviewsNow = x => !!(x.head && !x.head.synthetic && x.kids.length && (x.li
 const inReview = (o, outById) => below(o, outById).filter(x => x !== o && reviewsNow(x)).length;
 // Answers sent and not yet read by the engine (ticket id -> { at }): the question count drops at once for them, and the card's badge says
 // the answer's progress as one live line, with the steps on hover, the way the review's line shows.
-export const READING_LINE = 'Reading your answer';
+export const READING_LINE = cellWord('a'); // the reading cell's word, so the badge and the cell say it the same way
 export const READING_STEPS = ['Your answer is in', 'It reads it at its next check', 'Back to work'];
 const asks_ = (k, ctx) => cellOf(k, ctx) === 'q';
 // While the whole factory is paused nothing merges or runs, so no card says Merging.

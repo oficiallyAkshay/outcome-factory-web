@@ -44,6 +44,13 @@ jobs:
         run: if [ -f base/scripts/pr-kind.mjs ]; then node base/scripts/pr-kind.mjs; else echo "the base has no kind check yet"; fi
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
+      # A fix adds no control: the base's list of buttons, links and menu items against the pull request's, whole files
+      # (scripts/new-controls.mjs). A new one under "Kind: fix" fails unless the body says "No new control: <why>". The check is
+      # the base's, as above.
+      - if: github.event_name == 'pull_request'
+        run: if [ -f base/scripts/new-controls.mjs ]; then BASE_DIR=base HEAD_DIR=. node base/scripts/new-controls.mjs; else echo "the base has no new-controls check yet"; fi
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
       # A feature's note, held to the engine's rules so it reaches the engine's release whole: a title of 2 to 6 words, one
       # plain sentence, a drawn .svg picture with no raster still or motion, and steps; then drawn in headless Chrome
       # (scripts/note-gate.mjs). The check is the base's, as above; the pull request's files are read only for its picture.

@@ -53,4 +53,3 @@ export const TIMES_READ_LIMIT_MS = 30000; // a read or a save the engine has not
 export const TIMES_STOPPED_MS = 100; // a read a page change stopped before it was this old is left out; an older one is timed as failed
 export const TIMES_AWAY_MS = 3000; // a save that fails to connect this fast met an engine that is gone or restarting (held); a slower failure met one that hung
 export const TIMES_CLICK_STALE_MS = 10000; // a click whose page never drew in full by now is left out
-export const TIMES_KEEP = 500; // the window keeps this many unsent rows; the oldest go first

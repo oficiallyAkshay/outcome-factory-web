@@ -1,7 +1,10 @@
 // What the person feels, timed and sent to the engine (POST window-times, about once a minute): each read, each save and each click
 // that draws a page. The rows wait in the window's own storage while the engine is away, so a freeze is never lost.
 // A row: { kind: read | poll | save | held | draw, route, ms, ok, at }. A route has its ids as {id}; no ticket text or name is ever kept.
-import { TIMES_SEND_MS, TIMES_READ_LIMIT_MS, TIMES_STOPPED_MS, TIMES_AWAY_MS, TIMES_CLICK_STALE_MS, TIMES_KEEP } from './timing.js';
+import { TIMES_SEND_MS, TIMES_READ_LIMIT_MS, TIMES_STOPPED_MS, TIMES_AWAY_MS, TIMES_CLICK_STALE_MS } from './timing.js';
+import { KEYS, local, getJson, setJson, remove } from './persist.js';
+
+const KEEP_ROWS = 500; // the window keeps this many unsent rows; the oldest go first
 
 // The routes of the window that are NOT timed, in one list: they are slow by nature (a planner or chat answer, an install, a sign-in, a read that
 // must ask GitHub or another service) and would only fill the count. `METHOD path`, a * is one path part, a query is ignored.
@@ -22,13 +25,12 @@ export const leftOut = (method, path) => OUT.some(o => o.m === method && o.re.te
 export const routeOf = (method, path) => `${method} ${clean(path).replace(/^(tickets|outcomes|lessons|lanes|streams|reports|roles|integrations)\/(?!order$)[^/]+/, '$1/{id}/').replace(/\/\/+/g, '/').replace(/\/$/, '').replace(/\/lines\/[^/]+/, '/lines/{id}').replace(/\/layout\/[^/]+\/[^/]+$/, '/layout/{id}/{id}')}`;
 
 const realTimeout = globalThis.setTimeout.bind(globalThis); // kept at load: a page or a test that swaps the clock's timers never sees this one
-let env = { now: () => globalThis.performance?.now?.() ?? Date.now(), wall: () => new Date().getTime(), store: () => globalThis.localStorage ?? null, hidden: () => globalThis.document?.visibilityState === 'hidden', raf: f => (globalThis.requestAnimationFrame ?? (g => setTimeout(g, 16)))(f), after: (f, ms) => realTimeout(f, ms) };
+let env = { now: () => globalThis.performance?.now?.() ?? Date.now(), wall: () => new Date().getTime(), store: () => local(), hidden: () => globalThis.document?.visibilityState === 'hidden', raf: f => (globalThis.requestAnimationFrame ?? (g => setTimeout(g, 16)))(f), after: (f, ms) => realTimeout(f, ms) };
 export const configureTimes = (o = {}) => { env = { ...env, ...o }; };
-const KEY = 'of.window-times';
-const load = () => { try { return JSON.parse(env.store()?.getItem(KEY) ?? '[]'); } catch { return []; } };
-const save = rows => { try { env.store()?.setItem(KEY, JSON.stringify(rows.slice(-TIMES_KEEP))); } catch { /* storage full or off: the rows of this minute are lost, the page is not */ } };
+const load = () => { const r = getJson(KEYS.windowTimes, [], env.store()); return Array.isArray(r) ? r : []; };
+const save = rows => { setJson(KEYS.windowTimes, rows.slice(-KEEP_ROWS), env.store()); }; // storage full or off: the rows of this minute are lost, the page is not
 export const heldRows = () => load();
-export const clearRows = () => { try { env.store()?.removeItem(KEY); } catch { /* nothing kept */ } };
+export const clearRows = () => remove(KEYS.windowTimes, env.store());
 
 export function record(kind, route, ms, ok) {
   if (!Number.isFinite(ms)) return;

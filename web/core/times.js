@@ -6,7 +6,16 @@
 import { TIMES_SEND_MS, TIMES_READ_LIMIT_MS, TIMES_STOPPED_MS, TIMES_AWAY_MS, TIMES_CLICK_STALE_MS, TIMES_CLICK_IDLE_MS } from './timing.js';
 import { KEYS, local, kept, set, remove } from './persist.js';
 
-const KEEP_ROWS = 500; // the window keeps this many unsent rows; the oldest go first
+const KEEP_ROWS = 500; // the window keeps this many unsent rows
+// Over the limit, reads and polls go first (the oldest first): a page change makes hundreds of reads, and they must never push out the
+// few saves and clicks between two sends. Only when no read is left does the oldest row of any kind go.
+const trim = rows => {
+  let over = rows.length - KEEP_ROWS;
+  if (over <= 0) return rows;
+  const out = [];
+  for (const r of rows) { if (over > 0 && (r.kind === 'read' || r.kind === 'poll')) over--; else out.push(r); }
+  return over > 0 ? out.slice(over) : out;
+};
 
 // The routes of the window that are NOT timed, in one list: they are slow by nature (a planner or chat answer, an install, a sign-in, a read that
 // must ask GitHub or another service) and would only fill the count. `METHOD path`, a * is one path part, a query is ignored.
@@ -42,7 +51,7 @@ const load = () => {
   return r;
 };
 const save = rows => { // storage full or off: the rows of this minute are lost, the page is not
-  const kept_ = rows.slice(-KEEP_ROWS), raw = JSON.stringify(kept_);
+  const kept_ = trim(rows), raw = JSON.stringify(kept_);
   if (set(KEYS.windowTimes, raw, env.store())) last = { raw, rows: kept_ };
 };
 const flushRows = () => { flushing = false; const rows = pendingRows; pendingRows = null; if (rows) save(rows); };
@@ -53,7 +62,7 @@ const jobsNow = () => { try { const n = Math.round(env.jobs()); return n > 0 ? n
 export function record(kind, what, ms, ok, jobs = jobsNow()) {
   if (!Number.isFinite(ms)) return;
   const at = env.wall();
-  pendingRows = [...load(), { at, kind, ms: Math.round(ms), jobs, ok: !!ok, what }].slice(-KEEP_ROWS);
+  pendingRows = trim([...load(), { at, kind, ms: Math.round(ms), jobs, ok: !!ok, what }]);
   if (!flushing) { flushing = true; env.after(flushRows, 250)?.unref?.(); }
 }
 

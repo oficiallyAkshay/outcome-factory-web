@@ -18,6 +18,8 @@ export const BUDGET = { head: 96, state: 32, sentence: 112, result: 170, action:
 // A ticket's own key tag, such as [some-key-words], is the board's bookkeeping: it never reads in a sentence.
 const TAG = /\s*\[[a-z0-9]+(?:-[a-z0-9]+)+\]/g;
 const first = (s, n = 180) => { const t = String(s ?? '').replace(TAG, '').replace(/\s+/g, ' ').trim(); const one = t.split(/(?<=[.!?])\s/)[0]; return (one.length > n ? `${one.slice(0, n - 1)}…` : one); };
+// One whole sentence from a fragment the engine words ("waits for checks on pull request 63"): a capital first, a full stop last.
+const whole = t => { const x = String(t ?? '').trim(); return x ? `${x[0].toUpperCase()}${x.slice(1)}${/[.!?]$/.test(x) ? '' : '.'}` : x; };
 const byId = ctx => ctx?.byId ?? {};
 
 // The open question rounds, oldest first: the oldest is the action.
@@ -97,7 +99,7 @@ export function paneModel(d, { ctx = {}, ci = null, now = Date.now(), api = '', 
   } else {
     const open2 = openBlockers(d, ctx), w = whyOf(why ?? (d.stage === 'waiting' ? null : whyNot(d, entries, ctx)));
     const noRun = d.stage === 'running', slot = noRun ? ctx.slotWait?.(all[d.id]?.lane ?? d.lane ?? null) ?? 'No job runs it now' : null;
-    sentence = noRun ? `${slot}.` : state === 'held' && open2.length ? `It waits on ${open2.map(b => `${b}${all[b] ? ` (${all[b].stage})` : ''}`).join(', ')}.` : (w?.text || (d.stage === 'waiting' ? 'It waits on a check the engine is running.' : 'It has not started.'));
+    sentence = noRun ? `${slot}.` : state === 'held' && open2.length ? `It waits on ${open2.map(b => `${b}${all[b] ? ` (${all[b].stage})` : ''}`).join(', ')}.` : (whole(w?.text) || (d.stage === 'waiting' ? 'It waits on a check the engine is running.' : 'It has not started.'));
     action = { kind: 'note', label: 'Send a note' };
   }
   return {

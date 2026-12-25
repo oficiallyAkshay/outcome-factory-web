@@ -248,3 +248,8 @@ test('a pull request shows only on a done ticket; a key tag never reads in a sen
   assert.match(asking.sentence, /Build it", or wait\?/);
   assert.equal(paneModel(T('A-1', { stage: 'done' }), opts({ ci })).pr?.pr, 7);
 });
+
+test('a held or waiting ticket says a whole sentence, with a capital and a full stop', () => {
+  const m = paneModel(T('A-1', { stage: 'waiting' }), opts({ why: { tone: 'neutral', text: 'waits for checks on pull request 63' } }));
+  assert.equal(m.sentence, 'Waits for checks on pull request 63.');
+});

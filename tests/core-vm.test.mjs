@@ -105,3 +105,13 @@ test('the finish time uses the typical run: one slow run of ten does not move it
   invalidate();
   assert.equal(viewModel().avgMs, ms(25), 'under three timed runs: the old average');
 });
+
+test('after a read the graph data is built while the window is idle, so the first click on the graph finds it held', async () => {
+  makeEnv(engineRoutes({ tickets, details, questions }));
+  S.r = { ...S.r, view: 'home', id: null, ticket: null };
+  const g0 = counts.graph;
+  await load();
+  await new Promise(r => setTimeout(r, 20));
+  assert.ok(counts.graph > g0, 'the graph data was built in idle time, not on the click');
+  resetDraw();
+});

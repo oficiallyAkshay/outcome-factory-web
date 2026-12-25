@@ -30,7 +30,7 @@ export function bigBoard() {
 }
 
 // Boots the page. Returns { go(hash) -> ms from the address change to the settled page, html(), row(rowObj), stop() }.
-export async function bootBig(board = bigBoard()) {
+export async function bootBig(board = bigBoard(), { frozen = false } = {}) {
   const dom = makeDom(readFileSync(new URL('../../web/index.html', import.meta.url), 'utf8').replace(/<script[^>]*><\/script>/, '').replace(/<link[^>]*>/g, ''));
   const restoreGlobals = snapshotGlobals(), restore = dom.install(), win = dom.window, loc = win.location;
   Object.assign(loc, { href: 'http://engine.test/', hash: '', search: '', origin: 'http://engine.test', hostname: 'engine.test' });
@@ -40,6 +40,7 @@ export async function bootBig(board = bigBoard()) {
   globalThis.setInterval = (...a) => { const t = realSI(...a); t.unref?.(); return t; };
   const history = { length: 1, pushState(_s, _t, h) { loc.hash = h; }, replaceState(_s, _t, h) { loc.hash = h; }, back() {} };
   const fetchFake = async url => {
+    if (frozen) return new Promise(() => {}); // an engine that never answers
     const m = String(url).match(/\/api\/([^?]*)/), off = Number(String(url).match(/offset=(\d+)/)?.[1] ?? 0);
     const body = !m ? undefined : m[1] === 'tickets' ? board.tickets.slice(off, off + 500) : board.routes[m[1]] ?? (m[1].startsWith('tickets/') ? board.tickets.find(t => t.id === m[1].slice(8)) : undefined);
     return body === undefined ? { ok: false, status: 404, json: async () => ({ error: 'no route' }) } : { ok: true, status: 200, json: async () => body };

@@ -2204,10 +2204,10 @@ struct SSEParser {
 enum TimesFile {
   static let keep = 3000
   static var path: String { NSHomeDirectory() + "/.outcome-factory/board/state/window-times.jsonl" }
-  /// One JSON line for each page click ("draw") or read ("read") row, with kind, ms, ok, jobs and ts only; any other row or field is dropped.
+  /// One JSON line for each page click ("draw"), read ("read"), save ("save") or restart ("restart") row, with kind, ms, ok, jobs and ts only; any other row or field is dropped.
   static func lines(_ rows: [[String: Any]]) -> [String] {
     rows.compactMap { r in
-      guard let kind = r["kind"] as? String, kind == "draw" || kind == "read", let ms = (r["ms"] as? NSNumber)?.intValue, let ts = (r["ts"] as? NSNumber)?.int64Value else { return nil }
+      guard let kind = r["kind"] as? String, kind == "draw" || kind == "read" || kind == "save" || kind == "restart", let ms = (r["ms"] as? NSNumber)?.intValue, let ts = (r["ts"] as? NSNumber)?.int64Value else { return nil }
       let jobs = max(0, (r["jobs"] as? NSNumber)?.intValue ?? 0)
       let ok = (r["ok"] as? Bool) ?? false
       return "{\"kind\":\"\(kind)\",\"ms\":\(max(0, ms)),\"ok\":\(ok),\"jobs\":\(jobs),\"ts\":\(ts)}"

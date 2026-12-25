@@ -45,7 +45,7 @@ const save = rows => { // storage full or off: the rows of this minute are lost,
   const kept_ = rows.slice(-KEEP_ROWS), raw = JSON.stringify(kept_);
   if (set(KEYS.windowTimes, raw, env.store())) last = { raw, rows: kept_ };
 };
-// Page clicks and reads also go to the app, which appends them to the board's window-times file (one line each: kind, ms, ok, jobs, ts).
+// Page clicks, reads, saves and restarts also go to the app, which appends them to the board's window-times file (one line each: kind, ms, ok, jobs, ts).
 // This runs in the timer after the draw, never in it, and a failure is dropped: the file is the proof's, never the page's.
 let mirrorRows = [];
 const mirrorOut = () => { const rows = mirrorRows; mirrorRows = []; if (rows.length) try { env.mirror(rows); } catch { /* the page goes on */ } };
@@ -58,7 +58,7 @@ export function record(kind, what, ms, ok, jobs = jobsNow()) {
   if (!Number.isFinite(ms)) return;
   const at = env.wall();
   pendingRows = [...load(), { at, kind, ms: Math.round(ms), jobs, ok: !!ok, what }].slice(-KEEP_ROWS);
-  if (kind === 'draw' || kind === 'read') mirrorRows.push({ kind, ms: Math.round(ms), ok: !!ok, jobs, ts: at });
+  if (kind === 'draw' || kind === 'read' || kind === 'save' || kind === 'restart') mirrorRows.push({ kind, ms: Math.round(ms), ok: !!ok, jobs, ts: at });
   if (mirrorRows.length > KEEP_ROWS) mirrorRows.splice(0, mirrorRows.length - KEEP_ROWS);
   if (!flushing) { flushing = true; env.after(flushRows, 250)?.unref?.(); }
 }

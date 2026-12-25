@@ -131,7 +131,7 @@ test('the pull request check fails when the app lists a field the engine dropped
   try {
     const app = JSON.parse(readFileSync('mac/telemetry-allowlist.json', 'utf8'));
     const engine = JSON.parse(JSON.stringify(app));
-    const [name, ev] = Object.entries(engine.events).find(([, e]) => Object.keys(e.fields ?? {}).length);
+    const [name, ev] = Object.entries(engine.events).find(([, e]) => e.sender !== 'app' && Object.keys(e.fields ?? {}).length);
     writeFileSync(join(dir, 'app.json'), JSON.stringify(app));
     writeFileSync(join(dir, 'same.json'), JSON.stringify(engine));
     assert.equal(spawnSync('node', ['scripts/allowlist-agree.mjs', join(dir, 'same.json'), join(dir, 'app.json')]).status, 0);

@@ -194,3 +194,13 @@ test('inside the app, Settings also holds the macOS permissions: one control eac
   assert.doesNotMatch(html, /Automation/, 'unneeded permissions are left out');
 });
 
+
+test('capacity with machines: one count for each machine, no separate total, the advice beside This Mac, no repeat of the top bar', () => {
+  const cells = { local: [{ run: 'a' }, null, null, null], remote: [null, null], limits: { remote: 2, burst: 5, maxCells: 20 }, burstCells: [] };
+  const h = setupHtml({ ...S(), page: 'capacity', cells });
+  assert.doesNotMatch(h, /set:slots:/, 'no total to keep equal by hand');
+  for (const w of ['local', 'remote', 'burst']) assert.match(h, new RegExp(`set:cells:${w}:\\+1`));
+  assert.match(h, /Recommended 5, limited by memory\.[^]*data-act="set:cells:local:=5"/, 'the advice and its button sit in the This Mac tile');
+  assert.doesNotMatch(h, /class="cells"|in use"/, 'the top bar shows what is in use, the page does not');
+  assert.doesNotMatch(h, /class="st-state/, 'no pill');
+});

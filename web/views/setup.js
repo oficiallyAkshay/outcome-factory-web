@@ -75,10 +75,9 @@ function cellStep(which, label, n, c, busy) {
     ${countInput(`cellkey:${which}`, n, label, { lo, hi, busy })}
     ${btn('+1', '+', `One more cell ${where}`, n < hi)}</span>`;
 }
-const inUse = list => (Array.isArray(list) ? list.filter(x => x && x.run).length : 0);
-function machineTile(which, title, sub, n, used, c, busy, extra = '') {
+function machineTile(which, title, sub, n, c, busy, extra = '') {
   return `<div class="st-mach"><div class="st-t"><b>${esc(title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</div>
-    <div class="st-mctl">${cells(used, which === 'burst' ? Math.max(n, used) : n)}${cellStep(which, title, n, c, busy)}${holdMark(busy)}</div>${extra}</div>`;
+    <div class="st-mctl">${holdMark(busy)}${cellStep(which, title, n, c, busy)}</div>${extra}</div>`;
 }
 function slotsHtml(view) {
   const host = view.stats?.host, adv = host?.advice, total = totalOf(view), used = view.stats?.slots?.used ?? 0;
@@ -92,12 +91,12 @@ function slotsHtml(view) {
       `${advise}${cells(used, total)}${stepper('Slots', total, 'set:slots:-1', 'set:slots:+1', { id: 'slots', pending: view.pending, canDown: total > 1, canUp: total < MAX_SLOTS, lo: 1, hi: MAX_SLOTS })}`, result('slots', view.msg))}</div>`);
   }
   const c = busy && view.cellsWant ? { ...read, ...view.cellsWant, total: view.cellsWant['local'] + (view.cellsWant.remote ?? 0) } : read;
-  const cc = view.cells, up = Array.isArray(cc.burstCells) ? cc.burstCells.filter(x => x?.state === 'up') : [];
+  const cc = view.cells;
   const recommend = Number.isInteger(adv?.slots) && adv.slots !== c['local']
     ? `<div class="st-adv"><p>Recommended ${esc(adv.slots)}${limit ? `, limited by ${limit}` : ''}.</p><button type="button" class="btn sm acc" data-act="set:cells:local:=${esc(adv.slots)}" ${busy ? 'disabled' : ''}>Use ${esc(adv.slots)}</button></div>` : '';
-  const tiles = machineTile('local', 'This Mac', figs, c['local'], inUse(cc['local']), c, busy, recommend)
-    + (c.remote == null ? '' : machineTile('remote', 'Other machine', '', c.remote, inUse(cc.remote), c, busy))
-    + (c.burst == null ? '' : machineTile('burst', 'Railway', railwayLine(cc), c.burst, up.filter(x => x.run).length, c, busy));
+  const tiles = machineTile('local', 'This Mac', figs, c['local'], c, busy, recommend)
+    + (c.remote == null ? '' : machineTile('remote', 'Other machine', '', c.remote, c, busy))
+    + (c.burst == null ? '' : machineTile('burst', 'Railway', '', c.burst, c, busy));
   return section('', `<div class="st-card st-machs">${tiles}</div>${result('cells', view.msg)}`);
 }
 
@@ -114,7 +113,7 @@ function streamsHtml(view) {
   const rows = shown.map(([l, i]) => { const step = slotStepHtml(streamSlots(view.laneCfg, l.id, view.stats), view.pending), name = wsName(l.id), n = String(l.values).split(/[,\n]/).filter(x => x.trim()).length;
     return l.catchAll
       ? `<div class="st-row st-wrow st-wall"><div class="st-t"><b>${esc(name)}</b><span>Every ${one} no other work stream takes.</span></div>${step}</div>`
-      : `<div class="st-row st-wrow"><div class="st-t"><b>${esc(name)}</b><span>${n ? `${n} ${n === 1 ? one : one === 'team' ? 'teams' : 'repositories'}` : `No ${one}`}</span></div><textarea class="inp st-in st-repos" rows="${Math.min(6, Math.max(1, Math.ceil(String(l.values).length / 40)))}" data-lane="lane:${i}:values" placeholder="Separate with commas" aria-label="${esc(`${kind} of ${name}`)}" autocomplete="off" spellcheck="false">${esc(l.values)}</textarea>${step}</div>`; }).join('');
+      : `<div class="st-row st-wrow"><div class="st-t"><b>${esc(name)}</b><span>${n ? `${n} ${n === 1 ? one : one === 'team' ? 'teams' : 'repositories'}` : ''}</span></div><textarea class="inp st-in st-repos" rows="${Math.min(6, Math.max(1, Math.ceil(String(l.values).length / 40)))}" data-lane="lane:${i}:values" placeholder="Separate with commas" aria-label="${esc(`${kind} of ${name}`)}" autocomplete="off" spellcheck="false">${esc(l.values)}</textarea>${step}</div>`; }).join('');
   const find = `<div class="st-find"><input class="inp" id="st-wfind" type="search" value="${esc(view.wfind ?? '')}" placeholder="Find a work stream or ${one}" aria-label="Find a work stream or ${one}" autocomplete="off" spellcheck="false"><span>${q ? `${shown.length} of ${d.lanes.length}` : `${d.lanes.length} work streams. A ${one} is in one only.`}</span></div>`;
   const save = dirty || clash || (view.msg?.id === 'lanes') ? `<div class="st-row st-wsave st-savebar">${clash ? `<p class="st-res err" role="alert" data-why="streams_clash">${esc(clash)}</p>` : result('lanes', view.msg) || '<span></span>'}
     <div class="st-c"><button type="button" class="btn sm acc" data-act="lanes:save" ${dirty && !clash && !busy ? '' : 'disabled'}${busy ? ' aria-busy="true"' : ''}>${busy ? 'Saving…' : 'Save'}</button>${busyMark('lanes', view.pending)}</div></div>` : '';
@@ -158,7 +157,7 @@ function statusesHtml(view) {
   const outRow = w => {
     const cur = d.out[w.stage], label = WRITES.find(([k]) => k === w.stage)?.[1] ?? w.stage;
     const opts = [...new Set([...names, ...(cur ? [cur] : [])])];
-    const sub = statusMissing(d, w) ? `<span class="st-lbl warn">${esc(`${name} has no "${cur}". Nothing is written.`)}</span>` : cur !== (w.default ?? null) ? `<span class="st-lbl">Default: ${esc(w.default ?? 'nothing')}</span>` : '';
+    const sub = statusMissing(d, w) ? `<span class="st-lbl warn">${esc(`${name} has no "${cur}". Nothing is written.`)}</span>` : cur !== (w.default ?? null) ? `<span class="st-lbl">Not the default. Default: ${esc(w.default ?? 'nothing')}</span>` : '';
     return `<div class="st-row"><div class="st-t"><b>${esc(`${label} moves a ticket to`)}</b>${sub}</div><div class="st-c">
       <select class="inp st-in" data-act="stat:out:${esc(w.stage)}" aria-label="${esc(`${label}: status`)}"${busy ? ' disabled' : ''}>
         <option value=""${cur == null ? ' selected' : ''}>Nothing</option>${opts.map(o => `<option value="${esc(o)}"${o === cur ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></div></div>`;
@@ -294,7 +293,7 @@ function accentHtml(cur) {
 }
 
 const NAV = [
-  { group: 'Factory', pages: [['general', 'General', 'The factory name and whether it starts new work.'], ['phone', 'Phone alerts', 'An alert on this device when a question waits for you, when the factory has no work, and when it stops.'], ['capacity', 'Capacity', 'How many tickets run at once on this machine.'], ['streams', 'Work streams', 'The repositories each work stream takes, and its slots. A repository is in one work stream only.'], ['statuses', 'Statuses', 'What each tracker status means to Outcome Factory. Only your changes are saved.'], ['tools', 'Tools', 'The tool that does each kind of work.']] },
+  { group: 'Factory', pages: [['general', 'General', 'The factory name and whether it starts new work.'], ['phone', 'Phone alerts', 'An alert on this device for what needs you.'], ['capacity', 'Capacity', 'How many tickets run at once, machine by machine.'], ['streams', 'Work streams', 'The repositories each work stream takes, and its slots. A repository is in one work stream only.'], ['statuses', 'Statuses', 'What each tracker status means to Outcome Factory. Only your changes are saved.'], ['tools', 'Tools', 'The tool that does each kind of work.']] },
   { group: 'Appearance', pages: [['appearance', 'Accent colour', 'The one colour for what waits on you, what you picked and what has focus.']] },
   { group: 'This Mac', app: true, pages: [['app', 'App', 'How the app keeps Outcome Factory running.'], ['notifications', 'Notifications', 'What the app tells you about.'], ['permissions', 'Permissions', 'What macOS lets Outcome Factory do.'], ['privacy', 'Updates and privacy', 'Updates, and what the app shares.'], ['voice', 'Voice', 'Whisper turns speech into text on this Mac. Nothing leaves it.'], ['advanced', 'Advanced', 'Only when you run the engine yourself.']] },
 ];

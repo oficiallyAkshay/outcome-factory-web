@@ -89,16 +89,17 @@ export function timeCall(method, path, { poll = false } = {}) {
 // ---- A click that draws a page: from the click to the first full frame -------------------------------------------
 let click = null;
 export function clicked() { click = { t0: env.now(), hidden: env.hidden(), jobs: jobsNow() }; }
-// Called by the page draw, in the frame after it wrote the page. `placeholder`: a loading placeholder is on the page; `held`: the window
-// holds the data that placeholder stands for. A placeholder over data not yet read is right and the click waits for the next draw.
-export function drawn({ view, placeholder = false, held = true } = {}) {
+// Called by the page draw, in the frame after it wrote the page. The first frame is the one that counts, whatever it holds: a part
+// whose data the window does not hold yet shows its place (`placeholder`) and fills in when its read answers, so a click never waits for
+// an engine read. `ok` is false only for a page that could not draw its view (`failed`: the full-page error).
+export function drawn({ view, placeholder = false, failed = false } = {}) {
+  void placeholder; // a place held for a read is a full first frame
   const c = click;
   if (!c) return;
-  if (env.now() - c.t0 > TIMES_CLICK_STALE_MS) { click = null; return; }
-  if (placeholder && !held) return;
   click = null;
+  if (env.now() - c.t0 > TIMES_CLICK_STALE_MS) return;
   env.raf(() => { // the frame after the write is the first one the person sees
-    if (!c.hidden && !env.hidden()) record('draw', `page ${view}`, env.now() - c.t0, !placeholder, c.jobs);
+    if (!c.hidden && !env.hidden()) record('draw', `page ${view}`, env.now() - c.t0, !failed, c.jobs);
   });
 }
 

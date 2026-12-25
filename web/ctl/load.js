@@ -116,6 +116,17 @@ async function run() {
   if (S.r.view === 'ticket' || (S.r.view === 'graph' && !S.r.ws)) settleRoute(); // and a graph address gets its workstream // a ticket page of an outcome that now exists opens on the outcome
   const now = viewModel().key; // the view model's signature: anything that changes what you see
   if (now !== sig) { sig = now; saveSnap(); invalidate(); } else invalidate('bar');
+  warmGraph();
+}
+
+// The graph's first draw is the dearest one: its cards, run order and title text are built cold. Once the board is read, build them
+// once, while the window is idle after its first read, so the first click on the graph finds the title text and the code already warm.
+let warmed = false;
+function warmGraph() {
+  if (warmed || !S.tv) return;
+  warmed = true;
+  const t = setTimeout(() => { try { const vm = viewModel(); void vm.place; void vm.graph; } catch { /* a warm-up never draws or fails a read */ } }, 0);
+  t.unref?.();
 }
 
 // The engine's rows as the page shows them: a sign write on its way stays (ctl/pause.js), a line keeps its proof read, and so does a

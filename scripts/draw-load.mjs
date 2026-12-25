@@ -29,7 +29,7 @@ async function main() {
   const ok = all.filter(([, ms]) => ms < LIMIT).length, own = all.filter(([, , c]) => c < LIMIT).length;
   if (jobs > cores) console.log(`note: ${jobs} jobs share ${cores} cores, so each gets about ${(cores / jobs * 100).toFixed(0)}% of a core and the wall-clock share below measures the machine, not the page`);
   console.log(`own work: ${own}/${all.length} pages used under ${LIMIT} ms of CPU (${(own / all.length * 100).toFixed(1)}%)`);
-  console.log(`all pages: ${ok}/${all.length} within ${LIMIT} ms (${(ok / all.length * 100).toFixed(1)}%, target 99%)`);
+  console.log(`all pages: ${ok}/${all.length} within ${LIMIT} ms (${(ok / all.length * 100).toFixed(1)}%, ${jobs > cores ? `not judged against 99%: run with at most ${cores} jobs` : 'target 99%'})`);
 }
 
 if (process.argv[2] === '--job') await job(Number(process.argv[3]));

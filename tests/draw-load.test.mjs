@@ -15,6 +15,9 @@ test('the load run counts frames by own work and says when jobs outnumber cores'
   const out = execFileSync(process.execPath, ['scripts/draw-load.mjs', String(jobs), '1'], { encoding: 'utf8' });
   assert.match(out, new RegExp(`note: ${jobs} jobs share ${availableParallelism()} cores`));
   assert.match(out, /own work: \d+\/\d+ pages used under 100 ms of CPU/);
+  assert.match(out, /all pages: \d+\/\d+ within 100 ms \(\d+\.\d%, not judged against 99%: run with at most \d+ jobs\)/);
+  assert.doesNotMatch(out, /target 99%/);
   const one = execFileSync(process.execPath, ['scripts/draw-load.mjs', '1', '1'], { encoding: 'utf8' });
   assert.doesNotMatch(one, /note:/);
+  assert.match(one, /target 99%\)/);
 });

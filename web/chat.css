@@ -1,0 +1,7 @@
+/* The Chat tab's frame: the chat fills the pane under the tabs, its messages scroll and its prompt stays at the bottom.
+   What is inside .of-chat is styled by vendor/chat/chat.css (AI Elements on the page's tokens). */
+.body.chat { display:flex; flex-direction:column; flex:1; min-height:0; gap:0; padding-bottom:var(--s5) }
+.pane:has(> .body.chat) { overflow:hidden }
+.of-chat { flex:1; min-height:0; display:flex; flex-direction:column; font:400 var(--t3)/1.5 var(--ui); color:var(--text) }
+.of-chat > div { flex:1; min-height:0 }
+.chat-wait { color:var(--muted); margin:auto }

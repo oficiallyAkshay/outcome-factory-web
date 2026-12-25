@@ -1,0 +1,564 @@
+{
+ "captured": "outcome-factory main at ae66c7d8, GET /api/tickets on a scratch engine, synthetic rows",
+ "now": 1797847260000,
+ "tickets": [
+  {
+   "id": "G",
+   "source": "local",
+   "outcome": null,
+   "title": "Proofs show their checks",
+   "parent": null,
+   "blockers": [],
+   "rank": 0,
+   "stage": "new",
+   "lane": null,
+   "job": null,
+   "updated": 1797840000000,
+   "body": "## Done when\n- The system proves itself\n- Every live proof is valid\n- Checkout opens in under 2 seconds\n- The feed loads fast\n- Reviews read the log\n",
+   "repo": null,
+   "team": null,
+   "kind": "work",
+   "intent": "open",
+   "opened": null,
+   "seen": null,
+   "line": null,
+   "change": 1,
+   "priority": 0,
+   "labels": [],
+   "roles": [],
+   "tie": null,
+   "heldBy": [],
+   "signed": false,
+   "explain": "Not running: no line. No work stream takes its job",
+   "lines": [
+    {
+     "line": 1,
+     "key": "proves",
+     "text": "The system proves itself",
+     "detail": "A scenario check runs every case on a scratch engine and all pass.",
+     "state": "open",
+     "value": null,
+     "evidence": null,
+     "run": null,
+     "at": null,
+     "method": null,
+     "next": null,
+     "wake": null,
+     "due": 1800432000000,
+     "waits": null,
+     "proof": {
+      "target": "yes",
+      "window": null,
+      "trigger": {
+       "type": "event",
+       "event": "ticket-done"
+      },
+      "source": {
+       "type": "command",
+       "command": "node scripts/check.mjs",
+       "read": "its last line"
+      },
+      "readOn": "anywhere"
+     },
+     "after": null,
+     "mark": {
+      "state": "met",
+      "reason": "met by the check-in made 2026-12-21 07:59",
+      "since": 1797840000000
+     },
+     "edits": null,
+     "nextCheck": null,
+     "typedProof": {
+      "proof": {
+       "target": "yes",
+       "window": null,
+       "trigger": {
+        "type": "event",
+        "event": "ticket-done"
+       },
+       "source": {
+        "type": "command",
+        "command": "node scripts/check.mjs",
+        "read": "its last line"
+       },
+       "readOn": "anywhere"
+      },
+      "state": "met",
+      "reason": "met by the check-in made 2026-12-21 07:59",
+      "lock": {
+       "locked": false,
+       "waitsFor": 0
+      },
+      "checkIns": [
+       {
+        "kind": "unread",
+        "reason": "the command was not found",
+        "made": 1797839880000,
+        "source": "command node scripts/check.mjs its last line",
+        "counts": true
+       },
+       {
+        "kind": "value",
+        "value": true,
+        "made": 1797839940000,
+        "source": "command node scripts/check.mjs its last line",
+        "counts": true
+       }
+      ],
+      "edits": [],
+      "next": null
+     }
+    },
+    {
+     "line": 2,
+     "key": "valid",
+     "text": "Every live proof is valid",
+     "detail": "An audit of every proof in every work stream finds 0 faults: fields complete, source reachable. After: checkout",
+     "state": "open",
+     "value": null,
+     "evidence": null,
+     "run": null,
+     "at": null,
+     "method": null,
+     "next": null,
+     "wake": null,
+     "due": 1800432000000,
+     "waits": null,
+     "proof": {
+      "target": {
+       "comparison": "=",
+       "number": 0,
+       "unit": "count"
+      },
+      "window": null,
+      "trigger": {
+       "type": "event",
+       "event": "proof-met",
+       "line": "checkout"
+      },
+      "source": {
+       "type": "command",
+       "command": "node scripts/check.mjs",
+       "read": "its last line"
+      },
+      "readOn": "anywhere"
+     },
+     "after": null,
+     "mark": {
+      "state": "waiting",
+      "reason": "no check-in has met the target yet",
+      "since": 1797840000000
+     },
+     "edits": null,
+     "nextCheck": null,
+     "typedProof": {
+      "proof": {
+       "target": {
+        "comparison": "=",
+        "number": 0,
+        "unit": "count"
+       },
+       "window": null,
+       "trigger": {
+        "type": "event",
+        "event": "proof-met",
+        "line": "checkout"
+       },
+       "source": {
+        "type": "command",
+        "command": "node scripts/check.mjs",
+        "read": "its last line"
+       },
+       "readOn": "anywhere"
+      },
+      "state": "waiting",
+      "reason": "no check-in has met the target yet",
+      "lock": {
+       "locked": false,
+       "waitsFor": 0
+      },
+      "checkIns": [
+       {
+        "kind": "value",
+        "value": 10,
+        "made": 1797839940000,
+        "source": "command node scripts/check.mjs its last line",
+        "counts": true
+       }
+      ],
+      "edits": [],
+      "next": {
+       "kind": "event",
+       "at": null,
+       "event": "proof-met",
+       "line": "checkout"
+      }
+     }
+    },
+    {
+     "line": 3,
+     "key": "checkout",
+     "text": "Checkout opens in under 2 seconds",
+     "detail": null,
+     "state": "open",
+     "value": null,
+     "evidence": null,
+     "run": null,
+     "at": null,
+     "method": null,
+     "next": null,
+     "wake": null,
+     "due": 1800432000000,
+     "waits": null,
+     "proof": {
+      "target": {
+       "comparison": "<",
+       "number": 2,
+       "unit": "seconds"
+      },
+      "window": {
+       "count": 7,
+       "unit": "days",
+       "reason": "covers one full week of traffic"
+      },
+      "trigger": {
+       "type": "clock",
+       "at": "14:00"
+      },
+      "source": {
+       "type": "command",
+       "command": "node scripts/check.mjs",
+       "read": "its last line"
+      },
+      "readOn": "anywhere"
+     },
+     "after": null,
+     "mark": {
+      "state": "waiting",
+      "reason": "held since 2026-12-18 08:00, until 2026-12-25 08:00",
+      "since": 1797840000000
+     },
+     "edits": null,
+     "nextCheck": 1797861600000,
+     "typedProof": {
+      "proof": {
+       "target": {
+        "comparison": "<",
+        "number": 2,
+        "unit": "seconds"
+       },
+       "window": {
+        "count": 7,
+        "unit": "days",
+        "reason": "covers one full week of traffic"
+       },
+       "trigger": {
+        "type": "clock",
+        "at": "14:00"
+       },
+       "source": {
+        "type": "command",
+        "command": "node scripts/check.mjs",
+        "read": "its last line"
+       },
+       "readOn": "anywhere"
+      },
+      "state": "waiting",
+      "reason": "held since 2026-12-18 08:00, until 2026-12-25 08:00",
+      "lock": {
+       "locked": false,
+       "waitsFor": 0
+      },
+      "checkIns": [
+       {
+        "kind": "value",
+        "value": 2.4,
+        "made": 1797494400000,
+        "source": "command node scripts/check.mjs its last line",
+        "counts": true
+       },
+       {
+        "kind": "value",
+        "value": 1.8,
+        "made": 1797580800000,
+        "source": "command node scripts/check.mjs its last line",
+        "counts": true
+       },
+       {
+        "kind": "value",
+        "value": 1.7,
+        "made": 1797667200000,
+        "source": "command node scripts/check.mjs its last line",
+        "counts": true
+       },
+       {
+        "kind": "value",
+        "value": 1.9,
+        "made": 1797753600000,
+        "source": "command node scripts/check.mjs its last line",
+        "counts": true
+       }
+      ],
+      "edits": [],
+      "next": {
+       "kind": "clock",
+       "at": 1797861600000
+      }
+     }
+    },
+    {
+     "line": 4,
+     "key": "feed",
+     "text": "The feed loads fast",
+     "detail": null,
+     "state": "open",
+     "value": null,
+     "evidence": null,
+     "run": null,
+     "at": null,
+     "method": null,
+     "next": null,
+     "wake": null,
+     "due": 1800432000000,
+     "waits": null,
+     "proof": {
+      "target": {
+       "comparison": ">=",
+       "number": 50,
+       "unit": "count"
+      },
+      "window": null,
+      "trigger": {
+       "type": "clock",
+       "every": 60,
+       "unit": "minutes"
+      },
+      "source": {
+       "type": "command",
+       "command": "node scripts/check.mjs",
+       "read": "its last line"
+      },
+      "readOn": "anywhere"
+     },
+     "after": null,
+     "mark": {
+      "state": "waiting",
+      "reason": "no check-in yet",
+      "since": 1797840000000
+     },
+     "edits": null,
+     "nextCheck": 1797847200000,
+     "typedProof": {
+      "proof": {
+       "target": {
+        "comparison": ">=",
+        "number": 50,
+        "unit": "count"
+       },
+       "window": null,
+       "trigger": {
+        "type": "clock",
+        "every": 60,
+        "unit": "minutes"
+       },
+       "source": {
+        "type": "command",
+        "command": "node scripts/check.mjs",
+        "read": "its last line"
+       },
+       "readOn": "anywhere"
+      },
+      "state": "waiting",
+      "reason": "no check-in yet",
+      "lock": {
+       "locked": false,
+       "waitsFor": 0
+      },
+      "checkIns": [],
+      "edits": [],
+      "next": {
+       "kind": "due",
+       "at": 1797847200000
+      }
+     }
+    },
+    {
+     "line": 5,
+     "key": "review",
+     "text": "Reviews read the log",
+     "detail": null,
+     "state": "met",
+     "value": "yes",
+     "evidence": "the review read the log",
+     "run": "review-1",
+     "at": 1797840000000,
+     "method": null,
+     "next": null,
+     "wake": null,
+     "due": 1800432000000,
+     "waits": null,
+     "proof": {
+      "target": "yes",
+      "window": null,
+      "trigger": {
+       "type": "event",
+       "event": "ticket-done"
+      },
+      "source": {
+       "type": "command",
+       "command": "node scripts/check.mjs",
+       "read": "its last line"
+      },
+      "readOn": "anywhere"
+     },
+     "after": null,
+     "mark": {
+      "state": "waiting",
+      "reason": "no check-in yet",
+      "since": 1797840000000
+     },
+     "edits": null,
+     "nextCheck": null,
+     "typedProof": {
+      "proof": {
+       "target": "yes",
+       "window": null,
+       "trigger": {
+        "type": "event",
+        "event": "ticket-done"
+       },
+       "source": {
+        "type": "command",
+        "command": "node scripts/check.mjs",
+        "read": "its last line"
+       },
+       "readOn": "anywhere"
+      },
+      "state": "met",
+      "reason": "a review met the line",
+      "lock": {
+       "locked": false,
+       "waitsFor": 0
+      },
+      "checkIns": [],
+      "edits": [],
+      "next": null
+     }
+    }
+   ],
+   "now": null,
+   "filed": [],
+   "stopped": null,
+   "order": 0,
+   "holdsWork": false
+  },
+  {
+   "id": "H",
+   "source": "local",
+   "outcome": null,
+   "title": "The site stays up",
+   "parent": null,
+   "blockers": [],
+   "rank": 0,
+   "stage": "new",
+   "lane": null,
+   "job": null,
+   "updated": 1797840000000,
+   "body": "## Done when\n- The site answers every hour\n",
+   "repo": null,
+   "team": null,
+   "kind": "work",
+   "intent": "open",
+   "opened": null,
+   "seen": null,
+   "line": null,
+   "change": 18,
+   "priority": 0,
+   "labels": [],
+   "roles": [],
+   "tie": null,
+   "heldBy": [],
+   "signed": false,
+   "explain": "Not running: no line. No work stream takes its job",
+   "lines": [
+    {
+     "line": 1,
+     "key": "up",
+     "text": "The site answers every hour",
+     "detail": null,
+     "state": "open",
+     "value": null,
+     "evidence": null,
+     "run": null,
+     "at": null,
+     "method": null,
+     "next": null,
+     "wake": null,
+     "due": 1800432000000,
+     "waits": null,
+     "proof": {
+      "target": {
+       "comparison": ">=",
+       "number": 50,
+       "unit": "count"
+      },
+      "window": null,
+      "trigger": {
+       "type": "clock",
+       "every": 60,
+       "unit": "minutes"
+      },
+      "source": {
+       "type": "command",
+       "command": "node scripts/check.mjs",
+       "read": "its last line"
+      },
+      "readOn": "anywhere"
+     },
+     "after": null,
+     "mark": null,
+     "edits": null,
+     "nextCheck": 1797843600000,
+     "typedProof": {
+      "proof": {
+       "target": {
+        "comparison": ">=",
+        "number": 50,
+        "unit": "count"
+       },
+       "window": null,
+       "trigger": {
+        "type": "clock",
+        "every": 60,
+        "unit": "minutes"
+       },
+       "source": {
+        "type": "command",
+        "command": "node scripts/check.mjs",
+        "read": "its last line"
+       },
+       "readOn": "anywhere"
+      },
+      "state": "waiting",
+      "reason": "no check-in yet",
+      "lock": {
+       "locked": false,
+       "waitsFor": 0
+      },
+      "checkIns": [],
+      "edits": [],
+      "next": {
+       "kind": "running",
+       "at": 1797843600000
+      }
+     }
+    }
+   ],
+   "now": null,
+   "filed": [],
+   "stopped": null,
+   "order": 1,
+   "holdsWork": false
+  }
+ ]
+}

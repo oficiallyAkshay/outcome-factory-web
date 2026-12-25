@@ -1,0 +1,56 @@
+// The one cell alphabet and the one function that decides a ticket's cell, and "For you". Pure.
+
+// The one cell alphabet, and the one function that decides a ticket's cell (rule 4 in docs/architecture/front-end.md).
+// d done · r running with an engine run · a your answer was sent and is being read · p the tracker says in progress, no engine run: it waits
+// for a slot or to restart, never drawn as running
+// q waits on YOUR answer · g waits on a merge or a check · x failed · n to do. Every surface (rail, graph, plan, card) calls this and nothing else.
+export const CELLS = 'drapqgxn';
+
+// The one word table for a cell, lower case; cellWord() is the same word with a capital, for a label that starts a line.
+export const CELL_WORD = { d: 'done', r: 'running', a: 'reading your answer', p: 'waiting to restart', q: 'needs you', g: 'waits on a merge or a check', x: 'failed', n: 'not started' };
+
+// The one word table for a ticket's stage as the lists, chips and columns name it (the one home of these words; each surface builds its own table from it).
+export const STAGE_WORD = { done: 'Done', running: 'Running', held: 'Waits on a check', waiting: 'Needs you', ready: 'Ready', stopped: 'Failed' };
+
+export const cellWord = l => { const w = CELL_WORD[l] ?? ''; return w[0]?.toUpperCase() + w.slice(1); };
+
+// ctx: live (Set of ticket ids with an engine run; null = every running ticket counts as run), asking (Set of ids the engine lists an
+// open question for; null = every waiting ticket is a question), reading (Map of ids whose answer is being read). A paused
+// factory changes no cell: a waiting cell keeps its letter, so it stays g or q as it was.
+export function cellOf(t, { live = null, asking = null, reading = null } = {}) {
+  switch (t?.stage) {
+    case 'done': return 'd';
+    case 'running': return live && !live.has(t.id) ? 'p' : 'r';
+    case 'stopped': return t.intent === 'cancelled' ? 'n' : 'x';
+    case 'held': return heldCell(t.why);
+    case 'waiting': return reading?.has(t.id) ? 'a' : !asking || asking.has(t.id) ? 'q' : 'g'; // an answer being read: look B
+    default: return 'n';
+  }
+}
+
+// A held ticket's `why` is the engine's own reason it waits (`explain` of GET /api/tickets/:id; model/questions.js splitWaits puts it on
+// the ticket). Only a wait on a merge or a check names a pull request, and only it, or a wait whose reason is not read yet, takes the
+// merge look g. A wait after a failure takes the failed look x; a fault the engine waits out and tries again takes the waiting look p
+//.
+const MERGE_WAIT = /\bpull request \d+\b/i, FAILED = /^(waits after a failure|waits too long for its turn)\b/i, RETRY = /^(waits out a fault|runs its step again after a fault|waits for its turn)\b/i;
+export const onMerge = why => !why || MERGE_WAIT.test(why);
+export const heldCell = (why = null) => (FAILED.test(why ?? '') ? 'x' : RETRY.test(why ?? '') ? 'p' : 'g');
+// The words of a ticket's state, the same on every surface (card, rail, graph, plan, ticket row): a held ticket says the engine's reason,
+// capital first; every other ticket says its cell's word.
+export const stateWords = (t, ctx) => (t?.stage === 'held' && t.why ? t.why[0].toUpperCase() + t.why.slice(1) : cellWord(cellOf(t, ctx)));
+// The head word of a cell's hover: a g cell whose reason is no merge or check says only Waiting.
+export const headWord = (c, why = null) => (c === 'g' && !onMerge(why) ? 'Waiting' : cellWord(c));
+
+// The letters of a list of tickets, sorted done first (order d r p q g x n).
+export const segOf = (tickets, ctx = {}) => (tickets ?? []).map(t => cellOf(t, ctx)).sort((a, b) => CELLS.indexOf(a) - CELLS.indexOf(b)).join('');
+
+// "For you": a ticket meant for the owner, or one whose findings come to him first. Pure, shared by the card, the graph and the Tickets tab
+// (a view may import web/ui/* only, so these live here and the card re-exports them).
+// A ticket meant for the owner (job owner) says "For you"; once it is in the open questions it reads as the question state, blue.
+// A ticket whose role sends its findings to him for a pick first (owner-review, audit-pick, design-review) says "Findings to you", with an
+// inbox icon. The roles come from the ticket's `roles` list when the engine gives one.
+export const FINDINGS_ROLES = ['owner-review', 'audit-pick', 'design-review'];
+
+export const noCtx = () => ({ asking: null, reading: new Map(), paused: false });
+
+export const forYou = (t, ctx = noCtx()) => (t?.job === 'owner' ? (ctx.asking?.has(t.id) ? 'q' : 'y') : (t?.roles ?? []).some(r => FINDINGS_ROLES.includes(r)) ? 'f' : null);

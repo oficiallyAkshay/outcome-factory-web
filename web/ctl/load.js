@@ -1,0 +1,337 @@
+// Reading the engine: the full read (load), the per-ticket reads (details, checks, why), the live stream's wiring and the
+// saved snapshot. The only place that reads the engine for the page, and it changes S and asks for a redraw; it never draws.
+import { get, optional, allTickets, noteEngine, base, streamUrl, dataGen } from '../core/api.js';
+import { S, invalidate, asleep } from '../core/store.js';
+import { derive } from '../core/model.js';
+import { createLive } from '../core/live.js';
+import { settleRoute } from '../core/router.js';
+import { KEYS, kept, set as keep } from '../core/persist.js';
+import { START_TIMEOUT_MS, RUNNING_DRAW_MS, METRICS_TTL_MS, METERS_MS, METERS_LATE_MS } from '../core/timing.js';
+import { history, machineNames } from '../model/meters.js';
+import { asCancelled, withLineReads } from '../model/tickets.js';
+import { finished } from '../model/report.js';
+import { splitWaits, withOpenQuestions, openQuestion } from '../model/questions.js';
+import { snapPack, snapUnpack } from '../model/status.js';
+import { normalizeLanes, inOrder } from '../model/lanes.js';
+import { lanesDirty } from '../model/setup.js';
+import { viewModel } from '../core/vm.js';
+import { holdEdits } from '../model/graph-edit.js';
+import { layoutChanged } from './layout.js';
+import { canHold, heldBoard } from '../model/held.js';
+import { homeChanged } from './home.js';
+import { turnWords } from '../model/home-plan.js';
+
+const enc = encodeURIComponent;
+const WRITE_REREAD_MAX = 3; // a full read that a write overtook is read again at most this many times
+
+// ---- The newest request wins (SM1) ----------------------------------------------------------------------------------
+// begin(key) numbers a request; the function it returns says whether that request is still the newest for the key.
+// A response that is not the newest is dropped, so an older read never overwrites a newer one.
+const seqs = new Map();
+export function begin(key) { const n = (seqs.get(key) ?? 0) + 1; seqs.set(key, n); return () => seqs.get(key) === n; }
+
+// ---- The connection state ---------------------------------------------------------------------------------------------
+export function setLive(state) {
+  const was = S.live; S.live = state;
+  if (state !== 'loading' && startWait) { clearTimeout(startWait); startWait = null; }
+  invalidate('bar');
+  if (was !== state && (S.r.view === 'setup' || was === 'offline' || state === 'offline')) invalidate();
+}
+
+// ---- The saved snapshot -----------------------------------------------------------------------------------------------
+// The last answer is kept in this browser, so a paused engine still shows every outcome and ticket.
+const saveSnap = () => { keep(KEYS.snapshot, snapPack({ tickets: S.tickets, lanes: S.lanesRaw, next: S.next, runs: S.runs, stats: S.stats }, S.lastOk)); };
+export function restoreSnapshot() {
+  const snap = snapUnpack(kept(KEYS.snapshot));
+  if (!snap) return false;
+  S.tickets = snap.tickets.map(asCancelled); S.lanesRaw = snap.lanes; ({ legacy: S.lanes, cfg: S.laneCfg } = normalizeLanes(snap.lanes));
+  S.next = snap.next ?? []; S.runs = snap.runs ?? []; S.stats = snap.stats ?? null; S.lastOk = snap.at;
+  derive();
+  return true;
+}
+
+// ---- The full read ----------------------------------------------------------------------------------------------------
+let loading = null, loadGen = -1, sig = '', recheckEngine = false, live = null;
+
+// One full read at a time. A caller that arrives while one is running joins it, unless a write happened since that read began: it would
+// show the data from before the write (M14), so the caller gets a read that starts after the write.
+export function load() {
+  if (asleep()) return Promise.resolve(); // a hidden window asleep reads nothing (ctl/sleep.js); it reads once when it wakes
+  if (loading && loadGen === dataGen()) return loading;
+  const after = loading ?? Promise.resolve();
+  const mine = after.catch(() => {}).then(run);
+  const p = mine.finally(() => { if (loading === p) loading = null; });
+  loading = p; loadGen = dataGen();
+  return p;
+}
+async function run() {
+  const seq = board.begin(); // the rows applied before this read began; one applied while it runs may be newer than the read
+  // The engine's version: read once, and again after an outage (an upgrade brings routes the page marked missing).
+  if (S.engine === undefined || recheckEngine) {
+    recheckEngine = false;
+    try { S.engine = await optional('version'); noteEngine(S.engine); } catch { /* the version stays unknown; the next read asks again */ }
+  }
+  // An engine without the lane routes answers 404 or 405: the page keeps today's graph and Setup.
+  // A write that lands while these are read makes them older than the engine: they are dropped and read again (a few times at most).
+  // A whole held board is the ticket list: its rows are not read again. Every other read (lanes, next, runs, stats, questions) is as before.
+  let got, kept;
+  for (let i = 0; ; i++) {
+    const g = dataGen();
+    kept = holdsWhole();
+    got = await Promise.allSettled([kept ? Promise.resolve([]) : allTickets({ short: S.lightRows }), optional('lanes'), get('next'), get('runs?limit=500'), get('stats'), optional('questions?state=open&limit=1000')]);
+    if (kept && !board.whole()) continue; // a gap came while the rest was read: the tickets are read in full
+    if (g === dataGen() || i >= WRITE_REREAD_MAX) break;
+  }
+  const [t, l, n, r, st, qs] = got;
+  if (t.status === 'rejected' || l.status === 'rejected') {
+    const why = t.reason ?? l.reason;
+    S.error = why?.status ? (why.reason ? `${why.message}: ${why.reason}` : why.message) : `Outcome Factory does not answer at ${base() || globalThis.location?.origin}. Start it, then try again.`; // a network error has no status
+    recheckEngine = true;
+    live?.startPolling(); // read again every 5 seconds, as the error page says, even while the live stream is open
+    setLive('offline');
+    return invalidate();
+  }
+  if (kept) { placeRows(board.rows); fillShort(); } else { board.full(t.value, seq, holding() && (!live || live.connected())); placeRows(t.value); }
+  S.lanesRaw = l.value;
+  ({ legacy: S.lanes, cfg: S.laneCfg } = normalizeLanes(l.value));
+  if (S.lorder) S.laneCfg = inOrder(S.laneCfg, S.lorder); // a Home reorder the engine has not kept yet (ctl/lanes.js) stays drawn
+  if (!S.ldraft || !lanesDirty(S.ldraft, S.laneCfg)) S.ldraft = null; // an edit in progress stays; a saved or untouched one follows the engine
+  S.next = n.status === 'fulfilled' ? n.value : [];
+  // A failed read of the runs keeps the last ones and says they are old; it never draws them as none (a running review has no ticket cell).
+  if (r.status === 'fulfilled') { S.runs = r.value; S.runsOld = null; } else S.runsOld ??= S.lastOk ?? Date.now();
+  syncClock();
+  S.stats = st.status === 'fulfilled' ? st.value : null;
+  // The engine's open questions: the one truth for which waiting ticket asks you (a waiting ticket may only wait on a merge).
+  S.asking = qs.status === 'fulfilled' && Array.isArray(qs.value) ? new Set(qs.value.map(q => q.ticket)) : null;
+  S.qrows = qs.status === 'fulfilled' && Array.isArray(qs.value) ? qs.value : null;
+  S.error = null; S.lastOk = Date.now();
+  if (live?.connected()) live.stopPolling(); // the open stream carries the changes again
+  if (S.live === 'offline' || S.live === 'loading') setLive(live?.connected() ? 'live' : 'polling');
+  derive();
+  if (sig === '') invalidate(); // the first read shows the outcomes at once; the details of waiting tickets fill in after
+  await loadDetails();
+  S.detail = withOpenQuestions(S.detail, S.qrows);
+  derive(); // again: a waiting ticket's entries say whether it asks you or waits on a check
+  if (S.r.view === 'ticket' || (S.r.view === 'graph' && !S.r.ws)) settleRoute(); // and a graph address gets its workstream // a ticket page of an outcome that now exists opens on the outcome
+  const now = viewModel().key; // the view model's signature: anything that changes what you see
+  if (now !== sig) { sig = now; saveSnap(); invalidate(); } else invalidate('bar');
+}
+
+// The engine's rows as the page shows them: a sign write on its way stays (ctl/pause.js), a line keeps its proof read, and so does a
+// line or order change on the graph (ctl/graph.js).
+function placeRows(raw) {
+  const rows = withLineReads(raw.map(x => (S.signs[x.id] ? { ...asCancelled(x), ...S.signs[x.id] } : asCancelled(x))), S.detail, S.tickets ?? []);
+  ({ tickets: S.tickets, held: S.gheld } = holdEdits(rows, S.gheld));
+}
+
+// ---- The held board (on for an engine that sends moved rows) --------------------------------------------------------------------
+// With an engine that sends moved rows (model/held.js), the window reads the tickets in full once and holds them; each
+// `ticket` message is applied at once, and the full read after each change stops. The engine's catch-up (every 40 seconds it sends each
+// row that differs from its database) puts a missed row right, so the window checks nothing itself. The tickets are read in full again
+// at the start, when the engine starts again, when the window wakes, and after a gap (a `board` or `reset` event, a stream that drops or
+// opens again): the held board is then not whole. Runs, stats, questions and lanes are read as before. An older engine uses the full read alone.
+const board = heldBoard();
+const holding = () => canHold(S.engine);
+const holdsWhole = () => holding() && board.whole() && (!live || live.connected()) && S.tickets !== null;
+export function applyHeld(row) {
+  if (asleep()) { board.gap(); return false; } // a sleeping window draws nothing: it reads in full when it wakes
+  if (!holding() || !board.apply(row)) return false;
+  placeRows(board.rows); fillShort(); derive(); invalidate();
+  return true;
+}
+export function heldGap() { board.gap(); }
+
+// A short row (a closed ticket the engine sent without its text) that has been read in full, opened, searched for or linked to, is that full
+// ticket again: the page shows the whole of it. The rows of closed tickets nobody opened stay short.
+export const withFullText = (tickets, detail) => tickets.map(t => { const d = t.short ? detail[t.id] : null; if (!d || d.error || d.partial) return t; const { short, ...full } = { ...t, ...d }; return full; });
+
+// After reads: the short rows read whole replace their rows, and the page works from them at once.
+export function fillShort() {
+  if (!S.tickets?.some(t => t.short && S.detail[t.id])) return false;
+  const was = S.tickets;
+  S.tickets = withFullText(S.tickets, S.detail);
+  if (S.tickets.some((t, i) => t !== was[i])) { derive(); return true; }
+  return false;
+}
+
+// Searched for: the short rows whose number or title holds the search text are read whole (the first few), so a hit shows its full text.
+const FOUND_READS = 20;
+const SHORT_BATCH = 16; // tickets read whole at once
+export async function readFound(q) {
+  const k = String(q ?? '').trim().toLowerCase();
+  if (!k) return;
+  const ids = (S.tickets ?? []).filter(t => t.short && `${t.id} ${t.title ?? ''}`.toLowerCase().includes(k)).slice(0, FOUND_READS).map(t => t.id);
+  if (!ids.length) return;
+  await Promise.all(ids.filter(stale).map(readDetail));
+  if (fillShort()) invalidate();
+}
+
+// What a ticket's list row shows. A detail read is repeated only when this changed (H3): the engine moves `updated` with every entry.
+export const rowKey = id => { const t = S.tickets?.find(x => x.id === id); return t ? JSON.stringify([t.stage, t.updated, t.title, t.parent, t.rank, t.blockers, t.lane]) : null; };
+// Does this ticket's detail need reading? It has none, the last read failed or was only a question row, its row changed since, or the
+// engine's open question for it is not the one the detail holds.
+function stale(id) {
+  const d = S.detail[id];
+  if (!d || d.error || d.partial || S.detailAt[id] !== rowKey(id)) return true;
+  const row = S.qrows?.find(q => q.ticket === id);
+  return !!row && openQuestion(d.entries ?? [])?.round !== row.round;
+}
+
+// ---- One ticket -----------------------------------------------------------------------------------------------------
+// Read one ticket into S.detail. Only the newest request for a ticket writes. A failed read keeps what is there, or says why.
+export async function readDetail(id) {
+  const current = begin(`detail:${id}`);
+  try {
+    const row = rowKey(id), d = asCancelled(await get(`tickets/${enc(id)}`));
+    if (current()) { S.detail[id] = d; S.detailAt[id] = row; }
+  } catch (e) {
+    if (current() && !S.detail[id]) S.detail[id] = { id, error: e.status === 404 ? 'Outcome Factory has no ticket with this ID.' : e.message };
+  }
+  return S.detail[id];
+}
+// After a change to a ticket (a note, an answer): its read is fresh and its "why" is asked again.
+export async function reread(id) { delete S.why[id]; return readDetail(id); }
+
+// The "why" of a ticket is read again when its stage or its number of entries changed since it was read.
+const whyKeyOf = id => `${S.tickets?.find(t => t.id === id)?.stage}|${S.detail[id]?.entries?.length ?? 0}`;
+// Details of tickets the engine no longer lists are dropped, and the oldest past DETAIL_KEEP (the ones in view stay).
+const DETAIL_KEEP = 300;
+function pruneDetail(keep) {
+  const drop = id => { delete S.detail[id]; delete S.detailAt[id]; delete S.why[id]; delete S.whyKey[id]; delete S.ci[id]; delete S.waitWhy[id]; delete S.metrics[id]; delete S.metricsAt[id]; delete S.ciAt[id]; }; // everything read about the ticket goes with it (L11)
+  const ids = new Set(S.tickets.map(t => t.id));
+  for (const id of new Set([...Object.keys(S.detail), ...Object.keys(S.why), ...Object.keys(S.ci), ...Object.keys(S.detailAt), ...Object.keys(S.waitWhy), ...Object.keys(S.metrics)])) if (!ids.has(id) && !keep.has(id)) drop(id);
+  const all = Object.keys(S.detail);
+  for (const id of all.slice(0, Math.max(0, all.length - DETAIL_KEEP))) if (!keep.has(id)) drop(id);
+}
+
+// Entries are read per ticket, and only when stale: every waiting ticket (for Needs you), and the tickets of the open outcome. The engine's own list of open
+// questions fills what they lack (a read that failed, a ticket past the 100 read each time), so every question can be answered.
+export async function loadDetails() {
+  const r = S.r; // the page this read is for; the route may move while it waits
+  const outs = S.outs;
+  const want = new Set(S.tickets.filter(t => t.stage === 'waiting').slice(0, 100).map(t => t.id));
+  // The outcome in view: the Outcomes page's, or the one picked on the graph (its side pane).
+  const o = outs?.find(x => x.id === r.id && r.view === 'outcomes') ?? outs?.find(x => x.id === r.ticket) ?? outs?.find(x => x.id === r.id);
+  if (o) { for (const k of o.kids.slice(0, 40)) want.add(k.id); for (const k of o.kids) if (k.short) want.add(k.id); } // a short ticket of the outcome in view is read past the 40 too: its lines, order and reason are what the page draws
+  if (r.ticket) want.add(r.ticket);
+  // A closed outcome sent as a short row (a root, or any ticket with tickets under it) is read whole, so its card keeps its Done-when lines
+  // and their met count. Each is read once and none is left out: a cap here made the count differ from the full window.
+  const heads = new Set(S.tickets.map(t => t.parent).filter(Boolean));
+  for (const t of S.tickets) if (t.short && (t.intent === 'outcome' || !t.parent || heads.has(t.id))) want.add(t.id);
+  // Only a ticket whose row changed (or that has no read yet) is read; the ticket on screen is read every time. A long list is read a few at a time.
+  const reads = [...want].filter(id => id === r.ticket || stale(id));
+  for (let i = 0; i < reads.length; i += SHORT_BATCH) await Promise.all(reads.slice(i, i + SHORT_BATCH).map(readDetail));
+  fillShort();
+  pruneDetail(want);
+  // Its pull request and checks, read from GitHub through the engine: the ticket in view, and the tickets waiting on a merge or a check.
+  const ciWant = [r.ticket, ...S.tickets.filter(t => t.stage === 'waiting' && !(S.asking?.has(t.id))).slice(0, 8).map(t => t.id)].filter(Boolean);
+  // Read again only when older than a minute, as the metrics below are: two full reads close together ask once (the ticket on screen is read every time).
+  await Promise.all([...new Set(ciWant)].filter(id => id === r.ticket || !(S.lastOk - (S.ciAt[id] ?? -Infinity) < METRICS_TTL_MS)).map(async id => {
+    const current = begin(`ci:${id}`);
+    const c = await optional(`tickets/${enc(id)}/ci`).catch(() => null);
+    if (!current()) return;
+    S.ciAt[id] = S.lastOk; // the full read's own clock: a look at the clock here would shift the answer loop's deadlines
+    if (c) S.ci[id] = c; else if (S.ci[id]?.pr) S.ci[id] = { ...S.ci[id], stale: true };
+  }));
+  // An outcome's done-when values: read again when they are older than a minute.
+  if (o && !(o.id in S.metrics && Date.now() - (S.metricsAt[o.id] ?? 0) < METRICS_TTL_MS)) { S.metrics[o.id] = await optional(`metrics?ticket=${enc(o.id)}`).catch(() => null); S.metricsAt[o.id] = Date.now(); }
+  // A finished outcome's report: read once each time its pane opens, never on a refresh. The engine reads its impact values
+  // live on every read (ruling: read live on every open), so the read is not awaited here.
+  const pane = r.view === 'graph' ? outs?.find(x => x.id === r.ticket) : null; // the graph's outcome pane shows the report
+  if (!pane || !finished(pane)) S.reportOpen = null;
+  else if (S.reportOpen !== pane.id) { S.reportOpen = pane.id; readReport(pane.id); }
+  const sel = r.ticket && splitWaits(S.tickets.filter(t => t.id === r.ticket), S.detail)[0];
+  if (sel?.stage === 'held') {
+    const w = S.waitWhy[sel.id];
+    // Its question was answered and the run has not read it yet: the answer is in, and the page says what the ticket waits for.
+    // The store holds a code and its facts; views/sheet.js has the words.
+    const es = S.detail[sel.id]?.entries ?? [], lastQ = es.filter(e => e.kind === 'question').at(-1), said = !!lastQ && es.some(e => e.kind === 'answer' && e.round === lastQ.round);
+    const paused = S.config?.paused ?? S.stats?.paused;
+    // The engine's own reason, when its read has one (explain of GET /api/tickets/:id), comes before any guess.
+    const ex = said ? null : turnWords(S.detail[sel.id]) ?? S.detail[sel.id]?.explain ?? null;
+    S.why[sel.id] = said && paused ? { code: 'answer-paused' } : ex ? { code: 'explain', text: ex } : w ? { code: 'step-wait', step: w.step || null, error: w.error ?? null, retryAt: w.retryAt ?? null } : said ? { code: 'answer-in' } : { code: 'wait-check' };
+  } else if (r.ticket && (!(r.ticket in S.why) || S.whyKey[r.ticket] !== whyKeyOf(r.ticket))) {
+    const key = whyKeyOf(r.ticket), current = begin(`why:${r.ticket}`);
+    const w = await optional(`tickets/${enc(r.ticket)}/why`).catch(() => null);
+    if (!current()) return;
+    // The engine's own explain text, when it sends one, is shown as it is.
+    const ex = turnWords(w) ?? w?.explain ?? S.detail[r.ticket]?.explain ?? null;
+    S.whyKey[r.ticket] = key;
+    S.why[r.ticket] = ex ? { code: 'explain', text: ex } : w?.why && !['running now', 'done'].includes(w.why) ? { code: 'engine', text: w.why } : null;
+  }
+}
+// The done report of outcome `id` (GET /api/reports/:id). A 404 is a report not written yet, never a missing route; a failed read keeps
+// the last report it had. The last report stays on screen while a new read runs.
+export async function readReport(id) {
+  const current = begin(`report:${id}`), had = S.reports[id]?.data ?? null;
+  S.reports[id] = { state: 'loading', data: had }; invalidate();
+  let next;
+  try { next = { state: 'ok', data: await get(`reports/${encodeURIComponent(id)}`) }; } catch (e) {
+    next = e.status === 404 ? { state: 'none', data: null } : { state: 'error', data: had, error: e.message };
+  }
+  if (!current()) return;
+  S.reports[id] = next; invalidate();
+}
+// Read the open ticket's details again (the route changed, or Reopen) and draw.
+export const loadDetailsAndDraw = () => loadDetails().then(() => invalidate());
+
+// ---- The live stream and the clocks ---------------------------------------------------------------------------------------
+// A step event says why a run waits on a check; the ticket read does not carry it.
+export function noteStep(st) {
+  const id = String(st?.run ?? '').split('#')[0];
+  if (st?.state === 'waiting' && id) { S.waitWhy[id] = { step: String(st.id ?? '').split('/').pop(), error: st.output?.error ?? null, retryAt: st.output?.retryAt ?? null }; delete S.why[id]; }
+}
+export function startLive(params = new URLSearchParams(globalThis.location?.search ?? '')) {
+  live = createLive({
+    url: streamUrl, onRefresh: load, onStep: noteStep, onRow: applyHeld, onGap: heldGap,
+    // A work stream's layout changed elsewhere, or the stream is back and may have missed that: the graph reads it again.
+    onLayout: d => layoutChanged(typeof d.stream === 'string' ? d.stream : null), onBack: () => { heldGap(); layoutChanged(null); homeChanged(); }, onThroughput: homeChanged, // a stream that comes back reads Home once; a `throughput` message reads it at once
+    // The engine's config reloaded (pause, lanes, a stream's outcomes): the config the page holds is read again; the full read follows.
+    onConfig: () => { if (S.config !== undefined) optional('config').then(x => { S.config = x; invalidate(); }).catch(() => {}); },
+    canStream: () => 'EventSource' in globalThis && !params.has('demo'),
+    // An open stream does not end an error: only a read that works does (a ticket read can answer 500 while the stream is open).
+    onState: st => { if (S.live !== 'offline') setLive(st); else if (st === 'live') live.startPolling(); },
+  });
+  live.connect();
+  return live;
+}
+// Proposed waits: a local file that previews ordering by a graph. Absent is the usual case.
+export const loadDeps = () => globalThis.fetch('local/deps.json').then(r => (r.ok ? r.json() : null)).then(d => { if (d) { S.deps = d; derive(); invalidate(); } }).catch(() => {});
+// A running ticket's "for 12 min" is time-derived: the page redraws now and then, but only while a run is running (L5). The timer is
+// started when a read finds a running run and stopped when none is left; nothing ticks on an idle board.
+let clock = null;
+export const clockOn = () => clock !== null;
+export function syncClock() {
+  const need = !!S.runs?.some(r => r.state === 'running');
+  if (need && clock === null) clock = setInterval(() => { if (S.r.view !== 'new' && S.runs.some(r => r.state === 'running')) invalidate(); else syncClock(); }, RUNNING_DRAW_MS);
+  else if (!need && clock !== null) { clearInterval(clock); clock = null; }
+}
+let startWait = null;
+export function startClocks() {
+  syncClock();
+  // A read that never answers: after 10 seconds the page says so instead of showing a skeleton forever. The wait ends with the first answer.
+  startWait = setTimeout(() => { startWait = null; if (S.live === 'loading') { S.error = `Outcome Factory did not answer in ${START_TIMEOUT_MS / 1000} seconds.`; setLive('offline'); invalidate(); } }, START_TIMEOUT_MS);
+}
+
+// ---- The machine meters -------------------------------------------------------------------------------------------------
+// Their own slow clock, apart from the full read: only the graph shows them. Nothing is read while the page is hidden, on another
+// view, or with the Meters switch off. An engine without the route answers 404 once and is not asked again (api.optional); a failed read keeps the last figures.
+let metersAsked = 0; // when the read under way was sent, 0 with none
+export async function readMeters(doc = globalThis.document) {
+  if (!S.meterOn || S.r.view !== 'graph' || doc?.visibilityState === 'hidden' || asleep()) return;
+  if (metersAsked && Date.now() - metersAsked < METERS_LATE_MS) return; // one read at a time: a slow answer is shown, never overtaken by the next ask
+  const asked = metersAsked = Date.now(), current = begin('meters');
+  let m;
+  try { m = await optional('meters'); } catch { return; } finally { if (metersAsked === asked) metersAsked = 0; }
+  if (!current() || (!m && !S.meters)) return;
+  S.meters = m; S.meterHist = history(S.meterHist, m);
+  const far = machineNames(m)?.remote ?? '';
+  if (far !== S.meterRemote) { S.meterRemote = far; keep(KEYS.meterRemote, far); }
+  invalidate('meters');
+}
+export function startMeters() {
+  readMeters();
+  const t = setInterval(readMeters, METERS_MS);
+  t?.unref?.();
+  return t;
+}

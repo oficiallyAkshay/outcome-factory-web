@@ -1,0 +1,144 @@
+{
+ "captured": "outcome-factory main at its commit, POST /api/filing on a scratch engine with the local tracker, synthetic rows; plans made by filingPlan",
+ "refused": {
+  "status": 422,
+  "body": {
+   "ok": false,
+   "status": "refused",
+   "faults": [
+    {
+     "ticket": "plan:outcome",
+     "rule": "stream",
+     "text": "in no work stream"
+    },
+    {
+     "ticket": "plan:outcome",
+     "rule": "line-title",
+     "text": "line 1 has no description under it",
+     "line": 1
+    },
+    {
+     "ticket": "plan:outcome",
+     "rule": "line-ticket",
+     "text": "line 2 \"Totals add up\" has no session ticket",
+     "line": 2
+    },
+    {
+     "ticket": "plan:step-1",
+     "rule": "repository",
+     "text": "needs one repo: label, has 0"
+    },
+    {
+     "ticket": "plan:step-1",
+     "rule": "stream",
+     "text": "in no work stream: nothing would ever start it"
+    }
+   ],
+   "notes": [],
+   "receipt": {
+    "key": "ui-sheet-0",
+    "outcome": null,
+    "ok": false,
+    "rows": [
+     {
+      "row": "outcome",
+      "title": "Parent: Invoices show their currency",
+      "id": null,
+      "done": false
+     },
+     {
+      "row": "ticket",
+      "key": "step-1",
+      "title": "Add the currency field",
+      "line": 1,
+      "repo": null,
+      "id": null,
+      "done": false,
+      "waitsOn": []
+     }
+    ],
+    "first": {
+     "key": "step-1",
+     "id": null,
+     "waitsOn": []
+    }
+   }
+  }
+ },
+ "filed": {
+  "status": 200,
+  "body": {
+   "ok": true,
+   "status": "filed",
+   "faults": [],
+   "notes": [],
+   "receipt": {
+    "key": "ui-sheet-1",
+    "outcome": "T-1",
+    "ok": true,
+    "rows": [
+     {
+      "row": "outcome",
+      "title": "Parent: Invoices show their currency",
+      "id": "T-1",
+      "done": true,
+      "team": "T"
+     },
+     {
+      "row": "ticket",
+      "key": "step-1",
+      "title": "Add the currency field",
+      "line": 1,
+      "repo": "r",
+      "id": "T-1-1",
+      "done": true,
+      "waitsOn": []
+     },
+     {
+      "row": "ticket",
+      "key": "step-2",
+      "title": "Show it on the invoice",
+      "line": 1,
+      "repo": "r",
+      "id": "T-1-2",
+      "done": true,
+      "waitsOn": [
+       "T-1-1"
+      ]
+     },
+     {
+      "row": "ticket",
+      "key": "step-3",
+      "title": "Check the totals",
+      "line": 2,
+      "repo": "r",
+      "id": "T-1-3",
+      "done": true,
+      "waitsOn": [
+       "T-1-2"
+      ]
+     }
+    ],
+    "first": {
+     "key": "step-1",
+     "id": "T-1-1",
+     "waitsOn": []
+    }
+   }
+  }
+ },
+ "ticket": {
+  "id": "T-1",
+  "title": "Parent: Invoices show their currency",
+  "lines": [
+   {
+    "line": 1,
+    "text": "Invoices show currency"
+   },
+   {
+    "line": 2,
+    "text": "Totals add up"
+   }
+  ]
+ }
+}

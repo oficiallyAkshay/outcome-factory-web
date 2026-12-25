@@ -1,0 +1,683 @@
+/* The Graph view: toolbar, canvas, node cards, wires, minimap, inspector, outcome frames.
+   Neutral cards on the page tokens. Colour only for meaning:
+   State is the one cell (cells.css): done the grey look, running the accent with one travelling light,
+   needs you blue, failed --bad, not started an empty well. A card border is --acc only while it needs you. Wires are --line2 and still. */
+.graph { display:flex; flex-direction:column; flex:1 1 0; min-height:0; background:var(--win) }
+.gbar { display:flex; align-items:center; gap:var(--s3); height:var(--bar-h); padding:0 var(--s4); background:var(--side); border-bottom:1px solid var(--line); flex:none }
+.gbar .f { font-size:var(--t4); color:var(--faint) } .gz { font-size:var(--t4); color:var(--muted); min-width:40px; text-align:right }
+.crumb { display:flex; gap:var(--s2); align-items:center; font-size:var(--t3) } .crumb a { color:var(--muted) } .crumb a:hover { color:var(--text) } .crumb span { color:var(--faint) } .crumb b { font-weight:var(--w-med) }
+.gbody { display:flex; flex:1 1 0; min-height:0; position:relative }
+.gcanvas { position:relative; flex:1 1 0; min-width:0; overflow:hidden; background-color:var(--bg); background-image:radial-gradient(var(--line) 1px, transparent 1.2px); background-size:18px 18px; cursor:grab; touch-action:none; -webkit-user-select:none; user-select:none } /* the macOS app's web view reads only the prefixed one: without it a pan selects card text */
+.gcanvas.panning { cursor:grabbing }
+.gworld { position:absolute; left:0; top:0; transform-origin:0 0 }
+.gwires { position:absolute; left:0; top:0; overflow:visible; pointer-events:none }
+.gwires path { fill:none; stroke:var(--line2) } .gwires path.ask { stroke:var(--acc); stroke-dasharray:5 5 } .gwires path.lit { stroke:var(--dim) }
+.ghead { position:absolute; top:0; font-size:var(--t4); color:var(--muted); padding-bottom:var(--s2); border-bottom:1px solid var(--line) }
+
+/* Node: a neutral card, the same language as the outcome list cards. */
+.gn { position:absolute; background:var(--surf); border:1px solid var(--line); border-radius:var(--r); cursor:pointer; transition:filter .15s, border-color .15s; outline:none }
+.gn:hover { border-color:var(--line2) }
+.gcanvas .gworld .gn:hover, .gcanvas .gworld .gn:focus-within { z-index:var(--z-bar) } /* what a hovered card opens below itself stays on top; the cards below it in its column move down to make room (input.js openRoom) */
+.gn.sel { outline:none; border-color:var(--text); background:var(--surf2) } /* the picked card: its edge, no ring or glow */
+.gn.msel { outline:2px solid var(--acc); outline-offset:2px } /* a selected card of several (graph/input.js): the accent ring */
+.gselbox { position:absolute; border:1px dashed var(--acc); background:color-mix(in srgb, var(--acc) 8%, transparent); pointer-events:none } /* appended last in the world, so it sits over the cards */
+.gcanvas.selecting, .gcanvas.grouping { cursor:grabbing }
+.gn.ocn.sel { outline:none; box-shadow:none; background:transparent } .gn.ocn.sel .oc-card { border-color:var(--edge); box-shadow:none }
+/* A note under an outcome card (look B): a slip joined to the card's foot, the card's width. It wraps and
+   grows taller; its text is never cut (no clamp, no ellipsis, no hidden overflow). Add a note shows under a hovered card only. */
+.gn.ocn > .gnote { display:block; box-sizing:border-box; width:100%; margin-top:-1px; padding:var(--s2) var(--s3); background:var(--surf2); border:1px solid var(--line2); border-top:1px dashed var(--line3); border-radius:0 0 6px 6px; color:var(--muted); line-height:1.45; white-space:pre-wrap; overflow-wrap:anywhere; text-align:left; cursor:text }
+.gn.ocn > .gnote.edit { padding:0; border-color:var(--acc); border-top:1px dashed var(--acc-line) }
+.gn.ocn > .gnote.edit textarea { display:block; box-sizing:border-box; width:100%; min-height:48px; padding:var(--s2) var(--s3); resize:none; border:0; outline:none; background:transparent; color:var(--text); font:inherit; line-height:inherit; field-sizing:content }
+.gn.ocn > .gnote.add { position:absolute; top:100%; left:0; display:none; margin:0; background:transparent; border:1px dashed var(--line3); color:var(--faint); font:inherit; font-size:12px; cursor:pointer }
+.gn.ocn:hover > .gnote.add, .gn.ocn > .gnote.add:focus-visible { display:block }
+.gmeasure .gn.ocn > .gnote.add, .arranging .gn.ocn > .gnote.add, .signing .gn.ocn > .gnote.add { display:none }
+/* A card's lines open in its flow on the graph when the pointer comes onto the card, and stay open while it is anywhere on the card
+   (.roomopen, input.js), so its note, Add a note and the note's text sizes sit under the lines and the pointer reaches them from the
+   card (openRoom makes the room below). A pointer that comes onto the note from below leaves the lines shut: the note stays where it
+   is. A Cmd+drag box that starts on the card keeps them open until it ends, so nothing moves under the box.
+   render.js measures each card at rest (.gmeasure), its lines shut, so a hovered card is never kept at its open height. */
+.gcanvas:not(.gmeasure) .gn.ocn.roomopen .oc:not(.run):not(.ci):not(.review) .oc-rows:not(.kids), .gcanvas:not(.gmeasure) .gn.ocn.roomopen .oc.done .oc-rows { display:grid; position:static; box-shadow:none; border-width:1px 0 0 }
+/* Text sizes of a frame's name and a card's note: S, M, L or XL, M for new text. Each size has a size at 100% (--ts-b) and a floor on
+   screen (--ts-f): at zoom k the canvas shows max(--ts-b, --ts-f / k) * k px, so down to the smallest zoom (camera.js FIT_MIN) S is
+   never under 11px on screen and XL never under 18px. The text grows in the world as you zoom out; the note and the name wrap. */
+.ts-S { --ts-b:12px; --ts-f:11px } .ts-M { --ts-b:14px; --ts-f:13px } .ts-L { --ts-b:17px; --ts-f:15px } .ts-XL { --ts-b:22px; --ts-f:18px }
+.gn.ocn > .gnote, .gfr-tw { font-size:max(var(--ts-b), calc(var(--ts-f) / var(--gk, 1))) }
+/* S M L XL: under a hovered card with a note (right), and beside a frame's name on hover or focus. Each sets the size at once. */
+.tsz { display:flex; flex:none; gap:var(--s0) } .gn.ocn > .tsz { position:absolute; top:100%; right:0; display:none; padding-top:var(--s1) }
+.gn.ocn:hover > .tsz, .gn.ocn > .tsz:focus-within { display:flex }
+.gmeasure .gn.ocn > .tsz, .arranging .gn.ocn > .tsz, .signing .gn.ocn > .tsz { display:none }
+.tsz-b { font:inherit; font-size:var(--t4); line-height:1.5; min-width:var(--h-sm); color:var(--dim); background:var(--surf); border:1px solid var(--line2); border-radius:var(--r-sm); padding:0 var(--s1); cursor:pointer }
+.tsz-b:hover { background:var(--surf2); color:var(--text) } .tsz-b[aria-pressed="true"] { color:var(--text); border-color:var(--muted) } .tsz-b:focus-visible { outline:2px solid var(--text); outline-offset:1px }
+.gn .nh { display:flex; align-items:center; gap:var(--s2); min-height:var(--h-btn); padding:var(--s2) var(--s3); border-bottom:1px solid var(--line); font-size:var(--t3); font-weight:var(--w-med); color:var(--text) }
+.gn .nh b { display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; overflow:hidden; font-weight:var(--w-med); flex:1; min-width:0; line-height:1.3 }
+/* The id is mono and quiet; on an outcome it sits above the title, on a ticket it leads the header. */
+.gn .ni, .gframe .ni { font:var(--t4) ui-monospace,Menlo,monospace; color:var(--muted); flex:none; display:flex; align-items:center; gap:var(--s2); white-space:nowrap }
+.gn .nh .ni { flex:1 }
+.gn.outcome .nh { display:grid; gap:0; align-items:start; padding:var(--s2) var(--s3) } .gn.outcome .nh b { -webkit-line-clamp:2; flex:none }
+.gn .tg { font-size:var(--t4); color:var(--muted); border:1px solid var(--line2); border-radius:var(--r-sm); padding:0 var(--s1); flex:none }
+/* State is the cell. Done mutes the text. */
+.gn.done .nh b, .gn.done .tt { color:var(--muted) }
+.gn.waiting { border-color:var(--acc); background:var(--acc-wash) }
+.gn.waiting .nh { border-bottom-color:var(--acc-line) }
+.gn.failed { border-color:var(--bad-line) }
+.gn.held .nh { color:var(--dim) }
+.gn.external { background:transparent; border:1px dashed var(--line2) }
+.gn.k-hand:not(.done) { border-style:dashed }
+.gn .nb { padding:var(--s2) var(--s3) var(--s3); display:grid; gap:var(--s2); font-size:var(--t4); color:var(--muted) }
+.gn .nh .c { margin-left:var(--s1) }
+.gn .pv { background:var(--surf2); border-radius:var(--r-sm); padding:var(--s1) var(--s2); color:var(--muted); font-size:var(--t4); line-height:1.3; overflow:hidden; text-overflow:ellipsis; white-space:nowrap } .gn .pv.ask { color:var(--acc) } .gn .pv.bad { color:var(--bad) }
+.gn .dw { position:relative; background:var(--surf2); border-radius:var(--r-sm); padding:var(--s1) var(--s2) var(--s2); overflow:hidden; color:var(--muted); font-size:var(--t4) }
+.gn .dw::after { content:''; position:absolute; left:0; bottom:0; height:2px; width:var(--fill,0%); background:var(--ok) }
+.gn .fr { font:var(--t4) ui-monospace,Menlo,monospace; color:var(--muted); min-width:30px; text-align:right }
+.gn .tt { color:var(--text); font-size:var(--t3); line-height:1.35; display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; overflow:hidden }
+.gn .ts { display:flex; gap:var(--s2); font-size:var(--t4); color:var(--faint); white-space:nowrap; overflow:hidden } .gn .ts span { overflow:hidden; text-overflow:ellipsis } .gn .ts .sw { color:var(--muted); flex:none }
+.gn.working .ts .sw { color:var(--acc) } .gn.waiting .ts .sw { color:var(--acc) } .gn.failed .ts .sw { color:var(--bad) }
+.port { position:absolute; top:12px; width:8px; height:8px; margin-top:-4px; border-radius:50%; background:var(--bg); border:1px solid var(--line2); display:none } .port.in { left:-5px } .port.out { right:-5px } /* inside the 1px border, so the dot centre sits 13px down, where graph.js ends each wire */
+.gn.pi .port.in, .gn.po .port.out { display:block }
+.gcanvas.focus .gn:not(.lit) { filter:brightness(.55) } /* a card is dimmed, never made see-through */ .gcanvas.focus .gwires path:not(.lit) { opacity:.2 }
+.gcanvas.arranging.focus .gn:not(.lit) { filter:none } .gcanvas.arranging.focus .gwires path:not(.lit), .gcanvas.arranging.focus .gwires path.xws:not(.lit) { opacity:1 } /* Move cards: nothing dims, so the drop spot is clear */
+.gmini { position:absolute; left:var(--s3); bottom:var(--s3); background:var(--surf); border:1px solid var(--line); border-radius:var(--r-sm); overflow:hidden; pointer-events:none; max-width:170px; max-height:110px }
+.gmini i { position:absolute; border-radius:1px; background:var(--line2) } .gmini i.working { background:var(--muted) } .gmini i.done { background:var(--faint) } .gmini i.waiting { background:var(--acc) } .gmini i.failed { background:var(--bad) }
+.gmini .vw { position:absolute; border:1px solid var(--muted); border-radius:2px }
+
+/* Inspector: the page's rows, type and spacing. */
+.gins { width:248px; flex:none; background:var(--side); border-left:1px solid var(--line); padding:var(--s4); display:flex; flex-direction:column; gap:var(--s5); overflow:auto; font-size:var(--t3); color:var(--dim) }
+.gins h4 { margin:0 0 var(--s2); font-size:var(--t4); font-weight:var(--w-med); color:var(--muted) } .gins p { margin:0 } .gins .f { color:var(--faint) }
+.gi-t { display:block; color:var(--text); font-weight:var(--w-med); line-height:1.35; margin-bottom:var(--s1) }
+.gi-b { display:flex; gap:var(--s2); flex-wrap:wrap; margin-top:var(--s3) }
+.pieces { list-style:none; margin:var(--s2) 0 0; padding:0; display:flex; flex-direction:column; gap:var(--s1) }
+.pieces li { display:flex; align-items:center; gap:var(--s1); color:var(--muted); font-size:var(--t4) } .pieces li span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.pieces li i { margin-left:calc(-1*var(--s3)); width:var(--cell); height:var(--cell); border-radius:var(--r-cell); background:var(--surf2); box-shadow:inset 0 0 0 1px var(--line2); flex:none }
+.pieces li.run { color:var(--text) } .pieces li.run i { background:var(--acc-wash); box-shadow:inset 0 0 0 1px var(--acc-line) }
+.pieces li.ok { color:var(--dim) } .pieces li.ok i { background:var(--ok); box-shadow:none }
+.pieces li.q { color:var(--acc); font-weight:var(--w-med) } .pieces li.q i { background:var(--acc); box-shadow:none }
+.pieces li.bad { color:var(--bad) } .pieces li.bad i { background:var(--bad); box-shadow:none } .pieces li.more i { display:none }
+.gins .stats { display:flex; flex-direction:column; gap:var(--s2) } .gins .stats div { display:flex; align-items:baseline; gap:var(--s2) }
+.gins .stats b { font-size:var(--t2); font-weight:var(--w-med); color:var(--text); font-variant-numeric:tabular-nums; min-width:34px } .gins .stats b.you { color:var(--acc) } .gins .stats span { color:var(--muted) }
+
+@keyframes ring { to { transform:rotate(360deg) } }
+/* Ticket kinds: one neutral chip, the word carries the kind. */
+.gn .tk { font-size:var(--t4); padding:0 var(--s1); border-radius:var(--r-sm); border:1px solid var(--line2); color:var(--dim); flex:none; max-width:96px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.gn .fx { display:flex; gap:var(--s2); align-items:flex-start; background:var(--surf2); border-radius:var(--r-sm); padding:var(--s1) var(--s2); font-size:var(--t4); line-height:1.3; color:var(--dim) }
+.gn .fx b { flex:none; font-weight:var(--w-med) } .gn .fx span { display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; overflow:hidden } .gn .fx em { font:var(--t4) ui-monospace,Menlo,monospace; font-style:normal; color:var(--muted) }
+.gn .fx.q { background:var(--acc-wash); color:var(--text) } .gn .fx.q b { color:var(--acc) } .gn .fx.wait b { color:var(--muted) }
+.gn .pics { display:flex; gap:var(--s1) } .gn .pic { flex:1; height:46px; border-radius:var(--r-sm); overflow:hidden; display:grid; place-items:center; font-size:var(--t4); color:var(--faint); background:var(--surf2); border:1px solid var(--line) }
+.gn .pic:empty::after { content:'Picture' } .gn .pic img { width:100%; height:100%; object-fit:cover; display:block } .gn .pic.more { flex:0 0 34px }
+.gn .fxr { display:flex; gap:var(--s2); align-items:center; font-size:var(--t4); color:var(--muted) }
+.gn .chip-pr { font:var(--t4) ui-monospace,Menlo,monospace; border:1px solid var(--line2); border-radius:var(--r-sm); padding:0 var(--s1); color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:130px }
+.gn .chip-ck { flex:1; height:4px; border-radius:2px; background:var(--surf2); overflow:hidden; min-width:30px } .gn .chip-ck i { display:block; height:100%; background:var(--muted) } .gn.done .chip-ck i { background:var(--done-ink) }
+.gn .ckn { font:var(--t4) ui-monospace,Menlo,monospace; color:var(--muted) }
+.gn.mini .nb { padding:var(--s1) var(--s3) var(--s2) } .gn.mini .tt { -webkit-line-clamp:1; color:var(--dim); font-size:var(--t4) } .gn.mini .nh { min-height:24px; padding:var(--s1) var(--s3) }
+
+/* Header: id, title, and for a ticket its state cell. */
+.gn .viz { height:40px; border-radius:var(--r-sm); background:var(--surf2); display:flex; gap:var(--s1); padding:var(--s1); overflow:hidden }
+.gn .viz.pics .pic { height:100% }
+/* Done when: the checklist, a met line gets a filled check. */
+.gn .checks { list-style:none; margin:var(--s1) 0 0; padding:0; display:flex; flex-direction:column; gap:var(--s1) }
+.gn .checks li { display:flex; align-items:flex-start; gap:var(--s2); font-size:var(--t4); line-height:1.3; color:var(--dim) }
+.gn .checks li span { display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; overflow:hidden }
+.gn .checks li i { flex:none; width:10px; height:10px; margin-top:var(--s0); border-radius:2px; border:1.5px solid var(--line2); position:relative }
+.gn .checks li.ok { color:var(--muted) } .gn .checks li.ok i { background:var(--ok); border-color:var(--ok) }
+.gn .checks li.ok i::after { content:''; position:absolute; left:2px; top:-.5px; width:3px; height:6px; border:solid var(--bg); border-width:0 1.5px 1.5px 0; transform:rotate(45deg) }
+
+/* Wires: neutral and still; a question's wire is --acc. */
+.gwires path.askw { fill:none; stroke:var(--acc); stroke-width:2; stroke-dasharray:4 4 }
+.gwires path.cross { stroke-dasharray:5 5; opacity:.6 } .gwires path.cross.lit { opacity:1 }
+.gcanvas.dim .gn:not(.focus) { filter:brightness(.5) } .gcanvas.dim .gwires path:not(.askw) { opacity:.15 }
+
+/* The question node, beside the node that asks: it is the owner's to act on, so --acc. */
+.qnode { position:absolute; z-index:var(--z-over); width:330px; background:var(--surf); border:1px solid var(--acc); border-radius:var(--r); color:var(--dim); font-size:var(--t3); cursor:default; animation:qin .35s ease-out }
+.qnode.still { animation:none }
+@keyframes qin { from { opacity:0; transform:scale(.96) } to { opacity:1; transform:none } }
+.qnode .nh { display:flex; align-items:center; gap:var(--s2); height:var(--h-btn); padding:0 var(--s2) 0 var(--s3); background:var(--acc-wash); border-radius:var(--r) var(--r) 0 0; border-bottom:1px solid var(--acc-line) }
+.qnode .qx { background:none; border:0; color:var(--muted); font-size:var(--t2); line-height:1; cursor:pointer; padding:0 var(--s1) }
+.qbody { padding:var(--s3) var(--s3) var(--s4); display:flex; flex-direction:column; gap:var(--s3); margin:0 }
+.qbody .field { background:var(--bg); border:1px solid var(--line2); border-radius:var(--r-sm); padding:var(--s2) var(--s3); font-size:var(--t2); font-weight:400; color:var(--text); font-family:inherit; outline:none } .qbody .field:focus { border-color:var(--acc) }
+.qadd { margin-left:auto; font-size:var(--t3); font-weight:var(--w-med); height:var(--h-btn); padding:0 var(--s3); border-radius:var(--r-sm); background:var(--acc); color:var(--acc-ink); border:0; cursor:pointer; font-family:inherit; display:inline-flex; align-items:center; gap:var(--s2) } .qadd::after { content:'⌘ ↵'; font:500 var(--t5) var(--ui); opacity:.7 } .qadd:hover { filter:brightness(1.08) } .qadd:disabled { opacity:.5; cursor:default } /* a send in progress looks off as well as being off */
+
+
+/* Toolbar */
+.tbtn { display:inline-flex; align-items:center; white-space:nowrap; font:inherit; font-size:var(--t4); color:var(--dim); height:var(--h-btn); padding:0 var(--s3); border-radius:var(--r-sm); background:var(--surf); border:1px solid var(--line2); cursor:pointer } .tbtn:hover { background:var(--surf2) }
+.tbtn.add { color:var(--text); font-weight:var(--w-med) } .tbtn.add.active { background:var(--surf2); border-color:var(--muted) }
+
+/* A frame you made on a work stream's graph (look B): a grey area with no line, its name a grey label above it,
+   Remove frame beside the name on hover or focus. In the Move cards mode it drags, and its edges size it (graph/input.js frameDrag). */
+.gfr { position:absolute; background:color-mix(in srgb, var(--text) 4%, transparent); border-radius:var(--r) }
+.gfr.drag { box-shadow:0 0 0 1.5px var(--acc-line) }
+.gfr-head { position:absolute; left:0; right:0; bottom:100%; display:flex; align-items:flex-end; gap:var(--s2); padding:0 var(--s0) var(--s2) }
+/* The name wraps to the frame's width and grows taller (upward, off the cards), its text never cut: the box and a hidden copy of its
+   text (data-v, kept as you type) share one grid cell, so the box is always as tall as the copy's lines. */
+.gfr-tw { flex:1 1 auto; min-width:0; display:grid; font-weight:var(--w-med) }
+.gfr-tw::after { content:attr(data-v) ' '; visibility:hidden; white-space:pre-wrap; overflow-wrap:anywhere }
+.gfr-tw::after, .gfr-t { grid-area:1/1; font:inherit; line-height:1.3; border-bottom:1.5px solid transparent; padding:0 0 1px }
+.gfr-t { min-width:0; color:var(--muted); background:transparent; border:0; outline:0; resize:none; overflow:hidden; white-space:pre-wrap; overflow-wrap:anywhere }
+.gfr-t::placeholder { color:var(--faint) } .gfr-t:focus { color:var(--text); border-bottom-color:var(--acc) }
+.gfr-x { flex:none; font:inherit; font-size:var(--t4); color:var(--dim); background:var(--surf); border:1px solid var(--line2); border-radius:var(--r-sm); padding:0 var(--s2); cursor:pointer; opacity:0 }
+.gfr-head .tsz { opacity:0 }
+.gfr:hover .gfr-x, .gfr-head:focus-within .gfr-x, .gfr:hover .gfr-head .tsz, .gfr-head:focus-within .tsz { opacity:1 } .gfr-x:hover { background:var(--surf2); color:var(--text) } .gfr-x:focus-visible { outline:2px solid var(--text); outline-offset:1px }
+.arranging .gfr { cursor:move }
+.gfr-e { position:absolute; width:12px; height:12px }
+.gfr-e.n, .gfr-e.s { left:12px; right:12px; width:auto; cursor:ns-resize } .gfr-e.e, .gfr-e.w { top:12px; bottom:12px; height:auto; cursor:ew-resize }
+.gfr-e.n, .gfr-e.ne, .gfr-e.nw { top:-6px } .gfr-e.s, .gfr-e.se, .gfr-e.sw { bottom:-6px } .gfr-e.e, .gfr-e.ne, .gfr-e.se { right:-6px } .gfr-e.w, .gfr-e.nw, .gfr-e.sw { left:-6px }
+.gfr-e.ne, .gfr-e.sw { cursor:nesw-resize } .gfr-e.nw, .gfr-e.se { cursor:nwse-resize }
+
+/* Outcomes with their tickets inside: a frame per outcome, behind its ticket nodes. Same card language. */
+.gframe { position:absolute; border:1px solid var(--line); border-radius:var(--r); background:var(--win) }
+.gframe.waiting { border-color:var(--acc-line) }
+.gframe .fh { display:flex; align-items:center; gap:var(--s3); height:var(--h-lg); padding:0 var(--s4); border-bottom:1px solid var(--line); font-size:var(--t3); white-space:nowrap }
+.gframe .fh a { color:var(--text); text-decoration:none; font-weight:var(--w-med); overflow:hidden; text-overflow:ellipsis; min-width:0 } .gframe .fh a:hover { text-decoration:underline }
+.gframe.done .fh a { color:var(--muted) }
+.gframe .fh .cells { flex:none; flex-wrap:nowrap }
+
+@media (prefers-reduced-motion:reduce) {
+  .qnode { animation:none }
+}
+
+.gn .fxr { min-width:0 } .gn .chip-pr { flex:0 1 auto; min-width:0 } .gn .ckn { flex:none }
+
+/* Narrow: the toolbar wraps and the side panel sits under the canvas, so nothing is covered or clipped. */
+@media (max-width:760px) {
+  .gbar { display:flex; flex-wrap:wrap; height:auto; min-height:40px; padding:var(--s2) var(--s3); gap:var(--s2) } .gsws { display:contents }
+  .gbody { flex-direction:column }
+  .gcanvas { min-height:320px }
+  .gins { width:auto; max-height:34%; border-left:0; border-top:1px solid var(--line); flex-direction:row; flex-wrap:wrap; gap:var(--s4) var(--s5) }
+}
+@media (max-width:760px) {
+  .gmini { display:none }
+  /* phone: the title takes the full width and the tools wrap under it, so neither covers the other */
+  .graph.home { --gt-h:auto } .graph.home .gleft { right:var(--s3); max-width:none } .graph.home .gtitle { width:auto; align-self:stretch; height:auto }
+  .graph.home .gbar { position:relative; left:auto; right:auto; top:auto; bottom:auto; flex:none; margin:0 var(--s3) var(--s3); width:auto; max-width:none; display:flex; flex-wrap:wrap } /* the tools dock under the canvas, which ends above them, so no card lies under a tool (a Find box opened from them still floats over it) */
+  .graph.home .gbar > .gfind { right:0; top:auto; bottom:calc(100% + var(--s2)); width:auto }
+  .graph.home .gbar .gmtrs { position:static; flex:1 1 100%; width:auto; max-width:none; justify-content:flex-start } /* the meters are a row of the docked tools, not a strip over the canvas */
+}
+
+/* Lanes: rows are lanes, each a node graph of its outcomes. Quiet by design: hairlines and one alternate band fill; colour stays for state. */
+.gmsg { font-size:var(--t4); color:var(--bad-text) }
+.lband { position:absolute; border-top:1px solid var(--line); background:var(--bg) } .lband.alt { background:var(--win) }
+.lhead { position:absolute; display:grid; align-content:start; gap:var(--s2); padding:var(--s3) var(--s4); border-right:1px solid var(--line); overflow:hidden; background:var(--bg) } .lhead.alt { background:var(--win) }
+.lid { font-weight:var(--w-med); font-size:var(--t3); color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.lv { font-size:var(--t4); color:var(--muted); line-height:1.4; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere }
+.lcells { flex-wrap:wrap } .lcells .c { flex:none; width:var(--cell); height:var(--cell); min-width:0 }
+/* One work stream's slots (views/slots.js), on its graph's title card and in Settings > Work streams: cells, the count, why fewer, − and +.
+   A slot the factory holds back is a dashed well, the held look of a waiting cell (card.css), never the empty well of a free slot;
+   the words by the count say why, so the well is never the only signal. */
+.slots { display:inline-flex; align-items:center; gap:var(--s2); flex:none; white-space:nowrap } .slots .lcells { flex-wrap:nowrap }
+.slnum { font-size:var(--t4); color:var(--muted); font-variant-numeric:tabular-nums }
+/* The stream's count in "1 of [4] slots" takes a typed number (Enter saves it): one fixed width, its edge on hover and focus only. */
+.slin { box-sizing:border-box; width:3.2ch; height:20px; margin:0 1px; padding:0; text-align:center; font:inherit; font-variant-numeric:tabular-nums; color:var(--text); background:transparent; border:1px solid transparent; border-radius:var(--r-sm); cursor:text }
+.slin:hover { border-color:var(--edge) } .slin:focus { outline:0; border-color:var(--acc) }
+.tbtn.slstep { width:var(--h-btn); padding:0; justify-content:center } .tbtn.slstep:disabled { opacity:.45; cursor:default } .tbtn.slstep:disabled:hover { background:var(--surf) }
+.tbtn.slstep:focus-visible { outline:2px solid var(--text); outline-offset:1px }
+.slwhy { font-size:var(--t4); color:var(--acc) }
+.lpool { position:absolute; display:grid; align-content:start; gap:var(--s2); padding:var(--s3); border:1px solid var(--line); border-radius:var(--r); background:var(--surf); overflow:hidden }
+.gcanvas.lanes .gn { z-index:var(--z-raised) }
+.gcanvas.lanes .gwires { z-index:var(--z-lift) }
+/* With lanes the canvas needs the width: the side panel sits under it from tablet width down. */
+@media (max-width:1100px) {
+  .gbody:has(.gcanvas.lanes) { flex-direction:column }
+  .gbody:has(.gcanvas.lanes) .gcanvas { min-height:320px }
+  .gbody:has(.gcanvas.lanes) .gins { width:auto; max-height:34%; border-left:0; border-top:1px solid var(--line); flex-direction:row; flex-wrap:wrap; gap:var(--s4) var(--s5) }
+}
+
+/* ---- The graph as home: the canvas fills the window, the controls float over it ------------------------- */
+.graph.home .gbody { position:relative }
+.graph.home .gcanvas { background-color:var(--win); background-image:radial-gradient(var(--lift-55) 1px, transparent 1.2px) }
+.graph.home .gcanvas::after { content:''; position:absolute; inset:0; pointer-events:none; z-index:var(--z-bar); box-shadow:inset 0 0 120px 30px var(--shade-350) } /* a soft vignette: the eye rests in the middle */
+.gfloat { position:absolute; z-index:var(--z-float); display:flex; align-items:center; gap:var(--s2); padding:var(--s1) var(--s2); background:var(--float-bg); -webkit-backdrop-filter:blur(14px) saturate(1.2); backdrop-filter:blur(14px) saturate(1.2); border:1px solid var(--line2); border-radius:var(--r); box-shadow:var(--shadow) }
+/* A card's opened lines that reach under a toolbar lie over it while they are open (card/hover.js liftRows sets the class): the toolbar never covers a line. */
+.gcanvas.over-tools .gworld { z-index:var(--z-open) }
+.gtitle { width:max-content; max-width:100%; flex-direction:column; align-items:stretch; gap:var(--s0); padding:var(--s2) var(--s3) }
+.gbar { right:var(--s3); top:var(--s3); display:grid; justify-items:end; width:max-content; max-width:calc(100% - min(40%, 560px) - 3 * var(--s3)); overflow:visible } /* the bar hugs its tools: its two rows (the switches, the tools) are grid items, so its box is the wider row and ends at its last tool; a window too narrow for a row wraps that row inside */
+.gsws { display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:var(--s2); min-width:0; max-width:100% } .gbar > .ghint { justify-self:stretch }
+.graph:has(~ .gside) { --gw:var(--w-gside, min(860px, 62%)) } /* a pane is open: the title and the bar share the canvas left of it, the bar under the title */
+/* A question box open on the canvas: the pane gives the box and its card room at their real size (an outcome card, the gap and the
+   box are about 950px), never under 360px. render.js glides the box left of the pane. */
+.graph:has(.qnode.on) ~ .gside { width:min(var(--w-gside, min(860px, 62%)), max(400px, 100% - 1040px)) }
+.graph:has(.qnode.on):has(~ .gside) { --gw:min(var(--w-gside, min(860px, 62%)), max(400px, 100% - 1040px)) }
+.graph:has(~ .gside) .gleft { max-width:calc(100% - var(--gw) - 2 * var(--s3)) }
+.graph:has(~ .gside) .gbar { display:flex; flex-wrap:wrap; justify-content:flex-end; max-width:calc(100% - var(--gw) - 2 * var(--s3)) } .graph:has(~ .gside) .gsws { display:contents }
+/* With the pane open the title column and the bar stack in the flow, so a title that grows pushes the bar down; the beacon sits beside the title
+   (under it when there is no room), above the bar, so it never covers the bar or the meters strip under it. */
+.graph.home:has(~ .gside) .gbody { display:block } .graph.home:has(~ .gside) .gcanvas { position:absolute; inset:0 }
+.graph.home:has(~ .gside) :is(.gleft, .gbar) { position:relative; left:auto; right:auto; top:auto; bottom:auto; width:max-content; margin:var(--s3) 0 0 var(--s3) } .graph.home:has(~ .gside) .gbar { margin-top:var(--s2) }
+.graph.home:has(~ .gside) .gleft { flex-direction:row; flex-wrap:wrap; align-items:center }
+.gtitle, .gbar { box-sizing:border-box; min-height:var(--bar-h) } /* the two top floats share one height; the title is one fixed block, so the bar under it sits one gap (--s2) below, wrapped or not */
+.graph { --gt-h:64px } .gtitle { height:auto; min-height:var(--gt-h); justify-content:center } /* at least one bar high; it grows with its rows */
+.gfloat.gbar { height:auto }
+.gfloat.gbar { padding-block:calc((var(--bar-h) - 2px - var(--h-btn)) / 2) } /* rows of --h-btn fill --bar-h with no slack, so a second row (the Move cards hint) never moves the first */
+.gfloat .tbtn kbd { font:var(--t4) var(--mono); color:var(--faint); margin-left:var(--s1) }
+.gt-row { display:flex; flex-wrap:wrap; align-items:center; gap:var(--s2); min-width:0 } /* a held stream's words can make the slots wider than the float: they go under the name, never past its edge */
+.gt { font-size:var(--t2, 15px); font-weight:var(--w-semi); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+/* The title column, top left: the title card, and under it the beacon on its own float (the approved mock), so the beacon sits in the
+   chrome's corner, never over the cards in the middle of the canvas or the meters strip under the bar. The title card lies over the beacon,
+   so the workstream list opens over it. */
+.gleft { position:absolute; left:var(--s3); top:var(--s3); z-index:var(--z-float); display:flex; flex-direction:column; align-items:flex-start; gap:var(--s2); max-width:min(40%, 560px); pointer-events:none }
+.gleft > .gfloat { position:relative; pointer-events:auto } .gleft > .gbeacon { z-index:var(--z-back) }
+.gbeacon { max-width:100%; padding:var(--s1) }
+.gbar .vsep { width:1px; align-self:stretch; margin:var(--s1) 0; background:var(--line2); flex:none }
+.garr, .garr-in { display:inline-flex; align-items:center; gap:var(--s2) }
+.gnav { display:flex; flex-wrap:wrap; justify-content:flex-end; align-self:stretch; align-items:center; gap:var(--s2) } /* the camera tools wrap as one row, never one control alone */
+.graph:has(~ .gside) .gnav { display:contents } /* the narrow bar beside a pane packs every control */
+.graph:has(~ .gside) .garr { flex-wrap:wrap; min-width:0; max-width:100% } .graph:has(~ .gside) .gt-row { flex-wrap:wrap; row-gap:var(--s2) } /* a narrow canvas beside a pane (or Cmd plus): Frame, Move cards and the slot buttons wrap inside their float, never past its edge */
+.graph:has(~ .gside) .garr .slot { display:none } .graph.home:has(~ .gside) .gbody { overflow-y:auto; height:100% } /* there the hidden Reset layout keeps no empty row, and a float column taller than the window scrolls */
+@media (max-width:1400px) { .gnav > .vsep:first-child { display:none } } /* there they start a row */
+@media (max-width:1100px) { .gbar .vsep, .gbar .gz { display:none } } /* the bar has no room for the separators and the 100% readout: the tools keep the row */
+/* A narrow window (700 px or less): an open outcome's pane takes the whole width, so nothing of it is cut off, and the tool bar under it hides: it has no room beside the pane. */
+@media (max-width:700px) {
+  .full > .gside, .full > .gside.q, .full > .gside.rep, .graph:has(.qnode.on) ~ .gside { width:100% }
+  .graph:has(~ .gside) .gbar { display:none }
+}
+/* The tickets table fits a narrow pane (a window of 700 px or less, or a pane held to 400 px beside an open question): the Updated column goes and the other cells wrap, so no column is left past the edge. */
+@media (max-width:700px) { table.tk td.tt { min-width:120px } table.tk td.nowrap { white-space:normal } table.tk tr > :last-child { display:none } }
+.graph:has(.qnode.on) ~ .gside table.tk td.tt { min-width:120px } .graph:has(.qnode.on) ~ .gside table.tk td.nowrap { white-space:normal } .graph:has(.qnode.on) ~ .gside table.tk tr > :last-child { display:none }
+/* A switch: turn something on or off. One component for every on/off control on the canvas. */
+.gsw { display:inline-flex; align-items:center; gap:var(--s2); height:var(--h-btn); padding:0 var(--s2); background:none; border:0; border-radius:var(--r-sm); font:inherit; font-size:var(--t4); color:var(--dim); cursor:pointer; white-space:nowrap }
+.gsw:hover { background:var(--surf2) }
+.gsw i { position:relative; width:26px; height:16px; border-radius:999px; background:var(--line3); flex:none; transition:background .15s }
+.gsw i::after { content:""; position:absolute; top:2px; left:2px; width:12px; height:12px; border-radius:50%; background:var(--text); transition:translate .15s }
+.gsw[aria-checked="true"] { color:var(--text) } .gsw[aria-checked="true"] i { background:var(--acc) } .gsw[aria-checked="true"] i::after { translate:10px 0; background:var(--acc-ink) }
+@media (prefers-reduced-motion:reduce) { .gsw i, .gsw i::after { transition:none } }
+
+/* The machine meters: one strip under the graph tools, the same height and type as they are, a label and its value on one line,
+   a card on hover, focus or click. It belongs to the bar (a child of it), so it follows the bar; its width limit is the bar's, from the window, so it stops short of the title. */
+.gmtrs { position:absolute; top:calc(100% + var(--s2)); right:-1px; display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; column-gap:var(--s3); box-sizing:border-box; width:max-content; max-width:calc(100vw - min(36vw, 480px) - 3 * var(--s3)); min-height:var(--bar-h); padding:var(--s1) var(--s3); background:var(--float-bg-solid); border:1px solid var(--line2); border-radius:var(--r); box-shadow:var(--shadow); cursor:default }
+.gmtrs:empty { display:none }
+.graph:has(~ .gside) .gmtrs { right:auto; left:-1px; justify-content:flex-start; max-width:calc(100vw - var(--w-gside, min(860px, 62vw)) - 2 * var(--s3)) }
+.gbar:has(.mtr:hover, .mtr:focus-within) { z-index:var(--z-menu) } /* an open card lies over the other floats */
+.mtr-g { display:flex; flex-wrap:wrap; align-items:center; column-gap:var(--s3) }
+.mtr-g + .mtr-g { padding-left:var(--s3); border-left:1px solid var(--line2) }
+@media (max-width:1090px) { .mtr-g + .mtr-g { padding-left:0; border-left:0 } .gmtrs .mc { pointer-events:none } } /* the two groups are two rows there, and an open card never keeps the pointer off the row under it */
+/* Two machines: one row each, its name first and its figures in shared columns; the limits belong to neither, so they stand beside both. */
+.gmtrs.two { display:grid; grid-template-columns:repeat(6, auto) auto; justify-content:start; column-gap:var(--s3) }
+.gmtrs.two .mtr-g { display:grid; grid-template-columns:subgrid; grid-column:1 / 7; padding-left:0; border-left:0 }
+.gmtrs.two .mtr-g[data-key="limits"] { display:flex; grid-column:7; grid-row:1 / 3; align-self:stretch; padding-left:var(--s3); border-left:1px solid var(--line2) }
+.mtr-n { grid-column:1; align-self:center; font-size:var(--t4); font-weight:var(--w-med); color:var(--text); white-space:nowrap }
+.gmtrs.two [data-key$="cpu"] { grid-column:2 } .gmtrs.two [data-key$="load"] { grid-column:3 } .gmtrs.two [data-key$="ram"] { grid-column:4 } .gmtrs.two [data-key$="disk"] { grid-column:5 } .gmtrs.two [data-key$="thermal"] { grid-column:6 }
+@media (max-width:1090px) { .gmtrs.two .mtr-g[data-key="limits"] { grid-column:1 / 7; grid-row:3; padding-left:0; border-left:0 } }
+.graph:has(~ .gside) .gmtrs.two .mtr-g[data-key="limits"] { grid-column:1 / 7; grid-row:3; padding-left:0; border-left:0 }
+@media (max-width:560px) { .gmtrs.two, .gmtrs.two .mtr-g { display:flex; flex-wrap:wrap } }
+.mtr { position:relative; display:inline-flex; align-items:center; gap:var(--s1); height:var(--h-btn); font-size:var(--t4); white-space:nowrap; cursor:help; border-radius:var(--r-xs) }
+.mtr-k { color:var(--muted) }
+.mtr-v { display:inline-flex; align-items:center; gap:var(--s1); color:var(--text); font-variant-numeric:tabular-nums }
+.mtr-v b { font-weight:var(--w-med) }
+.mtr.warn .mtr-v { color:var(--acc) } .mtr.bad .mtr-v { color:var(--bad-text) } .mtr.faint .mtr-v { color:var(--faint) }
+.mtr-dot { width:8px; height:8px; flex:none; border-radius:50%; background:var(--faint) } .mtr-dot.cool { background:var(--ask) } .mtr-dot.hot { background:var(--acc) }
+.mc { position:absolute; right:0; top:100%; z-index:var(--z-menu); display:none; gap:var(--s2); width:max-content; min-width:220px; max-width:min(360px, calc(100vw - var(--s4))); padding:var(--s3); background:var(--surf); border-radius:var(--r); box-shadow:var(--elev2); font-size:var(--t4); line-height:1.4; color:var(--text); white-space:normal; cursor:default }
+.mtr:hover > .mc, .mtr:focus-within > .mc { display:grid }
+.graph:has(~ .gside) .mc { left:0; right:auto } /* the strip sits left then: its cards open rightwards */
+.mc-h { display:flex; align-items:baseline; justify-content:space-between; gap:var(--s3) } .mc-h b { font-size:var(--t3); font-weight:var(--w-med) }
+.mc-h span, .mc-note, .mc-cap { color:var(--muted) }
+.mc-bar { display:flex; gap:1px; height:8px; border-radius:var(--r-cell); overflow:hidden }
+.mc-bar i { min-width:2px }
+.mc-leg { display:flex; flex-wrap:wrap; gap:var(--s0) var(--s3); color:var(--muted) } .mc-leg b { font-weight:var(--w-med); color:var(--text) }
+.mc-leg i { display:inline-block; width:8px; height:8px; margin-right:var(--s1); border-radius:var(--r-cell) }
+.mc-bar .ink, .mc-leg .ink { background:var(--edge) } .mc-bar .free, .mc-leg .free { background:var(--ok) } .mc-bar .warn, .mc-leg .warn { background:var(--acc) } .mc-bar .bad, .mc-leg .bad { background:var(--bad) }
+.mc-bar .hatch, .mc-leg .hatch { background:repeating-linear-gradient(45deg, var(--edge) 0 2px, transparent 2px 4px) }
+.mc-chart { display:grid; grid-template-columns:auto 1fr; grid-template-rows:auto auto; align-content:space-between; column-gap:var(--s2); height:48px; color:var(--muted); font-variant-numeric:tabular-nums }
+.mc-chart span { grid-column:1; justify-self:end; line-height:1 } .mc-chart span + span { align-self:end }
+.mc-chart svg { grid-column:2; grid-row:1 / 3; width:100%; min-width:180px; height:48px; overflow:visible }
+.mc-chart polyline { fill:none; stroke:var(--dim); stroke-width:1.5; vector-effect:non-scaling-stroke }
+.mc-chart line { stroke:var(--acc); stroke-width:1; stroke-dasharray:3 3; vector-effect:non-scaling-stroke }
+.mc-t { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums }
+.mc-t th, .mc-t td { padding:var(--s0) var(--s3) var(--s0) 0; border:0; font-size:var(--t4); text-align:left; vertical-align:top }
+.mc-t th { font-weight:var(--w-med); color:var(--muted); white-space:nowrap } .mc-t td:first-child { color:var(--muted) }
+.mc-t th:last-child, .mc-t td:last-child { padding-right:0 } .mc-t .n { text-align:right; white-space:nowrap }
+.mc-chip.ok { color:var(--ok) } .mc-chip.warn { color:var(--acc) }
+
+/* The beacon: what needs you, one press away. It glows; the card that asks glows with it. */
+.gneed { display:inline-flex; align-items:center; gap:var(--s2); min-height:var(--h-sm); max-width:100%; padding:var(--s0) var(--s2); border-radius:999px; background:none; border:1px solid var(--acc-line); cursor:pointer; color:var(--text); font:inherit; font-size:var(--t4); font-weight:var(--w-med) }
+.gneed kbd { font:var(--t4) var(--mono); color:var(--faint) }
+.gneed > i { flex:none } .gneed > span { line-height:1.25; text-align:left } .gneed > kbd { min-width:0; overflow:hidden } /* a narrow title card: the pill wraps its words, never clips them */
+.gneed i { width:8px; height:8px; border-radius:50%; background:var(--acc); box-shadow:0 0 0 0 color-mix(in srgb, var(--acc) 55%, transparent) }
+.gneed:hover { border-color:var(--acc) }
+/* Work that runs now has a faint warm light under it. */
+.graph.home .gn.live { box-shadow:0 0 0 1px color-mix(in srgb, var(--acc) 28%, transparent), 0 6px 26px color-mix(in srgb, var(--acc) 10%, transparent) }
+.graph.home .gn { box-shadow:0 1px 0 var(--lift-30) inset, 0 4px 14px var(--shade-250) }
+
+/* The picked node's card, bottom right; it holds what the old side column held. */
+.graph.home .gins { right:var(--s3); bottom:var(--s3); left:auto; top:auto; width:300px; max-height:60%; overflow:auto; display:block; padding:var(--s3) var(--s4); border-left:1px solid var(--line2) }
+.graph.home .gins .gi-b { margin-top:var(--s3) }
+
+/* Find: a box under the tools, with up to six matches. */
+.gfind { left:50%; top:56px; transform:translateX(-50%); width:min(440px, 70%); flex-direction:column; align-items:stretch; padding:var(--s2) }
+/* Find opens under the tools bar, as the meters strip does, so no tool is under it; the strip and the beacon give way while it is open. */
+.gbar > .gfind { left:auto; right:-1px; top:calc(100% + var(--s2)); transform:none; width:min(440px, calc(100vw - 2 * var(--s3))); box-sizing:border-box }
+.graph:has(~ .gside) .gbar > .gfind { right:auto; left:-1px; width:min(440px, calc(100vw - var(--w-gside, min(860px, 62vw)) - 2 * var(--s3))) }
+.gbar:has(> .gfind) > .gmtrs { visibility:hidden }
+.gfind .inp { width:100% }
+.gfind-r { display:grid; grid-template-columns:minmax(0,1fr); margin-top:var(--s1) } .gfind-r button { display:flex; gap:var(--s2); align-items:flex-start; text-align:left; background:none; border:0; color:var(--dim); font:inherit; padding:var(--s1) var(--s2); border-radius:var(--r-sm); cursor:pointer }
+.gfind-r .c { flex:none; align-self:flex-start; margin-top:.3em }
+.gfind-b { flex:1; min-width:0; display:flex; flex-direction:column; gap:var(--s0) } .gfind-r .gfind-t { overflow-wrap:anywhere } .gfind-r .gfind-m { color:var(--muted); font-size:var(--t4); overflow-wrap:anywhere } .gfind-r button:hover, .gfind-r button.on { background:var(--surf2); color:var(--text) }
+.gfind-n { margin:var(--s2) var(--s2) var(--s1); color:var(--muted); font-size:var(--t4) }
+
+/* The camera: a glide, the fade in of a new level. */
+.gcanvas.fly .gworld { transition:transform .42s cubic-bezier(.2,.75,.2,1) }
+.gcanvas.fly .lhead { transition:transform .42s cubic-bezier(.2,.75,.2,1) }
+.gcanvas.enter .gworld { animation:genter .45s cubic-bezier(.2,.75,.2,1) }
+@keyframes genter { from { opacity:0; filter:blur(6px) } to { opacity:1; filter:none } }
+
+/* Pinned heads: lane names at the left edge, wave labels at the top, over the cards that pass under them. */
+.graph.home .lhead { z-index:var(--z-over) } .gcanvas.pinned-x .lhead { box-shadow:8px 0 16px -8px var(--shade-600) }
+@media (prefers-reduced-motion:reduce) { .gneed i, .graph.home .gn.waiting::after { animation:none } .gcanvas.fly .gworld, .gcanvas.fly .lhead { transition:none } }
+/* A long question scrolls inside its node, and the picked card steps aside while a question is open. */
+.graph.home .gbody:has(.qnode.on) .gins { display:none }
+
+/* Ticket states read at a glance: done is the one grey done look (--done, --done-ink: a quiet edge and a check), open work not started is a dashed outline,
+   so done and pending never look alike apart from the cell. The start node feeds every ticket that waits on nothing. */
+.gn.ticket.done { border-color:var(--done); background:linear-gradient(var(--done), var(--done)), var(--surf) }
+.gn.ticket.done .nh { border-bottom-color:var(--done) }
+.gn.ticket.done .nh b, .gn.ticket.done .tt { color:var(--dim) }
+.gn.ticket.done::after { content:'✓'; position:absolute; right:-7px; top:-7px; width:16px; height:16px; border-radius:50%; background:var(--done); color:var(--done-ink); font-size:12px; font-weight:700; display:grid; place-items:center; box-shadow:0 0 0 3px var(--bg) }
+.gn.ticket.open { background:transparent; border-style:dashed; border-color:var(--line2) }
+.gn.ticket.open .nh { border-bottom-style:dashed }
+.gn.ticket.open .tt { color:var(--dim) }
+.gn.ticket.working { border-color:var(--line2); box-shadow:0 0 0 1px color-mix(in srgb, var(--acc) 25%, transparent) }
+.gn.start { display:grid; place-items:center; height:var(--h-btn); padding:0 var(--s3); white-space:nowrap; border-radius:999px; background:var(--surf2); border-color:var(--line2); color:var(--muted); font-size:var(--t4); letter-spacing:.06em; text-transform:uppercase; cursor:default }
+.gn.start .port.out { display:block }
+.gn.start > span, .gn.start > .pk { margin-right:-.06em } /* the letter spacing after the last letter is not padding: both sides stay even */
+.gn.start.parked { width:max-content !important; min-width:max-content; height:auto; padding:var(--s2) var(--s4); row-gap:var(--s0) } .gn.start.parked .port.out { display:none } .gn.start .pk { font-style:normal; font-size:var(--t5); color:var(--faint) } /* a stream that does not run: its name and "Does not run" on two lines, both inside the pill */
+.gwires path.start { stroke:var(--line2); stroke-width:1.2 }
+/* Ticket titles get two lines and a touch more size, so a card says what it is without a hover. */
+.gn.ticket:not(.mini) .tt { -webkit-line-clamp:2; font-size:13.5px; line-height:1.4 }
+.gn.ticket .ni { letter-spacing:.02em }
+
+/* ---- Site node look (after the website's node editor) ------------------------------------------------- */
+/* A raised card on the dot grid, one step lighter than the canvas; a header strip one step lighter again, with the id
+   and a state dot; its tint says the state. Ports sit on the strip's centre line. */
+.gn.site { background:var(--line); border-color:var(--line3); box-shadow:0 6px 18px var(--shade-400) } .gn.site:hover { border-color:var(--edge) }
+.gn.site .nh { display:flex; align-items:center; gap:var(--s2); min-height:26px; height:26px; padding:0 var(--s3); background:var(--line2); border-radius:calc(var(--r) - 1px) calc(var(--r) - 1px) 0 0; border-bottom:1px solid var(--bg) }
+.gn.site .nh .ni { flex:1 }
+.gn.site.working .nh { background:color-mix(in srgb, var(--acc) 16%, var(--surf2)) }
+.gn.site.done .nh { background:var(--done) }
+.gn.site.waiting .nh { background:color-mix(in srgb, var(--acc) 24%, var(--surf2)); border-bottom-color:var(--acc-line) } .gn.site.waiting .ni { color:var(--acc-pale) }
+.gn.site.failed .nh { background:color-mix(in srgb, var(--bad) 22%, var(--surf2)) }
+.gn.site .nb { gap:var(--s2) }
+.gn.site .tt { -webkit-line-clamp:2; font-weight:var(--w-semi); color:var(--text); font-size:var(--t3) }
+/* Done when: a framed box, darker than the card, with the count and the first lines as checks. */
+.gn.site.done .tt { color:var(--dim) }
+.gn.site .port { top:13px; background:var(--bg); border:2px solid var(--edge); width:9px; height:9px; margin-top:-4.5px } .gn.site .port.in { left:-5.5px } .gn.site .port.out { right:-5.5px }
+.gn.site.done .port.out { border-color:var(--done-ink) } .gn.site.working .port.in { border-color:var(--acc) }
+/* Running: a light runs around the border, as on the site. */
+@property --orb { syntax:"<angle>"; inherits:false; initial-value:0deg; }
+.gn.site.working::before, .gn.portal.working::before { content:""; position:absolute; inset:-2px; border-radius:calc(var(--r) + 2px); padding:var(--s0); background:conic-gradient(from var(--orb), transparent 0 62%, color-mix(in srgb, var(--acc) 15%, transparent) 70%, var(--acc) 88%, var(--acc-pale) 96%, transparent 100%); -webkit-mask:linear-gradient(var(--black) 0 0) content-box, linear-gradient(var(--black) 0 0); -webkit-mask-composite:xor; mask-composite:exclude; animation:orb 1.6s linear infinite; pointer-events:none }
+@keyframes orb { to { --orb:360deg } }
+@media (prefers-reduced-motion:reduce) { .gn.site.working::before, .gn.portal.working::before { animation:none; background:var(--acc-line) } }
+
+/* ---- Across workstreams -------------------------------------------------------------------------------- */
+/* A portal: an outcome that lives in another workstream. Glass, a blue edge, its workstream named first. */
+.gn.portal { background:var(--portal-wash); border:1px dashed var(--portal-line); border-radius:var(--r) }
+.gn.portal .nh { display:flex; align-items:center; gap:var(--s2); height:26px; min-height:26px; padding:0 var(--s3); background:var(--portal-head); border-bottom:1px solid var(--portal-line-soft); border-radius:calc(var(--r) - 1px) calc(var(--r) - 1px) 0 0 }
+.gn.portal .ni { color:var(--info); margin-left:auto }
+.gn.portal .tt { -webkit-line-clamp:2; color:var(--dim) }
+.gn.portal:hover { border-color:var(--info) } .gn.portal .port { top:13px; border-color:var(--info) }
+/* The cross-workstream link: blue, dotted, with an arrow head, so it never reads as a wait inside the workstream. */
+.gwires path.xws { stroke:var(--info); stroke-dasharray:1 6; stroke-linecap:round; stroke-width:2.5; opacity:.9 }
+.gwires path.xws.lit { stroke:var(--info-pale); opacity:1 }
+.gwires .xws-tip { fill:none; stroke:var(--info); stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round }
+.gcanvas.focus .gwires path.xws:not(.lit) { opacity:.25 }
+
+/* The workstream picker: the graph's title on its title card */
+/* The work stream card: the switcher, a card in the card, over the open stream's controls. One 8 px step around and between them, so both share their
+   left and right edges. .wsn::after stretches a name's click area over its box. */
+.gtitle.ws { width:min(296px, calc(100vw - 96px)); height:94px; min-height:0; padding:var(--s2); gap:var(--s2); justify-content:flex-start } .gtitle.ws > .gmsg { position:absolute; top:calc(100% + var(--s1)); left:0; right:0; white-space:normal }
+.graph:has(.gtitle.ws) { --gt-h:94px }
+@media (max-width:760px) { .graph.home .gtitle.ws { width:min(296px, calc(100vw - 96px)); height:94px; align-self:flex-start } } /* a phone: the card keeps its size, so its handles (32 px a side) stay on the screen */
+.wssw { position:relative; box-sizing:border-box; display:flex; align-items:center; gap:var(--s2); height:40px; flex:none; padding:0 var(--s3); background:var(--lift-70); border:1px solid var(--line2); border-radius:var(--r-sm) } .wssw:has(> .wsdd > .wsn:hover), .wssw:has(> .wsdd[open]) { background:var(--lift-120); border-color:var(--line3) }
+.wssw > .wsdd { flex:1; min-width:0 } .wssw > .ico { flex:none; color:var(--muted) } .wssw:has(.wsdd[open]) > .ico { transform:rotate(180deg) }
+.wsn { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; list-style:none; cursor:pointer; color:var(--text); font-size:var(--t2); font-weight:var(--w-med); line-height:18px; text-decoration:none } .wsn::-webkit-details-marker { display:none } :is(.wssw.off > .wsdd, .wsr.off > .wnm) > .wsn { color:var(--muted) }
+.wsn::after { content:''; position:absolute; inset:0; border-radius:inherit } .wsn:focus-visible { outline:0 } .wsn:focus-visible::after { outline:2px solid var(--text); outline-offset:-2px }
+.wset { display:flex; align-items:center; gap:var(--s1); height:var(--h-btn); flex:none } .wscells { flex:1; min-width:0; margin-left:var(--s2) } .wset > .slstep { border:0; background:var(--lift-90); color:var(--muted) } .wset > .slstep:hover:not(:disabled) { background:var(--lift-160); color:var(--text) } .wset > .slstep:disabled:hover { background:var(--lift-90) }
+:is(.wset, .wsr) > .hstate { position:relative; z-index:var(--z-base); width:var(--h-btn); height:var(--h-btn); background:var(--lift-90); color:var(--muted) } :is(.wset, .wsr) > .hstate[aria-pressed="true"] { color:var(--text) } :is(.wset, .wsr) > .hstate svg { width:14px; height:14px } :is(.wset, .wsr) > button.hstate:hover:not(:disabled) { background:var(--lift-160); color:var(--text) }
+.wslots { display:flex; gap:var(--s1); overflow:visible; white-space:nowrap } .wslots .c { flex:none; width:var(--cell); height:var(--cell); min-width:0 } .wslots em { font-size:var(--t4); line-height:var(--cell); font-style:normal; color:var(--muted) }
+.wslist { position:absolute; top:calc(100% + var(--s1)); left:-1px; right:-1px; max-height:min(calc(100vh - 180px), 680px); overflow-y:auto; padding:var(--s1); background:var(--surf2); border:1px solid var(--line2); border-radius:var(--r); box-shadow:var(--shadow); z-index:var(--z-float) }
+.wsr { position:relative; display:grid; grid-template-columns:var(--h-btn) minmax(0,1fr) auto; align-items:center; column-gap:var(--s3); height:48px; padding:0 calc(var(--s3) - var(--s1)); border-radius:var(--r-sm) } .wsr:hover { background:var(--lift-70) } .wsr > .wnm { min-width:0; display:grid; gap:var(--s1) }
+.gleft:has(.wsdd[open]) { z-index:var(--z-open) } /* the open list lies over the tools and meters on a phone */
+/* The handles of the waits across streams (views/graph-chrome.js handlesHtml). The card always keeps room for the left ones, so it stays put from stream to stream. */
+.gleft:has(> .gtitle.ws) { translate:28px 0 } .gleft:has(.gh:is(:hover, :focus-visible, .tap)) { z-index:var(--z-open) }
+.gh { --h:var(--acc); position:absolute; width:32px; z-index:var(--z-base); outline:0 } .gh.out { --h:var(--info); left:100% } .gh.in { right:100% }
+.gh svg { position:absolute; inset:0; overflow:visible; pointer-events:none } .gh path { fill:none; stroke:color-mix(in srgb, var(--h) 45%, var(--win)); stroke-width:1.25; transition:stroke var(--dur) }
+.gh i { position:absolute; top:50%; width:7px; height:7px; margin:-3.5px; border-radius:50%; background:var(--h); box-shadow:0 0 8px 1px color-mix(in srgb, var(--h) 60%, transparent); transition:scale var(--dur) } .gh.in i { left:8px } .gh.out i { left:24px }
+.gh:is(:hover, :focus-visible, .tap) path { stroke:var(--h) } .gh:is(:hover, :focus-visible, .tap) i { scale:1.45 } .gh:focus-visible i { outline:2px solid var(--text); outline-offset:2px }
+.ghtip { display:none; position:absolute; top:calc(100% + var(--s2)); left:-1px; right:-1px; padding:var(--s3) var(--s4); background:var(--surf2); border:1px solid var(--line2); border-radius:var(--r); box-shadow:var(--shadow); z-index:var(--z-float); pointer-events:none; font-size:var(--t4); line-height:1.45; color:var(--muted) } .gh:is(:hover, :focus-visible, .tap) + .ghtip { display:block }
+.ghtip p { margin:0 } .ghtip b { font-weight:var(--w-med); color:var(--dim) } .ghtip .k b { color:var(--acc) } .ghtip.out .k b { color:var(--info) } .ghtip .t { margin:var(--s1) 0; font-size:var(--t2); font-weight:var(--w-med); line-height:1.35; color:var(--text) }
+.ghtip ul { list-style:none; margin:var(--s2) 0 0; padding:0; display:grid; gap:var(--s1) } .ghtip li { position:relative; padding-left:var(--s3); color:var(--dim) } .ghtip li::before { content:""; position:absolute; left:0; top:.55em; width:5px; height:5px; border-radius:50%; box-shadow:inset 0 0 0 1px var(--edge) } .ghtip li.m { color:var(--muted) } .ghtip li.m::before { display:none } .ghtip li span { color:var(--muted) }
+.ghtip .f { margin-top:var(--s2); padding-top:var(--s2); border-top:1px solid var(--sep) }
+/* The plain outcome card: ID, title, done-when checks. Wide enough that a title fits in two lines and a check in
+   one; tight leading so many cards read as a calm grid. The state shows on the border. */
+.gn.site .nb { display:grid; gap:var(--s0); padding:var(--s3) var(--s3) var(--s3) }
+.gn.site .nb > .ni { font-size:var(--t5); line-height:1.4; color:var(--faint); font-variant-numeric:tabular-nums }
+.gn.site .tt { font-size:var(--t3); font-weight:var(--w-semi); line-height:1.3; -webkit-line-clamp:2; letter-spacing:-.005em }
+.gn.site.waiting { border-color:var(--acc-line) } .gn.site.working { border-color:var(--acc-line) } .gn.site.live { border-color:var(--acc-line) }
+.gn.site .checks { margin-top:var(--s2); gap:var(--s0) }
+.gn.site .checks li { font-size:var(--t4); line-height:1.3; color:var(--muted) }
+.gn.site .checks li em { margin-left:auto; padding-left:var(--s2); flex:none; font-style:normal; font-size:var(--t5); color:var(--faint); font-variant-numeric:tabular-nums }
+.gn.site .checks li i { width:11px; height:11px; margin-top:1.5px; border-radius:3px; border-color:var(--edge) }
+.gn.site .checks li.more { padding-left:19px; color:var(--faint); font-size:var(--t5) }
+.gn.site.parked { border-style:dashed; opacity:.8 } .gn.site .pk { font-size:var(--t5); color:var(--faint) }
+
+/* No pulsing rings: a waiting card, the needs-you dot and the Home ping hold still. */
+.graph .gn.waiting::after, .graph.home .gn.waiting::after { animation:none !important; display:none }
+.gneed i { animation:none !important; box-shadow:none }
+
+/* A portal's hover list: what in the other workstream the outcomes here wait on. Hidden until hover, set below the pill, in plain case. */
+.gn.portal { overflow:visible }
+.gn.portal .pn { margin-left:var(--s2); font-size:var(--t4); color:var(--info) }
+.gn .ptip { display:none; position:absolute; left:0; top:calc(100% + 6px); z-index:var(--z-pane); width:300px; padding:var(--s3); background:var(--surf); border:1px solid var(--line2); border-radius:var(--r); text-transform:none; letter-spacing:0; white-space:normal; text-align:left; font-size:var(--t4); color:var(--dim); box-shadow:0 10px 28px var(--shade-500) }
+.gn.portal:hover .ptip, .gn.portal.oc-keep .ptip, .gn.portal:focus-within .ptip, .gn.wait:hover .wtip, .gn.wait:focus-within .wtip { display:block }
+/* A ready ticket held by an open blocker: its edge is the outcome card's wait dash (the stroke is card.css .oc-wires .wr), drawn over the
+   border box; when its blockers are done the class goes and it looks ready again. */
+.gn.ticket.wait { border-color:transparent; border-style:solid }
+.gn.wait .wring { position:absolute; inset:-1px; width:calc(100% + 2px); height:calc(100% + 2px); overflow:visible; pointer-events:none }
+.gn.wait .wring rect { width:calc(100% - 1px); height:calc(100% - 1px) }
+.gn.portal .ptip .k { color:var(--muted); padding:var(--s1) var(--s2) }
+.gn.portal .ptip ul { margin:0; padding:0; list-style:none; display:grid }
+/* A row is the outcome: its id and state, its title, what it waits on. The list stays open while the pointer crosses to it (::before bridges
+   the gap) and while a row's card is open beside it (.oc-keep, card/hover.js); zoomed out it keeps a size you can read. */
+.gn.portal .ptip { padding:var(--s2); scale:max(1, calc(.9 / var(--gk, 1))); transform-origin:0 0; cursor:default }
+.gn.portal .ptip::before { content:""; position:absolute; left:0; right:0; bottom:100%; height:8px }
+.gcanvas .gworld .gn.portal.oc-keep { z-index:var(--z-bar) }
+.gn.portal .pt-row { display:grid; gap:var(--s0); padding:var(--s2); border-radius:var(--r-sm); color:var(--text); text-decoration:none; cursor:pointer }
+.gn.portal .pt-row:hover, .gn.portal .pt-row.focus, .gn.portal .pt-row:focus-visible { background:var(--hover); outline:none }
+.gn.portal .pt-t { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; line-height:1.4 }
+.gn.portal .pt-row .ni { color:var(--info); margin:0 } .gn.portal .pt-row .ni .c { flex:none; width:var(--cell); height:var(--cell); min-width:0; margin-left:auto }
+.gn.portal .pt-row em { font-style:normal; color:var(--muted) }
+.gn.start.portal { display:flex; align-items:center; justify-content:center; gap:var(--s2); padding:0 var(--s3) }
+.gn.portal .pn { font-style:normal; font-weight:var(--w-semi); background:var(--portal-chip); border-radius:999px; padding:0 var(--s2); line-height:18px }
+
+/* A question reads as a headline and short wrapped lines: no sideways scroll, no raw dump. */
+.ql { margin:var(--s2) 0 0; padding:0; list-style:none; display:grid; gap:var(--s1); font-size:var(--t4); font-weight:var(--w-reg); color:var(--dim); line-height:1.35 }
+.ql li { overflow-wrap:anywhere; padding-left:var(--s3); position:relative } .ql li::before { content:""; position:absolute; left:2px; top:.6em; width:4px; height:4px; border-radius:50%; background:var(--muted) }
+.ql li.qm { color:var(--muted) }
+.ql.why li { color:var(--text); font-weight:var(--w-med) } .ql.why li::before { background:var(--acc) }
+.qd { margin-top:var(--s2) } .qd summary { cursor:pointer; color:var(--muted); font-size:var(--t4); font-weight:var(--w-reg) } .qd[open] summary { margin-bottom:var(--s2) }
+
+/* The question box, as in the graph card study: one title line, the question in plain words, one list of answers (the recommended first), a note on request. */
+.qnode { width:460px }
+.qnode .nh { justify-content:flex-start }
+.qbody .qopts { display:grid; gap:var(--s1) }
+.qbody .op { display:grid; grid-template-columns:16px minmax(0,1fr); align-items:start; gap:var(--s3); text-align:left; font:inherit; color:var(--text); padding:var(--s2) var(--s3); background:none; border:1px solid var(--line2); border-radius:var(--r-sm); cursor:pointer }
+.qbody .op:hover { background:var(--surf2) }
+.qbody .op.pick { background:var(--acc-wash); border-color:color-mix(in srgb, var(--acc) 55%, transparent) }
+.qbody .op .mk { width:14px; height:14px; margin-top:var(--s0); border-radius:50%; box-shadow:inset 0 0 0 1.5px var(--line3) }
+.qbody .op.pick .mk { box-shadow:inset 0 0 0 4px var(--acc) }
+.qbody .op b { font-size:var(--t3); font-weight:var(--w-med); color:var(--text) }
+.qbody .op .rec { font-style:normal; font-size:var(--t4); color:var(--acc); margin-left:var(--s1) }
+.qbody .op small { display:block; margin-top:var(--s0); font-size:var(--t4); color:var(--muted) }
+.qbody .qnote { resize:vertical; min-height:56px; width:100%; box-sizing:border-box }
+.qbody .qnote[hidden] { display:none }
+.qft { display:flex; align-items:center; gap:var(--s2); font-size:var(--t4) } .qft .sp { flex:1 } .qft .lnk { color:var(--muted) }
+.qsec { font-size:var(--t3); height:var(--h-btn); padding:0 var(--s3); border-radius:var(--r-sm); background:none; color:var(--dim); border:1px solid var(--line2); cursor:pointer } .qsec:hover { color:var(--text); border-color:var(--line3) }
+.ql.why { padding:0 } .ql.why li { border:0; background:none; border-radius:0 }
+
+/* Link: hover a card to see its notches; drag from one and only the other side's notches of other cards show. */
+.gn:not(.start):not(.site):hover .port { display:block }
+.gn .port { cursor:crosshair }
+.linking .gn .port { display:none !important } .linking[data-want="in"] .gn:not(.src) .port.in, .linking[data-want="out"] .gn:not(.src) .port.out { display:block !important }
+.linking .gn.src .port { display:block !important }
+.linking .gn .port.hot { background:var(--acc); border-color:var(--acc); transform:scale(1.5) }
+.gwires .ghostw { fill:none; stroke:var(--acc); stroke-width:1.5; stroke-dasharray:5 4; pointer-events:none }
+.gn.src { box-shadow:0 0 0 1px var(--acc) }
+/* Move cards: the mode button (pressed while on), Reset layout (off while no card is moved), and a card that follows the pointer. */
+/* The mode button and Reset layout keep one slot each in every mode: Reset layout off the mode is hidden, not removed, so neither a
+   button nor the bar moves or changes width when the mode turns on. */
+.garr .slot { visibility:hidden }
+.garr .tbtn.on { background:var(--surf2); border-color:var(--muted); color:var(--text) } .garr .tbtn:disabled { opacity:.5; cursor:default } .garr .tbtn:disabled:hover { background:var(--surf) }
+.garr .tbtn:focus-visible { outline:2px solid var(--acc); outline-offset:2px }
+/* The hint takes its own row under the tools; contain keeps its text from widening the bar, and the negative start margin takes
+   back the one gap (--s2, .gfloat) a wrapped item still adds to the bar's width. */
+.ghint { flex:1 0 100%; contain:inline-size; margin:0 0 0 calc(-1 * var(--s2)); padding:0 0 var(--s1); font-size:var(--t4); color:var(--muted); text-align:right } .ghint:empty { display:none }
+.arranging .gn { cursor:grab } .arranging .gn.drag { cursor:grabbing; z-index:var(--z-menu); box-shadow:0 0 0 1px var(--dim), 0 12px 32px var(--shade-500) }
+.glinkerr { left:50%; bottom:calc(2 * var(--s3) + var(--bar-h)); transform:translateX(-50%); color:var(--bad-text); border-color:var(--bad-line) }
+
+/* The question box's media and counts, as in the study: a compare you drag, a video, pictures, a position, a note on picking several. */
+.qbody .cmp { position:relative; max-width:420px; aspect-ratio:520/300; border-radius:6px; overflow:hidden; background:var(--media-bg); cursor:ew-resize; user-select:none; touch-action:none; box-shadow:0 0 0 1px var(--line2) }
+.qbody .cmp img { position:absolute; inset:0; width:100%; height:100%; display:block; pointer-events:none; object-fit:contain }
+.qbody .cmp .aft { clip-path:inset(0 0 0 var(--split)) }
+.qbody .cmp .hdl { position:absolute; top:0; bottom:0; left:var(--split); width:2px; margin-left:-1px; background:var(--ask-ink); box-shadow:0 0 0 1px var(--shade-400) }
+.qbody .cmp .hdl::after { content:""; position:absolute; top:50%; left:50%; width:18px; height:18px; translate:-50% -50%; border-radius:50%; background:var(--ask-ink); box-shadow:0 1px 4px var(--shade-500) }
+.qbody .cmp .tag { position:absolute; top:8px; font-size:12px; font-weight:560; padding:var(--s0) var(--s2); border-radius:4px; background:var(--shade-650); color:var(--ink-media) } .qbody .cmp .tag.l { left:8px } .qbody .cmp .tag.r { right:8px; color:var(--acc) }
+.qbody .qpics img { border-radius:6px; box-shadow:0 0 0 1px var(--line2) }
+.qbody .qvid { width:100%; border-radius:6px; background:var(--media-bg); box-shadow:0 0 0 1px var(--line2) }
+.qbody .op.many .mk { border-radius:4px } .qbody .op.many.pick .mk { box-shadow:inset 0 0 0 4px var(--acc) }
+.qnode:has(.cmp, .qvid, .qpics) { width:600px }
+.gn .port::after { content:""; position:absolute; inset:-8px; border-radius:50% }
+
+/* A long question (an audit's fourteen findings) never grows past the window: the answers scroll inside the box, and the Send button stays in view. */
+.qnode { max-height:min(82vh,760px); display:flex; flex-direction:column }
+.qnode .qbody { min-height:0; flex:1 1 auto; overflow-y:auto }
+.qnode .qbody .qopts { overflow-y:auto; min-height:56px; overscroll-behavior:contain; padding-right:var(--s0); grid-auto-rows:max-content; align-content:start }
+.qnode .qbody .opw, .qnode .qbody .qft { flex:none }
+/* a question is never clipped while there is room: the box grows, and its answers scroll */
+.qnode .qbody .qft { position:static } /* the answers scroll and the footer is a fixed flex row; sticky broke under the canvas transform */
+
+/* Lines mean nothing: every wire is one plain solid line. No dash, no colour, no weight by kind. */
+.gwires path, .gwires path.ask, .gwires path.askw, .gwires path.cross, .gwires path.xws, .gwires path.start, .gwires path.lit, .gwires path.xws.lit { stroke:var(--line2) !important; stroke-dasharray:none !important; stroke-width:1.2 !important; opacity:1; stroke-linecap:butt }
+.gwires .xws-tip { stroke:var(--line2) !important }
+
+/* Editing an outcome graph: a line takes a click that removes it, a card drags up or down its column, an Undo follows each change. */
+.gwires path.whit { stroke:transparent !important; stroke-width:14px !important; pointer-events:stroke; cursor:pointer; opacity:1 }
+.gwires path.whit.hot { stroke:var(--bad-line) !important; stroke-width:4px !important }
+.reorder:not(.arranging) .gn.ocn:not(.parked) { cursor:grab } .ordering .gn.drag { cursor:grabbing; z-index:var(--z-menu); box-shadow:0 0 0 1px var(--dim), 0 12px 32px var(--shade-500) }
+/* the others step aside at once, with no slide: a slide would draw them over the card that takes the gap */
+.gmeasure .oc:not(.run):not(.review):hover .oc-own, .gmeasure .oc:not(.run):not(.review):focus-within .oc-own { display:flex !important } /* render.js measures a card at rest */
+.gundo { left:50%; bottom:var(--s3); transform:translateX(-50%) }
+
+/* The command a question asks you to run: monospace, wrapping, one click to copy it exactly. */
+.qcmd { display:flex; align-items:flex-start; gap:var(--s2); margin:var(--s2) 0 }
+.qcode { flex:1; min-width:0; margin:0; padding:var(--s2) var(--s3); background:var(--surf2); border:1px solid var(--line2); border-radius:var(--r-sm); font:var(--t4) ui-monospace,Menlo,monospace; line-height:1.45; color:var(--text); white-space:pre-wrap; overflow-wrap:anywhere; user-select:all }
+.qcode code { font:inherit }
+.qcopy { flex:none }
+
+/* One choice list and one answer footer for the pane, the box and the Needs page: the choices stack, one full-width row each, and the
+   note and Send sit in one bar that sticks to the bottom of the scroll area. */
+.qbody { min-width:0 }
+.qbody .op { width:100%; box-sizing:border-box; box-shadow:none; overflow:visible; grid-template-columns:16px minmax(0,1fr) }
+.qbody .op[aria-checked="true"] { box-shadow:none }
+.qbody .op .ot { min-width:0; display:grid; gap:var(--s0) }
+.qbody .op .ol { display:flex; align-items:baseline; gap:var(--s2); min-width:0 } .qbody .op .ol b { flex:1 1 auto; min-width:0; overflow-wrap:anywhere }
+.qbody .op .okey { font-style:normal; font-weight:var(--w-med); font-size:var(--t4); color:var(--muted); min-width:1.2em }
+.qbody .op .rec { flex:none; margin-left:0; border:1px solid var(--acc-line, var(--line2)); border-radius:var(--r-sm); padding:0 var(--s2) }
+.qbody .op .okn { flex:none; margin-left:auto; font:500 var(--t5) var(--ui, inherit); color:var(--dim); min-width:20px; height:20px; padding:0 var(--s1); display:inline-grid; place-items:center; border:1px solid var(--line2); border-bottom-width:2px; border-radius:5px; background:var(--surf) }
+.qbody .op .pc { display:grid; gap:var(--s1); font-size:var(--t4); color:var(--dim) }
+/* The footer sits on the bottom edge of its pane at every content height. Why it
+   returned: position:sticky only holds a footer that would scroll out of view, and only inside its own parent. It never pushes a short
+   question's footer down, and inside the form it could not rise above the form's top on a long question. So every box from the scroller
+   to the footer fills the height, the form is no box of its own (display:contents), and the footer takes the free
+   space above it (margin-top:auto). No box between the footer and the scroller may scroll itself. tests/question-nav.test.mjs walks this. */
+.gside .onds, .gside .onds .dec, .gside .onds .dec > .pane, .gside .onds .body { overflow:visible; min-height:0 }
+.gside .onds .dec { display:block }
+.gside > .onds { flex:1 0 auto; grid-template-rows:1fr } /* the question area fills what the head and tabs leave */
+.gside .onds .dec > .pane { height:100% }
+.dec > .pane > .body { display:flex; flex-direction:column; flex:1 0 auto; padding-bottom:0 }
+.dec > .pane > .body > .answer.qbody { display:contents }
+/* The Outcomes tab: the question list fills what the head leaves, and the question scrolls in its own pane. */
+.main > .pane > .onds { display:flex; flex-direction:column; flex:1 1 0; min-height:200px }
+.main > .pane > .onds .dec { flex:1 1 0; min-height:0; grid-template-rows:minmax(0,1fr) }
+.full > .dec { grid-template-rows:minmax(0,1fr) }
+@media (max-width:900px) { /* the list stacks above the question: each scrolls itself, so the footer keeps the bottom edge */
+  .full > .dec > .rail, .main > .pane > .onds .dec > .rail { min-height:0; overflow:auto }
+  .main > .pane > .onds .dec { overflow:hidden } /* its list stays beside the question */
+  .app:has(.onds) { height:100vh; min-height:0 } /* the narrow page scrolls as a whole; with a question open it is one window high */
+  .main:has(> .pane > .onds) { grid-template-rows:fit-content(25%) minmax(0,1fr); overflow:hidden } .main:has(> .pane > .onds) > .rail { min-height:0; overflow:auto }
+}
+
+/* The box beside a card: the question scrolls above the footer, which is a plain last row, never sticky. The box sits on the canvas
+   under a transform, and WebKit (the app) lifts a sticky footer there far above the bottom of the box. */
+.qnode .qscroll { display:flex; flex-direction:column; gap:var(--s3); min-height:0; flex:0 1 auto; overflow-y:auto; overscroll-behavior:contain }
+.qnode .qscroll > * { flex:none }
+.qnode .qbody .qscroll > .pmulti, .qnode .qscroll > .qopts { flex:0 1 auto; min-height:56px }
+
+/* One question component for the pane, the box and the Needs page. Head: the id over the question. The choices run the
+   full width of the head. Spacing by distance: no divider lines. The footer pins to the bottom; Select all, Select none and the count sit
+   on its left, Add note (secondary) and the primary Send on its right. */
+.answer.qbody { display:grid; gap:var(--s4); align-content:start; padding:0; margin:0; max-width:none; width:100% }
+.dq .id { display:flex; align-items:baseline; gap:var(--s3) }
+.qnav { display:flex; align-items:center; gap:var(--s1); flex:none } .qnav .npos { font-size:var(--t4); color:var(--dim); font-variant-numeric:tabular-nums; white-space:nowrap; min-width:7ch; text-align:center }
+.qft .qstep { width:var(--h-inp); padding:0 } .qft .qstep:disabled { opacity:.4; cursor:default }
+.qnav { margin-right:auto }
+.qnode .qtools:has(.pcount) { order:-1; flex-basis:100% } /* in the narrow box the pick tools take their own row, so previous and next keep the bottom left corner */
+.qnode .dq h1 { font-size:var(--t2); font-weight:var(--w-med); line-height:1.3; letter-spacing:0 }
+.dq .ql, .dq .ctx, .dq .qtext, .dq h1.long { max-width:none }
+.pmulti { gap:0 } .qopts.plist { padding:0 }
+.qans { position:sticky; bottom:0; z-index:var(--z-raised); display:grid; gap:var(--s3); padding:var(--s3) 0; background:var(--surf) }
+.gside .qans, .dec .qans { background:var(--win); margin:auto calc(-1 * var(--s6)) 0; padding:var(--s4) var(--s6) var(--s5) }
+.gside .qans, .dec .qans { max-width:none } /* the bar bleeds to the pane's edges, so its buttons end where the choices end */
+.qnode .qans { position:static; flex:none }
+.qans .qnote { margin:0; resize:vertical; min-height:72px }
+.qft { gap:var(--s2); flex-wrap:wrap; row-gap:var(--s2) } .qft button { height:var(--h-inp); white-space:nowrap; flex:none } /* a button label never breaks: the buttons move to their own row first */
+.qtools { display:flex; align-items:center; gap:var(--s2); flex:1 1 auto; min-width:0; flex-wrap:wrap }
+.qtools .pcount { font-size:var(--t4); color:var(--muted); font-variant-numeric:tabular-nums; margin-left:var(--s1) }
+.gn .nh .fy { display:inline-flex; align-items:center; flex:none; max-width:none; overflow:visible; font-size:var(--t4); font-weight:var(--w-med); line-height:16px }
+.gn .nh .fy:not(.f) { display:inline-block }
+.gn .nh:has(.fy) { gap:var(--s1) } .gn .nh .fy.f { padding:0 var(--s1); gap:var(--s0) }
+/* The question fits its pane at any width: nothing in it is wider than the box, a long command wraps, and the footer buttons stay in view. */
+.dq, .qbody, .qbody > *, .dq > * { min-width:0; max-width:100% } .dq h1 { overflow-wrap:anywhere }
+.qcmds { display:grid; gap:var(--s2); margin:var(--s2) 0 } .qcmds .qcmd { margin:0; min-width:0 }
+.qcmd .qcode { flex:1; min-width:0; margin:0; white-space:pre-wrap; overflow-wrap:anywhere; font-family:var(--mono, ui-monospace, Menlo, monospace); font-size:var(--t4); padding:var(--s2) var(--s3); background:var(--win); border:1px solid var(--line2); border-radius:var(--r-sm) }
+.qcmd .qcopy { flex:none }
+.qft, .qsubmit { flex-wrap:wrap; min-width:0 } .op, .plist .op.many { min-width:0; max-width:100% } .op .t, .plist .op .ol { flex-wrap:wrap }
+.phead .strip { text-decoration:none; cursor:pointer; display:inline-flex }
+.gside.gsheet { overflow:auto }
+/* An empty graph says so in words; the minimap of nothing goes. */
+.gempty { position:absolute; left:0; right:0; top:50%; translate:0 -50%; text-align:center; margin:0; padding:0 var(--s3); /* centred in the graph, clear of the title */ color:var(--muted); font-size:var(--t3); pointer-events:none; z-index:var(--z-lift) } .gbody:has(> .gempty) .gmini { display:none }
+/* A narrow window: a workstream's head, pinned over the cards while the canvas scrolls sideways, folds to its name, so it never covers a card. */
+@media (max-width: 760px) { .gcanvas.pinned-x .lhead { width:72px !important; padding:var(--s3) var(--s2) } .gcanvas.pinned-x .lhead > :not(.lid) { display:none } .gcanvas.pinned-x .lhead .lid { overflow-wrap:anywhere; font-size:var(--t4) } }
+.gempty.center { inset:0; translate:none; padding:var(--s6); pointer-events:auto; color:var(--muted); font-size:var(--t3); min-height:0; background:var(--bg) }
+
+/* The stop sign (design C). The toolbar tool turns red while it waits for a card; in that mode only outcome cards take a click. */
+.tbtn.gsign { gap:var(--s2) } .tbtn.gsign.on { background:color-mix(in srgb, var(--bad) 18%, var(--surf)); border-color:var(--bad-line); color:var(--text) }
+/* In the mode every outcome card shows a faint dashed edge, the card under the pointer a full one, with the sign it would get on
+   its post and what a click does. Its lines stay shut, so the card never grows while you aim. */
+.gcanvas.signing { cursor:crosshair } .gcanvas.signing .gn.ocn { cursor:pointer }
+.gcanvas.signing .gn:not(.ocn), .gcanvas.signing .gwires path { cursor:not-allowed }
+.gcanvas.signing .gn.ocn:not(.signed) .oc-card { outline:1.5px dashed var(--bad-line); outline-offset:10px; outline-color:color-mix(in srgb, var(--bad-line) 45%, transparent) }
+.gcanvas.signing .gn.ocn:not(.signed):hover .oc-card { outline-color:var(--bad-line) }
+.gcanvas.signing .oc:not(.run):not(.ci):not(.review) .oc-rows:not(.kids), .gcanvas.signing .oc.done .oc-rows { display:none !important }
+.oc-ghost { display:none; position:absolute; left:18px; top:-52px; z-index:var(--z-raised); flex-direction:column; align-items:center; opacity:.7; pointer-events:none }
+.oc-ghost .sign-oct { width:40px; height:40px } .oc-ghost i { width:2px; height:12px; background:var(--edge) }
+.oc-ghost b { position:absolute; left:52px; top:8px; white-space:nowrap; font-size:var(--t4); font-weight:var(--w-med); color:var(--text); background:var(--float-bg-solid); border:1px solid var(--line2); border-radius:var(--r-sm); padding:4px 8px; box-shadow:var(--shadow) }
+.gcanvas.signing .gn.ocn:hover > .oc-ghost { display:flex }
+/* A held zone: red stripes behind the signed card and the cards it holds, named in its top-left corner. */
+.gsignz { position:absolute; z-index:var(--z-back); border-radius:16px; background:repeating-linear-gradient(135deg, var(--bad-wash) 0 10px, transparent 10px 20px); border:1px solid var(--bad-line); pointer-events:none }
+.gsignz b { position:absolute; left:12px; top:8px; font-size:var(--t4); font-weight:var(--w-med); color:var(--bad-text) }
+.gsignz.tight b { left:76px; top:20px } /* a tight box has no room above the post: the name sits beside it */
+.ordering .gsignz { visibility:hidden } /* while a card is reordered: a zone drawn for the old order would lie under the cards that make room; the drop draws it again */
+
+/* Dictation: the mic of the answer box and the new-goal box, its
+   listening strip and the line under the box when it cannot run. The bars move only while it listens. */
+.qmic { width:var(--h-btn); height:var(--h-btn); flex:none; display:inline-grid; place-items:center; border:0; border-radius:var(--r-sm); background:none; color:var(--muted); cursor:pointer }
+.qmic:hover { background:var(--hover); color:var(--text) }
+.qmic.on { background:var(--acc-wash); color:var(--acc); box-shadow:inset 0 0 0 1px var(--acc-line) }
+.qmic.off { color:var(--ink-4) }
+.listen { display:inline-flex; align-items:center; gap:var(--s2); color:var(--muted); font-size:var(--t4); white-space:nowrap }
+.listen .rec { width:8px; height:8px; border-radius:50%; background:var(--acc); flex:none }
+.listen .bars { display:inline-flex; align-items:center; gap:var(--s0); height:16px }
+.listen .bars i { width:2px; height:6px; border-radius:1px; background:var(--acc); animation:mic-bar 1s var(--ease) infinite alternate }
+.listen .bars i:nth-child(2) { animation-delay:-.2s } .listen .bars i:nth-child(3) { animation-delay:-.5s } .listen .bars i:nth-child(4) { animation-delay:-.7s } .listen .bars i:nth-child(5) { animation-delay:-.35s }
+@keyframes mic-bar { to { height:16px } }
+@media (prefers-reduced-motion:reduce) { .listen .bars i { animation:none; height:10px } }
+.micnote { display:flex; align-items:center; gap:var(--s2); margin:0 var(--s1); font-size:var(--t4); color:var(--muted) }
+.micnote.bad { color:var(--bad-text) }
+.micnote .lnk { color:var(--acc); text-decoration:none; font-weight:var(--w-med) }
+/* The question's preview: its button row under the id; a failed start puts its reason and the output under the buttons. */
+.qpv { margin-bottom:var(--s3); display:flex; flex-wrap:wrap; align-items:center; gap:var(--s2); margin-top:var(--s3) } .qpv .msg-err, .qpv .qd { flex-basis:100%; margin:0 } .qpv .pvout { max-height:160px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere }

@@ -1,0 +1,33 @@
+// The live line, the name in the window bar and the saved snapshot. Pure.
+import { POLL_MS } from '../core/timing.js';
+import { ago } from './words.js';
+
+// The live line. state: loading | live | polling | offline. Age is the time since the last good read.
+// The name in the window bar: the person's own name for their factory, else the product name.
+export const NAME_MAX = 40;
+
+export const factoryName = s => String(s ?? '').trim().slice(0, NAME_MAX) || 'Outcome Factory';
+
+// The live line. state: loading | live | polling | offline. Age is the time since the last good read.
+// An engine that answers with an HTTP error is not silent: its error text carries "HTTP <code>" and, after a colon, its reason.
+export const errorCode = error => /HTTP (\d{3})/.exec(error ?? '')?.[1] ?? null;
+export const errorReason = error => /HTTP \d{3}: (.+)$/s.exec(error ?? '')?.[1]?.trim() || null;
+
+export function liveLine(state, age, code = null) {
+  if (state === 'loading') return { tone: 'neutral', word: 'Connecting', text: 'Reading Outcome Factory…' };
+  if (state === 'live') return { tone: 'ok', word: 'Live', text: '' };
+  if (state === 'polling') return { tone: 'warn', word: 'Connecting', text: `Reading Outcome Factory every ${POLL_MS / 1000} seconds.` };
+  // Not "Paused": that word means a workstream the owner paused, and the engine is only out of reach (a restart or a crash).
+  if (code) return { tone: 'bad', word: age == null ? `Error ${code}` : `Error ${code} · data from ${ago(age)}`, text: `Outcome Factory answered with error ${code}.` };
+  return { tone: 'bad', word: age == null ? 'Not answering' : `Not answering · data from ${ago(age)}`, text: age == null ? 'Outcome Factory does not answer.' : `Outcome Factory does not answer. This is what it said ${ago(age)}.` };
+}
+
+// Paused keeps the data on screen: the page shows the last answer it had, from this visit or the one before.
+// Only an engine that never answered (no data at all) fills the page with the error.
+export const fullPageError = (live, hasData) => live === 'offline' && !hasData;
+
+export const snapPack = ({ tickets, lanes, next, runs, stats }, at) => JSON.stringify({ v: 1, at, tickets, lanes, next, runs, stats });
+
+export function snapUnpack(text) {
+  try { const s = JSON.parse(text); return s?.v === 1 && Array.isArray(s.tickets) && Number.isFinite(s.at) ? s : null; } catch { return null; }
+}

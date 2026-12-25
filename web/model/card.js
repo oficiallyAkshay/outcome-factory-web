@@ -1,0 +1,266 @@
+// The card's data, pure: cardModel(o, outById, { place, depth, ctx }) turns an outcome from model/outcomes.js outcomes() into what the card shows.
+// No module state. What the page knows and the outcome does not (the open questions, the answers being read, a paused factory)
+// comes in as `ctx` = { asking: Set|null, reading: Map, paused: bool }, the same shape model/cells.js cellOf takes.
+import { FILED_SHOW_MS } from '../core/timing.js';
+import { cellOf, noCtx, forYou, onMerge, STAGE_WORD } from './cells.js';
+import { cap } from './words.js';
+import { plain, bareTitle, namedTickets, proofNow } from './outcomes.js';
+import { deepKids, outcomesBelow } from './tree.js';
+import { isCancelled } from './tickets.js';
+
+// The step a run is on, in words, when the engine sends no label for it.
+const STEPS = { 'build/make': 'Making the change', 'build/push': 'Pushing the branch', 'build/pr': 'Opening the pull request', 'build/arm': 'Setting up the merge',
+  'build/merged': 'Waiting for the merge', 'build/report': 'Writing the report', 'review/review': 'Checking the done-when lines', 'review/children': 'Filing tickets',
+  'review/apply': 'Applying the review', 'review/filing': 'Filing', 'filing/review': 'Planning the tickets', 'filing/filing': 'Filing', 'filing/apply': 'Filing the tickets' };
+export const stepName = id => (id ? STEPS[id] ?? String(id).split('/').pop().replace(/^./, c => c.toUpperCase()) : null);
+// The agent's status line, never a raw command: a command with no description arrives as "Running <command>".
+export const plainAct = a => (!a || /^Running (a command$|.*[$\/|<>=;&'"{}\\]|.* --?\w)/.test(a) ? null : a);
+
+// A ticket cancelled on the tracker is not work: it shows nowhere. Only a stopped ticket that was not cancelled failed.
+const live = ks => ks.filter(k => !isCancelled(k));
+const liveKids = x => live(x.kids);
+// Every ticket below an outcome, through its child outcomes, at any depth; and the outcome with every outcome under it.
+const leaves = (o, outById) => deepKids(o, { byOut: outById, kids: liveKids });
+const below = (o, outById, post = false) => outcomesBelow(o, { byOut: outById, kids: liveKids, post });
+// An outcome in review: its head has a live run once its tickets settle. Stage 'running' alone also covers a run that waits to start again.
+const reviewsNow = x => !!(x.head && !x.head.synthetic && x.kids.length && (x.live ?? []).some(l => l.t.id === x.head.id));
+// How many outcomes under this one (at any depth) are in review.
+const inReview = (o, outById) => below(o, outById).filter(x => x !== o && reviewsNow(x)).length;
+// Answers sent and not yet read by the engine (ticket id -> { at }): the question count drops at once for them, and the card's badge says
+// the answer's progress as one live line, with the steps on hover, the way the review's line shows.
+export const READING_LINE = 'Reading your answer';
+export const READING_STEPS = ['Your answer is in', 'It reads it at its next check', 'Back to work'];
+const asks_ = (k, ctx) => cellOf(k, ctx) === 'q';
+// While the whole factory is paused nothing merges or runs, so no card says Merging.
+const merges = (k, ctx) => !ctx.paused && onMerge(k.why) && (k.stage === 'held' || (k.stage === 'waiting' && !!ctx.asking && !ctx.asking.has(k.id) && !ctx.reading?.has(k.id))); // the page turns a waiting ticket that no open question holds into 'held'
+// The questions outcomes ask in their own name: the head of this outcome and of each outcome under it. A head with tickets under it
+// asks only when the engine lists its question (it may wait on its review or a merge); one with none asks like any ticket.
+function headAsks(o, outById, ctx) {
+  return below(o, outById, true).flatMap(x => {
+    const h = x.head ?? {};
+    return h.stage === 'waiting' && !h.synthetic && !ctx.reading.has(h.id) && (x.kids.length ? !!ctx.asking?.has(h.id) : asks_(h, ctx)) ? [h] : [];
+  });
+}
+// The head tickets of an outcome and of every outcome under it, at any depth (a head can wait on its own merge).
+const headsBelow = (o, outById) => below(o, outById).map(x => x.head).filter(h => h && !h.synthetic);
+// Built once per outcome map (a WeakMap keyed by the map itself, so it is still a pure function of its input): every ticket by id,
+// and every live run by its ticket. Each card looks things up here instead of walking every outcome again (graphData was O(outcomes²)).
+const indexes = new WeakMap();
+function indexOf(outById) {
+  let x = indexes.get(outById);
+  if (!x) {
+    const outs = Object.values(outById);
+    x = { tickets: new Map(outs.flatMap(t => [t.head, ...t.kids]).filter(Boolean).map(t => [t.id, t])), live: new Map(outs.flatMap(t => (t.live ?? []).map(l => [l.t.id, l]))) };
+    indexes.set(outById, x);
+  }
+  return x;
+}
+// Every open blocker of a ticket, each made by named(id, via): its own blockers that are not done; with none, the hold of the outcome it
+// sits in, or of an outcome above that one (via: that outcome). The card's held cells and the Plan tab's held ticket nodes both read it.
+export function openWaits(k, lookup, named) {
+  const own = (k.blockers ?? []).filter(b => lookup(b)?.stage !== 'done');
+  if (own.length) return own.map(b => named(b));
+  for (let up = lookup(k.parent), n = 0; up && n < 8; up = lookup(up.parent), n++) {
+    const b = (up.blockers ?? []).filter(id => lookup(id)?.stage !== 'done' && lookup(id)?.parent !== up.id);
+    if (b.length) return b.map(id => named(id, up.id));
+  }
+  return [];
+}
+// The cell a ticket shows on its outcome's card, by id: the letter cardModel gives it (a run the engine has going is 'r'). null when no
+// outcome holds the ticket. The header's cell strip (slot-cells.js) shows it on each cell that holds a run.
+export function ticketCell(id, outById = {}, ctx = noCtx()) {
+  const idx = indexOf(outById), t = idx.tickets.get(id);
+  return t ? cellOf(t, { ...ctx, live: { has: x => idx.live.has(x) } }) : null;
+}
+const own = o => ({ tickets: new Map([o.head, ...o.kids].filter(Boolean).map(t => [t.id, t])), live: new Map((o.live ?? []).map(l => [l.t.id, l])) });
+// Why a Done-when line no ticket serves has none, from its outcome's lines: Watched, After the lines it waits on or After your pick
+// (a muted row, the reason on hover), else Not filed or Review not reached. A line the engine gives a reason (not fully filed, its work
+// stream off) says that reason first, so Review not reached is left only to a filed line whose review has not run. A met line says nothing here. Lines and child rows share it.
+const lineName = (lines, n) => { const l = lines[n - 1]; return l ? cap(l.label ?? plain(l.text)) : `line ${n}`; };
+function whyOf(lines, l) {
+  if (l.met) return {};
+  if (l.reasonSay) return { say: l.reasonSay };
+  if (l.watch) return { say: 'Watched' };
+  const w = l.waits;
+  if (w === 'owner' || (Array.isArray(w) && w.includes('owner'))) return { after: 'After your pick' };
+  const ns = Array.isArray(w) ? w.filter(Number.isInteger) : [];
+  if (ns.length) { const ws = ns.map(n => lineName(lines, n)); return { after: `After ${ws.length > 1 ? `${ws.slice(0, -1).join(', ')} and ${ws.at(-1)}` : ws[0]}` }; }
+  return { say: l.state === 'not met' ? 'Not filed' : 'Review not reached' };
+}
+
+// The card's lines as a tree: a line sits under the first line it depends on (`parents`), right after it;
+// a line with no parent keeps its order at the top level. Each row of a tree gets `tree` = { d: its depth, rails: the levels whose
+// guide runs on through it (an ancestor with a later sibling), more: a later sibling follows, down: it has children }, and a line with
+// two or more parents lists the others as `needs`. ns[i] is row i's line number (null for a row of loose tickets). With no parent
+// on any row the rows come back as they were.
+// What a line's hover card shows besides its own words: its proof as the engine gives it, the lines
+// it needs (its parents) and the lines it unlocks (the lines that name it as a parent), each with what draws its mark. `what` is the
+// line's own sentence (its detail without a Proof or After row), which says what its target counts. `next` is its next check: the
+// scheduler's (`kind`, with `lineText`, the words of the line a proof-met event names), else from an older engine its time alone
+// (`kind` clock), else null. `checkIns` is null when the engine sent none. `reason` is the engine's words for the proof's state.
+export const bareDetail = d => (d ? d.replace(/(^|\s)(?:Proof|After):\s[^\n]*/g, '').trim() : '');
+function nextOf(lines, l) {
+  if (l.nextKind === undefined) return Number.isFinite(l.nextCheck) ? { kind: 'clock', at: l.nextCheck } : null;
+  const x = l.nextKind, i = x?.line ? lines.findIndex(y => y.key === x.line) : -1;
+  return x ? { ...x, ...(x.line ? { lineText: i >= 0 ? lineName(lines, i + 1) : x.line } : {}) } : null;
+}
+const lineRef = (lines, n) => { const l = lines[n - 1]; return l ? { text: lineName(lines, n), proof: l.proof ?? null, ok: !!l.met } : null; };
+export function lineCard(lines, n) {
+  const l = lines[n - 1] ?? {}, ps = (l.parents ?? []).filter(p => p !== n);
+  const kids = lines.map((x, i) => ((x.parents ?? []).includes(n) && i + 1 !== n ? i + 1 : null)).filter(Boolean);
+  return { spec: l.spec ?? null, checkIns: l.checkIns === undefined ? [] : l.checkIns, edits: l.edits ?? [], waitsFor: l.waitsFor ?? 0, next: nextOf(lines, l),
+    what: bareDetail(l.detail), metAt: l.metAt ?? null, reason: l.reason ?? null,
+    needs: ps.map(p => lineRef(lines, p)).filter(Boolean), unlocks: kids.map(k => lineRef(lines, k)) };
+}
+
+export function nestLines(rows, ns, lines) {
+  const at = new Map(ns.map((n, i) => [n, i]).filter(([n]) => n != null));
+  const up = i => { const p = lines[ns[i] - 1]?.parents?.[0]; return ns[i] != null && at.has(p) ? at.get(p) : null; };
+  const parent = rows.map((_, i) => { const seen = new Set(); for (let x = up(i); x != null; x = up(x)) { if (x === i) return null; if (seen.has(x)) break; seen.add(x); } return up(i); }); // a line in a loop goes to the top
+  if (parent.every(p => p == null)) return rows;
+  const kids = rows.map(() => []), roots = [];
+  parent.forEach((p, i) => (p == null ? roots : kids[p]).push(i));
+  const out = [];
+  const walk = (i, d, rails, more) => {
+    const others = (lines[ns[i] - 1]?.parents ?? []).slice(1).filter(n => n !== ns[i]).map(n => lineName(lines, n));
+    out.push({ ...rows[i], tree: { d, rails, more, down: kids[i].length > 0 }, ...(others.length ? { needs: others } : {}) });
+    const next = d && more ? [...rails, d] : rails;
+    kids[i].forEach((k, j) => walk(k, d + 1, next, j < kids[i].length - 1));
+  };
+  roots.forEach(i => walk(i, 0, [], false));
+  return out;
+}
+
+export function cardModel(o, outById = {}, { place = {}, depth = 0, ctx = noCtx() } = {}) {
+  const idx = indexOf(outById); let mineIdx = null; const me = () => (mineIdx ??= own(o)); // this outcome's own, for one not in the map
+  const all = leaves(o, outById), head = o.head ?? {};
+  const heads = headAsks(o, outById, ctx);
+  const asks = all.filter(k => asks_(k, ctx)).length + heads.length;
+  const stopped = all.some(k => k.stage === 'stopped');
+  // The urgent fixes under this card (model/urgent.js, from ctx): how many, and the tickets they went ahead of. Absent when none runs.
+  const ug = (ctx.urgent?.fixes ?? []).filter(f => all.some(k => k.id === f.id));
+  const urgent = ug.length ? { n: ug.length, jumped: [...new Set(ug.flatMap(f => f.jumped))] } : null;
+  // Running means the engine has a run going on it now: stage 'running' alone also covers a run that waits to start again.
+  const isLive = id => idx.live.has(id) || me().live.has(id);
+  const running = all.filter(k => k.stage === 'running' && isLive(k.id)).length;
+  // Work with CI or GitHub (a merge or a check) keeps the card open like a run does.
+  const ci = [...all, ...headsBelow(o, outById)].some(k => merges(k, ctx));
+  // Waits for proof: every ticket is done and a Done-when line is not met yet. Its lines show without a click, like CI work.
+  const proof = !(o.reached && !o.ongoing) && all.length > 0 && all.every(k => k.stage === 'done') && (o.lines ?? []).some(l => !l.met);
+  // The line under the title: how many lines wait for proof, how many of them are not met, and the soonest next
+  // check. null when no line needs proof or every proof line is met.
+  const pw = (o.lines ?? []).filter(l => l.proof && l.proof !== 'met'), checks = pw.map(l => l.check).filter(Number.isFinite);
+  const proofWait = pw.length && !(o.reached && !o.ongoing) ? { n: pw.length, of: o.lines.length, bad: pw.filter(l => l.proof === 'not met').length, next: checks.length ? Math.min(...checks) : null } : null;
+  // The review runs on the head once its tickets settle: its step names what it does now.
+  const inReviewBelow = inReview(o, outById);
+  // The badge says the review's live line itself, never a count "in review"; one below this outcome says its own line.
+  const review = reviewsNow(o) ? head.now?.label ?? 'Checking the done-when lines' : inReviewBelow ? 'Checking the done-when lines' : null;
+  // The reviews running now, this outcome's own and those below it: their hover shows each one's live step.
+  const reviews = review ? below(o, outById).filter(reviewsNow).map(x => x.head).map(h => ({ id: h.id, title: cap(plain(h.title ?? h.id)), c: 'r', steps: [...new Set([h.now?.label].filter(Boolean))], since: (me().live.get(h.id) ?? idx.live.get(h.id))?.run?.started ?? h.updated ?? null })) : [];
+  const mine = new Set([...all.map(k => k.id), ...below(o, outById).map(x => x.head?.id).filter(Boolean)]);
+  const reads = [...ctx.reading].filter(([id]) => mine.has(id));
+  const readings = reads.map(([id, r]) => ({ id, title: `Your answer to ${id}`, c: 'r', steps: READING_STEPS, since: r.at }));
+  const lineNow = reviews.find(r => r.steps.length)?.steps[0] ?? review ?? (reads.length ? READING_LINE : null);
+  // The new outcomes this outcome's tickets filed (the engine lists them on the ticket that filed them).
+  const filers = [head, ...all, ...below(o, outById).map(x => x.head).filter(Boolean)];
+  const filed = [...new Map(filers.flatMap(t => t.filed ?? []).map(f => [f.id, f])).values()].sort((a, b) => a.at - b.at);
+  const last = filed.at(-1), until = last ? last.at + FILED_SHOW_MS : 0;
+  const recent = until > (ctx.now ?? Date.now()) ? filed.filter(f => f.at > last.at - FILED_SHOW_MS) : [];
+  const justFiled = recent.length ? { text: recent.length > 1 ? `Filed ${last.id} and ${recent.length - 1} more` : `Filed new outcome ${last.id}`, until } : null;
+  const subs = live(o.kids).filter(k => outById[k.id] && outById[k.id] !== o);
+  // A to-do cell's number is its place in the run order of the whole workstream (passed in as `place`), a waiting one too; a ticket the order does not hold has no number.
+  // What a ticket waits on: a blocker that is not done, looked up across every outcome (a ticket may wait on another outcome's).
+  const lookup = id => me().tickets.get(id) ?? idx.tickets.get(id);
+  const openBlocker = k => (k.blockers ?? []).find(b => lookup(b)?.stage !== 'done');
+  // Every open blocker of a to-do ticket, by number, title and stage (its cell's word). With none of its own, the hold of the outcome
+  // it sits in, or of an outcome above that one: the engine starts no ticket under an outcome that waits (model/tickets.js), so that hold shows too.
+  const named = (b, via) => { const t = lookup(b); return { id: b, title: t ? cap(plain(t.title ?? b)) : null, stage: t ? cellOf(t, { ...ctx, live: { has: isLive } }) : null, ...(via ? { via } : {}) }; };
+  const waitsOf = k => openWaits(k, lookup, named);
+  // What this card's open tickets wait on in another outcome (their blockers the engine records, not done, not held by this outcome),
+  // one entry each: asks is true when that ticket has an open question for the owner.
+  const outside = [], seenOut = new Set();
+  for (const k of all) if (k.stage !== 'done') for (const b of k.blockers ?? []) {
+    const t = lookup(b);
+    if (seenOut.has(b) || me().tickets.has(b) || t?.stage === 'done' || !t) continue;
+    seenOut.add(b);
+    outside.push({ id: b, title: cap(plain(t.title ?? b)), asks: asks_(t, ctx) || (!!ctx.asking?.has(b) && !ctx.reading?.has(b)) });
+  }
+  // When each running ticket's run began: the outcomes' live runs carry it.
+  const began = { get: id => (idx.live.has(id) ? idx.live.get(id) : me().live.get(id))?.run?.started };
+  const cell = k => {
+    const c = cellOf(k, { ...ctx, live: { has: isLive } }), steps = [...new Set([k.now?.label || stepName(k.now?.step)].filter(Boolean))];
+    const waits = c === 'n' ? waitsOf(k) : [], open = waits[0]?.id ?? null;
+    // A ticket marked in progress with no job: why no slot is free for it (ctx.slotWait, from the factory's and its card's stream's slots), else null.
+    const wait = c === 'p' ? ctx.slotWait?.(head.lane ?? k.lane ?? null) ?? null : null;
+    return { id: k.id, wait, why: k.stage === 'held' ? k.why ?? null : null, fy: c === 'd' ? null : forYou(k, ctx), asked: c === 'd' && !!forYou(k, ctx), title: cap(plain(k.title ?? k.id)), c, place: c === 'n' ? place[k.id] ?? null : null, now: steps[0] ?? null, steps, act: c === 'r' ? plainAct(k.now?.act) : null,
+      since: c === 'r' ? began.get(k.id) ?? k.updated ?? null : c === 'a' ? ctx.reading.get(k.id)?.at ?? null : c === 'q' || c === 'g' || c === 'x' || (c === 'p' && k.stage === 'held') ? k.updated ?? null : null, at: c === 'd' ? k.updated ?? null : null, after: open, waits };
+  };
+  // A child row's one word, for a child whose tickets are all idle (to do or done) or that has none: its cells alone do not say where it
+  // stands. null when a cell already says it (running, needs you, merging, failed), or a mark beside the title does (review, merge).
+  const kidWord = (c, k) => {
+    if (c.reached) return { word: 'Done' };
+    if (k.cells.some(x => 'raqgx'.includes(x.c))) return { word: null };
+    if (k.q) return { word: STAGE_WORD.waiting };
+    if (k.cells.length && (k.rev || k.mg)) return { word: null };
+    const h = c.head ?? {};
+    if (isLive(h.id)) return { word: 'Running' };
+    if (h.stage === 'stopped' && !isCancelled(h)) return { word: STAGE_WORD.stopped };
+    const places = k.cells.map(x => !x.after && x.place).filter(Boolean); // a row whose tickets all wait says what it waits on
+    if (places.length) return { word: `#${Math.min(...places)} in line` };
+    const todo = k.cells.filter(x => x.c === 'n');
+    if (k.cells.length) { const waits = openBlocker(h) ?? (todo.length && todo.every(x => x.after) ? todo[0].after : null); return { word: waits ? `Waits on ${waits}` : 'Ready' }; }
+    // A child with no tickets follows a Done-when line with none: when it waits (on an open blocker, or on its lines that wait on an
+    // earlier line or on the owner) it is a muted row whose hover says why; else it reads Not filed.
+    const b = openBlocker(h);
+    const after = b ? `After ${named(b).title ?? b}` : (c.lines ?? []).map(l => whyOf(c.lines, l).after).find(Boolean);
+    return after ? { word: null, after } : { word: 'Not filed' };
+  };
+  // What a line no ticket serves says, once. A paused, signed or held outcome adds nothing: its sign
+  // or the pause already says it. A line that waits on other lines or on your pick is muted, and its hover says what it waits on.
+  const quiet = ctx.paused || o.held || head.signed;
+  const why = l => (quiet ? {} : whyOf(o.lines, l));
+  // A line the review marked met is checked on its own, apart from its tickets' ticks; a ticket still open on it (one that joined after
+  // the verdict) reopens it, so the check goes.
+  const row = (l, cells, n) => { const proof = proofNow(l), card = lineCard(o.lines, n);
+    return { n, text: cap(l.label ?? plain(l.text)), met: l.met, ok: !!l.met && cells.every(c => c.c === 'd'), proof, cells, card, ...(cells.length ? {} : why(l)) }; };
+  let lines = null, kids = null, byN = null; // byN: every line's row by its number, when the card shows only some (the panel's hover reads it)
+  if (subs.length && depth < 8) {
+    kids = subs.map(k => {
+      const c = outById[k.id], ls = leaves(c, outById);
+      const row = { id: c.id, title: cap(bareTitle(c.title)), cells: ls.map(cell), run: ls.filter(x => x.stage === 'running' && isLive(x.id)).length, q: ls.filter(k => asks_(k, ctx)).length + headAsks(c, outById, ctx).length, mg: ls.filter(k => merges(k, ctx)).length + headsBelow(c, outById).filter(h => merges(h, ctx) && !ls.includes(h)).length,
+        x: ls.some(x => x.stage === 'stopped'), done: c.reached, holds: c.kids.some(x => outById[x.id]),
+        rev: reviewsNow(c) || inReview(c, outById) ? 'Reviewing' : null };
+      return { ...row, ...kidWord(c, row) };
+    });
+    // Tickets right under it that are not outcomes sit on the Done-when lines that name them; only the rest share one row.
+    const loose = live(o.kids).filter(k => !outById[k.id]);
+    if (loose.length) {
+      const ids = new Set(loose.map(k => k.id)), used = new Set();
+      byN = o.lines.map((l, i) => {
+        const ts = live((namedTickets(`${l.text} ${l.detail ?? ''}`, o, outById) ?? []).filter(k => ids.has(k.id)));
+        ts.forEach(k => used.add(k.id));
+        return row(l, ts.map(cell), i + 1);
+      });
+      const rows = byN.map(l => [l, l.n]).filter(([l]) => l.cells.length);
+      lines = nestLines(rows.map(r => r[0]), rows.map(r => r[1]), o.lines);
+      const rest = loose.filter(k => !used.has(k.id));
+      if (rest.length) lines.push({ text: lines.length ? 'Not tied to a line' : 'Its own tickets', met: rest.every(k => k.stage === 'done'), cells: rest.map(cell), loose: !!lines.length });
+    }
+  } else {
+    // A ticket serves a line when the engine says so (ticket.line), else when the line names it.
+    const byLine = new Map();
+    for (const k of live(o.kids)) for (const n of [].concat(k.line ?? [])) if (Number.isInteger(n)) (byLine.get(n) ?? byLine.set(n, []).get(n)).push(k);
+    const used = new Set();
+    lines = o.lines.map((l, i) => {
+      // The ids can sit in the line's indented detail row, not only its title.
+      const ts = live(byLine.get(i + 1) ?? namedTickets(`${l.text} ${l.detail ?? ''}`, o, outById) ?? []);
+      ts.forEach(k => used.add(k.id));
+      return row(l, ts.map(cell), i + 1);
+    });
+    lines = nestLines(lines, lines.map((_, i) => i + 1), o.lines);
+    const rest = live(o.kids).filter(k => !used.has(k.id));
+    if (rest.length) lines.push({ text: o.lines.length ? 'Not tied to a line' : 'Tickets', met: false, cells: rest.map(cell), loose: true });
+  }
+  return { id: o.id, ...(urgent ? { urgent } : {}), title: cap(bareTitle(o.title)), done: o.reached && !o.ongoing, doneAt: o.reached ? (o.updated || null) : null,
+    fy: forYou(head.synthetic ? null : head, ctx), asks, askId: all.find(k => asks_(k, ctx))?.id ?? heads[0]?.id ?? null, stopped, running, ci, proof, proofWait, outside, review: lineNow, lines, ...(byN ? { byN } : {}), kids, reviews: [...reviews, ...readings], held: !!o.held, signed: !!head.signed, holdsWork: !!head.holdsWork, filed: filed.length, justFiled };
+}

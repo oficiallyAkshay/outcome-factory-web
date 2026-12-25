@@ -1,0 +1,9 @@
+mac/build/
+web/local/
+*.pem
+mac/posthog-key.txt
+mac/whisper/.build/
+.proof/**/*.png
+.proof/
+.report/
+mac/onboarding/mark.js

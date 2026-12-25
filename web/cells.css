@@ -1,0 +1,22 @@
+/* The one cell: one look per letter (docs/architecture/front-end.md rule 4), drawn by cellHtml (cells.js) on every page. Rulings:
+   a running cell is the accent colour everywhere, a done cell is the one grey look everywhere. Sizes come from --cell and --r-cell; a surface
+   that wants another size sets those two on its own container. d the grey done look with a check, r the accent with one travelling light,
+   a the same accent with the light around a speech bubble (an answer being read), p the grey ring with a muted hourglass (waits for a slot or to restart), q the blue question cell, g the grey ring with the merge mark and the same travelling light, x red, n an empty well. */
+.c { background:var(--cell-bg, var(--surf2)); box-shadow:var(--cell-ring, inset 0 0 0 1px var(--line2)); color:var(--cell-ink, var(--muted)) }
+.c::after { content:var(--cell-after, none); width:72%; height:72%; background:var(--cell-mark, transparent); -webkit-mask:var(--cell-glyph, none) center/contain no-repeat; mask:var(--cell-glyph, none) center/contain no-repeat }
+.c.d { --cell-bg:var(--done); --cell-ring:inset 0 0 0 0 transparent; --cell-after:""; --cell-mark:var(--done-ink); --cell-glyph:var(--chk) }
+.c.r { --cell-bg:color-mix(in srgb, var(--acc) 16%, transparent); --cell-ring:inset 0 0 0 1px var(--acc-line); --cell-ink:var(--acc); --cell-light:var(--acc) }
+.c.a { --cell-bg:color-mix(in srgb, var(--acc) 16%, transparent); --cell-ring:inset 0 0 0 1px var(--acc-line); --cell-after:""; --cell-mark:var(--acc); --cell-glyph:var(--bubble); --cell-light:var(--acc) }
+.c.p { --cell-bg:transparent; --cell-ring:inset 0 0 0 1.5px var(--line3); --cell-after:""; --cell-mark:var(--muted); --cell-glyph:var(--wait-mark) }
+.c.q { --cell-bg:var(--ask); --cell-ring:inset 0 0 0 0 transparent; --cell-after:""; --cell-mark:var(--ask-ink); --cell-glyph:var(--qmark) }
+.c.g { --cell-bg:transparent; --cell-ring:inset 0 0 0 1.5px var(--line3); --cell-after:""; --cell-mark:var(--muted); --cell-glyph:var(--gh-mark) }
+.c.x { --cell-bg:var(--bad); --cell-ring:inset 0 0 0 0 transparent; --cell-after:""; --cell-mark:var(--acc-ink); --cell-glyph:var(--bang) }
+.c.n { --cell-bg:transparent; --cell-ring:inset 0 0 0 1.5px var(--line3) } /* not started: an empty ringed well, no tick, no fill */
+.c.d.asked { --cell-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 4.5h16v11H10.5L6 19.5v-4H4z'/%3E%3Cpath d='M8.5 10l2.4 2.4 4.6-4.6'/%3E%3C/svg%3E") } /* asked him and answered: a grey speech bubble with a tick, never the question mark */
+.c { position:relative; flex:0 1 var(--cell); min-width:var(--cell-min); display:inline-grid; place-items:center; width:var(--cell); height:var(--cell); border-radius:var(--r-cell) }
+/* The running cell's light: the cell's own outline, traced by one dash (pathLength makes the pace steady on every edge and corner). The same
+   way as the card's border spinner. The earlier 100-frame masked strip drew broken in the app's WebKit view. */
+.c > .trace { position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none }
+.c > .trace rect { x:1px; y:1px; width:calc(100% - 2px); height:calc(100% - 2px); rx:calc(var(--r-cell) - 1px); fill:none; stroke:var(--cell-light, var(--acc)); stroke-width:2px; stroke-dasharray:25 75; animation:lap 2s linear infinite }
+@keyframes lap { to { stroke-dashoffset:-100 } }
+@media (prefers-reduced-motion:reduce) { .c > .trace rect { animation:none } .c.a > .trace { display:none } }

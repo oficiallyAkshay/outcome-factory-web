@@ -1,0 +1,23 @@
+/* The AI Elements colours, radii and type, mapped onto the page's own tokens (web/app.css). The default Tailwind palette is
+   dropped, so a part can only take a colour the page has. */
+@custom-variant dark (&:is(.dark *));
+@theme inline {
+  --color-*: initial;
+  --color-background: var(--win); --color-foreground: var(--text);
+  --color-card: var(--surf); --color-card-foreground: var(--text);
+  --color-popover: var(--surf2); --color-popover-foreground: var(--text);
+  --color-primary: var(--acc); --color-primary-foreground: var(--acc-ink);
+  --color-secondary: var(--surf2); --color-secondary-foreground: var(--dim);
+  --color-muted: var(--surf2); --color-muted-foreground: var(--muted);
+  --color-accent: var(--hover); --color-accent-foreground: var(--text);
+  --color-destructive: var(--bad-text);
+  --color-border: var(--line); --color-input: var(--edge); --color-ring: var(--acc-line);
+  --color-green-600: var(--ok); --color-red-600: var(--bad-text); --color-yellow-600: var(--acc); --color-orange-600: var(--acc); --color-blue-600: var(--info);
+  --color-white: var(--text); --color-black: var(--bg); --color-transparent: transparent; --color-current: currentColor;
+  --radius-xs: var(--r-xs); --radius-sm: var(--r-xs); --radius-md: var(--r-sm); --radius-lg: var(--r); --radius-xl: var(--r-lg);
+  --font-sans: var(--ui); --font-mono: var(--mono);
+  --text-xs: var(--t4); --text-sm: var(--t3); --text-base: var(--t2); --text-lg: var(--t2); --text-xl: var(--t1);
+  --font-weight-medium: var(--w-med); --font-weight-semibold: var(--w-semi);
+}
+/* shadcn base: every border takes the line colour, not the text colour. */
+@layer base { *, ::before, ::after { border-color: var(--color-border); } }

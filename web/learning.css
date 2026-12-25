@@ -1,0 +1,31 @@
+/* Learnings in Linear's look: a view header, then the file tree, the lessons with their history, and the review sheet. */
+.lrn { display:grid; grid-template-columns:240px minmax(0,1fr) 380px; grid-template-rows:44px minmax(0,1fr); height:100%; min-height:0; background:var(--win) }
+.lrn > .vhead { grid-column:1 / -1; position:static }
+.lchips { gap:var(--s1) } .lrn .vhead .tag { font-style:normal; font-size:var(--t4); color:var(--faint); border:1px solid var(--line2); border-radius:var(--r-xs); padding:0 var(--s1); font-weight:400 }
+.ltree { overflow:auto; padding:var(--s2); border-right:1px solid var(--sep); display:flex; flex-direction:column; gap:1px }
+.ltn { display:flex; align-items:center; gap:var(--s2); height:var(--h-btn); padding:0 var(--s2) 0 calc(var(--s2) + var(--d) * 14px); border:0; border-radius:var(--r-sm); background:none; color:var(--dim); font-size:var(--t3); text-align:left; cursor:pointer }
+.ltn span { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis } .ltn b { font-weight:400; font-size:var(--t4); color:var(--faint) }
+.ltn svg { color:var(--faint); flex:none } .ltn.level { color:var(--text); font-weight:var(--w-med); margin-top:var(--s2) } .ltn.level:first-child { margin-top:0 }
+.ltn.nil { color:var(--faint) } .ltn:hover { background:var(--hover) } .ltn[aria-pressed="true"] { background:var(--surf2); color:var(--text) }
+.lmain { overflow:auto; min-width:0 }
+.lhist { display:flex; align-items:flex-end; gap:var(--s0); height:56px; padding:var(--s3) var(--s5); border-bottom:1px solid var(--sep) }
+.lbar { flex:1; height:100%; display:flex; flex-direction:column-reverse; gap:1px; border-bottom:1px solid var(--line) }
+.lbar i { display:block; border-radius:1px; min-height:2px } .lbar i.proposed { background:var(--acc) } .lbar i.kept { background:var(--edge) } .lbar i.retired { background:var(--line2) }
+.lgrp h2 { display:flex; align-items:center; gap:var(--s2); height:var(--h-inp); margin:0; padding:0 var(--s5); font-size:var(--t4); font-weight:var(--w-med); color:var(--dim); background:var(--surf); border-bottom:1px solid var(--sep) }
+.lgrp h2 span { color:var(--faint); font-weight:400 }
+.lrow { display:flex; align-items:center; gap:var(--s3); min-height:var(--bar-h); padding:var(--s2) var(--s4) var(--s2) var(--s5); border-bottom:1px solid var(--sep); color:var(--text) }
+.lrow .tx { flex:1; min-width:0; line-height:1.4 } .lrow .n { flex:none; font-size:var(--t4); color:var(--faint) }
+.lrow:hover { background:var(--hover) } .lrow[aria-current="true"] { background:var(--surf2) }
+.lrn .zero { padding:var(--s5); color:var(--faint) }
+.lsheet { position:static; top:auto; max-height:none; overflow:auto; gap:var(--s4); padding:var(--s4) var(--s5); background:var(--win); border-left:1px solid var(--sep) }
+.lcrumb { font-size:var(--t4); color:var(--faint) } .lcrumb span { color:var(--edge); margin:0 var(--s0) }
+.lsheet h3 { margin:0; font-size:15px; font-weight:var(--w-med); line-height:1.4; letter-spacing:-.005em }
+.lsheet h4 { margin:0 0 var(--s2); font-size:var(--t4); font-weight:var(--w-med); color:var(--faint) } .lsheet h4 span { font-weight:400 }
+.lev { list-style:none; margin:0; padding:0; display:grid; gap:var(--s2) }
+.lev li { display:flex; align-items:center; gap:var(--s2); font-size:var(--t4); color:var(--dim) }
+.lev li::before { content:''; width:7px; height:7px; border-radius:50%; background:var(--edge) } .lev li.proposed::before { background:var(--acc) } .lev li.retired::before { background:var(--line3) }
+.lev li .f { margin-left:auto }
+@media (max-width:1100px) { .lrn { grid-template-columns:200px minmax(0,1fr) } .lsheet { grid-column:2; border-left:0; border-top:1px solid var(--sep) } }
+.full > .lrn { flex:1 1 0; min-height:0 }
+/* Phone: one column (the tree, the lessons, the sheet), each at the full width, so a lesson reads as a line and not a word a line. */
+@media (max-width:720px) { .full > .lrn { flex:none } .lrn { grid-template-columns:minmax(0,1fr); grid-template-rows:auto; height:auto } .ltree { border-right:0; border-bottom:1px solid var(--sep) } .lmain { overflow:visible } .lsheet { grid-column:auto } }

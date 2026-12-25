@@ -1,0 +1,394 @@
+{
+ "captured": "outcome-factory main at 2f4349e1, PUT and GET /api/tickets/:id/lines/:line/proof and GET /api/tickets/:id on a scratch engine, synthetic rows",
+ "before": {
+  "line": 1,
+  "key": "checkout",
+  "proof": {
+   "target": {
+    "comparison": "<",
+    "number": 2,
+    "unit": "seconds"
+   },
+   "window": {
+    "count": 7,
+    "unit": "days",
+    "reason": "covers one full week of traffic"
+   },
+   "trigger": {
+    "type": "clock",
+    "at": "14:00"
+   },
+   "source": {
+    "type": "web-page",
+    "url": "https://status.example.com/api/checkout",
+    "read": "p95_seconds"
+   },
+   "readOn": "anywhere"
+  },
+  "state": "waiting",
+  "reason": "no check-in has met the target yet",
+  "lock": {
+   "locked": false,
+   "waitsFor": 0
+  },
+  "checkIns": [
+   {
+    "kind": "value",
+    "value": 2.4,
+    "made": 1797256800000,
+    "source": "web-page https://status.example.com/api/checkout p95_seconds",
+    "counts": true
+   },
+   {
+    "kind": "value",
+    "value": 2.3,
+    "made": 1797343200000,
+    "source": "web-page https://status.example.com/api/checkout p95_seconds",
+    "counts": true
+   },
+   {
+    "kind": "value",
+    "value": 2.2,
+    "made": 1797429600000,
+    "source": "web-page https://status.example.com/api/checkout p95_seconds",
+    "counts": true
+   },
+   {
+    "kind": "value",
+    "value": 2.5,
+    "made": 1797516000000,
+    "source": "web-page https://status.example.com/api/checkout p95_seconds",
+    "counts": true
+   },
+   {
+    "kind": "value",
+    "value": 2.3,
+    "made": 1797602400000,
+    "source": "web-page https://status.example.com/api/checkout p95_seconds",
+    "counts": true
+   }
+  ],
+  "edits": []
+ },
+ "refused": {
+  "status": 400,
+  "body": {
+   "error": "G: proofs[0]: line 1 proof is refused: target.number: not a number; window.reason: missing: a window always gives its reason",
+   "code": "proof_refused",
+   "details": [
+    "proofs[0]: line 1 proof is refused: target.number: not a number; window.reason: missing: a window always gives its reason"
+   ]
+  }
+ },
+ "ownerOnly": {
+  "status": 403,
+  "body": {
+   "error": "G: only the user loosens a proof: line 1: the window is shorter: 3 days, was 7 days",
+   "code": "owner_only",
+   "details": [
+    "line 1: the window is shorter: 3 days, was 7 days"
+   ]
+  }
+ },
+ "noBy": {
+  "status": 400,
+  "body": {
+   "error": "by is required: \"owner\", or the name of the agent that edits",
+   "code": "no_by"
+  }
+ },
+ "saved": {
+  "status": 200,
+  "body": {
+   "line": 1,
+   "key": "checkout",
+   "proof": {
+    "target": {
+     "comparison": "<",
+     "number": 3,
+     "unit": "seconds"
+    },
+    "window": {
+     "count": 3,
+     "unit": "days",
+     "reason": "three working days of traffic"
+    },
+    "trigger": {
+     "type": "clock",
+     "at": "14:00"
+    },
+    "source": {
+     "type": "web-page",
+     "url": "https://status.example.com/api/checkout",
+     "read": "p95_seconds"
+    },
+    "readOn": "anywhere"
+   },
+   "state": "met",
+   "reason": "held from 2026-12-14 14:00 to 2026-12-17 14:00",
+   "lock": {
+    "locked": false,
+    "waitsFor": 0
+   },
+   "checkIns": [
+    {
+     "kind": "value",
+     "value": 2.4,
+     "made": 1797256800000,
+     "source": "web-page https://status.example.com/api/checkout p95_seconds",
+     "counts": true
+    },
+    {
+     "kind": "value",
+     "value": 2.3,
+     "made": 1797343200000,
+     "source": "web-page https://status.example.com/api/checkout p95_seconds",
+     "counts": true
+    },
+    {
+     "kind": "value",
+     "value": 2.2,
+     "made": 1797429600000,
+     "source": "web-page https://status.example.com/api/checkout p95_seconds",
+     "counts": true
+    },
+    {
+     "kind": "value",
+     "value": 2.5,
+     "made": 1797516000000,
+     "source": "web-page https://status.example.com/api/checkout p95_seconds",
+     "counts": true
+    },
+    {
+     "kind": "value",
+     "value": 2.3,
+     "made": 1797602400000,
+     "source": "web-page https://status.example.com/api/checkout p95_seconds",
+     "counts": true
+    }
+   ],
+   "edits": [
+    {
+     "by": "owner",
+     "at": 1797606000000,
+     "changes": [
+      {
+       "field": "target",
+       "from": {
+        "comparison": "<",
+        "number": 2,
+        "unit": "seconds"
+       },
+       "to": {
+        "comparison": "<",
+        "number": 3,
+        "unit": "seconds"
+       }
+      },
+      {
+       "field": "window",
+       "from": {
+        "count": 7,
+        "unit": "days",
+        "reason": "covers one full week of traffic"
+       },
+       "to": {
+        "count": 3,
+        "unit": "days",
+        "reason": "three working days of traffic"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "ticket": {
+  "lines": [
+   {
+    "line": 1,
+    "key": "checkout",
+    "text": "Checkout opens in under 2 seconds",
+    "detail": null,
+    "state": "wait",
+    "value": "0",
+    "evidence": null,
+    "run": "r0",
+    "at": 1797606000000,
+    "method": "scratch",
+    "next": null,
+    "wake": null,
+    "due": 1800198000000,
+    "waits": null,
+    "proof": {
+     "target": {
+      "comparison": "<",
+      "number": 3,
+      "unit": "seconds"
+     },
+     "window": {
+      "count": 3,
+      "unit": "days",
+      "reason": "three working days of traffic"
+     },
+     "trigger": {
+      "type": "clock",
+      "at": "14:00"
+     },
+     "source": {
+      "type": "web-page",
+      "url": "https://status.example.com/api/checkout",
+      "read": "p95_seconds"
+     },
+     "readOn": "anywhere"
+    },
+    "after": null,
+    "mark": {
+     "state": "met",
+     "reason": "held from 2026-12-14 14:00 to 2026-12-17 14:00",
+     "since": 1797606000000
+    },
+    "edits": [
+     {
+      "by": "owner",
+      "at": 1797606000000,
+      "changes": [
+       {
+        "field": "target",
+        "from": {
+         "comparison": "<",
+         "number": 2,
+         "unit": "seconds"
+        },
+        "to": {
+         "comparison": "<",
+         "number": 3,
+         "unit": "seconds"
+        }
+       },
+       {
+        "field": "window",
+        "from": {
+         "count": 7,
+         "unit": "days",
+         "reason": "covers one full week of traffic"
+        },
+        "to": {
+         "count": 3,
+         "unit": "days",
+         "reason": "three working days of traffic"
+        }
+       }
+      ]
+     }
+    ],
+    "nextCheck": 1797688800000,
+    "parents": [],
+    "locked": false,
+    "waitsFor": 0,
+    "typedProof": {
+     "proof": {
+      "target": {
+       "comparison": "<",
+       "number": 3,
+       "unit": "seconds"
+      },
+      "window": {
+       "count": 3,
+       "unit": "days",
+       "reason": "three working days of traffic"
+      },
+      "trigger": {
+       "type": "clock",
+       "at": "14:00"
+      },
+      "source": {
+       "type": "web-page",
+       "url": "https://status.example.com/api/checkout",
+       "read": "p95_seconds"
+      },
+      "readOn": "anywhere"
+     },
+     "state": "met",
+     "reason": "held from 2026-12-14 14:00 to 2026-12-17 14:00",
+     "lock": {
+      "locked": false,
+      "waitsFor": 0
+     },
+     "checkIns": [
+      {
+       "kind": "value",
+       "value": 2.4,
+       "made": 1797256800000,
+       "source": "web-page https://status.example.com/api/checkout p95_seconds",
+       "counts": true
+      },
+      {
+       "kind": "value",
+       "value": 2.3,
+       "made": 1797343200000,
+       "source": "web-page https://status.example.com/api/checkout p95_seconds",
+       "counts": true
+      },
+      {
+       "kind": "value",
+       "value": 2.2,
+       "made": 1797429600000,
+       "source": "web-page https://status.example.com/api/checkout p95_seconds",
+       "counts": true
+      },
+      {
+       "kind": "value",
+       "value": 2.5,
+       "made": 1797516000000,
+       "source": "web-page https://status.example.com/api/checkout p95_seconds",
+       "counts": true
+      },
+      {
+       "kind": "value",
+       "value": 2.3,
+       "made": 1797602400000,
+       "source": "web-page https://status.example.com/api/checkout p95_seconds",
+       "counts": true
+      }
+     ],
+     "edits": [
+      {
+       "by": "owner",
+       "at": 1797606000000,
+       "changes": [
+        {
+         "field": "target",
+         "from": {
+          "comparison": "<",
+          "number": 2,
+          "unit": "seconds"
+         },
+         "to": {
+          "comparison": "<",
+          "number": 3,
+          "unit": "seconds"
+         }
+        },
+        {
+         "field": "window",
+         "from": {
+          "count": 7,
+          "unit": "days",
+          "reason": "covers one full week of traffic"
+         },
+         "to": {
+          "count": 3,
+          "unit": "days",
+          "reason": "three working days of traffic"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    "reason": null
+   }
+  ]
+ }
+}

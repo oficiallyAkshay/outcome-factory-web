@@ -1,0 +1,320 @@
+/* The outcome card (web/card/*.js), after the graph card study. One colour, the accent the owner picks in Settings
+   (--acc); red only for what failed. Values are the study's defaults. */
+.oc, .oc-pop, .oc-tk-tip { --c-gap:var(--s2); --c-pad:var(--s3); --row-h:32px; --c-pt:14px; --c-px:14px; --c-r:4px; --cell:18px; --r-cell:3px; --cell-gap:6px; --badge-h:33px; --badge-x:8px; --port-top:20px; --tip-bg:var(--surf2); --tip-line:var(--line3); --tip-r:var(--c-r); --tip-shadow:0 6px 18px var(--shade-500); --tip-x:-6px; --tip-y:8px }
+.oc-tip .act { display:block; margin-top:var(--s1); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color:var(--muted) }
+.gn.ocn { background:none; border:0; box-shadow:none; padding:0; overflow:visible }
+/* An outcome card's notches are big handles, as in Miro's graph: 14px on screen at every zoom (camera.js sets --gk, the
+   zoom, and the scale undoes it), and the one under the pointer grows to 20px. The ::after grab ring scales with it. */
+.gn.ocn > .port { top:var(--port-top, 20px); box-sizing:border-box; width:14px; height:14px; margin-top:-7px; border-width:1.5px; z-index:var(--z-raised); scale:calc(1 / var(--gk, 1)); transition:scale .12s, background-color .12s }
+.gn.ocn > .port.in { left:-7px } .gn.ocn > .port.out { right:-7px }
+.gn.ocn > .port:hover, .linking .gn.ocn > .port.hot { position:absolute; scale:calc(20 / 14 / var(--gk, 1)); background:var(--acc); border-color:var(--acc) }
+.linking .gn.ocn > .port.hot { position:absolute; transform:none } /* the grow above, not graph.css's scale(1.5) on top of it */
+.oc { position:relative; width:100%; font-size:13px; line-height:1.5; color:var(--text) }
+.oc-card { position:relative; background:var(--surf); border:1px solid var(--line2); border-radius:var(--c-r); box-shadow:0 1px 0 var(--lift-30) inset, 0 8px 24px var(--shade-350); transition:border-color .12s }
+.gn.ocn:hover .oc-card { border-color:var(--line3) }
+.gn.ocn.sel .oc-card { border-color:var(--edge) }
+.oc.run .oc-card { border-color:color-mix(in srgb, var(--acc) 45%, transparent) }
+.oc-revring { position:absolute; inset:-1px; width:calc(100% + 2px); height:calc(100% + 2px); overflow:visible; pointer-events:none; z-index:var(--z-lift) } /* under the badges, which sit on the same edge */
+.oc-revring rect { x:.75px; y:.75px; width:calc(100% - 1.5px); height:calc(100% - 1.5px); rx:var(--c-r); fill:none; stroke-width:1.5px; stroke:var(--acc); stroke-dasharray:28 72; animation:oc-trace 3.2s linear infinite }
+@keyframes oc-trace { from { stroke-dashoffset:0 } to { stroke-dashoffset:-100 } }
+@media (prefers-reduced-motion:reduce) { .oc-revring { display:none } }
+.oc .oc-hd { padding:var(--c-pt) var(--c-px); background:var(--lift-35); border-radius:calc(var(--c-r) - 1px) }
+.oc .oc-id { font-size:12px; line-height:1; color:var(--faint); font-variant-numeric:tabular-nums; letter-spacing:.02em }
+.oc .oc-tt { color:var(--text); margin-top:7px; font-size:15px; font-weight:520; line-height:1.4; letter-spacing:-.006em; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
+/* While lines wait for proof: one quiet line under the title; only the not met count is red */
+.oc .oc-pw { font-size:12px; color:var(--muted); margin-top:2px }
+.oc .oc-out { font-size:12px; color:var(--muted); margin-top:2px }
+.oc-out a { color:inherit; font-weight:600 }
+.oc-out b { color:var(--text); font-weight:inherit }
+.oc-pw b { color:var(--bad-text); font-weight:inherit }
+.oc.has-badge.review .oc-hd { padding-top:max(var(--c-pt), calc(var(--badge-h) / 2 + var(--c-gap))) }
+
+/* the badge: on the top-right corner, clear of the ID; it never moves */
+.oc-badges { position:absolute; z-index:var(--z-raised); left:var(--badge-x); right:var(--badge-x); top:0; translate:0 -50%; display:flex; flex-direction:row-reverse; gap:6px; pointer-events:none } .oc-badges > * { pointer-events:auto }
+.oc-badge { position:relative; flex:0 1 auto; min-width:0; display:inline-flex; align-items:center; gap:var(--c-gap); height:var(--badge-h); padding:0 var(--c-pad); border-radius:16px; font-size:12px; font-weight:560; white-space:nowrap; border:1px solid }
+.oc-badge.you { text-decoration:none; cursor:pointer; background:color-mix(in srgb, var(--acc) 14%, var(--surf)); border-color:color-mix(in srgb, var(--acc) 55%, transparent); color:var(--acc) }
+.oc-badge.bad { background:color-mix(in srgb, var(--bad) 14%, var(--surf)); border-color:var(--bad-line); color:var(--bad-text) }
+.oc-badge.rev { justify-content:flex-start; background:color-mix(in srgb, var(--acc) 10%, var(--surf)); border-color:color-mix(in srgb, var(--acc) 45%, transparent); color:var(--acc) }
+.oc-badge.rev span { overflow:hidden; text-overflow:ellipsis }
+
+/* the lines: a darker body under the header, each line with its cells */
+.oc-rows { display:grid; grid-template-columns:minmax(0,1fr); border-top:1px solid var(--line2); padding:var(--c-gap) 0; background:var(--shade-380); border-radius:0 0 calc(var(--c-r) - 1px) calc(var(--c-r) - 1px) }
+.oc-rows ~ * { display:none }
+.oc-rows ~ .oc-rows.oc-lines { display:grid }
+.oc:has(.oc-rows) .oc-hd { border-bottom-left-radius:0; border-bottom-right-radius:0 }
+.oc-row { display:grid; grid-template-columns:minmax(0,1fr) max-content; align-items:center; column-gap:var(--c-pad); min-height:var(--row-h); padding:0 var(--c-px); font-size:13px; line-height:1.35; color:var(--muted) }
+.oc-row .lb { min-width:0; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical } /* a long line wraps to two rows; no native title tip on it */
+/* Each Done-when line has one mark in its own column before the words (card/view.js markHtml): a line with no proof keeps the plain
+   ring, or the small check once the review marked it met (the done fill of the cells); a proof line draws the 18 px fingerprint,
+   edge grey while locked, bright while it waits for proof, quiet grey with a check badge once met, dark on a red disc when not met. A row with no mark (a loose row) keeps two columns. */
+.oc-row:not(.loose) { grid-template-columns:18px minmax(0,1fr) max-content }
+.oc-row > :is(.oc-ring, .oc-met, .oc-fp) { justify-self:center }
+.oc-ring { width:14px; height:14px; border-radius:50%; box-sizing:border-box; border:1.5px solid var(--line3) }
+.oc-fp { position:relative; width:18px; height:18px; display:grid; place-items:center; color:var(--text) }
+.oc-fp .ico { width:18px; height:18px; stroke-width:2 }
+.oc-fp.fp-lock { color:var(--edge) }
+.oc-fp.fp-ok { color:var(--faint) }
+.oc-fp.fp-ok i { position:absolute; right:-3px; bottom:-3px; width:10px; height:10px; border-radius:50%; background:var(--done); color:var(--done-ink); display:grid; place-items:center; box-shadow:0 0 0 1.5px var(--surf) }
+.oc-fp.fp-ok i svg { width:7px; height:7px; stroke:currentColor; fill:none; stroke-width:4; stroke-linecap:round; stroke-linejoin:round }
+.oc-fp.fp-bad { border-radius:50%; background:var(--bad); color:var(--bg) }
+.oc-fp.fp-bad .ico { width:12px; height:12px; stroke-width:2.4 }
+/* A line under the line it depends on: 22 px in a level, joined to its parent by a short └ as the approved mock draws it (line-states.html):
+   a vertical that leaves the bottom of the parent's mark at its centre and an elbow that ends touching the left of the child's mark,
+   at every depth; a parent with several children shares one vertical that stops at its last child. Each piece reaches up across the
+   gap above its row (--rg: none, or the wired card's row gap), so the pieces join.
+   --m is half the row's mark: 7 px for the ring or check, 9 px for the fingerprint. The ticket squares keep the row's right column. */
+.oc-row.tree { position:relative; padding-left:calc(var(--c-px) + var(--d) * 22px); --m:7px } .oc-row.tree:has(> .oc-fp) { --m:9px }
+/* Each piece is a 1 px left border centred on the mark it hangs from: the mark's column is 18 px, so its centre is 9 px in. */
+.oc-row .gd { position:absolute; top:calc(-1 * var(--rg, 0px)); bottom:0; left:calc(var(--c-px) + (var(--k) - 1) * 22px + 8.5px); width:0; border-left:1px solid var(--line3); pointer-events:none }
+.oc-row .gd.e { bottom:calc(50% - .5px) } .oc-row .gd.e.more { bottom:0 }
+.oc-row .gd.e::after { content:''; position:absolute; left:-1px; top:calc(100% - 1px); width:calc(22.5px - var(--m)); border-top:1px solid var(--line3) }
+.oc-row .gd.e.more::after { top:calc(var(--rg, 0px) + (100% - var(--rg, 0px)) / 2 - .5px) }
+.oc-row .gd.dn { top:calc(50% + var(--m)) } /* from the bottom of its own mark, never through it */
+.oc-met { width:14px; height:14px; border-radius:50%; background:var(--done); color:var(--done-ink); display:grid; place-items:center }
+.oc-met svg { width:9px; height:9px; stroke:currentColor; fill:none; stroke-width:3.5; stroke-linecap:round; stroke-linejoin:round }
+.oc-row.m .lb { color:var(--faint) } .oc-row.loose .lb { color:var(--faint); font-style:italic }
+.oc-row .tks { display:flex; gap:var(--cell-gap); align-items:center; justify-content:flex-end; width:max-content; min-width:calc(6 * var(--cell) + 5 * var(--cell-gap)); flex:none } /* a row with more than six marks widens its own column; it never spills over the line text */
+.oc-tk.more { box-shadow:none; width:auto; min-width:var(--cell); padding:0 4px; background:var(--line2); color:var(--text); font-size:12px; font-weight:600; cursor:default }
+.oc-all { position:absolute; z-index:var(--z-tip); right:var(--tip-x); bottom:100%; padding-bottom:var(--tip-y); visibility:hidden; cursor:default }
+.oc-all::before { content:""; position:absolute; inset:0 0 var(--tip-y); background:var(--tip-bg); border:1px solid var(--tip-line); border-radius:var(--tip-r); box-shadow:var(--tip-shadow) }
+.oc-all .h, .oc-all .g { position:relative } .oc-all .h { display:block; padding:var(--c-gap) var(--c-pad) 0; font-size:12px; font-weight:400; color:var(--faint); text-align:left }
+.oc-all .g { display:grid; grid-template-columns:repeat(8, var(--cell)); gap:var(--cell-gap); padding:var(--c-gap) var(--c-pad) var(--c-pad) }
+.oc-tk.more:hover > .oc-all, .oc-tk.more:focus-within > .oc-all { visibility:visible }
+
+/* cells: one per ticket. Filled done, numbered to do, a turning edge while running, accent when it asks, red stopped */
+.oc-tk { width:var(--cell); height:var(--cell); border-radius:var(--r-cell); position:relative; display:grid; place-items:center; flex:none; font-style:normal; text-decoration:none; font-size:12px; font-weight:560; font-variant-numeric:tabular-nums; line-height:1; cursor:pointer }
+.oc-tk:hover { box-shadow:var(--cell-ring, inset 0 0 0 1px var(--line2)), 0 0 0 1.5px var(--text) }
+/* The look of each letter, and the running light, are in cells.css (.c.<letter>): the card's cell is that cell as a link, and .oc-tk only lays it out. */
+/* Card size on the one look per letter (cells.css): the tick fills more of the square, so a done cell is never taken for a waiting one. */
+.oc-tk.d::after { width:88%; height:88% }
+.oc-tk .od { position:absolute; left:50%; top:50%; width:6px; height:6px; margin:-3px 0 0 -3px; border-radius:50%; background:var(--text); pointer-events:none } /* his next step: the only glyph in the square, centred */
+.oc-tk.to-you::before { content:""; position:absolute; inset:14%; background:var(--ask); -webkit-mask:var(--qmark) center/contain no-repeat; mask:var(--qmark) center/contain no-repeat; pointer-events:none } /* running, and it ends with a question for him */
+.oc-tk.n3 { font-size:12px; letter-spacing:-.02em } .oc-tk:not(.more) { min-width:var(--cell); max-width:var(--cell); padding:0; box-sizing:border-box }
+
+/* a cell's hover: its ID and state, its title, what it does now */
+.oc-tip { position:absolute; z-index:var(--z-pane); right:var(--tip-x); bottom:calc(100% + var(--tip-y)); width:260px; padding:var(--c-gap) var(--c-pad); background:var(--tip-bg); border:1px solid var(--tip-line); border-radius:var(--tip-r); box-shadow:var(--tip-shadow); visibility:hidden; pointer-events:none; text-align:left; display:grid; gap:4px; font-weight:400; cursor:default }
+.oc-tk > .oc-tip { display:none } /* the tip is drawn once, beside the card (card/hover.js cellTips) */
+.oc-tk-tip { width:300px; font-size:13px; line-height:1.5; color:var(--text); position:fixed; right:auto; bottom:auto; z-index:var(--z-hover); white-space:normal; visibility:hidden }
+.oc-tip .t { white-space:nowrap }
+.oc-tip .h { display:flex; justify-content:space-between; gap:10px; font-size:12px; color:var(--faint); font-variant-numeric:tabular-nums }
+.oc-tip .w.r, .oc-tip .w.a, .oc-tip .w.q { color:var(--acc) } .oc-tip .w.g, .oc-tip .m.g, .oc-tip .w.p, .oc-tip .m.p { color:var(--muted) } .oc-tip .w.x { color:var(--bad-text) }
+.oc-tip .n { font-size:12.5px; color:var(--text); line-height:1.4 }
+.oc-tip .m { font-size:12px; color:var(--acc) }
+
+/* an outcome that holds outcomes: one edge, like every card; each child is a small card with its state */
+.oc-rows.kids { padding:var(--c-gap) var(--c-px) var(--c-pad); /* a child card's left edge is the header text's left edge, and its right edge the cell's */ gap:var(--c-gap); isolation:isolate }
+.oc-kid { display:flex; align-items:center; gap:var(--c-gap); min-height:var(--kid-h, 38px); padding:0 var(--c-gap) 0 0; border:1px solid var(--line2); border-radius:var(--c-r); background:var(--surf); color:var(--text); font-size:13px; transition:opacity .12s, background .12s, border-color .12s; position:relative }
+.oc-kid:hover { background:color-mix(in srgb, var(--ask-ink) 3%, var(--surf)); border-color:var(--line3) }
+.oc-kid .kl { flex:1; min-width:0; align-self:stretch; display:flex; align-items:center; gap:var(--c-gap); padding-left:var(--c-pad); color:inherit; text-decoration:none }
+.oc-kid .kt { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.oc-kid .kw { flex:none; font-size:12px; color:var(--faint); white-space:nowrap } .oc-kid .kw.q { color:var(--acc) } .oc-kid .kw.x { color:var(--bad-text) }
+.oc-kid .tks { flex:none; display:flex; align-items:center; gap:var(--cell-gap) }
+.oc-kid:has(.tks > .c.g) .kq.mg { display:none } /* the merge cell already shows the GitHub mark; one mark a row */
+.oc-kid.all .kt { color:var(--muted) }
+:is(.oc-kid, .wssw) .kq { flex:none; font-size:12px; font-weight:560 }
+:is(.oc-kid, .wssw) .kq.qn { height:18px; padding:0 6px; border-radius:4px; background:var(--acc); color:var(--acc-ink); display:inline-flex; align-items:center; font-size:12px; font-weight:700 }
+.oc-kid .kdone { flex:none; width:22px; height:22px; border-radius:50%; background:var(--done); color:var(--done-ink); display:grid; place-items:center }
+.oc-kid .kdone svg { width:14px; height:14px; stroke:currentColor; fill:none; stroke-width:3; stroke-linecap:round; stroke-linejoin:round }
+.oc .chk svg { width:11px; height:11px; stroke:currentColor; fill:none; stroke-width:3; stroke-linecap:round; stroke-linejoin:round }
+.oc-rows.kids.focusing .oc-kid:not(.focus) { color:var(--faint); background:var(--win) }
+.oc-kid.focus { background:color-mix(in srgb, var(--ask-ink) 5%, var(--surf)); border-color:color-mix(in srgb, var(--acc) 55%, transparent) }
+
+/* done: faded, a gray check, when */
+.oc.done .oc-card { background:var(--surf); border-color:var(--line) }
+.oc.done .oc-tt { color:var(--faint); font-weight:500; padding-right:40px }
+.oc.done .oc-id { color:var(--faint) }
+.oc.done .oc-when { font-size:12px; color:var(--faint); margin-top:2px }
+.oc .chk { position:absolute; right:14px; top:50%; translate:0 -50%; width:24px; height:24px; border-radius:50%; background:var(--done); color:var(--done-ink); display:grid; place-items:center }
+
+/* the hover chain: a child's card to the right, a line to it, everything else faded */
+.oc-pop { position:fixed; z-index:var(--z-modal); width:420px; pointer-events:none; opacity:0; visibility:hidden }
+.oc-pop.on { opacity:1; visibility:visible; pointer-events:auto } /* appears at once, fully opaque: no fade through the rows behind */
+.oc-pop .oc-card { box-shadow:0 14px 30px var(--shade-550) }
+#oc-link { position:fixed; inset:0; width:100vw; height:100vh; z-index:var(--z-pop); pointer-events:none; overflow:visible }
+#oc-link path { fill:none; stroke:color-mix(in srgb, var(--acc) 60%, transparent); stroke-width:1.5 }
+#oc-link circle { fill:var(--acc) }
+.gn { transition:filter .15s } .gwires { transition:opacity .15s }
+body.oc-focus .gworld .gn:not(.oc-keep) { filter:brightness(.55) } body.oc-focus .gworld .gwires { opacity:.25 }
+.oc-anim { width:23px; height:23px; flex:none }
+/* Order numbers in to-do cells: a switch on the graph toolbar */
+body.no-nums .oc-tk.n { font-size:0 } body.no-nums .oc-tk.n .oc-tip { font-size:13px }
+
+/* The card header holds the for-you mark in its top-right. */
+.oc .oc-hd { position:relative }
+.oc .oc-tt { padding-right:60px }
+/* The just-filed badge (it reuses the paused class, which no card state sets any more). */
+.oc-badge.paused { background:color-mix(in srgb, var(--surf) 90%, var(--white)); border-color:var(--line); color:var(--text) }
+/* The stop sign: a red octagon on a post, standing above the card's top left (design C). A click takes it off. Red is kept for the sign and a failed run. */
+.sign-oct { display:block; width:16px; height:16px; flex:none } .sign-oct path { fill:var(--bad) } .sign-oct .ring { fill:none; stroke:var(--sign-ink); stroke-width:1.2 }
+.oc-sign { position:absolute; left:18px; top:-52px; z-index:var(--z-raised); display:flex; flex-direction:column; align-items:center; padding:0; border:0; background:none; cursor:pointer }
+.oc-sign .sign-oct { width:40px; height:40px } .oc-sign i { width:2px; height:12px; background:var(--edge) }
+.oc-sign:hover .sign-oct, .oc-sign:focus-visible .sign-oct { outline:2px solid var(--text); outline-offset:2px; border-radius:6px }
+/* Its hover names what a click does, beside the sign, in the graph's tip look. */
+.oc-sign::after { content:attr(data-tip); position:absolute; left:52px; top:8px; white-space:nowrap; font-size:var(--t4); font-weight:var(--w-med); color:var(--text); background:var(--float-bg-solid); border:1px solid var(--line2); border-radius:var(--r-sm); padding:4px 8px; box-shadow:var(--shadow); visibility:hidden; pointer-events:none }
+.oc-sign:hover::after, .oc-sign:focus-visible::after { visibility:visible }
+/* A pointer on the sign is not a pointer on the card: its lines stay shut, so the card never grows out of its held zone. */
+.oc:not(.run):not(.ci):not(.review):has(> .oc-sign:is(:hover, :focus)) .oc-rows:not(.kids) { display:none !important }
+
+/* A child row whose own review is running. */
+.oc-kid .kq.rv { height:18px; padding:0 8px; border-radius:9px; display:inline-flex; align-items:center; font-size:12px; color:var(--acc); background:color-mix(in srgb, var(--acc) 10%, var(--surf)); border:1px solid color-mix(in srgb, var(--acc) 45%, transparent) }
+
+/* Done-when lines open on hover, and stay open while the card runs or is in review (the card study's rule). The open
+   lines sit over what is below, so a card keeps its size and its wires do not move. */
+.oc:not(.run):not(.ci):not(.review) .oc-rows:not(.kids) { display:none }
+.oc:not(.run):not(.ci):not(.review):hover .oc-rows:not(.kids), .oc:not(.run):not(.ci):not(.review):focus-within .oc-rows:not(.kids) { display:grid; position:absolute; left:0; right:0; top:100%; z-index:var(--z-over); background:var(--surf); border:1px solid var(--line2); border-top:0; box-shadow:0 12px 28px var(--shade-450) }
+/* A holding card whose own tickets are not all done (.due) always shows them: with every child ticked, nothing else says why it is open. */
+.oc.holds:not(.run):not(.ci):not(.review) .oc-rows.oc-lines.due:not(.kids) { display:grid; position:static; box-shadow:none; border-width:1px 0 0 }
+/* Move cards: a card keeps its closed size while it is picked up, dragged and dropped, so its lines never open over the cards below. */
+.arranging .oc:not(.run):not(.ci):not(.review) .oc-rows:not(.kids):not(.due), .arranging .oc.done .oc-rows { display:none !important }
+.oc:not(.run):not(.ci):not(.review):hover .oc-hd, .oc:not(.run):not(.ci):not(.review):focus-within .oc-hd { border-bottom-left-radius:0; border-bottom-right-radius:0 }
+.oc-kid .kq.mg { color:var(--dim); border:1px solid var(--line2); border-radius:999px; width:20px; height:18px; padding:0; display:inline-grid; place-items:center } /* the GitHub mark alone, no word; its title and aria-label name it */
+
+.oc-tk.more.done { width:auto; min-width:var(--cell); padding:0 5px; gap:3px; display:inline-flex; align-items:center; justify-content:center; background:var(--done); color:var(--done-ink) }
+.oc-tk.more.done svg { width:10px; height:10px; stroke:currentColor; fill:none; stroke-width:3.2; stroke-linecap:round; stroke-linejoin:round }
+
+/* A line's cells take the room they need (up to 5 cells and two chips) and the label shortens, never the other way round. */
+.oc-row .tks { max-width:none; flex-wrap:nowrap } /* never capped to a share of the row: the cells decide the column, the line text takes the rest */
+.oc-none { font-size:12px; color:var(--faint); white-space:nowrap; font-style:italic }
+.oc-row.wait .lb, .oc-kid.wait .kt { color:var(--faint) } .oc-row > .oc-tip, .oc-kid > .oc-tip { display:none } /* a waiting line is muted; its tip is drawn beside the card (card/hover.js) */
+/* A Done-when line's card (card/view.js lineTip), in the page's one tip box beside the outcome card: the head, then one section a part,
+   each under a thin rule. The box takes the pointer and scrolls inside when a list is long. */
+.oc-tk-tip.oc-lt { width:360px; padding:0; gap:0; font-size:12px; line-height:1.45; color:var(--dim); overflow-wrap:anywhere; pointer-events:auto; box-shadow:0 10px 28px var(--shade-550) }
+.oc-lt > span { display:block }
+.oc-lt .lc-h { display:grid; grid-template-columns:18px minmax(0,1fr); gap:10px; align-items:start; padding:12px 14px 10px }
+.oc-lt .lc-h b { display:block; font-size:13px; font-weight:560; color:var(--text); line-height:1.35 }
+.oc-lt .lc-st { display:block; margin-top:2px; color:var(--muted) }
+.oc-lt .lc-sec { display:grid; gap:4px; border-top:1px solid var(--line2); padding:9px 14px }
+.oc-lt .lc-k { font-size:12px; color:var(--faint); letter-spacing:.02em; text-transform:uppercase }
+/* The stage track (the proof study, option C): Build, Prove, Met; the stage now is lifted on an accent rule, red when not met. */
+/* The three stages are a read-only line of progress: no boxes or underline, which read as tabs to click. */
+.oc-lt .lc-trk { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); column-gap:12px; border-top:1px solid var(--line2); padding:8px 14px }
+.oc-lt .lc-sg { display:grid; align-content:start; gap:1px; color:var(--faint); font-size:12px } .oc-lt .lc-sg b { font-size:12px; color:var(--faint); font-weight:520 }
+.oc-lt .lc-sg b::before { content:""; display:inline-block; width:6px; height:6px; margin-right:5px; border-radius:50%; box-shadow:inset 0 0 0 1px var(--line3); vertical-align:1px }
+.oc-lt .lc-sg.past b::before { background:var(--done); box-shadow:none }
+.oc-lt .lc-sg.on b { color:var(--text) } .oc-lt .lc-sg.on b::before { background:var(--acc); box-shadow:none }
+.oc-lt .lc-sg.bad b { color:var(--bad-text) } .oc-lt .lc-sg.bad b::before { background:var(--bad); box-shadow:none }
+.oc-lt .lc-say { font-size:14px; line-height:1.45; color:var(--text) } .oc-lt .lc-now { gap:6px } .oc-lt .lc-full > summary { color:var(--faint); font-size:12px } .oc-lt .lc-full > span { color:var(--muted) }
+.oc-lt .lc-big { font-size:22px; font-weight:560; color:var(--text); font-variant-numeric:tabular-nums } .oc-lt .lc-big.ok { color:var(--done) } .oc-lt .lc-big.no { color:var(--bad-text) }
+.oc-lt .lc-gw { font-size:13px; font-weight:400; color:var(--muted) } .oc-lt .lc-what { color:var(--muted) }
+/* Clipped text that opens: two lines and More; open, all of it and Less. A fold shows its summary only. */
+.oc-lt .lc-more > summary { list-style:none; cursor:pointer; overflow-wrap:anywhere } .oc-lt .lc-more > summary::-webkit-details-marker { display:none }
+.oc-lt .lc-more > summary > span { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden } .oc-lt .lc-more[open] > summary > span { display:block }
+.oc-lt .lc-more > summary::after { content:'More'; display:block; font-size:12px; color:var(--acc) } .oc-lt .lc-more[open] > summary::after { content:'Less' }
+.oc-lt .lc-more.fold > summary::after { display:inline; margin-left:6px; content:'Show' } .oc-lt .lc-more.fold[open] > summary::after { content:'Hide' }
+.oc-lt .lc-hist > summary { cursor:pointer; list-style:none; display:flex; align-items:center; gap:6px } .oc-lt .lc-hist > summary::-webkit-details-marker { display:none }
+.oc-lt .lc-hist > summary::after { content:'Show'; margin-left:auto; font-size:12px; color:var(--acc) } .oc-lt .lc-hist[open] > summary::after { content:'Hide' }
+.oc-lt .lc-hist[open] > summary { margin-bottom:6px } .oc-lt .lc-n { color:var(--faint); font-size:12px } .oc-lt .lc-hist[open] > summary .lc-own { display:none }
+.oc-lt .lc-nx { color:var(--muted) } .oc-lt .lc-nx b { color:var(--text); font-weight:520 }
+.oc-lt .lc-lock { display:flex; align-items:center; gap:8px; color:var(--faint) } .oc-lt .lc-lock b { color:var(--text); font-weight:520 }
+/* The check-ins: seven cells a row at most, oldest on the left; filled when it meets, red when it misses, hatched when skipped, outlined red when unread. */
+.oc-lt .lc-c em:empty { display:none } .oc-lt .lc-c { align-content:start }
+.oc-lt .lc-cells.one { grid-template-columns:1fr } .oc-lt .lc-of { justify-self:end; font-size:12px; color:var(--faint) }
+.oc-lt .lc-c.due i { color:var(--muted); font-weight:400; font-size:12px; white-space:nowrap; padding:0; box-shadow:none; border:1px dashed var(--line3) } .oc-lt .lc-c.due em { color:var(--muted) }
+.oc-lt .lc-graph { display:grid; gap:3px; margin-top:4px } .oc-lt .lc-plot { position:relative; height:64px; margin:14px 4px 0; border-bottom:1px solid var(--line2) }
+.oc-lt .lc-plot svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible } .oc-lt .lc-plot :is(polyline, line) { fill:none; vector-effect:non-scaling-stroke }
+.oc-lt .lc-plot polyline { stroke:var(--done); stroke-width:1.5 } .oc-lt .lc-plot .lim { stroke:var(--acc); stroke-width:1; stroke-dasharray:4 3 }
+.oc-lt .lc-pt { position:absolute; width:7px; height:7px; margin:-3.5px; border-radius:50%; background:var(--done) } .oc-lt .lc-pt.no { background:var(--bad) } .oc-lt .lc-pt.manual { box-shadow:inset 0 0 0 1.5px var(--done); background:transparent }
+.oc-lt .lc-pt em { position:absolute; bottom:9px; left:50%; transform:translateX(-50%); font-style:normal; font-size:12px; color:var(--text); white-space:nowrap; font-variant-numeric:tabular-nums } .oc-lt .lc-pt em.l { left:auto; right:0; transform:none } .oc-lt .lc-pt em.r { left:0; transform:none } .oc-lt .lc-pt.no em { color:var(--bad-text) }
+.oc-lt .lc-lim { position:absolute; right:0; margin-top:2px; font-size:12px; color:var(--acc); white-space:nowrap }
+.oc-lt .lc-axis { display:flex; justify-content:space-between; gap:8px; font-size:12px; color:var(--faint); white-space:nowrap }
+.oc-lt .lc-cells { margin-top:4px; display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:3px }
+.oc-lt .lc-c:last-child em { justify-self:end } .oc-lt .lc-c:first-child em { justify-self:start } .oc-lt .lc-c { display:grid; gap:3px; justify-items:center; font-size:12px; color:var(--faint); min-width:0 } .oc-lt .lc-c em { font-style:normal; min-height:1.2em; white-space:nowrap }
+.oc-lt .lc-c i { width:100%; height:22px; padding:0 2px; box-sizing:border-box; border-radius:3px; box-shadow:inset 0 0 0 1px var(--line3); display:grid; place-items:center; font-style:normal; font-size:12px; font-weight:560; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden }
+.oc-lt .lc-c.ok i { background:var(--done); box-shadow:none; color:var(--done-ink) }
+.oc-lt .lc-c.no i { background:var(--bad); box-shadow:none; color:var(--acc-ink) }
+.oc-lt .lc-c:is(.skip, .un) i { font-size:12px; font-weight:400 }
+.oc-lt .lc-c.skip i { box-shadow:inset 0 0 0 1px var(--line2); color:var(--faint); background:repeating-linear-gradient(135deg, transparent 0 4px, var(--lift-50) 4px 6px) }
+.oc-lt .lc-c.un i { box-shadow:inset 0 0 0 1px var(--bad); color:var(--bad-text) }
+.oc-lt .lc-notes { display:grid; gap:2px; font-size:12px; color:var(--muted) } .oc-lt .lc-notes b { color:var(--text); font-weight:520 } .oc-lt .lc-notes .un b { color:var(--bad-text) }
+.oc-lt .lc-kv { grid-template-columns:72px minmax(0,1fr); gap:3px 10px; align-content:start } .oc-lt .lc-dl { color:var(--faint) }
+.oc-lt .lc-deps { display:grid; gap:3px } .oc-lt .lc-deps > span { display:flex; align-items:center; gap:8px; min-width:0 }
+.oc-lt .lc-deps :is(.oc-ring, .oc-met, .oc-fp) { flex:none; transform:scale(.8) }
+.oc-lt .lc-tks { display:grid; gap:4px } .oc-lt .lc-tks > span { display:grid; grid-template-columns:18px 72px minmax(0,1fr); gap:8px; align-items:center; color:var(--muted) }
+.oc-lt .lc-id { color:var(--text); font-variant-numeric:tabular-nums } .oc-lt .lc-sq { width:var(--cell); height:var(--cell) }
+/* A proof line's head holds its Edit; the edit history lists who, when and each change, newest first. */
+.oc-lt .lc-h:has(> .lc-edit) { grid-template-columns:18px minmax(0,1fr) auto }
+.oc-lt .lc-chk { display:flex; align-items:center; gap:8px; font-size:12px } .oc-lt .lc-chk .btn { height:var(--h-sm); padding:0 8px; font-size:12px; font-weight:400 }
+.oc-lt .lc-edit { height:22px; padding:0 7px; gap:4px; font-size:12px; color:var(--dim); font-weight:400 }
+.oc-lt .lc-eds { display:grid; gap:6px } .oc-lt .lc-ed { display:grid; gap:1px; color:var(--muted) }
+.oc-lt .lc-who { display:flex; flex-wrap:wrap; align-items:center; gap:0 6px; color:var(--faint) } .oc-lt .lc-who b { color:var(--text); font-weight:520 }
+.oc-lt :is(.lc-own, .pe-own) { display:inline-flex; align-items:center; gap:5px; font-size:12px; color:var(--acc); text-transform:none; letter-spacing:0; white-space:nowrap }
+.oc-lt :is(.lc-own, .pe-own)::before { content:""; width:6px; height:6px; border-radius:50%; background:var(--acc) } .oc-lt .pe-own[hidden] { display:none }
+/* The editor (the proof study, option C, its edit state): one field a part of the proof, its engine fault under it in red. */
+.oc-tk-tip.oc-lt.editing { width:400px }
+.oc-lt .pe-form { display:grid; gap:11px }
+.oc-lt .pe-fld { display:grid; gap:5px } .oc-lt .pe-l { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12px; color:var(--faint); letter-spacing:.02em; text-transform:uppercase }
+.oc-lt .pe-row { display:flex; gap:6px; align-items:center; flex-wrap:wrap }
+.oc-lt :is(.pe-in, .pe-sel) { width:auto; height:28px; font-size:12px; padding:0 8px; min-width:0 } .oc-lt .pe-sel { padding-right:4px }
+.oc-lt .pe-n { width:56px; text-align:right } .oc-lt .pe-t { width:116px } .oc-lt .pe-why, .oc-lt .pe-sr .pe-in { width:100% } .oc-lt .pe-grow { flex:1 }
+.oc-lt .pe-in.mono { font-family:var(--mono); font-size:12px }
+.oc-lt [aria-invalid="true"] { border-color:var(--bad) }
+.oc-lt .pe-seg { display:inline-flex; border:1px solid var(--line2); border-radius:var(--r-sm); overflow:hidden; height:28px; flex:none }
+.oc-lt .pe-seg > button { padding:0 9px; font-size:12px; color:var(--muted); background:none; border:0; cursor:pointer } .oc-lt .pe-seg > button + button { border-left:1px solid var(--line2) }
+.oc-lt .pe-seg > button.on { background:var(--lift-90); color:var(--text) } .oc-lt .pe-seg > button:focus-visible { outline:2px solid var(--acc); outline-offset:-2px }
+.oc-lt .pe-hint { font-size:12px; color:var(--muted) }
+.oc-lt .pe-sub { display:grid; gap:6px; padding:2px 0 2px 10px; border-left:2px solid var(--line2); margin-left:2px }
+.oc-lt .pe-sr { display:grid; grid-template-columns:64px minmax(0,1fr); gap:6px; align-items:center } .oc-lt .pe-sr > .pe-seg { justify-self:start } .oc-lt .pe-sl { color:var(--faint); font-size:12px }
+.oc-lt .pe-src > summary { color:var(--faint); font-size:12px } .oc-lt .pe-src > .pe-sub { margin-top:6px }
+.oc-lt .pe-ro { font-size:12px; color:var(--muted); overflow-wrap:anywhere } .oc-lt .pe-ro.mono { font-family:var(--mono); font-size:12px }
+.oc-lt .pe-fault { color:var(--bad-text); font-size:12px }
+.oc-lt .pe-foot { display:flex; justify-content:flex-end; align-items:center; flex-wrap:wrap; gap:8px; padding:10px 14px; border-top:1px solid var(--line2) }
+.oc-lt .pe-foot .pe-fault { flex:1 1 100% }
+.oc-lt .pe-foot .btn { height:28px; font-size:12px }
+
+.oc-badge.rev > span.flip { animation:oc-flip .45s cubic-bezier(.2,.7,.2,1) } @keyframes oc-flip { from { transform:translateY(70%); opacity:0 } to { transform:none; opacity:1 } }
+@media (prefers-reduced-motion:reduce) { .oc-badge.rev > span.flip { animation:none } }
+/* A done card keeps its lines and child rows shut, and opens them on hover over what is below. */
+.oc.done .oc-rows { display:none }
+.oc.done:hover .oc-rows, .oc.done:focus-within .oc-rows { display:grid; position:absolute; left:0; right:0; top:100%; z-index:var(--z-over); background:var(--surf); border:1px solid var(--line2); border-top:0; box-shadow:0 12px 28px var(--shade-450) }
+
+/* The review badge's hover: each review running now, with its live step, in the same tip as a running cell. */
+.oc-tips { position:absolute; z-index:var(--z-pane); right:var(--tip-x); bottom:calc(100% + var(--tip-y)); width:300px; display:grid; gap:var(--cell-gap); visibility:hidden; white-space:normal; cursor:default }
+.oc-badge.rev:hover > .oc-tips, .oc-badge.rev:focus-visible > .oc-tips { visibility:visible }
+.oc-tips .oc-tip { position:static; visibility:inherit; width:auto }
+.oc-badge.rev .oc-tips span { overflow:visible; text-overflow:clip }
+
+/* A child row's running review is the loop alone, no word. */
+.oc-kid canvas.kq.rv { width:18px; height:18px; padding:0; border:0; background:none; border-radius:0 }
+
+/* The Merging tag leads with the GitHub mark. */
+.kq.mg::before { content:""; display:block; width:11px; height:11px; background:currentColor; -webkit-mask:var(--gh-mark) center/contain no-repeat; mask:var(--gh-mark) center/contain no-repeat }
+
+/* For you: a ticket meant for the owner (job owner). A badge on the card and the node and a chip in a cell's tip, never a mark on a cell, and none on a done ticket; blue (the question state) once it is asked. */
+.fy { font-size:12px; font-weight:600; line-height:16px; padding:0 6px; border-radius:999px; border:1px solid var(--line2); color:var(--dim); white-space:nowrap; flex:none; font-style:normal }
+.fy.q { background:var(--ask); border-color:var(--ask); color:var(--ask-ink) }
+.oc-hd .fy { margin-left:auto; align-self:flex-start }
+.oc-tip .fy { margin-left:6px }
+.fy.f { display:inline-flex; align-items:center; gap:4px; color:var(--text); border-color:var(--line3) }
+.fy .fyi { flex:none }
+.id .fy { margin-left:8px; vertical-align:middle }
+/* No browser focus ring on a card, a cell, a row or a badge: the hover and the picked edge already say where you are. */
+.oc, .oc a, .oc-tk, .oc-kid, .oc-badge, .oc-card, .gn { outline:none }
+.oc-tk:focus-visible, .oc-kid:has(.kl:focus-visible), .oc-badge:focus-visible { outline:none; border-color:var(--line3) }
+
+/* A tip you can move into: an invisible bridge on both sides, so the pointer never crosses a gap that closes it. */
+.oc-pop.on::before, .oc-pop.on::after { content:""; position:absolute; top:0; bottom:0; width:14px /* the gap popLeft leaves, so the bridge never lies on the card's cells */ } .oc-pop.on::before { right:100% } .oc-pop.on::after { left:100% }
+/* Find: the card, line, cell or row it opened to. The ring fades out over its last 0.8 s (FIND_RING_MS, 4.2 s, then the class goes). */
+@property --find-c { syntax:'<color>'; inherits:false; initial-value:transparent }
+.find-hit { --find-c:var(--acc); box-shadow:0 0 0 2px var(--find-c) !important; border-radius:var(--r-cell, 4px); animation:find-fade .8s ease 3.4s forwards }
+@keyframes find-fade { to { --find-c:transparent } }
+/* A card opened from a row of a compound card shows itself expanded: no second hover to see its lines. */
+.oc-pop .oc .oc-rows, .oc-pop .oc.done .oc-rows, .oc-pop .oc:not(.run):not(.ci):not(.review) .oc-rows:not(.kids) { display:grid; position:static; box-shadow:none }
+/* Wait wires (wires between cells): a held to-do cell is a dashed well; a dashed wire runs to it from its blocker's cell
+   and ends in a bar. The wire layer sits under the cells and is drawn by card/wires.js from the cells' boxes. A block with wires gets
+   room between its rows for the wires that cross them. */
+.oc-rows.wired { position:relative; --rg:var(--s2); row-gap:var(--rg); padding-bottom:calc(var(--c-gap) + var(--s1)) }
+.oc-wires { position:absolute; left:0; top:0; width:100%; height:100%; overflow:visible; pointer-events:none }
+/* One dash for every wait line: the wire and the held cell's ring. */
+/* The Plan tab's held ticket node (a ready ticket with an open blocker) draws its edge with this same rule (graph.css .gn.wait). */
+.gn.wait .wring rect, .oc-wires .wr { fill:none; stroke:var(--edge); stroke-width:1; stroke-dasharray:1.5 1.5 }
+.oc-wires .br { fill:none; stroke:var(--edge); stroke-width:1.25; stroke-linecap:round }
+.oc-wires .blk-lit { stroke:var(--text) }
+.oc-tk.wait, .slots .c.held, .wslots .c.held { box-shadow:none; color:var(--faint) }
+/* The held cell's ring: the same 1 px, 1.5 on 1.5 off dash as its wire, drawn as a mask so it shows in a +N list too. */
+.oc-tk.wait::before, .slots .c.held::before, .wslots .c.held::before { content:""; position:absolute; inset:0; pointer-events:none; background:var(--edge); -webkit-mask:var(--wait-ring) center/100% 100% no-repeat; mask:var(--wait-ring) center/100% 100% no-repeat;
+  --wait-ring:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Crect x='.5' y='.5' width='17' height='17' rx='2.5' fill='none' stroke='%23000' stroke-width='1' stroke-dasharray='1.5 1.5'/%3E%3C/svg%3E") }
+.oc-tk.blk-lit { box-shadow:var(--cell-ring, inset 0 0 0 1px var(--line2)), 0 0 0 1.5px var(--text) } /* a cell the hovered held cell waits on */
+.oc-tk.wait.blk-lit { box-shadow:0 0 0 1.5px var(--text) }
+.oc-tip .wts, .ptip .wts { display:grid; gap:var(--s0) }
+.oc-tip .wt, .ptip .wt { font-size:12px; color:var(--muted); line-height:1.4 } :is(.oc-tip, .ptip) .wt b { color:var(--text); font-weight:500 } :is(.oc-tip, .ptip) .wt i { font-style:normal; color:var(--faint) }
+.oc-lt .lc-pf { display:grid; gap:2px } .oc-lt .lc-pr { color:var(--muted); font-size:12.5px }

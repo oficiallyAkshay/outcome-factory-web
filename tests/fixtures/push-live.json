@@ -1,0 +1,34 @@
+{
+  "_source": "Shapes of the engine push routes (keys, subscribe, send): values made plainly fake, no real device.",
+  "GET /api/push": {
+    "key": "BEZBS0UtVEVTVC1WQVBJRC1QVUJMSUMtS0VZLU5PVC1SRUFMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "subscriptions": 1
+  },
+  "subscription": {
+    "endpoint": "https://push.example.com/send/fake-test-endpoint",
+    "expirationTime": null,
+    "keys": {
+      "p256dh": "BEZBS0UtVEVTVC1QMjU2REgtTk9ULVJFQUwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "auth": "RkFLRS1URVNULUFVVEgtTw"
+    }
+  },
+  "POST /api/push/subscriptions": {
+    "subscribed": true,
+    "subscriptions": 1
+  },
+  "DELETE /api/push/subscriptions": {
+    "removed": true,
+    "subscriptions": 0
+  },
+  "POST /api/push/test": {
+    "sent": 1,
+    "gone": 0,
+    "failed": 0
+  },
+  "alert": {
+    "kind": "questions",
+    "count": 2,
+    "text": "2 questions wait",
+    "url": "/"
+  }
+}

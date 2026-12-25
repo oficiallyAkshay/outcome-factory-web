@@ -1,0 +1,239 @@
+{
+ "captured": "outcome-factory src/proof-typed.mjs typedView at faaeb8e5, on synthetic rows",
+ "locked": {
+  "proof": {
+   "target": {
+    "comparison": "<",
+    "number": 2,
+    "unit": "seconds"
+   },
+   "window": {
+    "count": 7,
+    "unit": "days",
+    "reason": "covers one full week of traffic"
+   },
+   "trigger": {
+    "type": "clock",
+    "at": "14:00"
+   },
+   "source": {
+    "type": "web-page",
+    "url": "https://status.example.com/api/checkout",
+    "read": "p95_seconds"
+   },
+   "readOn": "anywhere"
+  },
+  "state": "locked",
+  "reason": null,
+  "lock": {
+   "locked": true,
+   "waitsFor": 2
+  },
+  "checkIns": [],
+  "edits": []
+ },
+ "waiting": {
+  "proof": {
+   "target": {
+    "comparison": "<",
+    "number": 2,
+    "unit": "seconds"
+   },
+   "window": {
+    "count": 7,
+    "unit": "days",
+    "reason": "covers one full week of traffic"
+   },
+   "trigger": {
+    "type": "clock",
+    "at": "14:00"
+   },
+   "source": {
+    "type": "web-page",
+    "url": "https://status.example.com/api/checkout",
+    "read": "p95_seconds"
+   },
+   "readOn": "anywhere"
+  },
+  "state": "waiting",
+  "reason": "held since 2026-12-14 14:00",
+  "lock": {
+   "locked": false,
+   "waitsFor": 0
+  },
+  "checkIns": [
+   {
+    "kind": "value",
+    "value": 1.7,
+    "made": 1797256800000,
+    "source": "web-page",
+    "counts": true
+   },
+   {
+    "kind": "value",
+    "value": 1.8,
+    "made": 1797343200000,
+    "counts": true
+   },
+   {
+    "kind": "skipped",
+    "reason": "the stream was paused",
+    "made": 1797429600000,
+    "counts": true
+   },
+   {
+    "kind": "unread",
+    "reason": "the status page answered 503",
+    "made": 1797516000000,
+    "counts": true
+   },
+   {
+    "kind": "value",
+    "value": 1.6,
+    "made": 1797602400000,
+    "counts": true
+   },
+   {
+    "kind": "value",
+    "value": 1.9,
+    "made": 1797688800000,
+    "counts": true
+   }
+  ],
+  "edits": []
+ },
+ "met": {
+  "proof": {
+   "target": {
+    "comparison": "<",
+    "number": 2,
+    "unit": "seconds"
+   },
+   "window": {
+    "count": 7,
+    "unit": "days",
+    "reason": "covers one full week of traffic"
+   },
+   "trigger": {
+    "type": "clock",
+    "at": "14:00"
+   },
+   "source": {
+    "type": "web-page",
+    "url": "https://status.example.com/api/checkout",
+    "read": "p95_seconds"
+   },
+   "readOn": "anywhere"
+  },
+  "state": "met",
+  "reason": "held",
+  "lock": {
+   "locked": false,
+   "waitsFor": 0
+  },
+  "checkIns": [
+   {
+    "kind": "value",
+    "value": 1.7,
+    "made": 1797256800000,
+    "source": "web-page",
+    "counts": true
+   },
+   {
+    "kind": "value",
+    "value": 1.8,
+    "made": 1797343200000,
+    "counts": true
+   },
+   {
+    "kind": "skipped",
+    "reason": "the stream was paused",
+    "made": 1797429600000,
+    "counts": true
+   },
+   {
+    "kind": "unread",
+    "reason": "the status page answered 503",
+    "made": 1797516000000,
+    "counts": true
+   },
+   {
+    "kind": "value",
+    "value": 1.6,
+    "made": 1797602400000,
+    "counts": true
+   },
+   {
+    "kind": "value",
+    "value": 1.9,
+    "made": 1797688800000,
+    "counts": true
+   }
+  ],
+  "edits": []
+ },
+ "notMet": {
+  "proof": {
+   "target": {
+    "comparison": "<",
+    "number": 2,
+    "unit": "seconds"
+   },
+   "window": {
+    "count": 7,
+    "unit": "days",
+    "reason": "covers one full week of traffic"
+   },
+   "trigger": {
+    "type": "clock",
+    "at": "14:00"
+   },
+   "source": {
+    "type": "web-page",
+    "url": "https://status.example.com/api/checkout",
+    "read": "p95_seconds"
+   },
+   "readOn": "anywhere"
+  },
+  "state": "not met",
+  "reason": "the due date passed",
+  "lock": {
+   "locked": false,
+   "waitsFor": 0
+  },
+  "checkIns": [
+   {
+    "kind": "value",
+    "value": 1.7,
+    "made": 1797256800000,
+    "source": "web-page",
+    "counts": true
+   },
+   {
+    "kind": "value",
+    "value": 1.8,
+    "made": 1797343200000,
+    "counts": true
+   },
+   {
+    "kind": "skipped",
+    "reason": "the stream was paused",
+    "made": 1797429600000,
+    "counts": true
+   },
+   {
+    "kind": "unread",
+    "reason": "the status page answered 503",
+    "made": 1797516000000,
+    "counts": true
+   },
+   {
+    "kind": "value",
+    "value": 2.4,
+    "made": 1797602400000,
+    "counts": true
+   }
+  ],
+  "edits": []
+ }
+}

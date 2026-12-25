@@ -1,0 +1,206 @@
+/* Settings page. Uses the tokens in app.css. Every class here starts with st- (or reuses .set, .sec, .lab, .cells). */
+/* One view, no side tabs: the pane takes the whole width that app.css gives .set for its tab column. */
+.set.st-one { grid-template-columns:minmax(0,1fr) }
+.st-body { gap:var(--s6); max-width:1100px }
+/* The tab already says Settings: the heading is for screen readers only. */
+.set .phead { height:0; padding:0; overflow:hidden } .set .phead h1 { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0) }
+.st-card { border:1px solid var(--line); background:var(--surf); border-radius:var(--r); padding:0 var(--s4); display:grid }
+.st-card code { font-size:var(--t4); color:var(--dim); background:var(--surf2); border-radius:var(--r-sm); padding:1px var(--s2) }
+.st-note { margin:0; padding:var(--s3) 0; color:var(--muted); font-size:var(--t4) }
+
+/* A row: what it is on the left, the control on the right, an optional result below. */
+.st-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:var(--s1) var(--s5); align-items:center; padding:var(--s3) 0; border-top:1px solid var(--line) }
+.st-row:first-child { border-top:0 }
+.st-t { display:grid; gap:var(--s0); min-width:0 } .st-t b { font-size:var(--t3); font-weight:var(--w-med) } .st-t span { font-size:var(--t4); color:var(--muted) }
+.st-c { display:flex; align-items:center; gap:var(--s3); justify-content:flex-end }
+.st-row > .st-res { grid-column:1 / -1; margin:0 0 var(--s0) }
+.st-lbl { font-size:var(--t4); color:var(--muted) } .st-lbl.ok { color:var(--ok) } .st-lbl.warn { color:var(--acc) }
+
+/* Switch: a round track and a round thumb. */
+.st-sw { position:relative; width:38px; height:22px; border-radius:999px; border:1px solid var(--line2); background:var(--surf2); padding:0; cursor:pointer; flex:none; transition:background .15s, border-color .15s }
+.st-sw i { position:absolute; top:2px; left:2px; width:16px; height:16px; border-radius:50%; background:var(--muted); transition:transform .15s, background .15s }
+.st-sw[aria-checked="true"] { background:var(--acc-wash); border-color:var(--acc-line) } .st-sw[aria-checked="true"] i { transform:translateX(16px); background:var(--acc) }
+.st-sw.lg { width:56px; height:32px } .st-sw.lg i { top:3px; left:3px; width:24px; height:24px } .st-sw.lg[aria-checked="true"] i { transform:translateX(24px) }
+.st-sw:hover:not(:disabled) { border-color:var(--faint) } .st-sw:disabled { opacity:.55; cursor:default }
+.st-sw:focus-visible, .st-step .btn:focus-visible, .st-step .st-num:focus-visible, .st-fc .inp:focus-visible { outline:2px solid var(--text); outline-offset:2px }
+@media (prefers-reduced-motion:reduce) { .st-sw, .st-sw i, .st-busy { transition:none; animation:none } }
+
+/* Factory: the switch and its state in words. */
+.st-factory { padding:var(--s4) }
+.st-run { display:flex; align-items:center; gap:var(--s4) }
+.st-run .st-word { font-size:var(--t1); font-weight:var(--w-med); letter-spacing:-.01em }
+.st-factory .st-res { margin:var(--s2) 0 0 }
+
+/* Slots: this machine's figures, the advice, the count. */
+.st-host { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--s4); padding:var(--s3) 0 }
+.st-host div { display:grid; gap:var(--s0) } .st-host b { font-size:var(--t1); font-weight:var(--w-med); letter-spacing:-.01em } .st-host span { font-size:var(--t4); color:var(--muted) }
+.st-adv { display:flex; align-items:center; gap:var(--s3); flex-wrap:wrap; padding:var(--s3) 0; border-top:1px solid var(--line) }
+.st-adv p { margin:0; font-size:var(--t3); flex:1; min-width:0 }
+.st-slots .st-note { border-top:1px solid var(--line) } .st-slots .st-note:first-child { border-top:0 }
+
+/* Stepper */
+.st-step { display:inline-flex; align-items:center; gap:var(--s2) }
+.st-step .btn { width:var(--h-btn); height:var(--h-btn); padding:0; justify-content:center; font-size:var(--t2); line-height:1 }
+/* Cells: one stepper for this Mac and one for the other machine, each named above its count; they wrap under each other when narrow. */
+.st-cells { display:flex; flex-wrap:wrap; align-items:flex-end; gap:var(--s3) var(--s5) }
+.st-cstep { display:grid; gap:var(--s1); justify-items:center }
+.st-clab { font-size:var(--t4); color:var(--muted) }
+/* The Railway cells now, one line under the counts: it ends under the On Railway count, and starts at the left where the row is one column. */
+.st-row > .st-rail { grid-column:1 / -1; margin:0; text-align:right; font-size:var(--t4); color:var(--muted) } .st-rail b { font-weight:var(--w-med); color:var(--text) }
+/* A count is a field that takes a typed number (Enter saves it): one fixed width, so a longer number or a save moves nothing; its edge shows on hover and focus. */
+.st-step .st-num { box-sizing:border-box; width:44px; height:var(--h-btn); padding:0; text-align:center; font:inherit; font-weight:var(--w-med); font-size:var(--t2); font-variant-numeric:tabular-nums; color:var(--text); background:transparent; border:1px solid transparent; border-radius:var(--r-sm); cursor:text }
+.st-step .st-num:hover { border-color:var(--edge) } .st-step .st-num:focus { outline:0; border-color:var(--acc) }
+
+/* Busy spinner and result line */
+.st-busy { width:12px; height:12px; border-radius:50%; border:2px solid var(--line2); border-top-color:var(--text); animation:st-spin .7s linear infinite; flex:none }
+.st-busy.idle { visibility:hidden; animation:none } /* a stepper's mark keeps its place between saves, so showing it moves nothing (views/slots.js holdMark) */
+@keyframes st-spin { to { transform:rotate(360deg) } }
+.st-res { margin:var(--s2) 0 0; font-size:var(--t4); color:var(--ok) } .st-res.err { color:var(--bad-text) }
+
+/* Name field */
+.st-fc { display:flex; align-items:center; gap:var(--s2); justify-content:flex-end }
+.st-fc input.st-name { width:240px; font-size:var(--t4) }
+
+/* Tools by role: a card per role, its question, a row of choices. */
+.st-badge { font-size:var(--t4); color:var(--acc); border:1px solid var(--acc-line); background:var(--acc-wash); border-radius:var(--r-sm); padding:0 var(--s2); line-height:20px }
+.st-inst { margin:0; font-size:var(--t4); color:var(--dim); line-height:1.6 }
+
+@media (max-width:860px) { .st-row { grid-template-columns:1fr } .st-c { justify-content:flex-start } .st-row > .st-rail { text-align:left } }
+.st-in { width:220px } .st-adv summary { cursor:pointer; color:var(--muted); font-size:var(--t3); padding:var(--s2) 0 } .st-adv[open] summary { margin-bottom:var(--s2) }
+/* Tools: one row per role with a menu picker, after Linear's property menus. */
+.st-tools { padding:0; gap:0 }
+.st-trow { display:grid; grid-template-columns:160px auto 1fr; align-items:center; gap:var(--s3); min-height:48px; padding:var(--s2) var(--s4); border-bottom:1px solid var(--sep) }
+.st-trow:last-child { border-bottom:0 } .st-tname { font-weight:var(--w-med) } .st-trow .st-inst { grid-column:2 / -1; margin:0; font-size:var(--t4) }
+.tpick { position:relative } .tpick > summary { list-style:none; display:inline-flex; align-items:center; gap:var(--s2); height:var(--h-btn); padding:0 var(--s2); border:1px solid var(--line2); border-radius:var(--r-sm); background:var(--lift-30); cursor:pointer; min-width:200px }
+.tpick > summary::-webkit-details-marker { display:none } .tpick > summary:hover, .tpick[open] > summary { background:var(--lift-70) } .tpick > summary .ico { margin-left:auto; color:var(--faint) }
+.tlogo, .tl { width:20px; height:20px; border-radius:5px; flex:none; object-fit:contain }
+.tmono { display:grid; place-items:center; background:var(--surf2); border:1px solid var(--line2); font-size:12px; font-weight:var(--w-semi); color:var(--dim) }
+.tmenu { position:absolute; left:0; top:calc(100% + 4px); z-index:var(--z-menu); min-width:280px; padding:var(--s1); display:grid; background:var(--surf); border-radius:var(--r); box-shadow:var(--elev2) }
+.tmenu button { display:flex; align-items:center; gap:var(--s2); height:var(--h-inp); padding:0 var(--s2); border:0; border-radius:var(--r-sm); background:none; color:var(--text); font:inherit; text-align:left; cursor:pointer }
+.tmenu button:hover { background:var(--hover) } .tmenu button[aria-checked="true"] { background:var(--surf2) } .tmenu .tn { flex:1 }
+.tmenu .trec { font-size:var(--t4); color:var(--acc) } .tmenu .f { font-size:var(--t4) }
+/* A narrow window: the role name gives up its fixed column, the picker fills the rest of the row, and its menu opens from the
+   picker's right edge, never wider than the window, so the row and its menu stay inside the window. */
+@media (max-width:720px) { .st-trow { grid-template-columns:minmax(0,1fr) minmax(0,auto) auto } .st-trow .st-inst, .st-trow .st-res { grid-column:1 / -1 }
+  .tpick > summary { min-width:min(200px, 100%); max-width:100% } .tmenu { left:auto; right:0; min-width:min(280px, calc(100vw - 2 * var(--s5))); max-width:calc(100vw - 2 * var(--s5)) }
+  .tmenu button { height:auto; min-height:var(--h-inp) } .tmenu .tn { white-space:nowrap } }
+/* Grouped pages: a side list of groups (a small label each) and their pages; the page on the right. */
+.set.st-split { grid-template-columns:200px minmax(0,1fr) }
+.st-side { display:grid; align-content:start; gap:var(--s5); padding:var(--s5) var(--s3); border-right:1px solid var(--line); position:sticky; top:0; max-height:100%; overflow:auto }
+.st-group { display:grid; gap:var(--s0) }
+.st-glab { padding:0 var(--s2) var(--s1); font-size:var(--t4); font-weight:var(--w-med); color:var(--muted) }
+.st-nav { display:block; padding:0 var(--s2); height:var(--h-btn); line-height:var(--h-btn); border-radius:var(--r-sm); color:var(--muted); font-size:var(--t3); text-decoration:none }
+.st-nav:hover { background:var(--hover); color:var(--text) } .st-nav.on { background:var(--surf2); color:var(--text); font-weight:var(--w-med) }
+.st-nav:focus-visible { outline:2px solid var(--text); outline-offset:-2px }
+.st-head { display:grid; gap:var(--s1); padding-bottom:var(--s4); border-bottom:1px solid var(--line) }
+.st-head h2 { margin:0; font-size:var(--t1); font-weight:var(--w-semi); letter-spacing:-.01em } .st-head p { margin:0; color:var(--muted); font-size:var(--t3) }
+.st-split .st-body { max-width:760px }
+@media (max-width:720px) { .set.st-split { grid-template-columns:1fr; grid-template-rows:auto minmax(0,1fr); align-content:start } /* the menu is as tall as its links, no taller */ .st-side { position:static; border-right:0; border-bottom:1px solid var(--line); grid-auto-flow:column; overflow-x:auto } .st-group { align-content:start } }
+/* Permission controls: stateful buttons. The label is the state; Allowed is a done button with a check. */
+.st-pnote { color:var(--acc) !important }
+.st-pbtn { min-width:96px; justify-content:center }
+.st-pbtn.done:disabled { opacity:1; color:var(--ok); background:var(--ok-wash); border-color:var(--ok-line); box-shadow:none }
+.st-pbtn.bad { color:var(--bad-text); border-color:var(--bad-line) }
+.st-dot { width:6px; height:6px; border-radius:50%; background:currentColor }
+
+/* Appearance: the accent swatches and a live preview of what the accent colours */
+.st-accs { flex-wrap:wrap; gap:var(--s2) }
+.st-acc { width:26px; height:26px; border-radius:50%; border:0; padding:0; background:var(--c); cursor:pointer; position:relative; box-shadow:inset 0 0 0 1px var(--lift-120) }
+.st-acc.on { box-shadow:0 0 0 2px var(--win), 0 0 0 4px var(--c) }
+.st-acc-own { background:var(--hue-wheel); overflow:hidden }
+.st-acc-own.on { background:var(--c) }
+.st-acc-own input { position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; height:100% }
+.st-accent .st-row:last-child { grid-template-columns:1fr; padding:var(--s4) 0 }
+.st-prev { pointer-events:none; /* a picture of the accent, not controls */ display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:var(--s4); align-items:start }
+.st-prev .sp-misc { grid-column:1 / -1; display:flex; align-items:center; gap:var(--s4) }
+.sp-card, .sp-ask { position:relative; border:1px solid var(--line2); border-radius:var(--r-xs); background:var(--surf2); padding:var(--s3) var(--s3) var(--s3) }
+.sp-card { padding-top:var(--s4) }
+.sp-badge { position:absolute; top:-11px; right:8px; height:var(--h-sm); padding:0 var(--s2); border-radius:var(--r-pill); font-size:var(--t4); line-height:22px; color:var(--acc); background:color-mix(in srgb, var(--acc) 14%, var(--surf2)); border:1px solid var(--acc-line) }
+.sp-id { font:var(--t4) var(--mono); color:var(--faint) } .sp-t { font-size:var(--t2); font-weight:var(--w-med); margin:var(--s1) 0 var(--s3) }
+.sp-row { display:flex; align-items:center; gap:var(--s2); border:1px solid var(--line2); border-radius:var(--r-xs); padding:var(--s2) var(--s3); font-size:var(--t3); margin-top:var(--s2) }
+.sp-row span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.sp-row:not(.on) { opacity:.4 } .sp-row.on { border-color:var(--acc-line); background:var(--acc-wash) }
+.sp-q { font-size:12px; font-weight:700; padding:1px var(--s2); border-radius:var(--r-xs); background:var(--acc); color:var(--acc-ink) }
+.sp-qt { font-size:var(--t3); font-weight:var(--w-med); margin-bottom:var(--s2) }
+.sp-op { display:flex; align-items:center; gap:var(--s2); font-size:var(--t3); color:var(--dim); border:1px solid var(--line2); border-radius:var(--r-xs); padding:var(--s2) var(--s3); margin-top:var(--s2) }
+.sp-op i { width:12px; height:12px; border-radius:50%; border:1.5px solid var(--edge); flex:none }
+.sp-op.on { border-color:var(--acc); box-shadow:0 0 0 1px var(--acc) } .sp-op.on i { border:3.5px solid var(--acc) }
+.sp-btns { display:flex; justify-content:flex-end; gap:var(--s2); margin-top:var(--s3) }
+.sp-focus { font-size:var(--t4); color:var(--muted); border:1px solid var(--acc); box-shadow:0 0 0 3px color-mix(in srgb, var(--acc) 16%, transparent); border-radius:var(--r-sm); padding:var(--s1) var(--s3) }
+.sp-dot { width:8px; height:8px; border-radius:50%; background:var(--acc); box-shadow:0 0 0 4px color-mix(in srgb, var(--acc) 20%, transparent) }
+/* Work streams: one set of columns for every row. The card holds the columns, each row is a subgrid of them, and a
+   stream's slots (views/slots.js) a subgrid of the last five, so every field and every slot control starts at one x. The name column is as
+   wide as the longest name (to 12rem, then it wraps), so a field never covers a name; a slot note takes its own line under the count and
+   gives no column any width (contain), so it moves nothing. The catch-all row has no field: its words take the name and field columns. */
+.st-wsq { container:ws / inline-size }
+.st-ws { grid-template-columns:[name] fit-content(12rem) [field] minmax(10rem,1fr) [cells] auto [count] auto [minus] auto [plus] auto [busy] 12px; column-gap:var(--s4) }
+.st-ws > .st-row { grid-column:1 / -1 }
+.st-ws > .st-wrow { grid-template-columns:subgrid; row-gap:var(--s2); align-items:start } /* the first line is the field's height on every row */
+.st-wrow .st-t { grid-column:name; min-height:var(--h-inp); align-content:center } .st-wrow .st-t b { overflow-wrap:anywhere } .st-wall .st-t { grid-column:name / cells }
+.st-wrow .st-in { grid-column:field; width:auto; min-width:0 }
+.st-wrow .slots { grid-column:cells / -1; display:grid; grid-template-columns:subgrid; grid-template-rows:var(--h-inp); column-gap:var(--s2); row-gap:var(--s0); align-items:center; white-space:normal }
+.st-wrow .slots > .cells { grid-column:1 } .st-wrow .slnum { grid-column:2; white-space:nowrap } .st-wrow .slstep { grid-column:3 } .st-wrow .slstep + .slstep { grid-column:4 } .st-wrow .slots > .st-busy { grid-column:5 }
+.st-wrow .slwhy { grid-row:2; grid-column:2 / -1; contain:inline-size; line-height:1.4 }
+/* A narrow card: the field takes its own line under the name, across the row; the slot controls keep their columns on the name's line. */
+@container ws (max-width:600px) {
+  .st-ws { grid-template-columns:[name] minmax(0,1fr) [cells] auto [count] auto [minus] auto [plus] auto [busy] 12px }
+  .st-wrow .st-in { grid-column:1 / -1; grid-row:2 } .st-wall .st-t { grid-column:name }
+}
+.st-wsave > .st-res { margin:0 }
+
+/* Statuses: the four meanings as a switcher of chips; a write that two statuses fit asks first, in the accent. */
+.st-chips { display:inline-flex; gap:var(--s1); flex-wrap:wrap; justify-content:flex-end }
+.st-chips .chip:focus-visible, .st-stat select:focus-visible { outline:2px solid var(--text); outline-offset:2px }
+.st-chips .chip:disabled { opacity:.55; cursor:default }
+.st-asks { border-color:var(--acc-line); background:var(--acc-wash) }
+.st-ask .st-t b { color:var(--acc) }
+.st-chips .chip[aria-pressed="true"] { color:var(--acc); border-color:var(--acc-line); background:var(--acc-wash) }
+/* Usage sharing (This Mac > Updates and privacy): the three kinds shared, what never is, and the last share. */
+.us-body { padding:var(--s3) 0 var(--s4); border-top:1px solid var(--line); display:grid; gap:var(--s4) }
+.us-what { display:grid; grid-template-columns:repeat(3, 1fr); gap:var(--s3) }
+@media (max-width:860px) { .us-what { grid-template-columns:1fr } }
+.us-kind { display:grid; gap:var(--s1); align-content:start; padding:var(--s3); border-radius:var(--r); background:var(--surf2) }
+.us-kind b { font-size:var(--t4); font-weight:var(--w-med); color:var(--text) }
+.us-kind > span:last-child { font-size:var(--t4); color:var(--muted); line-height:1.45 }
+.us-ico { color:var(--acc); display:inline-flex; margin-bottom:var(--s0) }
+.us-ico.sm svg { width:15px; height:15px }
+.us-never { display:flex; gap:var(--s2); align-items:center; margin:calc(-1 * var(--s1)) 0 0; font-size:var(--t4); color:var(--muted) }
+.us-never svg { flex:none; color:var(--faint) }
+.us-last { display:grid; gap:var(--s2); padding-top:var(--s3); border-top:1px solid var(--line) }
+.us-lh { display:flex; align-items:baseline; gap:var(--s2) }
+.us-lh b, .us-empty b { font-size:var(--t3); font-weight:var(--w-med) }
+.us-lh span, .us-empty span { font-size:var(--t4); color:var(--muted) }
+.us-empty { gap:var(--s0) }
+.us-read { list-style:none; margin:0; padding:0; display:grid; gap:var(--s2); font-size:var(--t4); color:var(--dim) }
+.us-read li { display:flex; gap:var(--s2); align-items:center }
+.us-exact { display:inline-flex; gap:var(--s1); align-items:center; width:max-content; margin-top:var(--s0); padding:0; background:none; border:0; font:inherit; font-size:var(--t4); color:var(--muted); cursor:pointer }
+.us-exact:hover { color:var(--text) }
+.us-raw { border:1px solid var(--line); border-radius:var(--r); background:var(--bg); overflow:hidden }
+.us-rh { display:flex; justify-content:space-between; align-items:center; padding:var(--s1) var(--s1) var(--s1) var(--s3); border-bottom:1px solid var(--line); font-size:var(--t4); color:var(--muted) }
+.us-raw pre { margin:0; padding:var(--s2) var(--s3); max-height:260px; overflow:auto; white-space:pre-wrap; word-break:break-all; font:12px/1.5 var(--mono, ui-monospace, Menlo, monospace); color:var(--dim); -webkit-user-select:text; user-select:text }
+
+/* Voice: Whisper's switch and its setup (views/voice.js). */
+.st-voice { display:grid; gap:var(--s3) }
+.st-vsteps { display:flex; gap:var(--s2); margin:0; padding:0; list-style:none; color:var(--muted); font-size:var(--t4) }
+.st-vsteps li + li::before { content:"\00B7"; margin-right:var(--s2) }
+.st-vsteps li[aria-current] { color:var(--text); font-weight:var(--w-med) }
+.st-models { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:var(--s3) }
+.st-mdl { display:grid; gap:var(--s3); text-align:left; font:inherit; color:var(--text); border:1px solid var(--line2); border-radius:var(--r); background:var(--surf); padding:var(--s4); cursor:pointer }
+.st-mdl:hover { border-color:var(--faint) } .st-mdl:focus-visible { outline:2px solid var(--text); outline-offset:2px }
+.st-mdl[aria-checked="true"] { border-color:var(--acc); background:var(--acc-wash) }
+.st-mtop { display:flex; align-items:center; gap:var(--s2) } .st-mtop b { font-size:var(--t2); font-weight:var(--w-med) }
+.st-mtag { font-size:var(--t4); color:var(--acc); font-weight:var(--w-med) }
+.st-radio { width:16px; height:16px; border-radius:50%; border:1px solid var(--edge); flex:none; margin-left:auto }
+.st-mdl[aria-checked="true"] .st-radio { border:5px solid var(--acc) }
+.st-facts { display:grid; grid-template-columns:auto 1fr; gap:var(--s1) var(--s4); font-size:var(--t4) }
+.st-facts > span:nth-child(odd) { color:var(--muted) } .st-facts > span:nth-child(even) { color:var(--dim); display:flex; align-items:center; gap:var(--s2) }
+.st-dots { display:inline-flex; gap:var(--s1) } .st-dots i { width:6px; height:6px; border-radius:50%; background:var(--line3) } .st-dots i.f { background:var(--dim) }
+.st-vfoot { display:flex; align-items:center; gap:var(--s2); justify-content:flex-end }
+.st-vfoot > span { flex:1; color:var(--muted); font-size:var(--t4) }
+.st-vpad { padding:var(--s4) } .st-vpad b { font-weight:var(--w-med) } .st-vpad .st-res { margin:var(--s2) 0 0 }
+.st-bar { height:6px; border-radius:999px; background:var(--line); overflow:hidden; margin:var(--s3) 0 var(--s2) }
+.st-bar i { display:block; height:100%; background:var(--acc); border-radius:inherit; transition:width .3s }
+.st-prog { display:flex; justify-content:space-between; color:var(--muted); font-size:var(--t4) }
+.st-vok { display:flex; align-items:center; gap:var(--s3); min-width:0 }
+.st-okmark { width:28px; height:28px; border-radius:50%; background:var(--done); color:var(--done-ink); display:grid; place-items:center; flex:none }
+@media (prefers-reduced-motion:reduce) { .st-bar i { transition:none } }

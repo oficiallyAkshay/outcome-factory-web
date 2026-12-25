@@ -1,0 +1,62 @@
+{
+ "captured": "GET /api/tickets of the local engine, 2026-12-21: the field names of one ticket read, and each waiting ticket by stage and explain only (ids made up)",
+ "keys": [
+  "id",
+  "source",
+  "outcome",
+  "title",
+  "parent",
+  "blockers",
+  "rank",
+  "stage",
+  "lane",
+  "job",
+  "updated",
+  "body",
+  "repo",
+  "team",
+  "kind",
+  "intent",
+  "opened",
+  "seen",
+  "change",
+  "priority",
+  "line",
+  "labels",
+  "roles",
+  "tie",
+  "heldBy",
+  "signed",
+  "explain",
+  "lines",
+  "now",
+  "filed",
+  "stopped"
+ ],
+ "waiting": [
+  {
+   "id": "T-1",
+   "stage": "waiting",
+   "explain": "Waits for your answer"
+  },
+  {
+   "id": "T-2",
+   "stage": "waiting",
+   "explain": "Waits for your answer"
+  },
+  {
+   "id": "T-3",
+   "stage": "waiting",
+   "explain": "Waits for your answer"
+  }
+ ],
+ "engine": "src/router.mjs waitWhy() on the engine main of 2026-12-21: the explain texts of a waiting run, numbers made up",
+ "forms": {
+  "merge": "waits for pull request 412 to merge",
+  "checks": "waits for checks on pull request 412",
+  "failure": "waits after a failure: linear: Argument Validation Error",
+  "transient": "waits out a fault, then tries again: fetch failed",
+  "retry": "runs its step again after a fault with no cause found (try 2): exit 1",
+  "release": "waits for tool 1.2.3 on mac-a"
+ }
+}

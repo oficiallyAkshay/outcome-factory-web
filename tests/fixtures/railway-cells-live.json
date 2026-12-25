@@ -1,0 +1,306 @@
+{
+ "captured": "outcome-factory main at its commit, GET /api/cells and PUT /api/cells/limits on a scratch engine (6 remote slots of 10; burst cells 2, maxCells 4), synthetic rows",
+ "noBlock": {
+  "local": [
+   null,
+   null,
+   null,
+   null
+  ],
+  "remote": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ]
+ },
+ "noBlockPut": {
+  "status": 409,
+  "body": {
+   "error": "there is no burst block",
+   "code": "conflict"
+  }
+ },
+ "noBurst": {
+  "local": [
+   null,
+   null,
+   null,
+   null
+  ],
+  "remote": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "burst": null,
+  "burstCells": [],
+  "limits": {
+   "remote": 6,
+   "burst": 2,
+   "maxCells": 4
+  }
+ },
+ "openNoCell": {
+  "local": [
+   null,
+   null,
+   null,
+   null
+  ],
+  "remote": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "burst": {
+   "id": "burst-1766415600000",
+   "openedAt": 1766415600000,
+   "cells": 2,
+   "running": 0,
+   "state": "starting"
+  },
+  "burstCells": [],
+  "limits": {
+   "remote": 6,
+   "burst": 2,
+   "maxCells": 4
+  }
+ },
+ "up": {
+  "local": [
+   null,
+   null,
+   null,
+   null
+  ],
+  "remote": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "burst": {
+   "id": "burst-1766415600000",
+   "openedAt": 1766415600000,
+   "cells": 2,
+   "running": 0,
+   "state": "open"
+  },
+  "burstCells": [
+   {
+    "cell": "svc-1",
+    "state": "up",
+    "run": {
+     "run": "D-4#1",
+     "ticket": "D-4",
+     "title": "Add a page",
+     "repo": "priv",
+     "lane": "main",
+     "step": null,
+     "since": 1766415600000
+    }
+   },
+   {
+    "cell": "svc-2",
+    "state": "up",
+    "run": null
+   },
+   {
+    "cell": "svc-3",
+    "state": "starting",
+    "run": null
+   }
+  ],
+  "limits": {
+   "remote": 6,
+   "burst": 2,
+   "maxCells": 4
+  }
+ },
+ "saved": {
+  "status": 200,
+  "body": {
+   "local": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "remote": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "burst": {
+    "id": "burst-1766415600000",
+    "openedAt": 1766415600000,
+    "cells": 2,
+    "running": 0,
+    "state": "open"
+   },
+   "burstCells": [
+    {
+     "cell": "svc-1",
+     "state": "up",
+     "run": {
+      "run": "D-4#1",
+      "ticket": "D-4",
+      "title": "Add a page",
+      "repo": "priv",
+      "lane": "main",
+      "step": null,
+      "since": 1766415600000
+     }
+    },
+    {
+     "cell": "svc-2",
+     "state": "up",
+     "run": null
+    },
+    {
+     "cell": "svc-3",
+     "state": "starting",
+     "run": null
+    }
+   ],
+   "limits": {
+    "remote": 6,
+    "burst": 3,
+    "maxCells": 4
+   }
+  }
+ },
+ "over": {
+  "status": 400,
+  "body": {
+   "error": "burst is over maxCells (4)",
+   "code": "bad_request"
+  }
+ },
+ "zero": {
+  "status": 200,
+  "body": {
+   "local": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "remote": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "burst": {
+    "id": "burst-1766415600000",
+    "openedAt": 1766415600000,
+    "cells": 2,
+    "running": 0,
+    "state": "open"
+   },
+   "burstCells": [
+    {
+     "cell": "svc-1",
+     "state": "up",
+     "run": {
+      "run": "D-4#1",
+      "ticket": "D-4",
+      "title": "Add a page",
+      "repo": "priv",
+      "lane": "main",
+      "step": null,
+      "since": 1766415600000
+     }
+    },
+    {
+     "cell": "svc-2",
+     "state": "up",
+     "run": null
+    },
+    {
+     "cell": "svc-3",
+     "state": "starting",
+     "run": null
+    }
+   ],
+   "limits": {
+    "remote": 6,
+    "burst": 0,
+    "maxCells": 4
+   }
+  }
+ },
+ "back": {
+  "status": 200,
+  "body": {
+   "local": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "remote": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "burst": {
+    "id": "burst-1766415600000",
+    "openedAt": 1766415600000,
+    "cells": 2,
+    "running": 0,
+    "state": "open"
+   },
+   "burstCells": [
+    {
+     "cell": "svc-1",
+     "state": "up",
+     "run": {
+      "run": "D-4#1",
+      "ticket": "D-4",
+      "title": "Add a page",
+      "repo": "priv",
+      "lane": "main",
+      "step": null,
+      "since": 1766415600000
+     }
+    },
+    {
+     "cell": "svc-2",
+     "state": "up",
+     "run": null
+    },
+    {
+     "cell": "svc-3",
+     "state": "starting",
+     "run": null
+    }
+   ],
+   "limits": {
+    "remote": 6,
+    "burst": 2,
+    "maxCells": 4
+   }
+  }
+ }
+}

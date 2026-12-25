@@ -1,0 +1,122 @@
+// Every call to the engine, in one place: get, post, optional, allTickets, the token and the planner stream.
+// It touches no page state and no DOM (it reads the page's own address and the token meta tag once, when first asked).
+// `configure` lets a test give its own base, token and fetch.
+
+let cfg = { base: undefined, token: undefined, fetch: undefined };
+export const configure = (o = {}) => { cfg = { ...cfg, ...o }; };
+
+// The engine's address: ?api=<url> on the page, else the page's own origin ('').
+export const base = () => (cfg.base ??= new URLSearchParams(globalThis.location?.search ?? '').get('api') ?? '');
+// The engine puts its token in the page it serves (<meta name="of-token">). The Mac app's page has none; the app adds the token
+// to every call it forwards. Without a token the header is left out.
+export const token = () => (cfg.token ??= globalThis.document?.querySelector?.('meta[name="of-token"]')?.content ?? '');
+const auth = (h = {}) => (token() ? { ...h, authorization: `Bearer ${token()}` } : h);
+const doFetch = (url, init) => (cfg.fetch ?? globalThis.fetch)(url, init);
+// An engine makes a new token each time it starts, so after a restart a page it served gets 401 on every call. Such a page reads its
+// token again from the page the engine serves now, and makes the call once more. The Mac app's page has no token tag: never here.
+async function renewed(r, used) {
+  if (r.status !== 401 || base() || !globalThis.document?.querySelector?.('meta[name="of-token"]')) return false;
+  if (token() !== used) return true; // another call read the new token while this one was on its way
+  try {
+    const page = await (await doFetch(`${globalThis.location?.pathname || '/'}`, { cache: 'no-store' })).text();
+    const t = /<meta name="of-token" content="([^"]+)"/.exec(page)?.[1];
+    if (!t || t === used) return false;
+    cfg.token = t; return true;
+  } catch { return false; }
+}
+const call = async (url, init) => { const used = token(), r = await doFetch(url, init()); return (await renewed(r, used)) ? doFetch(url, init()) : r; };
+// The demo and the lessons fixture stand in for the engine here, never on globalThis.fetch (M13): they read the fetch in use and give
+// back one that wraps it.
+export const currentFetch = () => cfg.fetch ?? globalThis.fetch.bind(globalThis);
+export const useFetch = f => { cfg = { ...cfg, fetch: f }; };
+
+// What an engine error answer says it is (its `error` field), cut short; null when the answer holds none.
+const errorReason = async r => { try { const e = (await r.json())?.error; return typeof e === 'string' && e.trim() ? e.trim().slice(0, 200) : null; } catch { return null; } };
+export async function get(path) {
+  const r = await call(`${base()}/api/${path}`, () => ({ cache: 'no-store', headers: auth() }));
+  if (!r.ok) throw Object.assign(new Error(`${path}: HTTP ${r.status}`), { status: r.status, reason: await errorReason(r) });
+  return r.json();
+}
+// A stored file's text (a question's report).
+export async function getText(path) {
+  const r = await doFetch(`${base()}/api/${path}`, { headers: auth() });
+  if (!r.ok) throw Object.assign(new Error(`HTTP ${r.status}`), { status: r.status });
+  return r.text();
+}
+// The data generation (M14): it moves when a write starts or ends, and when a fresher read is merged in. A full read that began under an
+// older generation is stale (it may hold the data from before the write), so load() drops it and reads again.
+let gen = 0;
+export const dataGen = () => gen;
+export const bumpData = () => { gen++; };
+export async function post(path, body, method = 'POST') {
+  gen++;
+  try {
+    const r = await call(`${base()}/api/${path}`, () => ({ method, headers: auth({ 'content-type': 'application/json' }), body: JSON.stringify(body) }));
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(j.error ?? `HTTP ${r.status}`), { status: r.status, code: j.code, details: j.details, answer: j });
+    return j;
+  } finally { gen++; }
+}
+
+// A report to the engine's event log: one write that moves no data generation (a read is never dropped for it) and never fails the page.
+export async function report(path, body) {
+  try { return (await call(`${base()}/api/${path}`, () => ({ method: 'POST', headers: auth({ 'content-type': 'application/json' }), body: JSON.stringify(body) }))).ok; }
+  catch { return false; }
+}
+
+// A file's own bytes (an attachment), its type in the header, the name in the path's query. A File or Blob goes as its bytes in an
+// ArrayBuffer: the Mac app's page loads through its own scheme handler, and WebKit gives that handler no body for a Blob (the engine got 0 bytes).
+export async function postFile(path, data, type = 'application/octet-stream') {
+  gen++;
+  try {
+    const body = typeof data?.arrayBuffer === 'function' ? await data.arrayBuffer() : data;
+    const r = await call(`${base()}/api/${path}`, () => ({ method: 'POST', headers: auth({ 'content-type': type }), body }));
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(j.error ?? `HTTP ${r.status}`), { status: r.status, code: j.code });
+    return j;
+  } finally { gen++; }
+}
+
+// A route the engine may not have yet: a 404 or 405 answers null and is not asked again, until the engine's version changes
+// (an upgrade may bring the route) or the page reloads. The set is shown in the bar (view.missingHtml). A 404 on one ticket's own
+// read (tickets/<id>/...) is a ticket that does not exist, an old link: it answers null and marks no route missing; a 405 there does.
+export const missing = new Set();
+export async function optional(path) {
+  const key = path.split('?')[0];
+  if (missing.has(key)) return null;
+  try { return await get(path); } catch (e) {
+    if (e.status !== 404 && e.status !== 405) throw e;
+    if (e.status === 405 || !/^tickets\/[^/]+\//.test(key)) missing.add(key);
+    return null;
+  }
+}
+// The engine's version as last read (null: an engine older than the version route). A different one forgets what was missing.
+let engineKey;
+export function noteEngine(version) {
+  const key = JSON.stringify(version ?? null), changed = engineKey !== undefined && engineKey !== key;
+  engineKey = key;
+  if (changed) missing.clear();
+  return changed;
+}
+
+// Every ticket, a page at a time: an engine caps one read (500 by default), and a cut list drops questions.
+export async function allTickets({ short = false } = {}) {
+  const out = [];
+  for (let off = 0; off < 20000; off += 500) {
+    const page = await get(`tickets?limit=500&offset=${off}${short ? '&closed=short' : ''}`);
+    out.push(...page);
+    if (page.length < 500) break;
+  }
+  return out;
+}
+
+// The planner's stream: the raw response, for uistream.readStream.
+export const plannerStream = body => doFetch(`${base()}/api/planner/stream`, { method: 'POST', headers: auth({ 'content-type': 'application/json' }), body: JSON.stringify(body) });
+// The live stream's address, with the token in the query (an EventSource cannot send a header).
+export const streamUrl = () => `${base()}/api/stream${token() ? `?token=${encodeURIComponent(token())}` : ''}`;
+
+// Errors read one way: "Could not <verb>: <reason>."
+export const fail = (verb, err) => `Could not ${verb}: ${String(err.message ?? err).replace(/[.\s]+$/, '')}.`;
+export const writeErr = err => (err.status === 401 ? 'Could not send: Outcome Factory needs a token for writes.' : fail('send', err));
+// The engine does not have the route (an older one): 404, or 405 for a route that only takes other methods.
+export const noRoute = err => err?.status === 404 || err?.status === 405;

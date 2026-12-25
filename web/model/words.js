@@ -1,0 +1,107 @@
+// Words and times the page says, from data: plural words, capitals, clock and day words, how long ago, how long, a stage
+// or a run in one word. Pure: no DOM, no clock (the time comes in as `now`).
+import { cellWord, cellOf } from './cells.js';
+
+// A workstream id as a name: "open-source" becomes "Open Source".
+export const wsName = id => String(id ?? '').split(/[-_\s]+/).filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join(' ');
+
+// "1 answer", "2 answers"; give the plural when it is not just an s ("1 reply", "2 replies").
+export const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+// Upper-case the first letter; null and undefined become an empty string.
+export const cap = s => String(s ?? '').charAt(0).toUpperCase() + String(s ?? '').slice(1);
+
+// "3:05 PM" in the reader's own clock.
+export const clock = at => new Date(at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+
+export const DAY = 864e5;
+
+// A fixed date, short: "Dec 17".
+export const shortDay = at => new Date(at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+// A day heading for a feed: Today, Yesterday, or "Monday, Dec 7".
+export function dayLabel(at, now) {
+  const a = new Date(at), b = new Date(now);
+  const key = d => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+  if (key(a) === key(b)) return 'Today';
+  if (key(a) === key(new Date(now - DAY))) return 'Yesterday';
+  return a.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+}
+
+// A short axis label for a plan chart: "Mon 7".
+// A day written YYYY-MM-DD, as people read it: Dec 10, 2026. Anything else stays as it came.
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export const dateWord = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s ?? '')); return m ? `${MONTHS[+m[2] - 1]} ${+m[3]}, ${m[1]}` : String(s ?? ''); };
+export const weekdayDay = at => { const d = new Date(at); return `${d.toLocaleDateString('en-US', { weekday: 'short' })} ${d.getDate()}`; };
+
+// "Just now", "5 min ago", "3 h ago", "2 days ago".
+export function ago(ms) {
+  if (ms < 0 || !Number.isFinite(ms)) return '–';
+  const s = Math.round(ms / 1000);
+  if (s < 45) return 'Just now';
+  const m = Math.round(s / 60);
+  if (m < 60) return `${m} min ago`;
+  const h = Math.round(m / 60);
+  if (h < 36) return `${h} h ago`;
+  const d = Math.round(h / 24);
+  return d === 1 ? '1 day ago' : `${d} days ago`;
+}
+
+// "40 s", "12 min", "1 h 5 min".
+export function dur(ms) {
+  if (!Number.isFinite(ms) || ms < 0) return '–';
+  const s = Math.round(ms / 1000);
+  if (s < 60) return `${s} s`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m} min`;
+  return `${Math.floor(m / 60)} h ${m % 60} min`;
+}
+
+// A running cell's timer: "1:05", "1:02:09".
+export function counter(ms) {
+  const sec = Math.max(0, Math.round(ms / 1000)), h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, s = sec % 60;
+  return h ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
+}
+
+// A clock time for a moment: "4:30 PM" the same day as now, "Thu 2 PM" on another day. In the reader's own zone.
+export function doneAbout(t, now) {
+  const time = new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(':00 ', ' ');
+  const day = d => new Date(d).toLocaleDateString('en-US');
+  return day(t) === day(now) ? time : `${new Date(t).toLocaleDateString('en-US', { weekday: 'short' })} ${time}`;
+}
+
+// A bare time today, "Yesterday 3:05 PM", or the weekday: "Mon 3:05 PM".
+export const when = (at, now) => { const d = dayLabel(at, now); return d === 'Today' ? clock(at) : `${d === 'Yesterday' ? 'Yesterday' : d.split(',')[0].slice(0, 3)} ${clock(at)}`; };
+
+// The greeting: the part of the day on the reader's own clock.
+export const greeting = now => {
+  const h = new Date(now).getHours();
+  return h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+};
+
+export function eta(ms) {
+  if (!Number.isFinite(ms) || ms <= 0) return 'Under a minute';
+  const h = ms / 36e5;
+  if (h < 1) return `About ${Math.max(1, Math.round(ms / 6e4))} min`;
+  if (h < 20) return `About ${Math.round(h)} h`;
+  const d = Math.round(h / 24) || 1;
+  return `About ${d} day${d > 1 ? 's' : ''}`;
+}
+
+// A ticket's stage and a run's state in the one word the page uses for each.
+// Titles that share a long start or end say it once: the shared words go, the rest stays. Only for three titles or more, only on whole words, and never so far that a title goes empty.
+export function trimShared(titles) {
+  const ts = titles.map(t => String(t ?? ''));
+  if (ts.length < 3) return ts;
+  const words = ts.map(t => t.split(/(\s+)/));
+  const cut = (pick, n) => { let k = 0; for (;;) { const w = words.map(x => pick(x, k)); if (w.some(v => v == null) || new Set(w).size > 1) return k; if (++k >= n) return k; } };
+  const min = Math.min(...words.map(w => w.length));
+  let head = cut((x, k) => x[k], min - 1), tail = cut((x, k) => x[x.length - 1 - k], min - 1 - head);
+  const len = (a, b) => ts[0].split(/(\s+)/).slice(a, b).join('').trim().length;
+  if (len(0, head) < 8) head = 0;
+  if (len(words[0].length - tail) < 8) tail = 0;
+  return words.map((w, i) => { const s = w.slice(head, w.length - tail).join('').trim().replace(/^[\s:·—–-]+|[\s:·—–-]+$/g, ''); return s || ts[i]; });
+}
+
+// A ticket's stage in words: the word of the cell it draws as (CELL_WORD), so no surface says the same state two ways. A cancelled ticket has no cell.
+export const stageWord = s => s === 'cancelled' ? 'Cancelled' : s ? cellWord(cellOf({ stage: s })) : 'Unknown';

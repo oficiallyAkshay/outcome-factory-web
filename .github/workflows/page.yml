@@ -1,0 +1,83 @@
+# Every change to web/ on main becomes a front-end release that running installs pick up (mac/pagestore.swift).
+# Its version is the release after the engine's latest one (the release that will count this merge); its build is the commit time.
+# Installs read the engine repository's releases only, so the release goes there,
+# as a prerelease, which keeps it out of "latest" (the app and engine updaters read that).
+# Needs the secret PAGE_RELEASE_TOKEN: a fine-grained token with Contents read and write on that repository only.
+name: page
+on:
+  push:
+    branches: [main]
+    paths: ['web/**', 'scripts/page-pack.mjs', 'scripts/page-key-check.mjs', '.github/workflows/page.yml']
+  workflow_dispatch:
+concurrency: { group: page, cancel-in-progress: false }
+permissions: { contents: read }
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: release
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      # The engine's note rules, which tests/note-gate.test.mjs reads (as in gate.yml).
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.PAGE_RELEASE_REPO || format('{0}/outcome-factory', github.repository_owner) }}
+          path: engine
+          persist-credentials: false
+      - run: node --test --test-timeout=120000 tests/*.test.mjs
+        env: { OF_ENGINE_DIR: engine }
+      - id: pack
+        env:
+          GH_TOKEN: ${{ secrets.PAGE_RELEASE_TOKEN }}
+          OF_PAGE_SIGNING_KEY: ${{ secrets.PAGE_SIGNING_KEY }}
+          REPO: ${{ vars.PAGE_RELEASE_REPO || format('{0}/outcome-factory', github.repository_owner) }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then echo "::error::PAGE_RELEASE_TOKEN is not set, so no install gets this front end"; exit 1; fi
+          if [ -z "$OF_PAGE_SIGNING_KEY" ]; then echo "::error::PAGE_SIGNING_KEY is not set, and the app refuses an unsigned front end"; exit 1; fi
+          latest="$(gh release list -R "$REPO" --exclude-pre-releases --limit 1 --json tagName -q '.[0].tagName')"
+          [ -n "$latest" ] || { echo "::error::$REPO has no release that is not a prerelease"; exit 1; }
+          OF_VERSION="$(node scripts/page-pack.mjs --next "$latest")"
+          export OF_VERSION
+          echo "build=$(node scripts/page-pack.mjs dist)" >> "$GITHUB_OUTPUT"
+          echo "version=$OF_VERSION" >> "$GITHUB_OUTPUT"
+      # The page must be accepted by the newest released app: a new key signs pages only once an app that holds it is out.
+      # The app release publishes the keys it holds as page-keys.txt on the "app" prerelease (mac/build.sh, app.yml).
+      - name: Check the page against the newest released app
+        env:
+          GH_TOKEN: ${{ secrets.PAGE_RELEASE_TOKEN }}
+          REPO: ${{ vars.PAGE_RELEASE_REPO || format('{0}/outcome-factory', github.repository_owner) }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/keys"
+          gh release download app -R "$REPO" -p page-keys.txt -D "$RUNNER_TEMP/keys" || { echo "::error::The newest released app lists no page key (no page-keys.txt on its release), so it cannot be known to accept this page"; exit 1; }
+          node scripts/page-key-check.mjs dist/page.json "$RUNNER_TEMP/keys/page-keys.txt"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ secrets.PAGE_RELEASE_TOKEN }}
+          REPO: ${{ vars.PAGE_RELEASE_REPO || format('{0}/outcome-factory', github.repository_owner) }}
+          B: ${{ steps.pack.outputs.build }}
+          V: ${{ steps.pack.outputs.version }}
+        run: |
+          if gh release view "page-$B" -R "$REPO" >/dev/null 2>&1; then echo "page-$B is already published"; exit 0; fi
+          gh release create "page-$B" "dist/page-$B.tar.gz" dist/page.json -R "$REPO" --prerelease --title "Front end $V" --notes "The app picks this up by itself."
+  # A red run on main opens one issue the owner sees; the next green run closes it (scripts/publish-alert.sh).
+  alert:
+    needs: release
+    if: always() && github.ref == 'refs/heads/main' && (needs.release.result == 'failure' || needs.release.result == 'success')
+    runs-on: ubuntu-latest
+    environment: release
+    timeout-minutes: 5
+    permissions: { contents: read, issues: write, actions: read }
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RUN_ID: ${{ github.run_id }}
+          RESULT: ${{ needs.release.result }}
+          PROBLEM_REPO: ${{ vars.PAGE_RELEASE_REPO || format('{0}/outcome-factory', github.repository_owner) }}
+          PROBLEM_TOKEN: ${{ secrets.PAGE_RELEASE_TOKEN }}
+        run: sh scripts/publish-alert.sh "$RESULT"

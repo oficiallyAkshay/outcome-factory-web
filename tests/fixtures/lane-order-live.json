@@ -1,0 +1,152 @@
+{
+  "captured": "the engine main (src/api.mjs PUT /api/lanes/order, GET /api/lanes) on a made-up config",
+  "before": {
+    "status": 200,
+    "json": {
+      "key": "repo",
+      "total": 6,
+      "cap": 6,
+      "lanes": [
+        {
+          "id": "Engine",
+          "values": [
+            "engine"
+          ],
+          "slots": 2,
+          "used": 0,
+          "mode": "live"
+        },
+        {
+          "id": "App",
+          "values": [
+            "app"
+          ],
+          "slots": 2,
+          "used": 0,
+          "mode": "off"
+        },
+        {
+          "id": "Site",
+          "values": [
+            "site"
+          ],
+          "slots": 1,
+          "used": 0,
+          "mode": "live"
+        },
+        {
+          "id": "rest",
+          "values": [],
+          "slots": 1,
+          "used": 0,
+          "mode": "live",
+          "catchAll": true
+        }
+      ],
+      "pools": []
+    }
+  },
+  "saved": {
+    "status": 200,
+    "json": {
+      "key": "repo",
+      "total": 6,
+      "cap": 6,
+      "lanes": [
+        {
+          "id": "Site",
+          "values": [
+            "site"
+          ],
+          "slots": 1,
+          "used": 0,
+          "mode": "live"
+        },
+        {
+          "id": "Engine",
+          "values": [
+            "engine"
+          ],
+          "slots": 2,
+          "used": 0,
+          "mode": "live"
+        },
+        {
+          "id": "rest",
+          "values": [],
+          "slots": 1,
+          "used": 0,
+          "mode": "live",
+          "catchAll": true
+        },
+        {
+          "id": "App",
+          "values": [
+            "app"
+          ],
+          "slots": 2,
+          "used": 0,
+          "mode": "off"
+        }
+      ],
+      "pools": []
+    }
+  },
+  "refused": {
+    "status": 400,
+    "json": {
+      "error": "lane App is missing; lane rest is missing",
+      "code": "bad_request",
+      "details": [
+        "lane App is missing",
+        "lane rest is missing"
+      ]
+    }
+  },
+  "reloadedAfterRestart": {
+    "status": 200,
+    "json": {
+      "key": "repo",
+      "total": 6,
+      "cap": 6,
+      "lanes": [
+        {
+          "id": "Site",
+          "values": [
+            "site"
+          ],
+          "slots": 1,
+          "used": 0,
+          "mode": "live"
+        },
+        {
+          "id": "Engine",
+          "values": [
+            "engine"
+          ],
+          "slots": 2,
+          "used": 0,
+          "mode": "live"
+        },
+        {
+          "id": "rest",
+          "values": [],
+          "slots": 1,
+          "used": 0,
+          "mode": "live",
+          "catchAll": true
+        },
+        {
+          "id": "App",
+          "values": [
+            "app"
+          ],
+          "slots": 2,
+          "used": 0,
+          "mode": "off"
+        }
+      ],
+      "pools": []
+    }
+  }
+}

@@ -25,7 +25,8 @@ function card(line2, tickets = [['done', 'AST-2', 'Load images when seen']]) {
   const by = Object.fromEntries(outcomes(ts).map(o => [o.id, o])), m = cardModel(by.P, by);
   return { m, line: n => { const l = m.lines.find(x => x.text === recs[n - 1].text); return { l, h: lineCardHtml(l, NOW) }; } };
 }
-const track = h => [...h.matchAll(/<span class="lc-sg( [a-z]+)?"><b>([^<]+)<\/b>([^<]*)<\/span>/g)].map(x => [(x[1] ?? '').trim(), x[2], x[3]]);
+// The two tabs as [classes (sel is "on"), name, words]; a press changes which one shows.
+const track = h => [...h.matchAll(/<button type="button" role="tab" class="lc-sg([a-z ]*)"[^>]*><b>([^<]+)<\/b>([^<]*)<\/button>/g)].map(x => [x[1].trim().split(' ').filter(Boolean).map(c => (c === 'sel' ? 'on' : c)).join(' '), x[2], x[3]]);
 const cells = h => [...h.matchAll(/<span class="lc-c ([a-z]+)"><i>([^<]*)<\/i><em>([^<]*)<\/em><\/span>/g)].map(x => [x[1], x[2], x[3]]);
 // A measured number over a window is a chart, not cells: its points as [ok or no, value].
 const points = h => [...h.matchAll(/<span class="lc-pt( no)?(?: manual)?" style="[^"]*" title="([^"]*?) · /g)].map(x => [x[1] ? 'no' : 'ok', x[2]]);
@@ -54,19 +55,39 @@ test('the model takes the four states and the check-ins from the typed proof, an
   assert.doesNotMatch(src, /'needs proof'|'checking'|'late'|'failed or late'|fp-chk|pstate|\.samples\b/, 'no old proof state is left in the card or its model');
 });
 
-test('locked: the line\'s tickets as its children, "waits for N tickets", and what it proves after them', () => {
-  const { h } = card(rec(LIVE.locked), [['done', 'AST-2', 'Load images when seen'], ['running', 'AST-3', 'Cache the cart call'], ['ready', 'AST-4', 'Drop the old script']]).line(2);
+test('locked: the card opens on Build with the tickets as links; Prove holds "waits for N tickets" and what it proves after them', () => {
+  const { l } = card(rec(LIVE.locked), [['done', 'AST-2', 'Load images when seen'], ['running', 'AST-3', 'Cache the cart call'], ['ready', 'AST-4', 'Drop the old script']]).line(2);
+  const h = lineCardHtml(l, NOW), p = lineCardHtml(l, NOW, null, 'prove');
   assert.deepEqual(mark(h), ['fp-lock', 'Proof locked']);
-  assert.deepEqual(track(h), [['on', 'Build', '1 of 3 done'], ['', 'Prove', 'waits for 2 tickets'], ['', 'Met', '–']]);
-  assert.deepEqual([...h.matchAll(/<span class="lc-id">([^<]+)<\/span><span>([^<]+)<\/span>/g)].map(x => x[1]), ['AST-2', 'AST-3', 'AST-4'], 'the tickets under the line');
-  assert.match(h, /<span class="lc-lock"><svg[^>]*>[\s\S]*?<\/svg><span>Then prove: <b>&lt; 2 seconds<\/b> for 7 days<\/span>/);
-  assert.doesNotMatch(h, /Check-ins|Next check|lc-c /, 'no check-in and no next check while locked');
+  assert.deepEqual(track(h), [['on', 'Build', '1 of 3 done'], ['', 'Prove', 'waits for 2 tickets']]);
+  assert.deepEqual([...h.matchAll(/<a class="lc-tk" href="#\/ticket\/([^"]+)"[^>]*>[\s\S]*?<span class="lc-id">([^<]+)<\/span>/g)].map(x => [x[1], x[2]]), [['AST-2', 'AST-2'], ['AST-3', 'AST-3'], ['AST-4', 'AST-4']], 'each ticket is a link to it');
+  assert.doesNotMatch(h, /Then prove|lc-lock/, 'what it proves is on the Prove tab only');
+  assert.match(p, /<span class="lc-lock"><svg[^>]*>[\s\S]*?<\/svg><span>Then prove: <b>&lt; 2 seconds<\/b> for 7 days<\/span>/);
+  assert.deepEqual(track(p), [['', 'Build', '1 of 3 done'], ['on', 'Prove', 'waits for 2 tickets']]);
+  assert.doesNotMatch(p + h, /Check-ins|Next check|lc-c /, 'no check-in and no next check while locked');
+  assert.doesNotMatch(p, /lc-tks/, 'the tickets show once, on Build');
+});
+
+test('Build shows the tickets at every stage; the card opens on Prove unless the proof is locked; no Met tab is left', () => {
+  for (const [k, stage] of [['waiting', 'prove'], ['met', 'prove'], ['notMet', 'prove']]) {
+    const { l } = card(rec(LIVE[k]), [['done', 'AST-2', 'Load images when seen'], ['ready', 'AST-3', 'Cache the cart call']]).line(2);
+    const h = lineCardHtml(l, NOW), b = lineCardHtml(l, NOW, null, 'build');
+    assert.match(h, new RegExp(`aria-labelledby="lc-tab-${stage}"`), `${k} opens on ${stage}`);
+    assert.doesNotMatch(h, /lc-tks/);
+    assert.equal([...b.matchAll(/<a class="lc-tk" /g)].length, 2, `${k}: Build lists its tickets, each a link`);
+    assert.doesNotMatch(b, /lc-big|lc-c |Next check/, `${k}: Build holds no proof`);
+    assert.deepEqual(track(h).map(t => t[1]), ['Build', 'Prove']);
+    assert.doesNotMatch(h + b, /Met<\/b>|>Met</, 'no Met tab');
+    assert.match(b, /<button type="button" role="tab" class="lc-sg[^"]*" id="lc-tab-build"[^>]*aria-selected="true"/);
+  }
+  const { l } = card(rec(LIVE.waiting), []).line(2);
+  assert.match(lineCardHtml(l, NOW, null, 'build'), /No tickets yet/);
 });
 
 test('waiting: the target, its window and trigger once, the check-ins as a chart, a skipped and an unread one with their reasons', () => {
   const { h } = card(rec(LIVE.waiting)).line(2);
   assert.deepEqual(mark(h), ['fp-wait', 'Waiting for proof']);
-  assert.deepEqual(track(h), [['past', 'Build', '1 of 1 done'], ['on', 'Prove', '4 of 8 passes'], ['', 'Met', '–']], 'held since the Dec 14 check-in: a skipped or unread one never breaks the run');
+  assert.deepEqual(track(h), [['past', 'Build', '1 of 1 done'], ['on', 'Prove', '4 of 8 passes']], 'held since the Dec 14 check-in: a skipped or unread one never breaks the run');
   assert.match(h, /<span class="lc-say"><span class="lc-gw">Goal:<\/span> <b class="lc-big">&lt; 2 seconds<\/b>, checked 8 times<\/span>/, 'the goal, never the status');
   assert.doesNotMatch(h, /status\.example\.com|daily at|Why 7 days/, 'where and when it is read stays out');
   assert.deepEqual(points(h), [['ok', '1.7 s'], ['ok', '1.8 s'], ['ok', '1.6 s'], ['ok', '1.9 s']], 'oldest on the left; a skipped or unread one has no point');
@@ -80,7 +101,7 @@ test('waiting: the target, its window and trigger once, the check-ins as a chart
 test('met: the Met stage holds the day, the points are all in, and no next check', () => {
   const { h } = card(rec(LIVE.met)).line(2);
   assert.deepEqual(mark(h), ['fp-ok', 'Met with proof']);
-  assert.deepEqual(track(h), [['past', 'Build', '1 of 1 done'], ['past', 'Prove', '8 of 8 passes'], ['on', 'Met', 'Dec 19']]);
+  assert.deepEqual(track(h), [['past', 'Build', '1 of 1 done'], ['past on', 'Prove', 'met Dec 19']]);
   assert.equal(points(h).length, 4);
   assert.doesNotMatch(h, /Next check/);
 });
@@ -88,7 +109,7 @@ test('met: the Met stage holds the day, the points are all in, and no next check
 test('not met: the Prove stage is red, the miss is a red point with its value', () => {
   const { h } = card(rec(LIVE.notMet)).line(2);
   assert.deepEqual(mark(h), ['fp-bad', 'Proof not met']);
-  assert.deepEqual(track(h), [['past', 'Build', '1 of 1 done'], ['bad', 'Prove', 'not met'], ['', 'Met', '–']]);
+  assert.deepEqual(track(h), [['past', 'Build', '1 of 1 done'], ['bad on', 'Prove', 'not met']]);
   assert.match(h, /Goal:<\/span> <b class="lc-big">&lt; 2 seconds/);
   assert.ok(points(h).some(p => p[0] === 'no' && p[1] === '2.4 s'), 'the miss keeps its point');
 });
@@ -206,13 +227,29 @@ test('keyboard focus on a line opens its card beside the outcome card, Esc close
   const key = (el, k, shiftKey = false) => { const e = new dom.window.Event('keydown', { bubbles: true, cancelable: true }); Object.assign(e, { key: k, shiftKey }); el.dispatchEvent(e); return e; };
   const active = () => dom.document.activeElement;
   proofRow.focus();
-  assert.deepEqual([...tip().querySelectorAll('button')].map(b => b.dataset.act), ['pedit:open', 'pcheck:run']);
+  assert.deepEqual([...tip().querySelectorAll('button')].map(b => b.dataset.act ?? b.dataset.tab), ['pedit:open', 'build', 'prove', 'pcheck:run']);
   assert.ok(key(proofRow, 'Tab').defaultPrevented, 'Tab from the line is taken into its card');
   assert.equal(active().dataset.act, 'pedit:open', 'the card\'s first control has the focus');
   assert.ok(tip(), 'the card stays while focus is in it');
   assert.ok(key(active(), 'Tab', true).defaultPrevented);
   assert.ok(active() === proofRow, 'Shift+Tab from the first control goes back to the line');
   assert.ok(tip(), 'and the card stays');
+  // Build and Prove: the card opened on Prove; a press shows Build, the choice stays through the card's live redraws, the arrow keys
+  // move between the tabs, and closing the card forgets the choice.
+  assert.equal(tip().querySelector('[aria-selected="true"]').dataset.tab, 'prove', 'a waiting proof opens on Prove');
+  ev(tip().querySelector('[data-tab="build"]'), 'click');
+  assert.equal(tip().querySelector('[aria-selected="true"]').dataset.tab, 'build', 'a press shows Build');
+  assert.match(tip().innerHTML, /<a class="lc-tk"/);
+  assert.equal(active().dataset.tab, 'build', 'the focus stays on the tab');
+  refreshLineCard();
+  assert.equal(tip().querySelector('[aria-selected="true"]').dataset.tab, 'build', 'a live redraw keeps the chosen tab');
+  assert.ok(key(active(), 'ArrowRight').defaultPrevented);
+  assert.equal(tip().querySelector('[aria-selected="true"]').dataset.tab, 'prove', 'the arrow key moves to Prove');
+  assert.ok(key(active(), 'ArrowLeft').defaultPrevented);
+  assert.equal(tip().querySelector('[aria-selected="true"]').dataset.tab, 'build', 'and back to Build');
+  key(active(), 'Escape'); assert.equal(tip(), null);
+  proofRow.focus(); ev(proofRow, 'focusin');
+  assert.equal(tip().querySelector('[aria-selected="true"]').dataset.tab, 'prove', 'a card opened again starts on the stage now');
   tip().querySelector('[data-act="pcheck:run"]').focus();
   S.pcheck['P:2'] = { busy: true }; refreshLineCard();
   assert.ok(active() === tip(), 'Checking… (disabled) hands the focus to the card');

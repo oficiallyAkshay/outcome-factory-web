@@ -1,0 +1,108 @@
+// The proof card's charts, drawn with Observable Plot (web/vendor/plot.js, the app's one chart library), loaded the first time a card
+// needs it. card/view.js names the form and carries each reading with its own words (data-pc); this file only draws and picks:
+//   line    a number against its limit over time (a dot a reading, the limit a dashed rule, a skipped or unread check on the floor)
+//   count   a count on its way to its goal (a bar a reading, the goal a dashed rule, a dashed slot for each pass still needed)
+//   passes  a run of passes in a row (a cell a reading, a dashed cell for each pass still needed)
+//   yesno   yes or no checks (a cell a reading, the same way)
+// Pointing at a reading, or the left and right arrow keys, marks it and writes its value, its time in Eastern, whether it passed,
+// and the reason when it was skipped or unread, into the line under the chart. That line has a fixed height and sits in the card,
+// so reading never moves the card, and the card's hover never sees it as a new target. The markup inside .pc-fb stays what a page
+// without the library shows; one reading, none and a list the engine cut short each say so, never an empty chart.
+const H = { line: 92, count: 76, passes: 44, yesno: 44 };
+const SVG = 'http://www.w3.org/2000/svg';
+let plot = null;
+const lib = () => (plot ??= import('../vendor/plot.js'));
+export const pcSpec = el => { try { return JSON.parse(el.dataset.pc); } catch { return null; } };
+
+// Where each reading stands in the drawing (x, y in the svg's pixels), from the scales Plot made.
+function spots(spec, svg) {
+  const x = svg.scale('x'), y = svg.scale('y'), band = x.bandwidth ?? 0;
+  return spec.pts.map((p, i) => ({ cx: spec.form === 'line' ? x.apply(new Date(p.at)) : x.apply(i) + band / 2, cy: spec.form === 'line' ? y.apply(p.v ?? 0) : spec.form === 'count' ? y.apply(p.v ?? 0) : y.range[0] - 0, w: band }));
+}
+function marks(P, spec, c) {
+  const ok = d => d.kind === 'ok', fill = d => (d.kind === 'ok' ? c.done : d.kind === 'no' ? c.bad : 'none');
+  const rows = spec.pts.map((p, i) => ({ ...p, i, t: new Date(p.at) }));
+  if (spec.form === 'line') {
+    const vals = rows.filter(r => r.v != null), floor = rows.filter(r => r.v == null);
+    return [
+      P.ruleY([spec.goal], { stroke: c.acc, strokeDasharray: '4 3' }),
+      P.text([spec.goal], { frameAnchor: 'right', y: spec.goal, dy: -7, text: () => `limit ${spec.limit}`, fill: c.acc, fontSize: 11, textAnchor: 'end' }),
+      P.lineY(vals, { x: 't', y: 'v', stroke: c.done, strokeWidth: 1.5 }),
+      P.dot(vals, { x: 't', y: 'v', r: 3.5, fill, stroke: d => (d.manual ? c.done : fill(d)), strokeWidth: 1.5 }),
+      P.dot(floor, { x: 't', y: () => 0, r: 4, symbol: d => (d.kind === 'skip' ? 'diamond2' : 'cross'), stroke: d => (d.kind === 'un' ? c.bad : c.muted), fill: 'none', strokeWidth: 1.5 }),
+      P.text(vals.filter((r, k) => k === vals.length - 1), { x: 't', y: 'v', text: 'word', dy: -9, fill: c.text, fontSize: 11 })
+    ];
+  }
+  const slots = Array.from({ length: spec.need }, (_, k) => ({ i: rows.length + k, k }));
+  const ink = d => (d.kind === 'ok' ? c.doneInk : d.kind === 'no' ? c.accInk : d.kind === 'un' ? c.bad : c.muted);
+  const base = [P.rect(slots, { x: 'i', y1: 0, y2: spec.form === 'count' ? spec.goal : 1, fill: 'none', stroke: c.line3, strokeDasharray: '3 2', rx: 3, insetLeft: 1, insetRight: 1 })];
+  if (spec.form === 'count') return [...base, P.barY(rows, { x: 'i', y: d => d.v ?? 0, fill: d => (d.kind === 'no' ? c.bad : d.kind === 'ok' ? c.done : 'none'), stroke: d => (ok(d) || d.kind === 'no' ? 'none' : c.line3), insetLeft: 1, insetRight: 1, rx: 3 }),
+    P.ruleY([spec.goal], { stroke: c.acc, strokeDasharray: '4 3' }), P.text(rows, { x: 'i', y: d => d.v ?? 0, text: d => (d.v == null ? '·' : d.word), dy: -7, fill: c.text, fontSize: 11 })];
+  return [...base, P.rect(rows, { x: 'i', y1: 0, y2: 1, fill: d => (d.kind === 'ok' ? c.done : d.kind === 'no' ? c.bad : 'none'), stroke: d => (d.kind === 'skip' ? c.line3 : d.kind === 'un' ? c.bad : 'none'), insetLeft: 1, insetRight: 1, rx: 3 }),
+    P.text(rows, { x: 'i', y: 0.5, text: d => (d.kind === 'skip' ? 'skip' : d.kind === 'un' ? 'unread' : d.word), fill: ink, fontSize: 11 }),
+    P.text(slots.slice(0, 1), { x: 'i', y: 0.5, text: () => spec.wait || '', fill: c.muted, fontSize: 11 })];
+}
+function shell(el, spec) {
+  el.querySelector('.pc-draw').replaceChildren();
+  const all = spec.pts.length + spec.need, note = !spec.pts.length ? 'No reading yet' : spec.pts.length === 1 ? 'One reading so far' : spec.cutSince ? `Earlier readings are not shown; held since ${spec.cutSince}` : '';
+  return { all, note };
+}
+function colours(el) {
+  const g = n => getComputedStyle(el).getPropertyValue(n).trim() || 'currentColor';
+  return { done: g('--done'), bad: g('--bad'), acc: g('--acc'), text: g('--text'), muted: g('--muted'), line3: g('--line3'), doneInk: g('--done-ink'), accInk: g('--acc-ink') };
+}
+function render(P, el, spec) {
+  const w = Math.floor(el.clientWidth) || 0, host = el.querySelector('.pc-draw'); if (!w) return null;
+  const c = colours(el), { all, note } = shell(el, spec), vals = spec.pts.filter(p => p.v != null).map(p => p.v);
+  const top = Math.max(spec.goal ?? 1, ...vals, 1) * 1.2;
+  const t0 = spec.pts[0]?.at ?? spec.now, t1 = Math.max(spec.end ?? 0, spec.pts.at(-1)?.at ?? 0, t0 + 6e4);
+  const svg = P.plot({
+    width: w, height: H[spec.form], marginLeft: 4, marginRight: 4, marginTop: 12, marginBottom: spec.form === 'line' ? 4 : 2, style: { background: 'transparent', overflow: 'visible', fontSize: '11px' },
+    x: spec.form === 'line' ? { type: 'utc', domain: [new Date(t0), new Date(t1)], axis: null } : { type: 'band', domain: Array.from({ length: all }, (_, i) => i), axis: null, padding: 0.12 },
+    y: spec.form === 'line' || spec.form === 'count' ? { domain: [0, top], axis: null } : { domain: [0, 1], axis: null }, marks: marks(P, spec, c)
+  });
+  svg.setAttribute('aria-hidden', 'true'); host.append(svg);
+  if (note) { const n = document.createElement('span'); n.className = 'pc-note'; n.textContent = note; host.append(n); }
+  return svg;
+}
+// The marked reading: a ring and a guide inside the drawing; its words in the line under it.
+function mark(el, svg, spec, i) {
+  svg.querySelector('.pc-sel')?.remove();
+  const read = el.querySelector('.pc-read'), p = spec.pts[i];
+  if (!p) { read.textContent = spec.pts.length ? 'Point at a reading, or use the arrow keys' : ''; read.classList.remove('on'); return; }
+  const s = spots(spec, svg)[i], g = document.createElementNS(SVG, 'g'), h = parseFloat(svg.getAttribute('height'));
+  g.setAttribute('class', `pc-sel ${p.kind}`);
+  g.innerHTML = spec.form === 'line' ? `<line x1="${s.cx}" x2="${s.cx}" y1="0" y2="${h}"/><circle cx="${s.cx}" cy="${p.v == null ? svg.scale('y').apply(0) : s.cy}" r="6.5"/>` : `<rect x="${s.cx - s.w / 2}" y="1" width="${s.w}" height="${h - 2}" rx="4"/>`;
+  svg.append(g); read.textContent = p.say; read.classList.add('on');
+}
+function nearest(el, svg, spec, ev) {
+  const r = svg.getBoundingClientRect(), x = ev.clientX - r.left, sp = spots(spec, svg);
+  return sp.reduce((b, s, i) => (Math.abs(s.cx - x) < Math.abs(sp[b].cx - x) ? i : b), 0);
+}
+// Draw every proof chart under root that is not drawn yet (and again after a resize). `kept` is the box's own record of the marked
+// reading (its time), so a redraw of the card keeps it.
+export async function drawProofCharts(root = document) {
+  const els = [...root.querySelectorAll('[data-pc]')].filter(e => e.dataset.pcw !== String(e.clientWidth) || !e.classList.contains('pc-on'));
+  if (!els.length) return;
+  const P = await lib(), box = root.closest?.('.oc-lt') ?? root;
+  for (const el of els) {
+    const spec = pcSpec(el); if (!spec || !el.isConnected) continue;
+    let svg; try { svg = render(P, el, spec); } catch { continue; }
+    if (!svg) continue;
+    el.classList.add('pc-on'); el.dataset.pcw = String(el.clientWidth);
+    const read = el.querySelector('.pc-read'); let at = spec.pts.findIndex(p => p.at === box._pcAt && box._pcAt != null); if (at < 0) at = null;
+    const set = (i, keep) => { mark(el, svg, spec, i ?? at); if (keep && i != null) { at = i; box._pcAt = spec.pts[i]?.at ?? null; } };
+    set(null); read.dataset.n = String(spec.pts.length);
+    const host = el.querySelector('.pc-draw');
+    host.onpointermove = ev => { if (spec.pts.length) set(nearest(el, svg, spec, ev)); };
+    host.onpointerleave = () => set(null);
+    host.onclick = ev => { if (spec.pts.length) set(nearest(el, svg, spec, ev), true); };
+    el.onfocus = () => { if (spec.pts.length && at == null) set(spec.pts.length - 1, true); else set(null); };
+    el.onkeydown = ev => {
+      const step = { ArrowLeft: -1, ArrowRight: 1 }[ev.key], n = spec.pts.length; if (!n) return;
+      let i = ev.key === 'Home' ? 0 : ev.key === 'End' ? n - 1 : step ? (at ?? (step > 0 ? -1 : n)) + step : null;
+      if (i == null) return;
+      ev.preventDefault(); ev.stopPropagation(); set(Math.max(0, Math.min(n - 1, i)), true);
+    };
+  }
+}

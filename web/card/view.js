@@ -192,11 +192,16 @@ function proveWords(l, sp) {
 // The newest counted check-in that meets the target; the Met day is its day, else the day a review marked the line met.
 const metBy = (sp, c) => counted(c).filter(x => x.kind === 'value' && meets(sp.target, x.value)).at(-1);
 const metDay = (sp, c) => { const at = metBy(sp, c)?.made ?? c.metAt; return at != null ? etDay(at) : '–'; };
-// While the proof is edited, Prove is the stage now and says so.
-export function trackHtml(l, sp, now, editing = false) {
-  const done = l.cells.filter(x => x.c === 'd').length, at = editing ? 1 : { locked: 0, waiting: 1, 'not met': 1, met: 2 }[l.proof] ?? 1;
-  const stage = (i, name, sub) => `<span class="lc-sg${i === at ? (l.proof === 'not met' && !editing ? ' bad' : ' on') : i < at ? ' past' : ''}"><b>${name}</b>${esc(sub)}</span>`;
-  return `<span class="lc-trk">${stage(0, 'Build', l.cells.length ? `${done} of ${l.cells.length} done` : 'no tickets')}${stage(1, 'Prove', editing ? 'editing' : proveWords(l, sp))}${stage(2, 'Met', l.proof === 'met' && !editing ? metDay(sp, l.card) : '–')}</span>`;
+// Two tabs, Build and Prove. The card opens on the stage now (Build while the proof is locked, else Prove); a press or the arrow keys
+// change it (card/hover.js). While the proof is edited, Prove is the tab shown. The Prove tab says met (with its day) or not met, and
+// nothing else on the card repeats it.
+export const stageNow = (l, editing = false) => (editing || l.proof !== 'locked' ? 'prove' : 'build');
+const proveSub = (l, sp, editing) => (editing ? 'editing' : l.proof === 'met' && metBy(sp, l.card) ? `met ${metDay(sp, l.card)}${l.card.waitsFor > 0 ? `, waits for ${plural(l.card.waitsFor, 'ticket')}` : ''}` : proveWords(l, sp));
+export function trackHtml(l, sp, now, editing = false, tab = stageNow(l, editing)) {
+  const done = l.cells.filter(x => x.c === 'd').length, now1 = editing ? 'prove' : tab;
+  const t = (k, name, sub, cls = '') => `<button type="button" role="tab" class="lc-sg${cls}${now1 === k ? ' sel' : ''}" id="lc-tab-${k}" data-tab="${k}" aria-selected="${now1 === k}" aria-controls="lc-pane" tabindex="${now1 === k ? 0 : -1}"${editing ? ' disabled' : ''}><b>${name}</b>${esc(sub)}</button>`;
+  const bpast = l.cells.length > 0 && done === l.cells.length, ppast = l.proof === 'met' && !editing;
+  return `<span class="lc-trk" role="tablist" aria-label="Stage of this line">${t('build', 'Build', l.cells.length ? `${done} of ${l.cells.length} done` : 'no tickets', bpast ? ' past' : '')}${t('prove', 'Prove', proveSub(l, sp, editing), l.proof === 'not met' && !editing ? ' bad' : ppast ? ' past' : '')}</span>`;
 }
 // The check-ins as cells, seven to a row, oldest first, under the goal with no heading of their own. A check adds its cell, a miss
 // too. While the proof is unmet, dashed cells follow: one for each pass still needed (the passes since the last miss count), the
@@ -253,7 +258,28 @@ function checkInsHtml(l, sp, now) {
   const notes = xs.filter(x => x.kind !== 'value').reverse().map(x => `<span class="${x.kind === 'skipped' ? 'skip' : 'un'}"><b>${NOTE[x.kind]} ${esc(age(x.made, now))}</b> · ${moreHtml(`note:${x.made}`, x.reason || 'no reason given')}</span>`).join('');
   const graph = charted(sp) ? chartHtml(sp, all, now, !timed || l.proof === 'met' ? '' : next.startsWith('in ') ? next.slice(3) : 'now', since) : '';
   const cells = graph ? '' : past.join('') + empty.join(''), outOf = toReach(sp.target) && xs.length ? `<span class="lc-of">out of ${esc(String(sp.target.number))}</span>` : '';
-  return `${graph}${cells ? `<span class="lc-cells${one ? ' one' : ''}">${cells}</span>` : ''}${outOf}${notes ? `<span class="lc-notes">${notes}</span>` : ''}${next && !timed ? `<span class="lc-nx">Next check ${next}</span>` : ''}`;
+  const body = `${graph}${cells ? `<span class="lc-cells${one ? ' one' : ''}">${cells}</span>` : ''}${outOf}`;
+  return `${pcHtml(sp, body, charted(sp) ? all : xs, need, now, timed && l.proof !== 'met', since, wait)}${notes ? `<span class="lc-notes">${notes}</span>` : ''}${next && !timed ? `<span class="lc-nx">Next check ${next}</span>` : ''}`;
+}
+// What the page draws a reading with (card/proof-chart.js): one form for each kind of goal, named here so the page needs no proof
+// rules. The readings keep their own words (value, time in Eastern, result, reason), so a hover or an arrow key only picks one.
+// The cells or the hand drawn chart inside stay as the markup a page without the library shows, and a screen reader reads.
+const formOf = sp => (charted(sp) ? 'line' : toReach(sp.target) ? 'count' : sp.target === 'yes' ? 'yesno' : 'passes');
+const windowEnd = (sp, xs, now, since) => {
+  let start = null;
+  for (const x of xs.filter(x => x.kind === 'value' && typeof x.value === 'number' && counts(x))) start = meets(sp.target, x.value) ? start ?? x.made : null;
+  return (since ?? start ?? now) + sp.window.count * (MS[sp.window.unit] ?? 0);
+};
+function pcHtml(sp, body, xs, need, now, pending, cut, wait) {
+  const t = sp.target, form = formOf(sp), manual = x => (x.manual ? ' · manual, never counts' : '');
+  const pts = xs.map(x => {
+    const num = x.kind === 'value' && typeof x.value === 'number', ok = x.kind === 'value' && meets(t, x.value);
+    const say = x.kind === 'value' ? `${valueWord(sp, x.value)} · ${etAt(x.made)} Eastern · ${ok ? 'passed' : 'missed'}${manual(x)}` : `${NOTE[x.kind]} · ${etAt(x.made)} Eastern · ${x.reason || 'no reason given'}`;
+    return { at: x.made, v: num ? x.value : typeof x.value === 'boolean' ? +x.value : null, kind: x.kind === 'value' ? (ok ? 'ok' : 'no') : x.kind === 'skipped' ? 'skip' : 'un', manual: !!x.manual, say, word: x.kind === 'value' ? valueWord(sp, x.value) : x.kind };
+  });
+  const spec = { form, goal: t === 'yes' ? null : t.number, limit: t === 'yes' ? 'yes' : inUnit(t.number, t.unit, true), cmp: t === 'yes' ? '=' : t.comparison, pts, need: Math.max(0, need), pending: !!pending, wait: wait || '', end: sp.window && charted(sp) ? Math.max(windowEnd(sp, xs, now, cut), xs.at(-1)?.made ?? 0) : null, now, cutSince: cut != null ? etAt(cut) : null };
+  const label = `${plural(pts.length, 'reading')} against ${targetOf(t)}. Use the left and right arrow keys to read each.`;
+  return `<span class="lc-pc" data-pc="${esc(JSON.stringify(spec))}" role="group" aria-label="${esc(label)}" tabindex="0"><span class="pc-fb">${body}</span><span class="pc-draw" aria-hidden="true"></span><span class="pc-read" aria-live="polite"></span></span>`;
 }
 // The next check of an unmet proof, in words: the scheduler's kind (model/card.js nextOf).
 const NEXT = { running: () => 'running now', due: () => 'due now', clock: x => `${etAt(x.at)} Eastern`, daily: x => `${etAt(x.at)} Eastern`,
@@ -287,7 +313,7 @@ function checkHtml(l, check) {
   return `<span class="lc-chk"><button type="button" class="btn sm" data-act="pcheck:run"${lock || busy ? ' disabled' : ''}>${busy ? 'Checking…' : 'Check now'}</button>${say ? `<span class="lc-nx"${lock ? '' : ' role="alert"'}>${esc(say)}</span>` : ''}</span>`;
 }
 const targetHtml = (l, sp, now, check) => `<span class="lc-sec lc-now">${goalHtml(l, sp)}${factsHtml(sp, l.card, l.proof, now)}${checkInsHtml(l, sp, now)}${checkHtml(l, check)}</span>`;
-const ticketsHtml = cells => (cells.length ? `<span class="lc-tks">${cells.map(x => `<span>${cellHtml(x.c, { cls: 'lc-sq' })}<span class="lc-id">${esc(x.id)}</span><span>${esc(x.title)}</span></span>`).join('')}</span>` : '');
+const ticketsHtml = cells => (cells.length ? `<span class="lc-tks">${cells.map(x => `<a class="lc-tk" href="${makeHash({ view: 'ticket', ticket: x.id })}" data-oc-go data-tk-link="${esc(x.id)}">${cellHtml(x.c, { cls: 'lc-sq' })}<span class="lc-id">${esc(x.id)}</span><span>${esc(x.title)}</span></a>`).join('')}</span>` : '<span class="lc-nx">No tickets yet</span>');
 // The head's phrase of a line with no proof: where it stands.
 function headPhrase(l) {
   const done = l.cells.filter(x => x.c === 'd').length;
@@ -323,7 +349,7 @@ const ofPresentSource = c => {
   const cut = (c.edits ?? []).filter(e => (e.changes ?? []).some(x => x.field === 'source')).at(-1)?.at;
   return cut == null || !c.checkIns ? c : { ...c, checkIns: c.checkIns.filter(x => x.made > cut) };
 };
-export function lineCardHtml(l, now, check = null) {
+export function lineCardHtml(l, now, check = null, tab = null) {
   l = { ...l, card: ofPresentSource(l.card) };
   const c = l.card, sp = l.proof && c.spec?.target != null ? c.spec : null;
   const head = `<span class="lc-h">${markHtml(l)}<span><b>${esc(l.text)}</b>${sp ? '' : `<span class="lc-st">${esc(headPhrase(l))}</span>`}</span>${sp ? EDIT_BTN : ''}</span>`;
@@ -332,10 +358,11 @@ export function lineCardHtml(l, now, check = null) {
     const tks = l.cells.length ? `<span class="lc-sec"><span class="lc-k">Tickets</span>${ticketsHtml(l.cells)}</span>` : '';
     return `${head}<span class="lc-sec"><span class="lc-nx">Needs no proof: met when its tickets merge.</span></span>${deps}${tks}`;
   }
-  const body = l.proof === 'locked'
-    ? `${l.cells.length ? `<span class="lc-sec">${ticketsHtml(l.cells)}</span>` : ''}<span class="lc-sec"><span class="lc-lock">${shareIcon('lock', 14)}<span>Then prove: <b>${esc(targetOf(sp.target))}</b>${sp.window ? ` for ${esc(spanOf(sp.window))}` : ''}</span></span>${c.what ? moreHtml('what', c.what, ' lc-what') : ''}${checkHtml(l)}</span>`
-    : targetHtml(l, sp, now, check);
-  return `${head}${trackHtml(l, sp, now)}${body}${editsHtml(c.edits, now)}${deps}`;
+  const at = tab === 'build' || tab === 'prove' ? tab : stageNow(l);
+  const pane = at === 'build' ? `<span class="lc-sec">${ticketsHtml(l.cells)}</span>`
+    : l.proof === 'locked' ? `<span class="lc-sec"><span class="lc-lock">${shareIcon('lock', 14)}<span>Then prove: <b>${esc(targetOf(sp.target))}</b>${sp.window ? ` for ${esc(spanOf(sp.window))}` : ''}</span></span>${c.what ? moreHtml('what', c.what, ' lc-what') : ''}${checkHtml(l)}</span>`
+      : targetHtml(l, sp, now, check);
+  return `${head}${trackHtml(l, sp, now, false, at)}<span class="lc-pane" id="lc-pane" role="tabpanel" aria-labelledby="lc-tab-${at}">${pane}</span>${editsHtml(c.edits, now)}${deps}`;
 }
 // A child row is the title, its marks and its state word in one link, then its tickets as cells beside it (links of their own, so never
 // inside the row's link). A row holds fewer cells than a line, so the title keeps its room.

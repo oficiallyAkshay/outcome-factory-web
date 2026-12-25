@@ -29,10 +29,13 @@ export function signHolder(d, ctx) {
 }
 const openBlockers = (d, ctx) => (d.blockers ?? []).filter(b => byId(ctx)[b]?.stage !== 'done');
 
+// The run that is going now, or undefined.
+const liveRun = d => (d.runs ?? []).find(r => r.ended == null && ['running', 'cancelling'].includes(r.state));
+
 export function stateOf(d, ctx = {}) {
   if (d.stage === 'cancelled' || isCancelled(d)) return 'cancelled';
   if (d.stage === 'done') return 'done';
-  if (d.stage === 'running') return 'running';
+  if (d.stage === 'running') return Array.isArray(d.runs) && !liveRun(d) ? 'held' : 'running';
   if (d.stage === 'stopped') return 'failed';
   if (openRounds(d.entries).length) return 'asking';
   if (signHolder(d, ctx)) return 'sign';
@@ -62,16 +65,18 @@ export function lastFailure(d) {
 export function paneModel(d, { ctx = {}, ci = null, now = Date.now(), api = '', why = null } = {}) {
   const state = stateOf(d, ctx), entries = d.entries ?? [], all = byId(ctx);
   const open = openRounds(entries), pics = pictures(entries, api), pr = ci?.pr ? ci : null;
-  const live = (d.runs ?? []).find(r => r.ended == null && ['running', 'cancelling'].includes(r.state));
+  const live = liveRun(d), row = all[d.id]?.now, nowStep = row ?? d.now;
   let sentence, action = null;
   if (state === 'cancelled') sentence = 'Cancelled on the tracker. It is not work any more.';
   else if (state === 'done') {
     const res = lastResult(entries);
-    sentence = res ?? (pr?.state === 'merged' ? `Merged as pull request #${pr.pr}. The record holds no written result.` : 'The record holds no result for this ticket.');
+    const ran = (d.runs ?? []).find(r => r.ended != null);
+    sentence = res ?? (pr?.state === 'merged' ? (pr.title ? `Merged as pull request #${pr.pr}: ${first(pr.title, 140).replace(/[.!?]+$/, '')}.` : `Merged as pull request #${pr.pr}. The record holds no written result.`)
+      : ran ? `The last run ended: ${runEndWord(ran).toLowerCase()}, ${ago(now - ran.ended).toLowerCase()}. The record holds no written result.` : 'The record holds no result for this ticket.');
     const href = pics[0]?.href ?? pr?.url ?? null;
     if (href) action = { kind: 'open', label: pics[0] ? 'Open the result' : 'Open the pull request', href };
   } else if (state === 'running') {
-    const step = d.now?.label || stepName(d.now?.step) || live?.label || stepName(live?.step), lane = live?.lane ? ` in ${live.lane}` : '';
+    const step = nowStep?.label || stepName(nowStep?.step) || live?.label || stepName(live?.step), lane = live?.lane ? ` in ${live.lane}` : '';
     sentence = live ? `${step ? `${step}${lane}` : `Running${lane}`}, started ${ago(now - live.started).toLowerCase()}.` : step ? `${step}.` : 'A run is going.';
     action = { kind: 'note', label: 'Send a note' };
   } else if (state === 'failed') {
@@ -87,7 +92,8 @@ export function paneModel(d, { ctx = {}, ci = null, now = Date.now(), api = '', 
     action = { kind: 'sign', label: `Remove the sign${id === d.id ? '' : ` on ${id}`}`, id };
   } else {
     const open2 = openBlockers(d, ctx), w = whyOf(why ?? (d.stage === 'waiting' ? null : whyNot(d, entries, ctx)));
-    sentence = state === 'held' && open2.length ? `It waits on ${open2.map(b => `${b}${all[b] ? ` (${all[b].stage})` : ''}`).join(', ')}.` : (w?.text || (d.stage === 'waiting' ? 'It waits on a check the engine is running.' : 'It has not started.'));
+    const noRun = d.stage === 'running', slot = noRun ? ctx.slotWait?.(all[d.id]?.lane ?? d.lane ?? null) ?? 'No job runs it now' : null;
+    sentence = noRun ? `${slot}.` : state === 'held' && open2.length ? `It waits on ${open2.map(b => `${b}${all[b] ? ` (${all[b].stage})` : ''}`).join(', ')}.` : (w?.text || (d.stage === 'waiting' ? 'It waits on a check the engine is running.' : 'It has not started.'));
     action = { kind: 'note', label: 'Send a note' };
   }
   return {

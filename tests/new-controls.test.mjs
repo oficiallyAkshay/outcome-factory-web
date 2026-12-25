@@ -3,7 +3,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, symlinkSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { controlsOfSource, controlsOfDir, newControls, judge, noNewControlReason } from '../scripts/new-controls.mjs';
@@ -164,6 +165,13 @@ test('the replay needs no network and reads nothing outside scripts/ and tests/f
   assert.doesNotMatch(src, /fetch\(|https?:\/\/(?!github)|node:https?|node:net|child_process/);
   assert.match(read('scripts/new-controls-replay.mjs'), /\.\.\/tests\/fixtures\/new-controls\//);
   assert.equal(readdirSync(new URL('../tests/fixtures/new-controls/', import.meta.url)).length, 60);
+});
+
+test('the replay prints its one number when it is started through a symlinked folder', () => {
+  const root = mkdtempSync(join(tmpdir(), 'nc-link-'));
+  symlinkSync(fileURLToPath(new URL('..', import.meta.url)), join(root, 'checkout'));
+  const out = execFileSync('node', [join(root, 'checkout', 'scripts', 'new-controls-replay.mjs')], { encoding: 'utf8' });
+  assert.match(out, /^\d+\n$/);
 });
 
 test('spoken words in an action value are a label and are dropped, so a fixture holds no labels', () => {

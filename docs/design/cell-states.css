@@ -1,0 +1,78 @@
+/* The cell-state study (cell-states.html): its page, a light theme for the fixes, and the fix cells drawn from their "draw" record. */
+body { margin:0; background:var(--win); color:var(--text); font:13px/1.45 var(--ui) }
+main { width:1160px; padding:24px 20px 32px }
+main.one { width:900px } main.one.n1 { width:760px } main.one.n2 { width:900px } main.one.n3 { width:1360px }
+h1 { font-size:20px; margin:0 0 4px } h2 { font-size:15px; margin:0 }
+h3 { font-size:12px; margin:14px 0 6px; color:var(--muted); font-weight:590; text-transform:uppercase; letter-spacing:.04em }
+p { margin:2px 0 } .mut { color:var(--muted) } .fnt { color:var(--faint) } code { font:11px var(--mono); color:var(--faint) }
+.box { border:1px solid var(--line2); border-radius:8px; padding:12px 14px; margin:14px 0; background:var(--surf) }
+.gram { display:grid; grid-template-columns:80px 1fr 220px; gap:8px 14px; align-items:center }
+.gram b { font-weight:590 } .gram .eg { display:flex; gap:10px; align-items:center }
+.grp { border:1px solid var(--line2); border-radius:8px; margin:16px 0; overflow:hidden }
+.grp > header { padding:10px 14px; background:var(--surf); display:grid; gap:2px }
+.grp > header .t { display:flex; gap:10px; align-items:baseline }
+.v { font-size:11px; font-weight:590; padding:1px 7px; border-radius:999px; border:1px solid var(--line3); color:var(--muted) }
+.v.fix { border-color:var(--bad); color:var(--bad-text) } .v.pk { border-color:var(--acc); color:var(--acc) }
+.wrong { color:var(--bad-text) }
+table { border-collapse:collapse; width:100% }
+td, th { padding:5px 10px; border-top:1px solid var(--line); vertical-align:middle; text-align:left }
+th { font-size:11px; color:var(--faint); font-weight:590 }
+td.cl { width:16px } td.big { width:44px } td.w { width:290px } td.src code { display:block }
+.z3 { zoom:3; display:inline-flex }
+.fixes { display:grid; grid-template-columns:repeat(var(--n, 3), 1fr); gap:10px; padding:10px 14px 14px }
+.fx-card { border:1px solid var(--line2); border-radius:8px; overflow:hidden }
+.fx-card > .h { padding:8px 10px; background:var(--surf) } .fx-card > .h b { margin-right:6px }
+.fx-card .pair { display:grid }
+.side { padding:10px; display:grid; gap:8px; justify-items:start; background:var(--win); color:var(--text) }
+.side .row { display:flex; gap:12px; align-items:center } .side .c, .side .z3, .gram .c { flex:none }
+.tipw { font-size:12px; padding:4px 8px; border-radius:6px; background:var(--surf2); border:1px solid var(--line2) }
+.lab { font-size:11px; color:var(--faint) }
+
+/* The light theme: the app has none yet, so the study names its neutrals and meaning colours here. */
+.lt { --win:#FFFFFF; --surf:#F6F6F7; --surf2:#EEEFF1; --line:#E4E4E7; --line2:#D4D4D8; --line3:#9EA3AB; --text:#16181D; --muted:#4D525B;
+  --faint:#6B7079; --edge:#7E838B; --done:#E2E5EA; --done-ink:#4A5261; --acc:#B8731A; --acc-line:color-mix(in srgb, #B8731A 45%, transparent);
+  --ask:#2F6BDB; --bad:#C24A35; --bad-text:#B23F2B; color-scheme:light }
+
+/* A still picture: the light stops at one place on its lap. */
+.still .c > .trace rect { animation:none; stroke-dashoffset:-12 }
+
+/* A fix cell: the look its draw record names (fill, tone, ring, glyph), on the app's cell box. */
+.fx { --tone:var(--line3); --ink:var(--muted) }
+.fx[data-tone=acc] { --tone:var(--acc); --ink:var(--acc) }
+.fx[data-tone=you] { --tone:var(--ask); --ink:var(--ask) }
+.fx[data-tone=bad] { --tone:var(--bad); --ink:var(--bad) }
+.fx[data-fill=none] { --cell-bg:transparent }
+.fx[data-fill=tint] { --cell-bg:color-mix(in srgb, var(--tone) 16%, transparent) }
+.fx[data-fill=fade] { --cell-bg:color-mix(in srgb, var(--tone) 8%, transparent) }
+.fx[data-fill=hatch] { --cell-bg:repeating-linear-gradient(135deg, color-mix(in srgb, var(--tone) 60%, transparent) 0 1px, transparent 1px 3px) }
+.fx[data-fill=solid] { --cell-bg:var(--tone) }
+.fx[data-fill=solid][data-tone=grey] { --cell-bg:var(--done); --ink:var(--done-ink) }
+.fx[data-fill=solid]:not([data-tone=grey]) { --ink:#FFFFFF }
+.fx[data-ring=none], .fx[data-ring=dash] { --cell-ring:inset 0 0 0 0 transparent }
+.fx[data-ring=solid] { --cell-ring:inset 0 0 0 1.5px var(--tone) }
+.fx[data-ring=dash]::before { content:""; position:absolute; inset:0; background:var(--edge); -webkit-mask:var(--dash) center/100% 100% no-repeat; mask:var(--dash) center/100% 100% no-repeat;
+  --dash:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Crect x='.5' y='.5' width='17' height='17' rx='2.5' fill='none' stroke='%23000' stroke-width='1' stroke-dasharray='1.5 1.5'/%3E%3C/svg%3E") }
+.fx[data-glyph] { --cell-after:""; --cell-mark:var(--ink) }
+.fx[data-glyph=gh] { --cell-glyph:var(--gh-mark) }
+.fx[data-glyph=bang] { --cell-glyph:var(--bang) }
+.fx[data-glyph=redo] { --cell-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 12a7 7 0 1 1-2.05-4.95'/%3E%3Cpath d='M19 4v4h-4'/%3E%3C/svg%3E") }
+.fx[data-glyph=pause] { --cell-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.4' stroke-linecap='round'%3E%3Cpath d='M9 6v12M15 6v12'/%3E%3C/svg%3E") }
+.fx[data-glyph=stop] { --cell-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='6.5' y='6.5' width='11' height='11' rx='1.5' fill='black'/%3E%3C/svg%3E") }
+.fx[data-glyph=link] { --cell-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.8' stroke-linecap='round'%3E%3Cpath d='M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1'/%3E%3Cpath d='M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1'/%3E%3C/svg%3E") }
+.fx[data-glyph=octagon] { --cell-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpolygon points='9,4 15,4 20,9 20,15 15,20 9,20 4,15 4,9' fill='black'/%3E%3C/svg%3E") }
+.fx[data-glyph=strike] { --cell-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M5 19L19 5'/%3E%3C/svg%3E") }
+.fx[data-glyph=cross] { --cell-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M8 8l8 8M16 8l-8 8'/%3E%3C/svg%3E") }
+
+/* Before and after: today's looks on the left, the pick (or the fixes) on the right. */
+.ba { display:grid; grid-template-columns:auto 24px 1fr; gap:10px; align-items:start; padding:4px 14px 14px }
+.bef .row { display:flex; gap:12px; align-items:center; margin:8px 0 } .bef .ws { display:grid; gap:4px }
+.arw { font-size:22px; color:var(--faint); align-self:center }
+.aft .fixes { padding:0 } .fx-card.picked { border-color:var(--acc) }
+.side .row { min-height:62px }
+
+/* A badge: a small question mark in the cell's corner. A line: the cell, a line, the cell it waits on. */
+.c.bdg::before { content:""; position:absolute; right:-3px; top:-3px; width:8px; height:8px; border-radius:50%; background:var(--ask); box-shadow:0 0 0 1px var(--win) }
+.c.bdg::after { content:""; position:absolute; right:-2px; top:-2px; width:6px; height:6px; background:var(--ask-ink); -webkit-mask:var(--qmark) center/contain no-repeat; mask:var(--qmark) center/contain no-repeat }
+.lnk { display:inline-flex; align-items:center } .lnk .ln { width:14px; height:1.5px; background:var(--line3); flex:none }
+.fx[data-glyph=qmark] { --cell-glyph:var(--qmark) }
+.lt { --ask-ink:#FFFFFF }

@@ -3,7 +3,8 @@
 // hover that lights a question's work. The page itself is views/home.js, drawn by draw.js from S.home; its data is model/home-data.js.
 // ?demo draws sample data, ?slots=18 and ?block=a:b play the queue on other counts and other waits: they change no setting.
 import { S, invalidate, asleep } from '../core/store.js';
-import { get, post, optional } from '../core/api.js';
+import { get, optional } from '../core/api.js';
+import { send as sendSave } from '../core/save.js';
 import { register } from '../core/dispatch.js';
 import { KEYS, getJson, setJson } from '../core/persist.js';
 import { localSet, withSlots, DEMO, DEMO_PLACES } from '../model/home-data.js';
@@ -74,8 +75,8 @@ register('mslot', async ({ e, args }) => {
   const was = H.cells, far = Math.max(0, (S.laneCfg?.cap ?? 0) - localSet(was));
   H.busy = true; H.slotErr = null; H.cells = withSlots(was, id, n); invalidate(); // the new count shows at once; a refusal puts the old one back, with the reason
   try {
-    if (id !== 'local') await post('cells/limits', { [id]: n }, 'PUT');
-    else { await post('config/slots', { total: n + far, remote: far }, 'PUT'); }
+    if (id !== 'local') await sendSave('cells/limits', { [id]: n }, 'PUT');
+    else { await sendSave('config/slots', { total: n + far, remote: far }, 'PUT'); }
   } catch (err) { H.cells = was; H.slotErr = `Could not change the slots: ${err?.reason ? `${err.message}: ${err.reason}` : String(err?.message ?? err)}`; }
   H.busy = false; invalidate(); await readHome();
 });

@@ -8,7 +8,7 @@ import { onDraw, holdWhilePressed } from './core/store.js';
 import { draw } from './draw.js';
 import { install } from './core/dispatch.js';
 import { restore, onRoute, settleRoute, routeListener } from './core/router.js';
-import { base } from './core/api.js';
+import { base, startSendingTimes } from './core/api.js';
 import { savedAccent } from './core/model.js';
 import { initResize } from './resize.js';
 import { attachPlan } from './plan-hover.js';
@@ -66,6 +66,7 @@ startClocks();
   settleRoute(); // the redirects that need the outcomes (an outcome to open, the oldest question), once they are read
   startLive(params);
   startMeters();
+  if (!params.has('demo')) startSendingTimes(); // the timing rows go to the engine about once a minute (core/times.js)
   if (touring) startTour(params.get('tour')); // after the first read, so the sample is there
   else whatsNewBoot(); // What's new once after an update: it needs the engine's version from the first read
 })();

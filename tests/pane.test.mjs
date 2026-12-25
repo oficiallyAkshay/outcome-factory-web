@@ -190,3 +190,15 @@ test('a running ticket names its current step in plain words', () => {
   assert.match(paneModel(T('X-1', { stage: 'running', runs: [run], now: { step: 'build/make' } }), opts()).sentence, /^Making the change in OF-System, started 5 min ago/);
   assert.match(paneModel(T('X-1', { stage: 'running', runs: [run], now: { label: 'Reading the ticket' } }), opts()).sentence, /^Reading the ticket in OF-System/);
 });
+
+test('a past question shows the option picked and the note apart, never empty quotes', () => {
+  const dec = (extra, ans) => paneHtml(T('A-1', { stage: 'done', body, entries: [asked(1, 'Which font?', { choices: [{ label: 'Sans' }, { label: 'Serif' }, { label: 'Revise it' }] }), { kind: 'answer', round: 1, at: 1500, body: { round: 1, ...ans } }] }), opts()).split('data-part="decisions"')[1];
+  const a = dec({}, { choice: 'Sans', text: '' });
+  assert.match(a, /You picked:<\/span> Sans/); assert.doesNotMatch(a, /“”/); assert.doesNotMatch(a, /Your answer:/);
+  const b = dec({}, { choice: 'Revise it', text: 'Keep the fonts on our own server.' });
+  assert.match(b, /You picked:<\/span> Revise it/); assert.match(b, /“Keep the fonts on our own server\.”/);
+  const c = dec({}, { choice: null, text: 'Sans, Serif' });
+  assert.match(c, /You picked:<\/span> Sans, Serif/); assert.doesNotMatch(c, /“/);
+  const d = dec({}, { choice: null, text: 'Words that are no label' });
+  assert.match(d, /Your answer:<\/span> “Words that are no label”/);
+});

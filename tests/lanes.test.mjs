@@ -115,7 +115,7 @@ const real = normalizeLanes({ key: 'repo', lanes: [
 test('Settings > Work streams shows each stream\'s repositories, and Save sends every stream with its slots and the catch-all', () => {
   const html = setupHtml({ page: 'streams', laneCfg: real });
   assert.ok(html.includes('data-lane="lane:0:values"') && html.includes('data-lane="lane:1:values"'));
-  assert.ok(html.includes('value="beta-repo"') && html.includes('Open Source'));
+  assert.ok(/<textarea[^>]*>beta-repo<\/textarea>/.test(html) && html.includes('Open Source'));
   assert.ok(!html.includes('data-lane="lane:2:values"') && html.includes('Every repository no other work stream takes.'));
   assert.ok(!html.includes('data-act="lanes:save"'), 'no Save before an edit');
   const d = laneDraft(real); laneEdit(d, 'lane:0:values', 'alpha-repo, alpha-site');

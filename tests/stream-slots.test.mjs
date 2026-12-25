@@ -73,7 +73,7 @@ test('Settings > Work streams: every row is a subgrid of the card\'s one set of 
   const rows = html.match(/<div class="st-row st-wrow[^"]*">/g) ?? [];
   assert.equal(rows.length, 3, 'one shared-column row for each stream, the catch-all too');
   assert.equal((html.match(/st-wrow st-wall/g) ?? []).length, 1, 'the catch-all keeps the columns, its words over name and field');
-  assert.match(html, /<div class="st-row st-wrow"><div class="st-t"><b>Web<\/b><\/div><input class="inp st-in"[^>]*><span class="slots"/, 'name, field and slots are the row\'s own cells, no wrapper of their own');
+  assert.match(html, /<div class="st-row st-wrow"><div class="st-t"><b>Web<\/b><span>[^<]*<\/span><\/div><textarea class="inp st-in st-repos"[^>]*>[^<]*<\/textarea><span class="slots"/, 'name, field and slots are the row\'s own cells, no wrapper of their own');
   assert.doesNotMatch(html.slice(html.indexOf('st-ws')), /class="st-c"><input|class="st-c"><span class="slots"/);
   const css = readFileSync(new URL('../web/setup.css', import.meta.url), 'utf8');
   const rule = sel => css.match(new RegExp(`(?:^|[}\\n] *)${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{([^}]*)\\}`))?.[1] ?? '';

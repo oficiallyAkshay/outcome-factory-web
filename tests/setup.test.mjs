@@ -64,9 +64,9 @@ test('Settings is grouped pages: Factory (General, Capacity, Tools), and This Ma
   assert.match(h, /class="st-glab">Factory<[^]*data-act="setup:general"[^]*data-act="setup:capacity"[^]*data-act="setup:tools"/);
   assert.doesNotMatch(h, /This Mac/, 'no app pages in a browser');
   assert.match(h, /class="st-nav on" data-act="setup:general" aria-current="page"/, 'General opens first');
-  for (const l of ['Name', 'Factory']) assert.match(h, new RegExp(`class="lab">${l}<`));
-  assert.match(setupHtml({ ...S(), page: 'capacity' }), /class="lab">Slots</);
-  assert.match(setupHtml({ ...S(), page: 'tools' }), /class="lab">Tools</);
+  assert.doesNotMatch(setupHtml({ ...S(), page: 'capacity' }), /class="st-state/, 'a pill shows only where something waits on him');
+  assert.doesNotMatch(setupHtml({ ...S(), page: 'capacity' }), /class="lab">Slots</, 'a page of one card has no label that repeats its title');
+  assert.doesNotMatch(setupHtml({ ...S(), page: 'tools' }), /class="lab">Tools</);
   assert.match(setupHtml({ ...S(), page: 'nope' }), /aria-current="page">General</, 'an unknown page falls back to General');
   assert.doesNotMatch(h, /Connection|Start new tickets|Health|Average run|Tickets by stage/);
   assert.doesNotMatch(h, /data-lane=|set:lane-|Lanes and slots/, 'lane config is gone from Settings');
@@ -76,18 +76,18 @@ test('Settings is grouped pages: Factory (General, Capacity, Tools), and This Ma
 test('the factory pause is a large switch with its state in words', () => {
   const on = setupHtml(S());
   assert.match(on, /class="st-sw lg" role="switch" aria-checked="true" aria-label="Factory running"[^>]*data-act="set:pause"/);
-  assert.match(on, /<b class="st-word">Running<\/b>/);
+  assert.match(on, /<b>Running<\/b>/);
   const s = S(); s.config.paused = true;
   const off = setupHtml(s);
   assert.match(off, /aria-checked="false" aria-label="Factory running"/);
-  assert.match(off, /<b class="st-word">Paused<\/b>/);
+  assert.match(off, /<b>Paused<\/b>/);
   assert.match(off, /Starts no new tickets/);
   assert.match(setupHtml({ ...S(), pending: { pause: true } }), /set:pause" disabled aria-busy="true"/);
 });
 test('before the config and the stats arrive the factory switch says Reading, not Running', () => {
   const h = setupHtml({ ...S(), config: undefined, stats: null });
-  assert.match(h, /<b class="st-word">Reading…<\/b>/);
-  assert.doesNotMatch(h, /st-word">Running/);
+  assert.match(h, /<b>Reading…<\/b>/);
+  assert.doesNotMatch(h, /<b>Running<\/b>/);
   assert.match(h, /aria-checked="false" aria-label="Factory running"[^>]*data-act="set:pause" disabled aria-busy="true"/);
 });
 test('the switch has a round track and a round thumb', () => {
@@ -98,28 +98,26 @@ test('the switch has a round track and a round thumb', () => {
 });
 test('slots card: cores, memory in GB, load, the advice line and a stepper', () => {
   const h = setupHtml({ ...S(), page: 'capacity' });
-  assert.match(h, /<b>10<\/b><span>Cores<\/span>/);
-  assert.match(h, /<b>32 GB<\/b><span>Memory<\/span>/);
-  assert.match(h, /<b>3\.4<\/b><span>Load, last minute<\/span>/);
-  assert.match(h, /Recommended: 5 slots, limited by memory\./);
+  assert.match(h, /10 cores · 32 GB memory · load 3\.4/);
+  assert.match(h, /Recommended: 5, limited by memory\./);
   assert.match(h, /data-act="set:slots:advice"/);
   assert.match(h, /data-act="set:slots:-1"/); assert.match(h, /data-act="set:slots:\+1"/);
   assert.match(h, /2 of 6 in use/);
   const s = S(); s.stats.host.advice = { slots: 6, limit: 'cores' };
   const at = setupHtml({ ...s, page: 'capacity' });
-  assert.match(at, /Recommended: 6 slots, limited by cores\./);
+  assert.match(at, /Recommended: 6, limited by cores\./);
   assert.doesNotMatch(at, /set:slots:advice/, 'no Use button when the count already matches');
   const none = setupHtml({ config: { slots: 4 }, page: 'capacity' });
-  assert.match(none, /does not report this machine yet/); assert.match(none, /set:slots:\+1/);
+  assert.match(none, /set:slots:\+1/, 'no machine split: the single count stays');
 });
 test('tools by role: one row per role with a menu of tools, each with its logo; the state only when it needs a step', () => {
   const h = setupHtml({ ...S(), page: 'tools' });
-  assert.match(h, /class="st-trow" aria-label="Cleanup"/);
+  assert.match(h, /class="st-trow[^"]*" aria-label="Cleanup"/);
   assert.match(h, /<details class="tpick"[^]*<summary[^>]*>[^]*<img class="tlogo" src="integrations\/trash-panda\.png"[^]*Trash Panda/, 'the chosen tool shows with its logo');
   assert.match(h, /role="menuitemradio" aria-checked="true" data-act="set:role:cleanup:trash-panda"/);
   assert.match(h, /<span class="tl tmono"[^>]*>N<\/span>/, 'a tool with no logo gets its initial');
   assert.match(h, /Recommended/, 'the recommended tool is marked in the menu');
-  assert.doesNotMatch(h, /st-badge|What do you use|is recommended and well tested|Installed</, 'no badges, no questions, no repeated words');
+  assert.doesNotMatch(h, /st-badge|is recommended and well tested|Installed</, "no badges, no repeated words");
   const s = S(); s.roles[1].chosen = 'poolshark';
   const t = setupHtml({ ...s, page: 'tools' }), pick = t.slice(t.indexOf('aria-label="Logins"'));
   assert.match(pick, /Not installed[^]*<code>npm install -g poolshark<\/code>/);

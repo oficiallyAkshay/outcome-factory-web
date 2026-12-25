@@ -138,7 +138,7 @@ test('Settings > Phone alerts draws the switch for each state and no switch wher
   assert.match(draw(null), /skel/);
   assert.match(draw({ phase: 'off' }), /role="switch" aria-checked="false"[^>]*data-act="push:on"/);
   const on = draw({ phase: 'on', count: 1 });
-  assert.match(on, /aria-checked="true"[^>]*data-act="push:off"/); assert.match(on, /data-act="push:test"/); assert.match(on, /1 saved/);
+  assert.match(on, /aria-checked="true"[^>]*data-act="push:off"/); assert.match(on, /data-act="push:test"/); assert.match(on, /1 device saved/);
   for (const p of ['unsupported', 'old-engine', 'denied']) assert.doesNotMatch(draw({ phase: p }), /role="switch"/);
   assert.match(draw({ phase: 'off', msg: { text: 'Nope', err: true } }), /role="alert"[^>]*>Nope/);
   assert.match(setupHtml({ page: 'general' }), /data-act="setup:phone"/);

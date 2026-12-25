@@ -21,7 +21,7 @@ export function makeEnv(routes = {}) {
   const fetchFake = async (url, init = {}) => {
     const path = String(url).replace(/^.*?\/api\//, ''), method = init.method ?? 'GET';
     const body = typeof init.body === 'string' ? JSON.parse(init.body) : init.body; // a file goes as its own bytes
-    calls.push({ method, path, body, ...(typeof init.body === 'string' ? {} : { type: new Headers(init.headers ?? {}).get('content-type') }) }); // a file's type is its header
+    calls.push({ method, path, body, ...(new Headers(init.headers ?? {}).get('idempotency-key') ? { key: new Headers(init.headers).get('idempotency-key') } : {}), ...(typeof init.body === 'string' ? {} : { type: new Headers(init.headers ?? {}).get('content-type') }) }); // a file's type is its header
     const h = routes[`${method} ${path}`] ?? routes[`${method} ${path.split('?')[0]}`];
     if (h === undefined) return { ok: false, status: 404, json: async () => ({ error: 'no route' }) };
     const r = typeof h === 'function' ? await h(body, path) : h;

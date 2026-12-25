@@ -57,11 +57,12 @@ async function readText(path) {
 let gen = 0;
 export const dataGen = () => gen;
 export const bumpData = () => { gen++; };
-export const post = (path, body, method = 'POST') => timed(method, path, () => write(path, body, method));
-async function write(path, body, method) {
+// `key`: the save's one idempotency-key, the same each time the save is sent again (core/save.js); the engine stores a key once.
+export const post = (path, body, method = 'POST', { key } = {}) => timed(method, path, () => write(path, body, method, key));
+async function write(path, body, method, key) {
   gen++;
   try {
-    const r = await call(`${base()}/api/${path}`, () => ({ method, headers: auth({ 'content-type': 'application/json' }), body: JSON.stringify(body) }));
+    const r = await call(`${base()}/api/${path}`, () => ({ method, headers: auth({ 'content-type': 'application/json', ...(key ? { 'idempotency-key': key } : {}) }), body: JSON.stringify(body) }));
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw Object.assign(new Error(j.error ?? `HTTP ${r.status}`), { status: r.status, code: j.code, details: j.details, answer: j });
     return j;

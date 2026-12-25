@@ -1,6 +1,7 @@
 // What the person feels, timed and sent to the engine (POST window-times, about once a minute): each read, each save and each click
 // that draws a page. The rows wait in the window's own storage while the engine is away, so a freeze is never lost.
-// A row: { kind: read | poll | save | held | draw, route, ms, ok, at }. A route has its ids as {id}; no ticket text or name is ever kept.
+// A row: { at, kind: read | poll | save | restart | draw, ms, jobs, ok, what } and no other field. `what` is the route with its ids as {id};
+// `jobs` is the number of jobs running when the call or click was made. No ticket id, text or name is ever kept.
 import { TIMES_SEND_MS, TIMES_READ_LIMIT_MS, TIMES_STOPPED_MS, TIMES_AWAY_MS, TIMES_CLICK_STALE_MS } from './timing.js';
 import { KEYS, local, kept, set, remove } from './persist.js';
 
@@ -25,7 +26,7 @@ export const leftOut = (method, path) => OUT.some(o => o.m === method && o.re.te
 export const routeOf = (method, path) => `${method} ${clean(path).replace(/^(tickets|outcomes|lessons|lanes|streams|reports|roles|integrations)\/(?!order$)[^/]+/, '$1/{id}/').replace(/\/\/+/g, '/').replace(/\/$/, '').replace(/\/lines\/[^/]+/, '/lines/{id}').replace(/\/layout\/[^/]+\/[^/]+$/, '/layout/{id}/{id}')}`;
 
 const realTimeout = globalThis.setTimeout.bind(globalThis); // kept at load: a page or a test that swaps the clock's timers never sees this one
-let env = { now: () => globalThis.performance?.now?.() ?? Date.now(), wall: () => new Date().getTime(), store: () => local(), hidden: () => globalThis.document?.visibilityState === 'hidden', raf: f => (globalThis.requestAnimationFrame ?? (g => setTimeout(g, 16)))(f), after: (f, ms) => realTimeout(f, ms) };
+let env = { jobs: () => 0, now: () => globalThis.performance?.now?.() ?? Date.now(), wall: () => new Date().getTime(), store: () => local(), hidden: () => globalThis.document?.visibilityState === 'hidden', raf: f => (globalThis.requestAnimationFrame ?? (g => setTimeout(g, 16)))(f), after: (f, ms) => realTimeout(f, ms) };
 export const configureTimes = (o = {}) => { env = { ...env, ...o }; };
 // The rows are parsed from the store once and written back in one write for a burst of calls: a page change makes hundreds of reads,
 // and parsing and writing the whole list for each of them was most of the time a click took on a big board.
@@ -47,9 +48,10 @@ const flushRows = () => { flushing = false; const rows = pendingRows; pendingRow
 export const heldRows = () => { flushRows(); return load(); };
 export const clearRows = () => { pendingRows = null; last = null; remove(KEYS.windowTimes, env.store()); };
 
-export function record(kind, route, ms, ok) {
+const jobsNow = () => { try { const n = Math.round(env.jobs()); return n > 0 ? n : 0; } catch { return 0; } }; // a count that cannot be read is 0: timing never throws into a click
+export function record(kind, what, ms, ok, jobs = jobsNow()) {
   if (!Number.isFinite(ms)) return;
-  pendingRows = [...load(), { kind, route, ms: Math.round(ms), ok: !!ok, at: env.wall() }].slice(-KEEP_ROWS);
+  pendingRows = [...load(), { at: env.wall(), kind, ms: Math.round(ms), jobs, ok: !!ok, what }].slice(-KEEP_ROWS);
   if (!flushing) { flushing = true; env.after(flushRows, 250)?.unref?.(); }
 }
 
@@ -60,7 +62,7 @@ export function timeCall(method, path, { poll = false } = {}) {
   if (leftOut(method, path)) return () => {};
   const route = routeOf(method, path), t0 = env.now(), hidden0 = env.hidden();
   const c = { settled: false, t0 };
-  const kindOf = (away) => (method === 'GET' ? (poll ? 'poll' : 'read') : away ? 'held' : 'save');
+  const kindOf = (away) => (method === 'GET' ? (poll ? 'poll' : 'read') : away ? 'restart' : 'save');
   const finish = (ok, away, ms = env.now() - t0) => {
     if (c.settled) return; c.settled = true; pending.delete(c); clearTimeout(c.timer);
     if (!hidden0 && !env.hidden()) record(kindOf(away), route, ms, ok); // a time taken while the window is hidden is never sent
@@ -78,7 +80,7 @@ export function timeCall(method, path, { poll = false } = {}) {
 }
 // ---- A click that draws a page: from the click to the first full frame -------------------------------------------
 let click = null;
-export function clicked() { click = { t0: env.now(), hidden: env.hidden() }; }
+export function clicked() { click = { t0: env.now(), hidden: env.hidden(), jobs: jobsNow() }; }
 // Called by the page draw, in the frame after it wrote the page. `placeholder`: a loading placeholder is on the page; `held`: the window
 // holds the data that placeholder stands for. A placeholder over data not yet read is right and the click waits for the next draw.
 export function drawn({ view, placeholder = false, held = true } = {}) {
@@ -88,7 +90,7 @@ export function drawn({ view, placeholder = false, held = true } = {}) {
   if (placeholder && !held) return;
   click = null;
   env.raf(() => { // the frame after the write is the first one the person sees
-    if (!c.hidden && !env.hidden()) record('draw', `page ${view}`, env.now() - c.t0, !placeholder);
+    if (!c.hidden && !env.hidden()) record('draw', `page ${view}`, env.now() - c.t0, !placeholder, c.jobs);
   });
 }
 

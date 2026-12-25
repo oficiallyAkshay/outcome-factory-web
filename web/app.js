@@ -4,11 +4,12 @@
 // Inside the macOS app (window.webkit.messageHandlers.of), the page reports its bar layout so the app can drag the window from it.
 import { inApp } from './core/bridge.js';
 import { pruneSeen } from './core/persist.js';
-import { onDraw, holdWhilePressed } from './core/store.js';
+import { S, onDraw, holdWhilePressed } from './core/store.js';
 import { draw } from './draw.js';
 import { install } from './core/dispatch.js';
 import { restore, onRoute, settleRoute, routeListener } from './core/router.js';
 import { base, startSendingTimes } from './core/api.js';
+import { configureTimes } from './core/times.js';
 import { resumeSaves } from './core/save.js';
 import { savedAccent } from './core/model.js';
 import { initResize } from './resize.js';
@@ -68,6 +69,7 @@ startClocks();
   settleRoute(); // the redirects that need the outcomes (an outcome to open, the oldest question), once they are read
   startLive(params);
   startMeters();
+  configureTimes({ jobs: () => (S.runs ?? []).filter(r => r.state === 'running').length }); // the jobs running when a click is made ride on its timing row
   if (!params.has('demo')) startSendingTimes(); // the timing rows go to the engine about once a minute (core/times.js)
   if (touring) startTour(params.get('tour')); // after the first read, so the sample is there
   else whatsNewBoot(); // What's new once after an update: it needs the engine's version from the first read

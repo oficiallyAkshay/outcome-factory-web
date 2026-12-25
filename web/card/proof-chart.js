@@ -19,7 +19,7 @@ function spots(spec, svg) {
   const x = svg.scale('x'), y = svg.scale('y'), band = x.bandwidth ?? 0;
   return spec.pts.map((p, i) => ({ cx: spec.form === 'line' ? x.apply(new Date(p.at)) : x.apply(i) + band / 2, cy: spec.form === 'line' ? y.apply(p.v ?? 0) : spec.form === 'count' ? y.apply(p.v ?? 0) : y.range[0] - 0, w: band }));
 }
-function marks(P, spec, c) {
+function marks(P, spec, c, narrow = false) {
   const fill = d => (d.kind === 'ok' ? c.done : d.kind === 'no' ? c.bad : 'none');
   const rows = spec.pts.map((p, i) => ({ ...p, i, t: new Date(p.at) }));
   if (spec.form === 'line') {
@@ -39,8 +39,8 @@ function marks(P, spec, c) {
   if (spec.form === 'count') return [...base, P.barY(rows, { x: 'i', y: d => d.v ?? 0, fill: d => (d.v == null ? 'none' : c.done), stroke: d => (d.v == null ? c.line3 : 'none'), insetLeft: 1, insetRight: 1, rx: 3 }),
     P.ruleY([spec.goal], { stroke: c.acc, strokeDasharray: '4 3' }), P.text(rows, { x: 'i', y: d => d.v ?? 0, text: d => (d.v == null ? '·' : d.word), dy: -7, fill: c.text, fontSize: 11 })];
   return [...base, P.rect(rows, { x: 'i', y1: 0, y2: 1, fill: d => (d.kind === 'ok' ? c.done : d.kind === 'no' ? c.bad : 'none'), stroke: d => (d.kind === 'skip' ? c.line3 : d.kind === 'un' ? c.bad : 'none'), insetLeft: 1, insetRight: 1, rx: 3 }),
-    P.text(rows, { x: 'i', y: 0.5, text: d => (d.kind === 'skip' ? 'skip' : d.kind === 'un' ? 'unread' : d.word), fill: ink, fontSize: 11 }),
-    P.text(slots.slice(0, 1), { x: 'i', y: 0.5, text: () => spec.wait || '', fill: c.muted, fontSize: 11 })];
+    P.text(rows, { x: 'i', y: 0.5, text: d => (d.kind === 'skip' ? (narrow ? '–' : 'skip') : d.kind === 'un' ? (narrow ? '?' : 'unread') : d.word), fill: ink, fontSize: 11 }),
+    P.text(narrow ? [] : slots.slice(0, 1), { x: 'i', y: 0.5, text: () => spec.wait || '', fill: c.muted, fontSize: 11 })];
 }
 function shell(el, spec) {
   el.querySelector('.pc-draw').replaceChildren();
@@ -59,7 +59,7 @@ function render(P, el, spec) {
   const svg = P.plot({
     width: w, height: H[spec.form], marginLeft: 4, marginRight: 4, marginTop: 12, marginBottom: spec.form === 'line' ? 10 : 2, style: { background: 'transparent', overflow: 'visible', fontSize: '11px' },
     x: spec.form === 'line' ? { type: 'utc', domain: [new Date(t0), new Date(t1)], axis: null } : { type: 'band', domain: Array.from({ length: all }, (_, i) => i), axis: null, padding: 0.12 },
-    y: spec.form === 'line' || spec.form === 'count' ? { domain: [0, top], axis: null } : { domain: [0, 1], axis: null }, marks: marks(P, spec, c)
+    y: spec.form === 'line' || spec.form === 'count' ? { domain: [0, top], axis: null } : { domain: [0, 1], axis: null }, marks: marks(P, spec, c, spec.form !== 'line' && (w - 8) / all < 44)
   });
   svg.setAttribute('aria-hidden', 'true'); host.append(svg);
   if (note) { const n = document.createElement('span'); n.className = 'pc-note'; n.textContent = note; host.append(n); }

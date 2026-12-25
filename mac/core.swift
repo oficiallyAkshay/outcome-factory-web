@@ -182,6 +182,13 @@ struct Board: Equatable {
 /// The page route a ticket, question or outcome opens (the hash routes of web/model/route.js).
 enum Route {
   static func enc(_ s: String) -> String { s.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(CharacterSet(charactersIn: "-_."))) ?? s }
+  /// A read's route as a timing row names it: no query, the ticket id as {id} (never a name or id in a row).
+  static func timed(_ path: String) -> String {
+    var parts = (path.split(separator: "?").first.map(String.init) ?? path).split(separator: "/").map(String.init)
+    if parts.first == "api" { parts.removeFirst() }
+    if parts.count > 1, parts[0] == "tickets" { parts[1] = "{id}" }
+    return "GET " + parts.joined(separator: "/")
+  }
   /// The engine route that tries a refused call again.
   static func retry(_ key: String) -> String { "api/alarms/\(enc(key))/retry" }
   static func needs(_ id: String) -> String { "#/needs/\(enc(id))" }
@@ -2190,5 +2197,37 @@ struct SSEParser {
     let field = String(parts[0]), value = parts.count > 1 ? String(parts[1]).drop { $0 == " " }.description : ""
     if field == "event" { event = value } else if field == "data" { data += (data.isEmpty ? "" : "\n") + value }
     return nil
+  }
+}
+
+// ---- The window's click and read timings, kept for the board's proof ----
+enum TimesFile {
+  static let keep = 3000
+  static var path: String { NSHomeDirectory() + "/.outcome-factory/board/state/window-times.jsonl" }
+  /// One JSON line for each page click ("draw") or read ("read") row, with kind, ms, ok, jobs and ts only; any other row or field is dropped.
+  static func lines(_ rows: [[String: Any]]) -> [String] {
+    rows.compactMap { r in
+      guard let kind = r["kind"] as? String, kind == "draw" || kind == "read", let ms = (r["ms"] as? NSNumber)?.intValue, let ts = (r["ts"] as? NSNumber)?.int64Value else { return nil }
+      let jobs = max(0, (r["jobs"] as? NSNumber)?.intValue ?? 0)
+      let ok = (r["ok"] as? Bool) ?? false
+      return "{\"kind\":\"\(kind)\",\"ms\":\(max(0, ms)),\"ok\":\(ok),\"jobs\":\(jobs),\"ts\":\(ts)}"
+    }
+  }
+  /// The file's text after `added` lines are put on its end: only the newest `keep` lines stay.
+  static func next(_ text: String, adding added: [String], keep: Int = TimesFile.keep) -> String {
+    let all = text.split(separator: "\n", omittingEmptySubsequences: true).map(String.init) + added
+    return all.suffix(keep).joined(separator: "\n") + (all.isEmpty ? "" : "\n")
+  }
+  private static let queue = DispatchQueue(label: "of.times-file", qos: .utility)
+  /// Appends off the main thread, so a draw never waits for the disk; a write that fails is dropped.
+  static func append(_ rows: [[String: Any]], to file: String = TimesFile.path) {
+    let added = lines(rows)
+    guard !added.isEmpty else { return }
+    queue.async {
+      let fm = FileManager.default
+      try? fm.createDirectory(atPath: (file as NSString).deletingLastPathComponent, withIntermediateDirectories: true)
+      let old = (try? String(contentsOfFile: file, encoding: .utf8)) ?? ""
+      try? next(old, adding: added).write(toFile: file, atomically: true, encoding: .utf8)
+    }
   }
 }

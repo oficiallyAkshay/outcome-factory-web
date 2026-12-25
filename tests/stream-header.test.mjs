@@ -89,13 +89,14 @@ test('Pause work stream is Home\'s pause icon button, on the title card', () => 
 
 test('the title card\'s pause button pauses and resumes the stream', async () => {
   await wait(25);
-  const env = makeEnv(engineRoutes({ tickets: [T('P', null, 'running')], extra: { 'GET lanes': { lanes: [{ id: 'web', mode: 'live' }] }, 'POST lanes/web': {} } }));
+  let mode = 'live'; // the engine keeps the mode it was sent
+  const env = makeEnv(engineRoutes({ tickets: [T('P', null, 'running')], extra: { 'GET lanes': () => ({ lanes: [{ id: 'web', mode }] }), 'POST lanes/web': body => { mode = body.mode; return {}; } } }));
   env.loc.hash = '#/graph';
   await load();
   const press = async wsPause => {
     const act = header(graphHtml(data, { ws: 'web', wsPause })).match(/<div class="wset"><button[^>]*class="hstate" data-act="([^"]+)"/)[1]; // the open stream's own pause, under the switcher
     const e = { target: { closest: sel => (sel === '[data-act]' ? { dataset: { act }, tagName: 'BUTTON' } : null) }, preventDefault() {}, stopPropagation() {} };
-    await dispatcher.dispatch('click', e);
+    await dispatcher.dispatch('click', e); await wait(30); // a click while the first save is on its way sends nothing more, so the next waits for the answer
   };
   await press({ id: 'web', off: false, label: 'workstream' });
   await press({ id: 'web', off: true, label: 'workstream' });

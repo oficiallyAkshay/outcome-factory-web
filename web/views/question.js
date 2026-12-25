@@ -82,10 +82,14 @@ function answeredHtml(x, open, link, graph = false) {
 
 // Answers you sent stay in the inbox, dimmed, until you leave the page: first "Sent" until the engine reads the
 // answer, then "Answered" with where the ticket went. Nothing vanishes without a trace.
+export const INBOX_ROWS = 100;
 export function needsHtml(list, { sel, detail, pick, draft = '', sent, note = false, answered = [], api = '', rail = true, now, copied = null, browse = null, docs = {}, allPics = {}, attach = {}, mic = null, preview = {}, link = id => makeHash({ view: 'needs', ticket: id }) }) {
   const open = list.filter(a => !answered.some(x => x.id === a.t.id));
   const c = { sel, link, now };
-  const inbox = open.map(a => inboxCard(a, c)).join('') + (answered.length ? `<div class="grp">Answered</div>${answered.map(x => doneCard(x, c)).join('')}` : '');
+  // Only the oldest INBOX_ROWS questions (and the open one) are drawn as rows: a few thousand rows out of sight cost more to draw than the whole page.
+  const rows = open.length > INBOX_ROWS ? open.filter((x, i) => i < INBOX_ROWS || x.t.id === sel) : open;
+  const hidden = open.length - rows.length;
+  const inbox = rows.map(a => inboxCard(a, c)).join('') + (hidden ? `<div class="grp">${hidden} more, oldest first: answer one to see the next</div>` : '') + (answered.length ? `<div class="grp">Answered</div>${answered.map(x => doneCard(x, c)).join('')}` : '');
   const a = open.find(x => x.t.id === sel), ans = answered.find(x => x.id === sel);
   const pos = posOf(browse ?? open.map(x => x.t.id), sel); // browse: every open question, in the order Previous and Next walk
   let main;

@@ -313,6 +313,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     AppFaults.watch(config.userContentController, handler: self) // the page's uncaught errors and alerts
     // The page asks the app to save a file (a question's report): a web view downloads nothing by itself.
     config.userContentController.addUserScript(WKUserScript(source: "window.ofSaves = true", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    // The page's click and read timings are appended to the board's window-times file (TimesFile in core.swift).
+    config.userContentController.addUserScript(WKUserScript(source: "window.ofTimes = true", injectionTime: .atDocumentStart, forMainFrameOnly: true))
     // The + menu of the answer and goal boxes can grab a screen region (Grab in core.swift).
     config.userContentController.addUserScript(WKUserScript(source: "window.ofGrabs = true", injectionTime: .atDocumentStart, forMainFrameOnly: true))
     // The page shows the mic in the answer and new-goal boxes: the app turns speech into text on this Mac (dictate.swift).
@@ -594,6 +596,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     if body["type"] as? String == "dictate", let on = body["on"] as? Bool { voice.set(false, keep: false); dictation.set(on); return }
     if body["type"] as? String == "voice", let on = body["on"] as? Bool { if on { dictation.set(false) }; voice.set(on, keep: body["keep"] as? Bool ?? true); return }
     if body["type"] as? String == "save", let name = body["name"] as? String, let text = body["text"] as? String { saveFile(name, text); return }
+    if body["type"] as? String == "times", let rows = body["rows"] as? [[String: Any]] { TimesFile.append(rows); return }
     if body["type"] as? String == "grab", let key = body["key"] as? String { grabRegion(key); return }
     if body["type"] as? String == "down", let op = body["op"] as? String { downAction(op); return }
     guard body["type"] as? String == "bar" else { return }

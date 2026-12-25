@@ -78,6 +78,8 @@ do {
 
 // ---- Routes ----
 do {
+  eq(Route.timed("api/tickets?limit=1000&offset=0"), "GET tickets", "a timed route keeps no query")
+  eq(Route.timed("api/tickets/OF-12"), "GET tickets/{id}", "a timed route keeps no ticket id")
   eq(Route.needs("OF-12"), "#/needs/OF-12", "needs route")
   eq(Route.ticket("a b"), "#/ticket/a%20b", "ids are encoded")
   eq(Route.ticketId(fromInput: " of-12 "), "OF-12", "an id is upper-cased")
@@ -1555,6 +1557,15 @@ do {
   eq(e?.event ?? "", "ticket", "the event name"); eq(e?.data ?? "", "{\"id\":\"A-1\"}", "the event data")
   check(p.feed(": keep-alive") == nil && p.feed("") == nil, "a comment line and an empty event give nothing")
   _ = p.feed("data: x"); eq(p.feed("")?.event ?? "", "message", "an event with no name is a message")
+}
+
+// ---- The window's timings file ----
+do {
+  let rows: [[String: Any]] = [["kind": "draw", "ms": 120, "ok": false, "jobs": 3, "ts": 1_765_000_000_000, "what": "page home"], ["kind": "save", "ms": 5, "ok": true, "jobs": 0, "ts": 1], ["kind": "read", "ms": 7, "ok": true, "jobs": 0, "ts": 2]]
+  let ls = TimesFile.lines(rows)
+  eq(ls.count, 2, "only draw and read rows are written")
+  eq(ls[0], "{\"kind\":\"draw\",\"ms\":120,\"ok\":false,\"jobs\":3,\"ts\":1765000000000}", "a failed draw is ok false, with no other field")
+  eq(TimesFile.next("a\nb\n", adding: ["c", "d"], keep: 3), "b\nc\nd\n", "the file keeps the newest lines")
 }
 
 print("\(passed) passed, \(failed) failed")

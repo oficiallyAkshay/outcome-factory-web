@@ -1,7 +1,7 @@
 // The graph: picking, opening and linking nodes, the camera, Find, the beacon, the tool toggles and the
 // graph pane's tabs. Registers its actions; the graph itself (web/graph/*.js) is called as it is.
 import { S, invalidate, afterDraw, flush } from '../core/store.js';
-import { post } from '../core/api.js';
+import { send as sendSave } from '../core/save.js';
 import { go, replace } from '../core/router.js';
 import { register, on } from '../core/dispatch.js';
 import { gscope, derive, savedLayout, hasLayout } from '../core/model.js';
@@ -53,7 +53,7 @@ export function openNode(n) {
 // out one after another, in the order made. A refused write puts the graph back and says why for a few seconds. An Undo shows at once.
 const graphErr = (msg, step = 'edit_refused') => { S.linkErr = msg; S.linkWhy = step; setTimeout(() => { if (S.linkErr === msg) { S.linkErr = null; invalidate(); } }, LINK_ERR_MS).unref?.(); };
 const why = err => String(err.message ?? err).replace(/[.\s]+$/, '');
-const send = async steps => { const got = await Promise.allSettled(steps.map(x => post(x.path, x.body, 'PUT'))); const bad = got.find(r => r.status === 'rejected'); if (bad) throw bad.reason; };
+const send = async steps => { const got = await Promise.allSettled(steps.map(x => sendSave(x.path, x.body, 'PUT'))); const bad = got.find(r => r.status === 'rejected'); if (bad) throw bad.reason; };
 let undoN = 0, editN = 0, queue = Promise.resolve();
 // Draw the edit now, graph included (S.gnow, draw.js): not after the release lets the held draw go, and not a frame after the page.
 const drawNow = () => { S.gnow = true; invalidate(); flush(); };

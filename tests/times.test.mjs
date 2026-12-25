@@ -1,0 +1,175 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
+import { get, post, optional, getText, postFile, configure, sendTimes } from '../web/core/api.js';
+import { configureTimes, heldRows, clearRows, clicked, drawn, LEFT_OUT, leftOut, routeOf } from '../web/core/times.js';
+import { scan } from '../scripts/api-routes.mjs';
+
+// A clock the test moves, a store that is a map, a fetch that answers after the clock has moved by `took`.
+function rig({ took = {}, status = {}, fail = {} } = {}) {
+  let t = 1000; const mem = new Map(), sent = []; let hidden = false; const rafs = [];
+  configureTimes({ now: () => t, wall: () => 5, hidden: () => hidden, after: () => ({ unref() {} }), raf: f => rafs.push(f), store: () => ({ getItem: k => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v), removeItem: k => mem.delete(k) }) });
+  clearRows();
+  const calls = [];
+  configure({ base: '', token: '', fetch: async (url, init = {}) => {
+    const path = String(url).replace(/^.*?\/api\//, ''); calls.push(path);
+    for (const [p, ms] of Object.entries(took)) if (path.startsWith(p)) t += ms;
+    for (const [p, e] of Object.entries(fail)) if (path.startsWith(p)) throw e;
+    const st = Object.entries(status).find(([p]) => path.startsWith(p))?.[1] ?? 200;
+    if (path.startsWith('window-times')) { sent.push(JSON.parse(init.body)); return { ok: !fail.__down, status: 200, json: async () => ({}) }; }
+    return { ok: st < 400, status: st, json: async () => ({ error: 'no' }), text: async () => 'x' };
+  } });
+  return { rows: () => heldRows().map(({ kind, what, ms, ok }) => ({ kind, what, ms, ok })), sent, calls, hide: v => { hidden = v; }, tick: ms => { t += ms; }, frames: () => rafs.splice(0).forEach(f => f()) };
+}
+
+test('a slow fake engine gives one row for each read, save and click, with the right kind and time', async () => {
+  const r = rig({ took: { 'tickets?': 250, 'config': 400, 'meters': 30 } });
+  await get('tickets?limit=500');
+  await post('config', { paused: true });
+  await optional('meters', { poll: true });
+  await optional('meters');
+  clicked(); r.tick(120); drawn({ view: 'home' }); r.frames();
+  assert.deepEqual(r.rows(), [
+    { kind: 'read', what: 'GET tickets', ms: 250, ok: true },
+    { kind: 'save', what: 'POST config', ms: 400, ok: true },
+    { kind: 'poll', what: 'GET meters', ms: 30, ok: true },
+    { kind: 'read', what: 'GET meters', ms: 30, ok: true },
+    { kind: 'draw', what: 'page home', ms: 120, ok: true },
+  ]);
+});
+
+test('a click row holds exactly at, kind, ms, jobs, ok and what, with the jobs running when the click was made', async () => {
+  const r = rig(); let running = 3;
+  configureTimes({ jobs: () => running });
+  clicked(); running = 7; r.tick(90); drawn({ view: 'home' }); r.frames();
+  await get('stats');
+  const [draw, read] = heldRows();
+  assert.deepEqual(Object.keys(draw).sort(), ['at', 'jobs', 'kind', 'ms', 'ok', 'what']);
+  assert.deepEqual({ ...draw }, { at: 5, kind: 'draw', ms: 90, jobs: 3, ok: true, what: 'page home' });
+  assert.equal(read.jobs, 7, 'a read counts the jobs running when it ends');
+  configureTimes({ jobs: () => { throw new Error('no count'); } });
+  clicked(); r.tick(10); drawn({ view: 'home' }); r.frames();
+  assert.equal(heldRows().at(-1).jobs, 0, 'a count that fails never blocks a click');
+  configureTimes({ jobs: () => 0 });
+});
+
+test('a send the engine refuses or loses never throws and keeps the rows', async () => {
+  const r = rig({ fail: { __down: true } });
+  clicked(); r.tick(10); drawn({ view: 'home' }); r.frames();
+  assert.equal(await sendTimes(), false);
+  assert.equal(r.rows().length, 1);
+});
+
+test('an answer that rightly says no is ok; a server error is not; ids are never kept in a route', async () => {
+  const r = rig({ status: { 'tickets/OF-9/why': 404, 'config': 409, 'stats': 500 } });
+  await optional('tickets/OF-9/why'); await post('config', {}).catch(() => {}); await get('stats').catch(() => {});
+  assert.deepEqual(r.rows().map(x => [x.what, x.ok]), [['GET tickets/{id}/why', true], ['POST config', true], ['GET stats', false]]);
+});
+
+test('files and text reads are timed too', async () => {
+  const r = rig();
+  await getText('blobs/abc'); await postFile('tickets/OF-1/attachments?name=a', new Uint8Array(1), 'image/png');
+  assert.deepEqual(r.rows().map(x => x.what), ['GET blobs/abc', 'POST tickets/{id}/attachments']);
+});
+
+test('a read that fails to reach the engine is ok false, held in storage, and sent once the engine is back', async () => {
+  const r = rig({ fail: { 'lanes': new TypeError('fetch failed'), __down: true } });
+  r.tick(0);
+  await assert.rejects(get('lanes'));
+  assert.deepEqual(r.rows().map(x => [x.kind, x.ok]), [['read', false]]);
+  assert.equal(await sendTimes(), false, 'the engine is away: the row stays');
+  assert.equal(r.rows().length, 1);
+  const up = rig();
+  await get('x').catch(() => {}); // an old row in the store is kept beside the new one
+  assert.equal(await sendTimes(), true);
+  assert.equal(up.sent.at(-1).rows.length, 1);
+  assert.equal(up.rows().length, 0, 'sent rows leave the storage');
+});
+
+test('a save made while the engine process is gone is a restart row; a save to an engine that hung keeps its full time as a save', async () => {
+  const r = rig({ fail: { 'config': new TypeError('refused') } });
+  await assert.rejects(post('config', {}));
+  assert.deepEqual(r.rows().map(x => [x.kind, x.ok]), [['restart', false]]);
+  const busy = rig({ took: { 'lanes': 20000 }, fail: { 'lanes': new TypeError('hung up') } });
+  await assert.rejects(post('lanes', {}, 'PUT'));
+  assert.deepEqual(busy.rows().map(x => [x.kind, x.ms, x.ok]), [['save', 20000, false]]);
+  const restarting = rig({ status: { 'config': 503 } });
+  await assert.rejects(post('config', {}));
+  assert.equal(restarting.rows()[0].kind, 'restart');
+});
+
+test('a read stopped by a page change is left out when young and failed when old', async () => {
+  const young = rig({ fail: { 'a': Object.assign(new Error('x'), { name: 'AbortError' }) } });
+  await assert.rejects(get('a'));
+  assert.deepEqual(young.rows(), []);
+  const old = rig({ took: { 'b': 500 }, fail: { 'b': Object.assign(new Error('x'), { name: 'AbortError' }) } });
+  await assert.rejects(get('b'));
+  assert.deepEqual(old.rows().map(x => x.ok), [false]);
+});
+
+test('a time taken while the window is hidden is not kept', async () => {
+  const r = rig(); r.hide(true);
+  await get('stats'); clicked(); drawn({ view: 'home' }); r.frames();
+  assert.deepEqual(r.rows(), []);
+});
+
+test('a click draws its row at the first frame, also over data not read yet, and a page that cannot draw is not ok', async () => {
+  const r = rig();
+  clicked(); r.tick(50); drawn({ view: 'graph', placeholder: true }); r.frames();
+  assert.deepEqual(r.rows(), [{ kind: 'draw', what: 'page graph', ms: 50, ok: true }], 'a place held for a read is a full first frame');
+  clicked(); r.tick(40); drawn({ view: 'home', failed: true }); r.frames();
+  assert.equal(r.rows().at(-1).ok, false);
+  clicked(); r.tick(40); drawn({ view: 'graph' }); r.frames();
+  assert.equal(r.rows().at(-1).ok, true);
+  assert.equal(r.rows().length, 3, 'one row for each click');
+});
+
+test('routes left out of the timing are not timed', async () => {
+  const r = rig();
+  await post('planner', {}); await get('tickets/OF-1/ci').catch(() => {}); await post('events', {});
+  assert.deepEqual(r.rows(), []);
+});
+
+// Every route of the window is timed or in the one left-out list. A route the window gains must pass through here.
+test('a new route of the window is neither untimed nor unlisted: every route is timed or left out, and the list holds no stale route', async () => {
+  const routes = scan(fileURLToPath(new URL('../web', import.meta.url)));
+  const sample = p => p.replace(/^\/api\//, '').replace(/\{id\}/g, 'OF-1');
+  const unlisted = [];
+  for (const { method, path } of routes) {
+    const r = rig(), p = sample(path);
+    try { await (method === 'GET' ? get(p) : post(p, {}, method)); } catch { /* the answer does not matter */ }
+    const timed = r.rows().length === 1 && r.rows()[0].what === routeOf(method, p), out = leftOut(method, p);
+    if (timed === out) unlisted.push(`${method} ${path}${timed ? ' (both)' : ' (neither)'}`);
+  }
+  assert.deepEqual(unlisted, []);
+  const names = routes.map(r => `${r.method} ${sample(r.path)}`);
+  assert.deepEqual(LEFT_OUT.filter(k => !names.some(n => n.split(' ')[0] === k.split(' ')[0] && leftOut(...n.split(' ')) && new RegExp(`^${k.split(' ')[1].split('*').join('[^/]+')}$`).test(n.split(' ')[1]))), ['POST window-times']);
+});
+
+test('rows go to the engine in small batches; a refused batch is dropped from the try and its rows wait', async () => {
+  const r = rig();
+  for (let i = 0; i < 120; i++) { clicked(); r.tick(5); drawn({ view: 'home' }); r.frames(); }
+  assert.equal(await sendTimes(), true);
+  assert.deepEqual(r.sent.map(b => b.rows.length), [50, 50, 20]);
+  assert.ok(r.sent.every(b => b.rows.every(x => Object.keys(x).sort().join() === 'at,jobs,kind,ms,ok,what')));
+  assert.equal(r.rows().length, 0);
+  const down = rig({ fail: { __down: true } });
+  for (let i = 0; i < 60; i++) { clicked(); down.tick(5); drawn({ view: 'home' }); down.frames(); }
+  assert.equal(await sendTimes(), false);
+  assert.equal(down.sent.length, 1, 'one refused post, no retry loop');
+  assert.equal(down.rows().length, 60);
+});
+
+test('a click and a read go to the app as lines of kind, ms, ok, jobs and ts only when the app can take them; saves and polls never do', async () => {
+  const r = rig({ took: { 'stats': 40 } }); const got = [];
+  configureTimes({ jobs: () => 2, mirror: rows => got.push(...rows) });
+  clicked(); r.tick(90); drawn({ view: 'home' }); r.frames();
+  await get('stats'); await post('config', {}); await optional('meters', { poll: true });
+  assert.deepEqual(got, [], 'nothing is sent inside the draw or the call: the timer after it sends');
+  heldRows();
+  assert.deepEqual(got, [{ kind: 'draw', ms: 90, ok: true, jobs: 2, ts: 5 }, { kind: 'read', ms: 40, ok: true, jobs: 2, ts: 5 }]);
+  configureTimes({ jobs: () => 0, mirror: () => { throw new Error('app gone'); } });
+  clicked(); r.tick(5); drawn({ view: 'home' }); r.frames(); heldRows(); // a failing bridge never throws into the page
+  clicked(); r.tick(5); drawn({ view: 'home' }); r.frames();
+  assert.equal(r.rows().at(-1).kind, 'draw');
+});

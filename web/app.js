@@ -4,11 +4,13 @@
 // Inside the macOS app (window.webkit.messageHandlers.of), the page reports its bar layout so the app can drag the window from it.
 import { inApp } from './core/bridge.js';
 import { pruneSeen } from './core/persist.js';
-import { onDraw, holdWhilePressed } from './core/store.js';
+import { S, onDraw, holdWhilePressed, version } from './core/store.js';
 import { draw } from './draw.js';
 import { install } from './core/dispatch.js';
 import { restore, onRoute, settleRoute, routeListener } from './core/router.js';
-import { base } from './core/api.js';
+import { base, startSendingTimes } from './core/api.js';
+import { configureTimes, moved } from './core/times.js';
+import { resumeSaves } from './core/save.js';
 import { savedAccent } from './core/model.js';
 import { initResize } from './resize.js';
 import { attachPlan } from './plan-hover.js';
@@ -43,6 +45,8 @@ if (!params.has('demo')) startCells(); // the header's local and remote cells (s
 // and the card pops close.
 const { routed, fromAddress } = routeListener(() => { applyRoute(); onRouteFresh(); closePops(); });
 onRoute(routed);
+addEventListener('hashchange', moved);
+addEventListener('popstate', moved);
 addEventListener('hashchange', fromAddress);
 addEventListener('popstate', fromAddress);
 installWindow();
@@ -60,12 +64,15 @@ startClocks();
   // Sample lessons stand in through the api layer, and only for a demo, samples or ?fixture=lessons: a plain page asks the engine alone,
   // so an engine without the lessons route is told so (api.missing) and never answered with made-up rows.
   if (params.has('demo') || params.has('samples') || params.has('fixture')) (await import('./fixtures/lessons.js')).installLessonsFixture(base(), { fallback: params.get('fixture') !== 'lessons' });
+  if (!params.has('demo')) startSendingTimes(); // the timing rows go to the engine about once a minute, from the first moment: a slow first read never holds them (core/times.js)
   restore(); // a reload keeps the page you were on
   routed();
+  resumeSaves(); // a save that waited when the window closed goes now, once
   await load();
   settleRoute(); // the redirects that need the outcomes (an outcome to open, the oldest question), once they are read
   startLive(params);
   startMeters();
+  configureTimes({ version, jobs: () => (S.runs ?? []).filter(r => r.state === 'running').length }); // the jobs running when a click is made ride on its timing row
   if (touring) startTour(params.get('tour')); // after the first read, so the sample is there
   else whatsNewBoot(); // What's new once after an update: it needs the engine's version from the first read
 })();

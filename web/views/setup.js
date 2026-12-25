@@ -40,7 +40,7 @@ const cells = (n, of) => (of > 0 ? `<span class="cells" role="img" aria-label="$
 function generalHtml(view) {
   const known = !(view.config == null && view.stats == null), paused = known && pausedOf(view);
   const run = row(known ? (paused ? 'Paused' : 'Running') : 'Reading…', known ? (paused ? 'Starts no new tickets. Runs already going finish.' : 'Starts tickets as slots come free.') : 'Reading the factory state from Outcome Factory.',
-    `${busyMark('pause', view.pending)}${sw('set:pause', known && !paused, 'Factory running', 'pause', known ? view.pending : { pause: true })}`, known ? result('pause', view.msg) : '');
+    `${busyMark('pause', view.pending)}${sw('set:pause', known && !paused, 'Factory running', 'pause', known ? view.pending : { pause: true }, 'lg')}`, known ? result('pause', view.msg) : '');
   const name = row('Factory name', 'Shown at the top of every page.', `<span class="st-fc"><input class="inp st-name" id="st-name" type="text" maxlength="${NAME_MAX}" value="${esc(view.name)}" placeholder="Outcome Factory" aria-label="Factory name" autocomplete="off" spellcheck="false"></span>`);
   return section('', `<div class="st-card">${run}${name}</div>`);
 }
@@ -50,7 +50,7 @@ function phoneHtml(p) {
   if (!p) return section('', '<div class="skel"></div>');
   const [word, hint] = WORDS[p.phase], can = p.phase === 'on' || p.phase === 'off';
   const msg = p.msg?.text ? `<p class="st-res ${p.msg.err ? 'err' : 'ok'}" role="${p.msg.err ? 'alert' : 'status'}"${p.msg.err ? ' data-why="save_failed_push"' : ''}>${esc(p.msg.text)}</p>` : '';
-  const ctl = `${busyMark('push', { push: p.busy })}${can ? sw(`push:${p.phase === 'on' ? 'off' : 'on'}`, p.phase === 'on', 'Alerts on this device', 'push', { push: p.busy }) : ''}`;
+  const ctl = `${busyMark('push', { push: p.busy })}${can ? sw(`push:${p.phase === 'on' ? 'off' : 'on'}`, p.phase === 'on', 'Alerts on this device', 'push', { push: p.busy }, 'lg') : ''}`;
   const test = p.phase === 'on' ? row('Test alert', `Sends one alert to every saved device${p.count ? `: ${p.count} saved` : ''}.`, `<button type="button" class="btn sm" data-act="push:test"${p.busy ? ' disabled' : ''}>Send a test</button>`) : '';
   return section('', `<div class="st-card">${row(word, hint, ctl, msg)}${test}</div>`);
 }
@@ -63,7 +63,7 @@ function slotsHtml(view) {
   const advice = Number.isInteger(adv?.slots)
     ? `<div class="st-adv"><p>Recommended: ${esc(adv.slots)} ${adv.slots === 1 ? 'slot' : 'slots'}${limit ? `, limited by ${limit}` : ''}.</p>${adv.slots !== total ? `<button type="button" class="btn sm acc" data-act="set:slots:advice" ${view.pending?.slots ? 'disabled' : ''}>Use ${esc(adv.slots)}</button>` : ''}</div>`
     : `<p class="st-note">${host ? 'No advice from Outcome Factory yet.' : 'Outcome Factory does not report this machine yet.'}</p>`;
-  const count = total == null ? '' : row('Slots', `${used} in use`,
+  const count = total == null ? '' : row('Slots', 'Tickets that run at once.',
     `${cells(used, total)}${stepper('Slots', total, 'set:slots:-1', 'set:slots:+1', { id: 'slots', pending: view.pending, canDown: total > 1, canUp: total < MAX_SLOTS, lo: 1, hi: MAX_SLOTS })}`, result('slots', view.msg));
   return section('', `<div class="st-card st-slots">${count}${cellsRowHtml(view)}${advice}${figs}</div>`);
 }
@@ -108,7 +108,7 @@ function streamsHtml(view) {
     : `<div class="st-row st-wrow"><div class="st-t"><b>${esc(name)}</b></div><input class="inp st-in" data-lane="lane:${i}:values" value="${esc(l.values)}" placeholder="Separate with commas" aria-label="${esc(`${kind} of ${name}`)}" autocomplete="off" spellcheck="false">${step}</div>`; }).join('');
   const save = dirty || clash || (view.msg?.id === 'lanes') ? `<div class="st-row st-wsave st-savebar">${clash ? `<p class="st-res err" role="alert" data-why="streams_clash">${esc(clash)}</p>` : result('lanes', view.msg) || '<span></span>'}
     <div class="st-c"><button type="button" class="btn sm acc" data-act="lanes:save" ${dirty && !clash && !busy ? '' : 'disabled'}${busy ? ' aria-busy="true"' : ''}>${busy ? 'Saving…' : 'Save'}</button>${busyMark('lanes', view.pending)}</div></div>` : '';
-  return section('', `<div class="st-wsq"><div class="st-card st-ws">${rows}${save}</div></div>`);
+  return section(kind, `<div class="st-wsq"><div class="st-card st-ws">${rows}${save}</div></div>`);
 }
 
 // ---- Statuses: what each tracker status means, and where a write moves a ticket ---------------------------
@@ -120,8 +120,8 @@ const chips = (label, opts, cur, act, busy) => `<div class="st-chips" role="grou
 function statusesHtml(view) {
   const v = view.statuses;
   if (v === undefined) return section('', '<div class="skel"></div>');
-  if (v === null) return section('Statuses', '<p class="zero">This Outcome Factory cannot show its tracker statuses yet.</p>');
-  if (v.error) return section('Statuses', `<div class="st-card"><div class="st-row"><p class="st-res err" role="alert" data-why="statuses_load_failed">Could not load the statuses: ${esc(String(v.error).replace(/[.\s]+$/, ''))}.</p><div class="st-c"><button type="button" class="btn sm" data-act="stat:load">Try again</button></div></div></div>`);
+  if (v === null) return section('', '<p class="zero">This Outcome Factory cannot show its tracker statuses yet.</p>');
+  if (v.error) return section('', `<div class="st-card"><div class="st-row"><p class="st-res err" role="alert" data-why="statuses_load_failed">Could not load the statuses: ${esc(String(v.error).replace(/[.\s]+$/, ''))}.</p><div class="st-c"><button type="button" class="btn sm" data-act="stat:load">Try again</button></div></div></div>`);
   const d = view.sdraft ?? statusDraft(v), busy = !!view.pending?.statuses, name = TRACKER[v.tracker] ?? v.tracker;
   const teams = new Set(v.statuses.map(s => s.team).filter(Boolean)).size > 1;
   const asks = statusAsks(d, v).map(a => `<div class="st-row st-ask"><div class="st-t"><b>${esc(WRITES.find(([k]) => k === a.stage)?.[1] ?? a.stage)}: which status?</b>
@@ -275,14 +275,13 @@ const NAV = [
 ];
 // The one line each Factory page says about itself, in the head: [words, needs you?]. Null on pages that hold no live state.
 function pageState(k, view) {
-  const used = view.stats?.slots?.used, total = totalOf(view);
-  if (k === 'general') return view.config == null && view.stats == null ? null : pausedOf(view) ? ['Paused', true] : [`Running${Number.isFinite(used) && total ? ` · ${used} of ${total} slots busy` : ''}`, false];
-  if (k === 'phone') return view.push ? [WORDS[view.push.phase][0], view.push.phase === 'denied'] : null;
+  const used = view.stats?.slots?.used, total = totalOf(view); // used by Capacity
+  // General and Phone alerts say their state in their first row, so the head adds nothing there.
   if (k === 'capacity') return total == null ? null : [`${used ?? 0} of ${total} slots in use`, false];
   if (k === 'streams') return view.laneCfg ? [`${(view.ldraft ?? laneDraft(view.laneCfg)).lanes.length} work streams`, !!view.ldraft && lanesDirty(view.ldraft, view.laneCfg)] : null;
   if (k === 'statuses') {
     const v = view.statuses; if (!v || v.error) return null;
-    const d = view.sdraft ?? statusDraft(v), n = statusAsks(d, v).length + v.statuses.filter(s => d.in[s.name] == null).length;
+    const d = statusDraft(v), n = statusAsks(d, v).length + v.statuses.filter(s => d.in[s.name] == null).length;
     return n ? [`${n} need${n === 1 ? 's' : ''} a look`, true] : ['All mapped', false];
   }
   if (k === 'tools') { const rs = view.roles ? rolesView(view.roles, view.integrations) : []; const bad = rs.filter(r => r.tools.find(t => t.id === r.chosen)?.installed === false).length;

@@ -21,7 +21,7 @@ export function disagreements(engine, app) {
   }
   for (const [name, ev] of Object.entries(app.events ?? {})) {
     const eng = engine.events?.[name];
-    if (eng === undefined) continue;
+    if (eng === undefined || ev.sender === 'app') continue; // the app's own events are kept: it bundles its own list for them
     for (const k of Object.keys(ev)) if (k !== 'fields' && !same(eng[k], ev[k])) out.push(`events.${name}.${k}`);
     for (const f of Object.keys(ev.fields ?? {})) if (eng.fields?.[f] === undefined || !same(eng.fields[f], ev.fields[f])) out.push(`events.${name}.${f}`);
   }

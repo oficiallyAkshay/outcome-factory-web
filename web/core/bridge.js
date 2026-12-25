@@ -10,7 +10,7 @@ export const TYPES = Object.freeze({
   save: 'save', // save a file the page holds (a question's report): { name, text }; the app writes it into Downloads
   dictate: 'dictate', // start or stop dictation: { on }; the words come back through window.ofDictate
   grab: 'grab', // grab a screen region (macOS screencapture -i); the app answers through window.of.grabbed
-  times: 'times', // the click and read timings the window kept: { rows }; the app appends them to the board's window-times file
+  times: 'times', // the click, read, save and restart timings the window kept: { rows }; the app appends them to the board's window-times file
   voice: 'voice', // record a voice note: { on, keep }; on: false with keep: false drops it. The note comes back through window.ofVoice
 });
 export const MESSAGE_TYPES = Object.freeze(Object.values(TYPES));

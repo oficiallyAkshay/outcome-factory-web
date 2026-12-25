@@ -89,10 +89,13 @@ export function timeCall(method, path, { poll = false } = {}) {
 // ---- A click that draws a page: from the click to the first full frame -------------------------------------------
 let click = null;
 // A click that asks for no draw by TIMES_CLICK_IDLE_MS (the page state did not move) changes no page: its timing is dropped, so a later
-// draw (a stream refresh) is never timed from it.
+// draw (a stream refresh) is never timed from it. The wait is counted from the end of the click's own work: a handler or a busy window
+// that takes longer than the wait, with the address change still queued behind it, must not lose the row of a click that draws a page.
+// The first look re-arms once; the second is final.
 export function clicked() {
   const c = click = { t0: env.now(), hidden: env.hidden(), jobs: jobsNow(), v0: env.version() };
-  env.after(() => { if (click === c && env.version() === c.v0) click = null; }, TIMES_CLICK_IDLE_MS)?.unref?.();
+  const look = again => { if (click !== c || env.version() !== c.v0) return; if (again) env.after(() => look(false), TIMES_CLICK_IDLE_MS)?.unref?.(); else click = null; };
+  env.after(() => look(true), TIMES_CLICK_IDLE_MS)?.unref?.();
 }
 // A move of the address with no click (Back, Forward, a typed address) is timed too: it starts a timing only when no click is open.
 export function moved() { if (!click || env.now() - click.t0 > TIMES_CLICK_STALE_MS) clicked(); }

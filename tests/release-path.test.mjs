@@ -84,19 +84,34 @@ test('the chat build installs every package at an exact version', () => {
   for (const [, name, v] of licensed) assert.ok(pkgs.includes(`${name}@${v}`), `${name}@${v} is the version the bundle records`);
 });
 
-test('the allowlist check passes what only the engine lists and fails what only the app lists', () => {
-  const engine = { version: 1, types: { t: 1 }, common: { a: 1 }, events: { x: { kind: 'k', fields: { f: 1, g: 2 } }, y: { fields: {} } } };
-  // Key order, an event only the engine holds, and a field only the engine holds all pass.
-  assert.deepEqual(disagreements(engine, { ...engine, events: { x: { kind: 'k', fields: { g: 2 } } } }), []);
-  assert.deepEqual(disagreements({ ...engine, events: { ...engine.events, n: { fields: {} } }, common: { a: 1, b: 2 } }, engine), []);
-  assert.deepEqual(disagreements(engine, { ...engine, events: { x: { kind: 'k', fields: { g: 2, f: 1 } }, z: {} } }), []);
-  // A field, a common field or a type only the app holds fails, and so does a field the two define differently.
-  assert.deepEqual(disagreements(engine, { ...engine, events: { x: { kind: 'k', fields: { f: 1, h: 3 } } } }), ['events.x.h']);
-  assert.deepEqual(disagreements(engine, { ...engine, events: { x: { kind: 'k', fields: { f: 9 } } } }), ['events.x.f']);
-  assert.deepEqual(disagreements({ ...engine, events: { a: { sender: 'app', fields: { f: 1 } } } }, { ...engine, events: { a: { sender: 'app', fields: { f: 2 } } } }), []); // the app's own event is the app's
-  assert.deepEqual(disagreements(engine, { ...engine, common: { a: 1, c: 3 } }), ['common.c']);
-  assert.deepEqual(disagreements(engine, { ...engine, types: { u: 1 } }), ['types.u']);
-  assert.deepEqual(disagreements(engine, { ...engine, common: { a: 2 } }), ['common.a']);
+test('the allowlist check passes what only the engine lists and fails what the engine would refuse', () => {
+  const f = { type: 'word', values: ['a', 'b'], summary: 'one' };
+  const engine = { version: 1, types: { t: 'one' }, common: { a: { type: 'number', summary: 'x' } }, shown: { about: 'p', kinds: [{ id: 'k', summary: 's' }] },
+    events: { x: { kind: 'k', summary: 'e', fields: { f, g: { type: 'number', summary: 'g' }, c: { type: 'counts', keys: ['p', 'q'], summary: 'c' } } }, y: { fields: {} } } };
+  const app = (fields, rest = {}) => ({ ...engine, ...rest, events: { x: { kind: 'k', fields } } });
+  // Key order, an event, a field, a word and a counts key only the engine holds, and any summary all pass.
+  assert.deepEqual(disagreements(engine, app({ g: { type: 'number' } })), []);
+  assert.deepEqual(disagreements(engine, app({ f: { type: 'word', values: ['b'], summary: 'other' } })), []);
+  assert.deepEqual(disagreements(engine, app({ c: { keys: ['q'], type: 'counts' } })), []);
+  assert.deepEqual(disagreements({ ...engine, common: { a: engine.common.a, b: { type: 'number' } } }, engine), []);
+  assert.deepEqual(disagreements(engine, { ...engine, types: { t: 'a different sentence' }, common: { a: { type: 'number', summary: 'y' } }, shown: { about: 'q', kinds: [{ id: 'k', summary: 't' }] } }), []);
+  // A field, a word, a counts key, an event, a common field or a type only the app holds fails, and so does another type.
+  assert.deepEqual(disagreements(engine, app({ h: { type: 'number' } })), ['events.x.h']);
+  assert.deepEqual(disagreements(engine, app({ f: { type: 'word', values: ['a', 'z'] } })), ['events.x.f']);
+  assert.deepEqual(disagreements(engine, app({ f: { type: 'word' } })), ['events.x.f']);
+  assert.deepEqual(disagreements(engine, app({ f: { type: 'source', values: ['a'] } })), ['events.x.f']);
+  assert.deepEqual(disagreements(engine, app({ c: { type: 'counts', keys: ['p', 'z'] } })), ['events.x.c']);
+  assert.deepEqual(disagreements(engine, { ...engine, events: { z: { fields: {} } } }), ['events.z']);
+  assert.deepEqual(disagreements(engine, { ...engine, common: { a: { type: 'word' }, c: { type: 'number' } } }), ['common.a', 'common.c']);
+  assert.deepEqual(disagreements(engine, { ...engine, types: { u: 'x' } }), ['types.u']);
+  assert.deepEqual(disagreements(engine, { ...engine, version: 2 }), ['version']);
+  assert.deepEqual(disagreements(engine, { ...engine, shown: { about: 'p', kinds: [{ id: 'other', summary: 's' }] } }), ['shown']);
+});
+
+test('the app takes the engine\'s file type for its own fault reports', () => {
+  const engine = { events: { app_fault: { fields: { file: { type: 'app_source' } } } }, types: { app_source: 'x' } };
+  assert.deepEqual(disagreements(engine, { ...engine, events: { app_fault: { sender: 'app', fields: { file: { type: 'source' } } } } }), ['events.app_fault.file']);
+  assert.deepEqual(disagreements(engine, engine), []);
 });
 
 test('the app\'s own allowlist passes as the engine copy, an engine with more passes and one with less fails (the check runs on the real file)', () => {

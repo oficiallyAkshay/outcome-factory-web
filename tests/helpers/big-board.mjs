@@ -39,8 +39,9 @@ export async function bootBig(board = bigBoard(), { frozen = false } = {}) {
   globalThis.setTimeout = (...a) => { const t = realST(...a); t.unref?.(); return t; };
   globalThis.setInterval = (...a) => { const t = realSI(...a); t.unref?.(); return t; };
   const history = { length: 1, pushState(_s, _t, h) { loc.hash = h; }, replaceState(_s, _t, h) { loc.hash = h; }, back() {} };
+  let held = []; // answers held while the engine is frozen: release() sends them
   const fetchFake = async url => {
-    if (frozen) return new Promise(() => {}); // an engine that never answers
+    if (frozen) return new Promise(res => held.push(() => res(fetchFake(url)))); // an engine that does not answer until released
     const m = String(url).match(/\/api\/([^?]*)/), off = Number(String(url).match(/offset=(\d+)/)?.[1] ?? 0);
     const body = !m ? undefined : m[1] === 'tickets' ? board.tickets.slice(off, off + 500) : board.routes[m[1]] ?? (m[1].startsWith('tickets/') ? board.tickets.find(t => t.id === m[1].slice(8)) : undefined);
     return body === undefined ? { ok: false, status: 404, json: async () => ({ error: 'no route' }) } : { ok: true, status: 200, json: async () => body };
@@ -57,5 +58,6 @@ export async function bootBig(board = bigBoard(), { frozen = false } = {}) {
     for (let i = 0; i < 40; i++) { await new Promise(r => realST(r, 0)); dom.flushFrames(3); if (!dom.flushFrames(1)) break; }
     return performance.now() - t0;
   };
-  return { dom, go, html: () => main().innerHTML, errors, stop() { console.error = saved.error; console.warn = saved.warn; globalThis.setTimeout = realST; globalThis.setInterval = realSI; restore(); restoreGlobals(); } };
+  const release = () => { frozen = false; const h = held; held = []; h.forEach(f => f()); };
+  return { dom, go, release, freeze: () => { frozen = true; }, html: () => main().innerHTML, errors, stop() { console.error = saved.error; console.warn = saved.warn; globalThis.setTimeout = realST; globalThis.setInterval = realSI; restore(); restoreGlobals(); } };
 }

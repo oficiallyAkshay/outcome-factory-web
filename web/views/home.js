@@ -21,7 +21,7 @@ const H = 36e5;
 let ctx = { when: null, urgent: null, demo: false, pending: {}, moving: null, movable: false, busy: false, slotErr: null, width: 1280 };
 
 // When the work runs out, to the half hour: the queue's times are estimates. The figure at the top and the line on the timeline read the same.
-const at = (h, now) => new Date(Math.round((now + h * H) / 18e5) * 18e5).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+const at = (h, now) => new Date(Math.round((now + h * H) / 18e5) * 18e5).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
 const pauseBtn = s => pauseIconBtn({ act: ctx.demo ? '' : `ws:${s.paused ? 'resume' : 'pause'}:${s.id}`, busy: !!ctx.pending[`ws:${s.id}`], off: !!s.paused, label: `${s.paused ? 'Resume' : 'Pause'} ${s.name}`, title: s.paused ? 'Resume' : 'Pause' });
 const state = s => (s.paused ? 'paused' : s.asks ? 'needs' : 'running');
 const num = h => (h > 0 && h < 1 ? '<1' : String(Math.round(h)));
@@ -87,7 +87,7 @@ function timeline(D, now) {
   const last = D.hours > 0 ? D.hours : null, clear = ticks.filter(([h]) => last == null || Math.abs(h - last) > seen * .13);
   const pos = (x, y) => `left:${pct(x)};width:calc(${pct(y - x)} - 2px)`, idx = id => streams.findIndex(s => s.id === id);
   const Q = icon('message-circle-question-mark', 14), wide = h => h / seen > .075, len = h => (h < 47.5 ? `${dur(h)}` : `${Math.round(h / 24)} days`);
-  const when = h => new Date(now + h * H).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric' });
+  const when = h => new Date(now + h * H).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', timeZoneName: 'short' });
   // Proofs of one lane can run at the same time. They share one band: each is drawn, named and pointed at from where the one before it ends.
   const begins = new Map();
   for (const s of streams) {
@@ -175,7 +175,7 @@ function unitsRow(D, now, hours, hour) {
 }
 // The last rows of the time line, on its hours. What comes after its end (credit moves by the month) is named at the right, all of it on hover.
 function usageRows(D, now, hours) {
-  const hour = h => new Date(now + h * H).toLocaleString('en-US', { weekday: 'short', hour: 'numeric' }), date = h => new Date(now + h * H).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const hour = h => new Date(now + h * H).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', timeZoneName: 'short' }), date = h => new Date(now + h * H).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   const row = (id, name, left, plan, unit, when, gone = []) => {
     const all = [...plan.refills.map(r => [r.at, `+${unit(r.add)}`]), ...gone.map(r => [r.at, `−${unit(r.lost)} expires`])].sort((a, b) => a[0] - b[0]), next = all.find(([h]) => h > hours);
     const list = all.map(([h, t]) => `${t} ${when(h)}`).join(' • ');

@@ -75,7 +75,7 @@ test('sample data: the four figures, a wait, a hold by a question, a paused work
   assert.match(h, /class="hx-more" data-ask="storefront"[^>]*aria-label="Held by a question in Storefront/, 'work held by a question names the workstream asked');
   assert.match(h, /class="hx-row paused" data-ws="website"/, 'a paused workstream');
   assert.match(h, /aria-label="Resume Website"/); assert.match(h, /aria-label="Pause iPhone app"/);
-  assert.match(h, /<strong style="left:[\d.]+%"[^>]*>\w{3} \d+:(00|30) (AM|PM)<\/strong>/, 'the line at the furthest bar, to the half hour');
+  assert.match(h, /<strong style="left:[\d.]+%"[^>]*>\w{3},? \d+:(00|30) (AM|PM) [A-Z]{2,5}(?:[+-]\d+)?<\/strong>/, 'the line at the furthest bar, to the half hour, with its zone');
   assert.match(h, /Usage units/); assert.match(h, /API credit/);
   assert.doesNotMatch(h, /Answer|\d of \d questions|hx-grip|class="hgrip"/, 'no Answer button, no "2 of 2" labels, no grip on sample data');
   assert.match(h, /aria-label="Pause all"|aria-label="Resume all"/);
@@ -289,4 +289,15 @@ test('the Home carries state, group and region markers, and the dev hook loads o
   const win = { location: { search: '?debug=1' }, document: { querySelector: () => null } };
   assert.equal(installDevHooks(win), true);
   assert.equal(win.__homeInfo(), null);
+});
+
+test('clock times name their zone', () => {
+  const h = demo();
+  assert.match(h, /until \w{3},? \d+:(00|30) (AM|PM) [A-Z]{2,5}/, 'the top figure says its zone');
+});
+
+test('the backdrop glow is dimmed so the hero text keeps its contrast', async () => {
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync(new URL('../web/home.css', import.meta.url), 'utf8');
+  assert.match(css, /\.hglow \{[^}]*opacity:\s*\.4\b/, 'glow strength is 40%');
 });

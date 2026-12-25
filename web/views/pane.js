@@ -38,11 +38,11 @@ function decisionsPart(d, m, o) {
   const top = m.pictures[0]?.href, ds = decisionsOf(d.entries, o.api).map(x => ({ ...x, pictures: x.pictures.filter(p => p.href !== top) })), seen = new Set(ds.flatMap(x => x.pictures.map(p => p.href)).concat(top ?? []));
   const loose = pictures(d.entries, o.api).filter(p => !seen.has(p.href));
   const one = x => {
-    const r = rounds(d.entries).find(q => q.round === x.round), said = r.answer.body?.text ?? '';
+    const r = rounds(d.entries).find(q => q.round === x.round), said = x.said;
     const others = (x.choices ?? []).length ? `<details class="p2-opts"><summary>Other options</summary>${choiceCardsHtml(x.choices, r.answer.body)}</details>` : '';
     const reply = o.redo.round === x.round ? changeForm(r, o.redo, said, o.live) : `<button type="button" class="lnk sm" data-act="redo:round:${x.round}">Change the answer</button>`;
     return `<div class="rnd ans"><span class="k">Question ${x.round}${when(x.at)}</span><p class="rq">${prose(x.text)}</p>
-      <div class="ra"><span class="m">Your answer:</span> “${prose(said)}”</div>
+      ${x.picked.length ? `<div class="ra"><span class="m">You picked:</span> ${x.picked.map(esc).join(', ')}</div>${x.note ? `<div class="ra">“${prose(x.note)}”</div>` : ''}` : `<div class="ra"><span class="m">Your answer:</span> “${prose(x.note)}”</div>`}
       ${x.pictures.length ? `<div class="ogrid">${x.pictures.map(p => pic(p)).join('')}</div>` : ''}
       ${x.files.length ? `<div class="qfiles">${x.files.map(f => `<a class="lnk" href="${esc(f.href)}" target="_blank" rel="noopener">${esc(f.name)}</a>`).join('')}</div>` : ''}
       ${others}${reply}</div>`;

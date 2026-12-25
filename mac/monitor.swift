@@ -16,8 +16,10 @@ final class Monitor {
     var req = URLRequest(url: URL(string: path, relativeTo: Settings.base)!, timeoutInterval: 3)
     req.cachePolicy = .reloadIgnoringLocalCacheData
     req.engineAuth()
-    guard let (data, res) = try? await URLSession.shared.data(for: req) else { return (nil, 0) }
+    let began = Date()
+    guard let (data, res) = try? await URLSession.shared.data(for: req) else { MenuTimes.shared.add(path, began, ok: false); return (nil, 0) }
     let code = (res as? HTTPURLResponse)?.statusCode ?? 0
+    MenuTimes.shared.add(path, began, ok: code < 500) // an answer in time that says no is the engine answering
     return (code == 200 ? try? JSONSerialization.jsonObject(with: data) : nil, code)
   }
 
@@ -85,6 +87,7 @@ final class Monitor {
         self.onRead?(Read(snapshot: s, notes: notes, board: board, sharing: sharing))
         if let v = self.seenVersion { self.onEngineVersion?(v) }
         self.reading = false
+        MenuTimes.shared.sendIfDue()
         if self.again { self.again = false; self.read() }
       }
     }
@@ -175,5 +178,39 @@ final class Monitor {
     guard let next = ConfigFile.setPaused(text, value) else { return "\(path) does not hold a JSON object." }
     do { try next.write(toFile: path, atomically: true, encoding: .utf8) } catch { return "Could not write \(path): \(error.localizedDescription)" }
     return nil
+  }
+}
+
+/// The menu bar's own reads, timed from the ask to the full answer and sent to the engine about once a minute (POST /api/window-times),
+/// beside the window's rows. A timeout or an error is ok false. Rows wait here while the engine is away; at most 500 are kept.
+final class MenuTimes {
+  static let shared = MenuTimes()
+  private let lock = NSLock()
+  private var rows: [[String: Any]] = [], lastSent = Date(), sending = false
+
+  func add(_ path: String, _ began: Date, ok: Bool) {
+    let row: [String: Any] = ["kind": "read", "what": Route.timed(path), "ms": Int(Date().timeIntervalSince(began) * 1000), "jobs": 0, "ok": ok, "at": Int(Date().timeIntervalSince1970 * 1000)]
+    lock.lock(); rows.append(row); if rows.count > 500 { rows.removeFirst(rows.count - 500) }; lock.unlock()
+  }
+
+  private func finish(_ took: Bool, _ count: Int) {
+    lock.lock(); defer { lock.unlock() }
+    if took { rows.removeFirst(min(count, rows.count)) }
+    sending = false
+  }
+
+  func sendIfDue() {
+    lock.lock()
+    guard !sending, !rows.isEmpty, Date().timeIntervalSince(lastSent) >= 60 else { lock.unlock(); return }
+    sending = true; lastSent = Date(); let batch = rows; lock.unlock()
+    Task.detached(priority: .utility) {
+      var req = URLRequest(url: Settings.base.appendingPathComponent("api/window-times"), timeoutInterval: 5)
+      req.httpMethod = "POST"; req.setValue("application/json", forHTTPHeaderField: "content-type")
+      req.httpBody = try? JSONSerialization.data(withJSONObject: ["rows": batch])
+      req.engineAuth()
+      var took = false
+      if let (_, res) = try? await URLSession.shared.data(for: req), let code = (res as? HTTPURLResponse)?.statusCode, (200..<300).contains(code) { took = true }
+      self.finish(took, batch.count)
+    }
   }
 }

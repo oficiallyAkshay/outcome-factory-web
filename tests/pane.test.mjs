@@ -191,6 +191,18 @@ test('a running ticket names its current step in plain words', () => {
   assert.match(paneModel(T('X-1', { stage: 'running', runs: [run], now: { label: 'Reading the ticket' } }), opts()).sentence, /^Reading the ticket in OF-System/);
 });
 
+test('a past question shows the option picked and the note apart, never empty quotes', () => {
+  const dec = (extra, ans) => paneHtml(T('A-1', { stage: 'done', body, entries: [asked(1, 'Which font?', { choices: [{ label: 'Sans' }, { label: 'Serif' }, { label: 'Revise it' }] }), { kind: 'answer', round: 1, at: 1500, body: { round: 1, ...ans } }] }), opts()).split('data-part="decisions"')[1];
+  const a = dec({}, { choice: 'Sans', text: '' });
+  assert.match(a, /You picked:<\/span> Sans/); assert.doesNotMatch(a, /“”/); assert.doesNotMatch(a, /Your answer:/);
+  const b = dec({}, { choice: 'Revise it', text: 'Keep the fonts on our own server.' });
+  assert.match(b, /You picked:<\/span> Revise it/); assert.match(b, /“Keep the fonts on our own server\.”/);
+  const c = dec({}, { choice: null, text: 'Sans, Serif' });
+  assert.match(c, /You picked:<\/span> Sans, Serif/); assert.doesNotMatch(c, /“/);
+  const d = dec({}, { choice: null, text: 'Words that are no label' });
+  assert.match(d, /Your answer:<\/span> “Words that are no label”/);
+});
+
 test('a running ticket with no live run is on hold and says why, in the card\'s words', () => {
   const d = T('X-1', { stage: 'running', runs: [] });
   const m = paneModel(d, opts());
@@ -217,4 +229,14 @@ test('a done ticket with no result says its merged pull request title, else its 
   assert.match(m.sentence, /last run ended/i);
   assert.doesNotMatch(m.sentence, /holds no result/);
   assert.match(paneModel(T('X-1', { stage: 'done' }), opts()).sentence, /holds no result/);
+});
+
+test('a done ticket shows its stored proof result and its newest run, whatever order the runs come in', () => {
+  const entries = [{ kind: 'proof', at: 1, body: { text: 'Merged pull request #215: Jump physics.' } }];
+  const old = { state: 'done', started: NOW - 9e6, ended: NOW - 8e6 }, fresh = { state: 'done', started: NOW - 4e6, ended: NOW - 3e6 };
+  assert.equal(paneModel(T('X-1', { stage: 'done', entries, runs: [fresh, old] }), opts()).sentence, 'Merged pull request #215: Jump physics.');
+  const failed = { state: 'failed', started: NOW - 2e8, ended: NOW - 1.1e8 }, fin = { state: 'done', started: NOW - 1e8, ended: NOW - 1e8 + 1 };
+  assert.match(paneModel(T('X-1', { stage: 'done', runs: [failed, fin] }), opts()).sentence, /finished/i);
+  const lateFail = { state: 'failed', started: NOW - 5e6, ended: NOW - 4e6 };
+  assert.match(paneModel(T('X-1', { stage: 'stopped', runs: [lateFail, fin] }), opts()).sentence, /last run ended: failed/i);
 });

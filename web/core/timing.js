@@ -46,3 +46,12 @@ export const ENTER_MS = 600; // the entrance animation of a newly drawn graph
 export const FIND_RING_MS = 4200; // the ring Find leaves on the line and the cell it opened to stays this long
 export const DOUBLE_CLICK_MS = 400; // two clicks on a node this close together open it
 export const HOLD_MAX_MS = 2000; // the longest a held pointer delays a draw, if its release never arrives
+
+// ---- Timing what the person feels (core/times.js) -------------------------------------------------------------
+export const TIMES_SEND_MS = 60000; // the window sends its timing rows to the engine this often (POST window-times)
+export const TIMES_READ_LIMIT_MS = 30000; // a read or a save the engine has not answered by now is a timeout: it is timed as failed at this age
+export const TIMES_STOPPED_MS = 100; // a read a page change stopped before it was this old is left out; an older one is timed as failed
+export const TIMES_AWAY_MS = 3000; // a save that fails to connect this fast met an engine that is gone or restarting (held); a slower failure met one that hung
+export const TIMES_CLICK_STALE_MS = 10000; // a click whose page never drew in full by now is left out
+export const TIMES_CLICK_IDLE_MS = 60; // a click that has asked for no draw by now changes no page: its timing is dropped
+export const SAVE_RETRY_MS = 3000; // a save that waits for the engine is sent again this often (and at once when the browser says it is online)

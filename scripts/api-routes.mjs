@@ -28,7 +28,7 @@ export const PENDING = {
 // request, and the stream. A ${...} part of a path is an id; a query is dropped.
 const FORMS = [
   [/(?<![.\w])(?:get|optional)\((['`])(.+?)\1/g, () => 'GET'],
-  [/(?<![.\w])post\((['`])(.+?)\1([^;\n]*)/g, m => (/'PUT' : 'DELETE'\)/.test(m[3]) ? ['PUT', 'DELETE'] : /,\s*'(PUT|DELETE)'\)/.exec(m[3])?.[1] ?? 'POST')],
+  [/(?<![.\w])(?:post|send|sendSave)\((['`])(.+?)\1([^;\n]*)/g, m => (/'PUT' : 'DELETE'\)/.test(m[3]) ? ['PUT', 'DELETE'] : /,\s*'(PUT|DELETE)'\)/.exec(m[3])?.[1] ?? 'POST')],
   [/(?<![.\w])write\((['`])(.+?)\1/g, () => 'POST'],
   [/(?<![.\w])postFile\((['`])(.+?)\1/g, () => 'POST'], // a file's own bytes (an attachment)
   [/method: '(\w+)', path: (['`])(.+?)\2/g, m => m[1], 3],

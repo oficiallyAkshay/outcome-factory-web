@@ -136,7 +136,7 @@ The app holds the keys that accept a page: one for each line of `mac/page-key.tx
 
 Do not set `PAGE_SIGNING_KEY` before step 3: the page run fails with "no key of the newest released app accepts this page" and installs keep the page they have.
 
-Failures reach you. A page the app refuses, and a failed `app` or `page` run on main, show in the app's "Update failed" notice with the reason in plain words: the run's alert job uploads `release-problem-<app|page>.json` to the `app` release (`scripts/publish-alert.sh`) and the next green run removes it. The pull request check `gate` also compares `mac/telemetry-allowlist.json` with the engine's `src/telemetry-allowlist.json` (`scripts/allowlist-agree.mjs`), so a disagreement fails the pull request and not the app release.
+Failures reach you. A page the app refuses, and a failed `app` or `page` run on main, show in the app's "Update failed" notice with the reason in plain words: the run's alert job uploads `release-problem-<app|page>.json` to the `app` release (`scripts/publish-alert.sh`) and the next green run removes it. The pull request check `gate` also compares `mac/telemetry-allowlist.json` with the engine's `src/telemetry-allowlist.json` (`scripts/allowlist-agree.mjs`), so an event, a field, a word or a type the app holds that the engine's list would refuse fails the pull request and not the app release. Summaries are not compared, and more words on the engine's side pass.
 
 Manual check of the app part:
 

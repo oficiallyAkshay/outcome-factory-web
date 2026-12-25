@@ -1,0 +1,71 @@
+// The front end's boot file. The parts, and the rules they follow, are in docs/architecture/front-end.md:
+//   core/   api, live, store, router, dispatch, mount, draw, model (no feature logic)
+//   ctl/    one controller per feature; the only code that calls the engine and changes the state
+// Inside the macOS app (window.webkit.messageHandlers.of), the page reports its bar layout so the app can drag the window from it.
+import { inApp } from './core/bridge.js';
+import { pruneSeen } from './core/persist.js';
+import { onDraw, holdWhilePressed } from './core/store.js';
+import { draw } from './draw.js';
+import { install } from './core/dispatch.js';
+import { restore, onRoute, settleRoute, routeListener } from './core/router.js';
+import { base } from './core/api.js';
+import { savedAccent } from './core/model.js';
+import { initResize } from './resize.js';
+import { attachPlan } from './plan-hover.js';
+import { attachZoom } from './ui/zoom.js';
+import { load, loadDeps, restoreSnapshot, startClocks, startLive, startMeters } from './ctl/load.js';
+import { applyRoute } from './ctl/nav.js';
+import { applyAccent } from './ctl/setup.js';
+import { wireCards } from './ctl/graph.js';
+import { closePops } from './card/hover.js';
+import { installWindow } from './ctl/native.js';
+import { onRouteFresh } from './ctl/fresh.js';
+import { tourBoot, startTour, useTourViews } from './ctl/tour.js';
+import { whatsNewBoot } from './ctl/whatsnew.js';
+import * as tourViews from './views/tour.js';
+useTourViews(tourViews);
+import { startCells } from './slot-cells.js';
+import { installDevHooks } from './ui/dev-hooks.js';
+import './ctl/answer.js'; import './ctl/preview.js'; import './ctl/notes.js'; import './ctl/new.js'; import './ctl/lanes.js'; import './ctl/home.js'; import './ctl/statuses.js'; import './ctl/pause.js'; import './ctl/lessons.js'; import './ctl/chrome.js'; import './ctl/keys.js'; import './ctl/proof.js'; import './ctl/push.js';
+
+const params = new URLSearchParams(location.search);
+const touring = params.has('demo') && params.has('tour'); // ?demo&tour=<stop>: the tour, on the demo engine
+if (touring) tourBoot(); // the page stays hidden until the tour shows it as skeleton, so nothing real is seen for a frame
+if (inApp()) document.documentElement.classList.add('in-app');
+applyAccent(savedAccent());
+pruneSeen(); // the "since you looked" times keep the newest 200 outcomes only
+restoreSnapshot(); // the last answer, so a restart shows data at once
+onDraw(draw);
+holdWhilePressed(window); // no redraw between a press and its release
+install(); // one listener per event type
+if (!params.has('demo')) startCells(); // the header's local and remote cells (slot-cells.js)
+// The one route listener: the address becomes S.r once, its ticket is read fresh (go() and replace() too, not only a hashchange),
+// and the card pops close.
+const { routed, fromAddress } = routeListener(() => { applyRoute(); onRouteFresh(); closePops(); });
+onRoute(routed);
+addEventListener('hashchange', fromAddress);
+addEventListener('popstate', fromAddress);
+installWindow();
+installDevHooks(); // ?debug=1 only
+initResize();
+attachPlan(document.getElementById('main'));
+attachZoom(document);
+wireCards();
+loadDeps();
+startClocks();
+
+// In the macOS app ⌘N is the menu key for a new outcome; in a browser it opens a window, so the page shows c.
+(async () => {
+  if (params.has('demo') || params.has('samples')) (await import('./demo.js')).installDemo({ mix: !params.has('demo') });
+  // Sample lessons stand in through the api layer, and only for a demo, samples or ?fixture=lessons: a plain page asks the engine alone,
+  // so an engine without the lessons route is told so (api.missing) and never answered with made-up rows.
+  if (params.has('demo') || params.has('samples') || params.has('fixture')) (await import('./fixtures/lessons.js')).installLessonsFixture(base(), { fallback: params.get('fixture') !== 'lessons' });
+  restore(); // a reload keeps the page you were on
+  routed();
+  await load();
+  settleRoute(); // the redirects that need the outcomes (an outcome to open, the oldest question), once they are read
+  startLive(params);
+  startMeters();
+  if (touring) startTour(params.get('tour')); // after the first read, so the sample is there
+  else whatsNewBoot(); // What's new once after an update: it needs the engine's version from the first read
+})();

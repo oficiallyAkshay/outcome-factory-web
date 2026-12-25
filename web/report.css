@@ -1,0 +1,86 @@
+/* The done report: a finished outcome's pane (views/report.js), built to the agreed design from the pane's own parts. Only what the parts lack is here. */
+.gside.rep { width:var(--w-gside-rep, min(1180px, 86%)); container-type:inline-size }
+.gside.rep > * { flex-shrink:0 }
+/* The whole outcome title shows, wrapped onto more lines when the pane is narrow (other side panes keep one cut line). */
+.gside.rep .phead h1 { white-space:normal; overflow:visible; text-overflow:clip; overflow-wrap:anywhere }
+.gside.rep .ov { grid-template-columns:minmax(0,1fr) 280px }
+@media (max-width:1100px) { .gside.rep { width:100% } }
+/* The pane's own width decides the columns: a pane narrowed by a picked outcome reads as one column of full-width blocks. */
+@container (max-width:860px) { .gside.rep .ov { grid-template-columns:minmax(0,1fr) } }
+.gside.rep .ptabs { overflow-x:auto; scrollbar-width:none; flex:none }
+.gside.rep .ptabs a { white-space:nowrap }
+.gside.rep .body > .center { min-height:40vh; align-content:center }
+.gside.rep .rbusy { margin:0; font-size:var(--t4); color:var(--faint) }
+
+/* One shape for Missed, Constraints, Done before and Left: an 18 px mark column, the line at 14 px, its note at 12 px. */
+.rmrows { display:grid; gap:var(--s3) }
+.rmrow { display:grid; grid-template-columns:18px minmax(0,1fr); gap:var(--s3); align-items:start; font-size:var(--t2); line-height:1.45; color:var(--dim) }
+.rmrow .sub { display:block; font-size:var(--t4); color:var(--faint); margin-top:var(--s0); line-height:1.45 }
+.rmk { display:block; height:18px; margin-top:1px }
+.rmk svg { width:18px; height:18px; display:block; fill:none; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; stroke:var(--dim) }
+.rmk svg * { vector-effect:non-scaling-stroke }
+.rmrow.bad .rmk svg { stroke:var(--bad-text) } .rmrow.ok .rmk svg { stroke:var(--done-ink) } .rmrow.left .rmk svg { stroke:var(--muted) }
+
+/* Done-when cards: the line, its repositories under it, a chevron; the card lifts on hover and opens on how it works now. */
+.gside.rep .dw > summary { grid-template-columns:18px minmax(0,1fr) auto auto; align-items:start }
+.gside.rep .dw > summary .chev { align-self:center }
+.gside.rep .dw:hover { border-color:var(--line3); background:var(--surf2) }
+.gside.rep .dw.met .tick { border-radius:50% }
+.gside.rep .dw.met .tick::after { left:0; top:0; right:0; bottom:0; margin:auto; width:11px; height:11px; border:0; transform:none; background:var(--done-ink); -webkit-mask:var(--chk) center/contain no-repeat; mask:var(--chk) center/contain no-repeat }
+.gside.rep .dw-x .rp { display:block; font-size:var(--t4); color:var(--faint); margin-top:var(--s0) }
+.gside.rep .dw-f.one { grid-template-columns:minmax(0,1fr) }
+.gside.rep .dw-f dd { color:var(--dim); line-height:1.5 }
+.gside.rep .dw-f dd ul { margin:0; padding-left:var(--s4) } .gside.rep .dw-f dd li { margin:var(--s0) 0 }
+.chev { width:8px; height:8px; border:solid var(--faint); border-width:0 1.6px 1.6px 0; transform:rotate(45deg); margin:0 var(--s1) var(--s1) 0; transition:transform var(--dur) var(--ease) }
+details[open] > summary .chev { transform:rotate(-135deg); margin-bottom:0; margin-top:var(--s1) }
+@media (prefers-reduced-motion:reduce) { .chev { transition:none } }
+
+/* The side column: repositories, work counts, timeline. */
+.gside.rep .side .sec { gap:var(--s3) }
+.gside.rep .side .it2 a { color:var(--text); font-size:var(--t3); justify-self:start }
+.gside.rep .side .it2 .rn { display:flex; align-items:center; gap:var(--s1); min-width:0; color:var(--text); font-size:var(--t3) }
+.gside.rep .side .it2 .lk { display:flex; color:var(--faint) }
+.gside.rep .side .it2 a:hover { text-decoration:underline; text-decoration-color:var(--line2); text-underline-offset:3px }
+.nums { display:grid; grid-template-columns:1fr 1fr; gap:var(--s4) }
+.nums .wn, .nums .wn > a { display:grid; gap:var(--s0); font-size:var(--t4); color:var(--faint); line-height:1.35 }
+.nums b { display:flex; align-items:center; gap:var(--s1); font-size:var(--t2); font-weight:var(--w-med); color:var(--text); font-variant-numeric:tabular-nums }
+.nums a:hover b { text-decoration:underline; text-decoration-color:var(--line2); text-underline-offset:3px }
+.ni { width:16px; height:16px; fill:none; stroke:var(--dim); stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; flex:none; opacity:.7 }
+.ni * { vector-effect:non-scaling-stroke }
+.rtl { --cell:16px; --r-cell:3px; list-style:none; margin:0; padding:0 0 0 calc(var(--s5) + var(--s0)); display:grid; gap:var(--s3) }
+.rtl li { position:relative; font-size:var(--t3); color:var(--dim); display:grid }
+.rtl li:not(:last-child)::after { content:""; position:absolute; left:-18.5px; top:19px; bottom:calc(-1 * var(--s3) + 1px); width:1px; background:var(--line2) }
+.rtl li > .tlm { position:absolute; z-index:var(--z-base); left:-26px; top:1px }
+.rtl .k { font-size:var(--t4); color:var(--faint) }
+/* The timeline's own event marks (not ticket cells), as the agreed design draws them: filed an empty well, building the accent box,
+   an approval a green bubble, a done step a green check. */
+.tlm { display:grid; place-items:center; width:16px; height:16px; border-radius:3px; box-shadow:inset 0 0 0 1.5px var(--line3) }
+.tlm.building { background:color-mix(in srgb, var(--acc) 16%, transparent); box-shadow:inset 0 0 0 1px var(--acc-line) }
+.tlm.approval, .tlm.done { background:var(--ok); box-shadow:none }
+.tlm.approval::after, .tlm.done::after { content:""; width:72%; height:72%; background:var(--acc-ink); -webkit-mask:var(--chk) center/contain no-repeat; mask:var(--chk) center/contain no-repeat }
+.tlm.approval::after { -webkit-mask-image:var(--bubble-ok); mask-image:var(--bubble-ok) }
+.rtl { --bubble-ok:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 4.5h16v11H10.5L6 19.5v-4H4z'/%3E%3Cpath d='M8.5 10l2.4 2.4 4.6-4.6'/%3E%3C/svg%3E") }
+
+/* Impact: each group a heading, where it was read from, and one row per measure with its value and when it was read. */
+.imh { display:grid; gap:var(--s0) }
+.imh h2 { margin:0; font-size:var(--t2); font-weight:var(--w-med); color:var(--text) }
+.imh p { margin:0; font-size:var(--t4); color:var(--faint) }
+.imt { width:100% }
+.imt td { font-size:var(--t3); color:var(--dim) }
+.imt tr:first-child td { border-top:1px solid var(--line) }
+.imt td.n { text-align:right; white-space:nowrap; color:var(--text); font-weight:var(--w-med); font-variant-numeric:tabular-nums }
+.imt td.rd { width:1%; text-align:right; white-space:nowrap; font-size:var(--t4); color:var(--faint) }
+.imt tr.stale td.n { color:var(--muted) } .imt .stale { color:var(--bad-text) }
+
+/* The lists: Factory fixes, Learnings, Plans, Answers. */
+.dw-t.fx > div { display:grid; grid-template-columns:auto minmax(0,1fr); gap:var(--s2); align-items:start; padding:var(--s1) 0; font-size:var(--t3); color:var(--text) }
+.dw-t.fx .c { margin-top:var(--s0) }
+.dw-t.fx .rp, .dw.rlrn li .rp { display:block; font-size:var(--t4); color:var(--faint) }
+.gside.rep .dw.rlrn > summary { grid-template-columns:minmax(0,1fr) auto; align-items:center }
+.dw.rlrn .dw-x { color:var(--text) } .dw.rlrn .ln { font-size:var(--t4); color:var(--faint); margin-left:var(--s1) }
+.dw.rlrn .dw-b { padding-left:var(--s4) }
+.dw.rlrn ul { margin:0; padding-left:var(--s4); font-size:var(--t3); color:var(--dim); line-height:1.5 } .dw.rlrn li { margin:0 0 var(--s2) }
+.gside.rep .qdoc { margin-top:0; max-width:none; padding:var(--s3) var(--s4) }
+.gside.rep .qdoc-t small { display:block }
+.gside.rep .tv-qa { display:grid; gap:var(--s3) }
+.gside.rep .tv-qa .rnd { gap:var(--s3) } .gside.rep .tv-qa .ra .m { color:var(--muted) }

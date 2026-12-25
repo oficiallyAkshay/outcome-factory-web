@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Welcome to Outcome Factory</title>
+<link rel="preload" as="image" href="art/hero-1280.jpg">
+<link rel="stylesheet" href="/web/app.css">
+<link rel="stylesheet" href="appui.css">
+<link rel="stylesheet" href="onboarding.css">
+</head>
+<body>
+<div class="ob" id="ob">
+  <div class="art" id="art" aria-hidden="true"><img src="art/hero-1280.jpg" srcset="art/hero-1280.jpg 1280w, art/hero-2560.jpg 2560w" sizes="100vw" alt=""></div>
+
+  <div class="viewport appui no-nums" id="viewport" hidden aria-hidden="true"></div>
+
+  <section class="open" id="open" hidden aria-label="Welcome">
+    <svg class="ofmark bigmark" data-mark viewBox="0 0 120 120" aria-hidden="true"></svg>
+    <div class="hero">
+      <div class="brand"><svg class="ofmark " data-mark viewBox="0 0 120 120" aria-hidden="true"></svg>Outcome Factory</div>
+      <h1 class="hero-line"><span class="w">Your</span> <span class="w">taste,</span><br><span class="w">at</span> <span class="w">full</span> <span class="w">scale.</span></h1>
+      <p class="hero-sub">You have more ideas than hours.</p>
+    </div>
+    <button class="press" type="button">Press Return <kbd>↵</kbd></button>
+    <p class="alpha" id="alpha"></p>
+  </section>
+
+  <section class="ask" id="ask" hidden aria-label="Your goal">
+    <p class="ask-q" id="ask-q"></p>
+    <div class="ask-field">
+      <textarea id="goal" rows="1" placeholder=" " spellcheck="false" autocomplete="off" aria-labelledby="ask-q"></textarea>
+      <div class="ghost" aria-hidden="true"></div>
+    </div>
+    <div class="ask-row">
+      <div class="chips"><span class="chips-l">Or watch one</span>
+        <button class="chip" type="button" data-story="climb">Build a game</button>
+        <button class="chip" type="button" data-story="app">Launch a paid app</button>
+        <button class="chip" type="button" data-story="growth">Win customers</button>
+      </div>
+      <span class="ret">Return <kbd>↵</kbd></span>
+    </div>
+  </section>
+
+  <header class="cap" id="cap"></header>
+  <p class="sr-only" id="say" aria-live="polite"></p>
+  <div class="pin" id="pin" hidden><span class="pin-l">Your goal</span><span class="pin-t"></span></div>
+  <aside class="tray" id="tray" hidden aria-label="What it knows about you"></aside>
+
+  <section class="setup" id="setup" hidden aria-label="Set up Outcome Factory">
+    <div class="su-panel" id="su-panel" role="group">
+      <div class="su-body" id="su-body"></div>
+      <div class="su-foot" id="su-foot"></div>
+    </div>
+  </section>
+
+  <section class="sample" id="sample" hidden aria-label="Make it real">
+    <h1 class="sm-h">That was a sample. Make it real.</h1>
+    <p class="sm-sub">If you can say what done looks like, it can be an outcome.</p>
+    <ul class="sm-kinds">
+      <li><span>Software</span>Ship my budgeting app.</li>
+      <li><span>Product</span>Launch a paid app for freelancers.</li>
+      <li><span>Business</span>Book ten sales calls a month.</li>
+      <li><span>Research</span>Find out why churn rose.</li>
+      <li><span>Writing</span>Turn 200 voice notes into a book.</li>
+      <li><span>Data</span>Clean five years of messy books.</li>
+      <li><span>Engineering</span>Move us off the old framework.</li>
+      <li><span>Teaching</span>Build the course I keep promising.</li>
+    </ul>
+  </section>
+
+  <section class="close" id="close" hidden aria-label="Done">
+    <div class="cl-in"><svg class="ofmark " data-mark viewBox="0 0 120 120" aria-hidden="true"></svg></div>
+    <h1 class="cl-in cl-h">Start an outcome<br>whenever you're ready.</h1>
+    <div class="cl-in cl-card appui"><span class="cl-id"></span><span class="cl-t"></span><i class="oc-tk r"></i></div>
+    <p class="cl-in cl-sub"></p>
+    <div class="cl-in"><button class="btn pri big" type="button" data-act="open">Open Outcome Factory <kbd>↵</kbd></button></div>
+  </section>
+
+  <div class="fx" id="fx" aria-hidden="true"></div>
+  <button class="hint" id="hint" type="button" hidden></button>
+  <p class="hint turn" id="turn" role="status" hidden></p>
+  <nav class="dots" id="dots" hidden aria-hidden="true"></nav>
+  <button class="skip" id="skip" type="button">Skip</button>
+</div>
+<script type="module" src="onboarding.js"></script>
+</body>
+</html>

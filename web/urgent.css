@@ -1,0 +1,41 @@
+/* Urgent fixes: the fast lane on Home, the dimmed streams, the slot meter in the bar and its list, and the mark on a card. */
+.ug-bolt { flex:none; color:var(--acc) }
+.ug-id { font:500 var(--t5) var(--mono); color:var(--faint); letter-spacing:.02em; white-space:nowrap }
+/* B. The fast lane */
+.hrow.ug-lane { display:block; border-color:var(--acc-line); background:color-mix(in srgb, var(--acc) 6%, var(--surf)); padding:var(--s3) var(--s5) var(--s3) var(--s4) }
+.ug-hd { display:flex; align-items:center; gap:var(--s4); min-height:40px }
+.ug-nm { font-weight:var(--w-med); color:var(--text); white-space:nowrap } .ug-sp { flex:1 }
+.ug-o, .ug-eta { color:var(--dim); font-size:var(--t4); white-space:nowrap }
+.ug-fx { display:grid; grid-template-columns:72px 1fr auto auto; gap:var(--s4); align-items:center; padding:var(--s2) 0 var(--s2) var(--s6); border-top:1px solid var(--line); font-size:var(--t4); color:var(--dim); text-decoration:none }
+.ug-fx:hover { color:var(--text) } .ug-t { color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap } .ug-s { color:var(--muted) } .ug-j { color:var(--muted); min-width:120px; text-align:right }
+.ug-run { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--acc); box-shadow:0 0 0 3px var(--acc-wash) }
+@media (max-width:640px) { .ug-fx { grid-template-columns:64px 1fr } .ug-s, .ug-j, .ug-eta { display:none } }
+/* D. The waiting streams dim, but the words and the question chip stay readable (the dim is on the surface and the quiet parts only) */
+.hrow.ug-hot { border-color:var(--acc-line) }
+.hrow.ug-wait { background:color-mix(in srgb, var(--surf) 55%, var(--bg)) }
+.hrow.ug-wait .hdesc, .hrow.ug-wait .hout, .hrow.ug-wait .heta, .hrow.ug-wait .hidea { opacity:.7 }
+.hrow.ug-wait .hname { color:var(--dim) }
+.ug-res { color:var(--dim); font-size:var(--t4); white-space:nowrap }
+.ug-hchip { display:inline-flex; align-items:center; gap:var(--s2); height:24px; padding:0 var(--s3); border-radius:var(--r-pill, 99px); border:1px solid var(--acc-line); background:color-mix(in srgb, var(--acc) 10%, var(--surf)); color:var(--text); font-size:var(--t4); white-space:nowrap; position:relative; z-index:var(--z-base) }
+/* E. The bar's slot meter and its list */
+.ug-meter { display:inline-flex; align-items:center; gap:var(--s2); height:24px; padding:0 var(--s3); border:1px solid var(--acc-line); border-radius:var(--r-pill, 99px); background:none; color:var(--text); font:inherit; font-size:var(--t4); white-space:nowrap; cursor:pointer }
+.ug-meter:hover, .ug-meter[aria-expanded="true"] { background:var(--acc-wash) } .ug-meter:focus-visible { outline:2px solid var(--text); outline-offset:1px }
+.ug-cells { display:inline-flex; gap:var(--s1) } .ug-cell { width:10px; height:10px; border-radius:2px; border:1px solid var(--line2) } .ug-cell.use { background:var(--line2) } .ug-cell.on { background:var(--acc); border-color:var(--acc) }
+.ug-n { font-variant-numeric:tabular-nums; font-weight:var(--w-med) }
+.ug-host { position:relative; flex:none }
+.ug-pop { position:absolute; right:0; top:calc(100% + var(--s2)); z-index:var(--z-pop); width:400px; max-width:calc(100vw - 24px); background:var(--float-bg-solid); border:1px solid var(--line2); border-radius:var(--r); box-shadow:var(--shadow); padding:var(--s4); display:grid; gap:var(--s2); font-size:var(--t4); color:var(--dim) }
+.ug-pop h4 { margin:0; font-size:var(--t3); font-weight:var(--w-semi); color:var(--text); display:flex; gap:var(--s2); align-items:center }
+.ug-r { display:grid; grid-template-columns:72px 1fr; gap:var(--s2); text-decoration:none; color:var(--dim) } .ug-r:hover .ug-t { text-decoration:underline } .ug-f { color:var(--muted) }
+/* C. The mark on an urgent card */
+.oc.ug-urgent > .oc-card { border-color:var(--acc); box-shadow:0 0 0 1px var(--acc) }
+.ug-mk { position:absolute; left:var(--s4); top:-13px; z-index:var(--z-base); display:inline-flex; align-items:center; gap:var(--s2); height:26px; padding:0 var(--s3) 0 var(--s2); border-radius:var(--r-pill, 99px); background:var(--acc); color:var(--acc-ink); font-size:var(--t5); font-weight:var(--w-semi); box-shadow:0 2px 8px var(--shade-400); white-space:nowrap }
+.ug-mk .ug-bolt { color:var(--acc-ink) }
+.ug-tip { display:none; position:absolute; left:0; top:calc(100% + var(--s1)); min-width:220px; max-width:360px; padding:var(--s3); background:var(--float-bg-solid); color:var(--dim); border:1px solid var(--line2); border-radius:var(--r); box-shadow:var(--shadow); font-weight:var(--w-reg, 400); white-space:normal; z-index:var(--z-pop) }
+.ug-tip b { display:block; color:var(--text); margin-bottom:var(--s1) } .ug-tip span { display:block }
+.ug-mk:hover .ug-tip, .ug-mk:focus-visible .ug-tip, .ug-mk:focus-within .ug-tip { display:block }
+@media (prefers-reduced-motion:reduce) { .hrow, .ug-meter { transition:none } }
+/* Home's timeline: the same marks on its rows */
+.hx-row.ug-hot { border-color:var(--acc-line) }
+.hx-row.ug-wait .hname { color:var(--dim) } .hx-row.ug-wait .hx-work { opacity:.7 }
+.hx-panel > .hrow.ug-lane { margin:var(--s3) 0 }
+.hx-nm .ug-hchip { margin-left:var(--s2) }

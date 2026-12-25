@@ -1,0 +1,40 @@
+{
+  "about": "The one list of what the page and the Mac app say to each other. tests/bridge.test.mjs checks the page against it and the Mac sources (main.swift, statusitem.swift) against it, in both directions, so a name added on one side only fails the tests. Change a name here, in web/ and in mac/ together.",
+  "pageToMac": {
+    "bar": { "fields": ["height", "rects"], "about": "the bar's height and the boxes of its controls, so the app can drag the window from the bar" },
+    "guide": { "fields": [], "about": "open the app's first-run guide" },
+    "app:get": { "fields": [], "about": "ask for the app's own settings; they come back through window.ofApp" },
+    "app:set": { "fields": ["key", "value"], "about": "change one of the app's own settings" },
+    "app:op": { "fields": ["op"], "about": "run one of the app's own actions" },
+    "save": { "fields": ["name", "text"], "about": "save a file the page holds (a question's report); the app writes it into Downloads and shows it in Finder. Sent only when window.ofSaves is true" },
+    "dictate": { "fields": ["on"], "about": "start (on: true) or stop (on: false) dictation into the field whose mic was clicked; the app turns speech into text on this Mac and answers through window.ofDictate. Sent only when window.ofDictates is true" },
+    "voice": { "fields": ["on", "keep"], "about": "start (on: true) or stop (on: false) a voice note for the box whose wave tool was clicked; keep: false drops it (Cancel). The app records m4a, writes its transcript with the speech engine of dictation, and answers through window.ofVoice. Sent only when window.ofVoiceNotes is true" },
+    "grab": { "fields": ["key"], "about": "grab a screen region with the system's crosshair (screencapture -i) for the answer or goal box named by key; the app answers through window.of.grabbed. Sent only when window.ofGrabs is true" }
+  },
+  "appOps": ["guide", "checkUpdates", "installUpdate", "laterUpdate", "restartUpdate", "alwaysUpdate", "allowNotes", "micSettings", "speechSettings", "whisperGet", "whisperCancel", "permissionAsk", "permissionFix"],
+  "appSetKeys": ["startEngine", "updates", "autoRestart", "metrics", "port", "engineCommand", "engineFolder", "seenNotes", "whisper", "notify.<note kind>"],
+  "macToPage": {
+    "ofSaves": { "about": "true when the app can save a file; set before the page runs" },
+    "ofDictates": { "about": "true when the app can turn speech into text on this Mac, so the answer and new-goal boxes show the mic; set before the page runs" },
+    "ofVoiceNotes": { "about": "true when the app can record a voice note with its transcript, so the answer and new-goal boxes show the wave tool; set before the page runs" },
+    "ofGrabs": { "about": "true when the app can grab a screen region; set before the page runs" },
+    "of": {
+      "refresh": [],
+      "view": ["home", "needs", "graph", "learning", "setup"],
+      "filter": [],
+      "help": [],
+      "tour": [],
+      "faultSent": [],
+      "grabbed": [],
+      "testGrab": [],
+      "testVoice": [],
+      "hidden": []
+    },
+    "ofUpdate": { "about": "the update window: the phase (available, downloading, installing, restarting, done, current, failed), the Outcome Factory version it brings, the version that runs, the share downloaded (0 to 1), why it failed, and while restarting the seconds until the app restarts and the Laters left; Install now answers with the installUpdate action, Later in the countdown with laterUpdate, Restart now with restartUpdate", "fields": ["phase", "version", "from", "progress", "error", "seconds", "laters"] },
+    "ofApp": { "about": "the app's own settings, as one object, replacing the page's copy; version is the one Outcome Factory version; allowlist is the bundled telemetry allowlist (its shown words and fields), lastSent the last batch PostHog accepted, as text byte for byte, or null; whisper the Voice settings (as ofWhisper), or null in an app built without Whisper", "fields": ["perms", "startEngine", "updates", "autoRestart", "metrics", "version", "allowlist", "lastSent", "notes", "notesAllowed", "port", "engineCommand", "engineFolder", "seenNotes", "whisper"] },
+    "ofWhisper": { "about": "Voice settings while Whisper is set up, replacing ofApp's whisper: on (the mic uses Whisper), model (the checked model on this Mac, or null), preset (the model picked at first), models (key, name, mb), and job (null, or state downloading with got and total bytes, checking, or failed with error). whisperGet:<model> starts a download, whisperCancel stops it or forgets a failure, and the whisper key turns it on (only with a model) or off", "fields": ["on", "model", "preset", "models", "job"] },
+    "ofDictate": { "about": "what dictation heard and how it ended: state listening, text (the whole text heard so far, in text), end, denied (error mic or speech) or error (error nospeech, unavailable or failed)", "fields": ["state", "text", "error"] },
+    "ofVoice": { "about": "a voice note: state listening, level (the loudness of the last moment, 0 to 1), text (the transcript so far), stopped, end (text: the transcript, audio: the m4a as base64, type, seconds, levels: its bars, 0 to 1), denied (error mic or speech) or error (error nospeech, unavailable or failed)", "fields": ["state", "text", "error", "level", "audio", "type", "seconds", "levels"] }
+  },
+  "macInternal": { "down": "the engine-down page the app draws itself posts { type: 'down', op } and the app answers it; it is not the web page" }
+}

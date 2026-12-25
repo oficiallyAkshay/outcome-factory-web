@@ -1,0 +1,96 @@
+/* Plan tab (web/views/plan.js; its hover web/plan-hover.js). Uses the app tokens only. Type: 13 and 12. Ember only where the owner has to act. */
+/* One quiet line under the graph; the cards already carry their stage word. */
+.pl-legend { display:flex; align-items:center; gap:var(--s2); margin:0; font-size:var(--t4); color:var(--muted) }
+.pl-legend svg { overflow:visible }
+.zero { margin:0; color:var(--muted); font-size:var(--t4) }
+.pl-lg { fill:none; stroke:var(--faint); stroke-width:1.3; opacity:.8 } .pl-lg.ask { stroke:var(--acc-line); opacity:1 }
+.pl-lga { fill:var(--faint); opacity:.8 } .pl-lga.ask { fill:var(--acc-line); opacity:1 }
+
+/* graph card: scrolls inside itself, never widens the page */
+.pl-scroll { overflow-x:auto; padding:var(--s4); scrollbar-width:thin; overscroll-behavior:contain }
+.pl-canvas { position:relative; margin:0 auto 0 0 }
+.pl-lines { position:absolute; left:0; top:0; pointer-events:none; overflow:visible }
+.pl-e { fill:none; stroke:var(--faint); stroke-width:1.3; opacity:.9; transition:opacity .12s, stroke .12s }
+.pl-e.done { stroke:var(--faint); opacity:.55 }
+.pl-e.ask { stroke:var(--acc-line); opacity:1 }
+.pl-ar path { fill:var(--faint) } .pl-ar.done path { fill:var(--faint); opacity:.55 } .pl-ar.ask path { fill:var(--acc-line) }
+
+.pl-h { position:absolute; display:flex; gap:var(--s2); align-items:baseline; height:20px; font-size:var(--t4); color:var(--dim); white-space:nowrap }
+.pl-h.region { color:var(--text) }
+
+/* a ticket: mark and title on top, id and stage word below */
+.pl-n { position:absolute; display:grid; grid-template-columns:14px minmax(0,1fr); grid-template-rows:minmax(0,1fr) auto; gap:var(--s0) var(--s2); padding:var(--s2) var(--s3) var(--s2); background:var(--surf2); border:1px solid var(--line2); border-radius:var(--r); color:inherit; text-align:left; overflow:hidden; transition:opacity .12s, border-color .12s }
+.pl-n:hover, .pl-n:focus-visible { border-color:var(--faint) }
+.pl-n .c { margin-top:var(--s1); grid-row:1 }
+.pl-n .id { color:var(--muted) } /* --faint is under 4.5:1 on --surf2 */
+.pl-t { grid-column:2; font-size:var(--t4); line-height:1.3; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow-wrap:anywhere }
+.pl-m { grid-column:2; display:flex; gap:var(--s2); align-items:baseline; min-width:0; font-size:var(--t4); line-height:1.3 }
+.pl-m .id { flex:none } .pl-w { color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0 }
+.pl-n.s-waiting { border-color:var(--acc-line); background:var(--acc-wash) } .pl-n.s-waiting .pl-w { color:var(--acc) }
+.pl-n.s-done { background:var(--surf2); border-color:var(--line2) } .pl-n.s-done .pl-t { color:var(--dim) }
+.pl-n.s-stopped .pl-t { color:var(--dim) }
+.pl-n.pl-x { background:transparent; border-style:dashed; border-color:var(--line2); padding:var(--s2) var(--s3); grid-template-rows:auto auto; row-gap:0 }
+.pl-n.pl-x .pl-t { -webkit-line-clamp:1 } .pl-n.pl-x .c { margin-top:var(--s1) }
+.pl-n.pl-x.s-waiting { border-color:var(--acc-line); background:var(--acc-wash) }
+div.pl-n.pl-x:not([class*="s-"]) { grid-template-columns:minmax(0,1fr); align-content:center } div.pl-n.pl-x:not([class*="s-"]) .pl-t { grid-column:1; color:var(--muted) }
+
+/* hover: the chain stays, the rest steps back */
+.pl-hl .pl-n:not(.on) { opacity:.3 }
+.pl-hl .pl-e:not(.on) { opacity:.1 }
+.pl-hl .pl-e.on { opacity:1; stroke:var(--dim); stroke-width:1.6 } .pl-hl .pl-e.on.ask { stroke:var(--acc) }
+.pl-hl .pl-e.on.done { stroke:var(--muted) }
+
+/* calendar */
+.pl-cal { display:grid; gap:0; min-width:0 }
+.pl-row { display:grid; grid-template-columns:132px minmax(0,1fr); align-items:start; border-top:1px solid var(--line) }
+.pl-row.pl-axis { border-top:0; align-items:end }
+.pl-ln { display:grid; gap:0; padding:var(--s2) var(--s3) 0 0; min-width:0; font-size:var(--t4); color:var(--dim); line-height:1.35 }
+.pl-ln > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap } .pl-ln small { font-size:var(--t4); color:var(--faint) }
+.pl-tr { position:relative; min-width:0 }
+.pl-ax { height:20px; color:var(--faint); font-size:var(--t4); overflow:hidden }
+.pl-ax span { position:absolute; top:0; padding-left:var(--s2); white-space:nowrap }
+.pl-ax .pl-nowl { left:auto; right:0; padding:0 0 0 var(--s2); color:var(--dim); background:var(--win) }
+.pl-gl { position:absolute; top:0; bottom:0; width:1px; background:var(--line) }
+.pl-now { position:absolute; top:0; bottom:0; right:0; width:1px; background:var(--dim); opacity:.7 }
+.pl-b { position:absolute; height:14px; min-width:3px; border-radius:var(--r-sm); background:var(--muted); transition:filter .12s }
+.pl-b:hover, .pl-b:focus-visible { filter:brightness(1.35) }
+.pl-b.d { background:var(--faint) } .pl-b.r { background:var(--acc) } .pl-b.x { background:var(--bad); opacity:.8 } .pl-b.o { background:var(--line2) }
+.pl-ask { position:absolute; top:6px; height:12px; display:block; min-width:10px }
+.pl-ask::before { content:""; position:absolute; left:5px; right:0; top:5px; height:2px; background:var(--acc); opacity:.28; border-radius:var(--r-sm) }
+.pl-ask b { position:absolute; left:0; top:0; width:var(--cell); height:var(--cell); background:var(--acc); border-radius:var(--r-cell) }
+.pl-ask:hover::before { opacity:.6 }
+.pl-row.asks { background:linear-gradient(var(--acc-wash), var(--acc-wash)) }
+.pl-row.asks .pl-ln { padding-left:0 }
+
+@media (prefers-reduced-motion:reduce) { .pl-n, .pl-e, .pl-b { transition:none } }
+@media (max-width:760px) {
+  .pl-row { grid-template-columns:84px minmax(0,1fr) } .pl-scroll { padding:var(--s3) }
+  .pl-ax span:nth-child(even):not(.pl-nowl) { display:none }
+}
+
+/* The Plan graph is the home graph's component in a framed canvas; the picked ticket's sheet opens beside it. */
+.pl-g { display:grid; grid-template-columns:minmax(0,1fr); gap:var(--s4); min-width:0 }
+.pl-g.with { grid-template-columns:minmax(0,1fr) 360px }
+.pl-g .gbody { height:min(62vh, 620px); border:1px solid var(--line); border-radius:var(--r); overflow:hidden }
+.pl-g .sheet { max-height:min(62vh, 620px); overflow:auto }
+
+/* Forecast: one row per open ticket on a clock from now. */
+.fc { display:grid; gap:var(--s0) }
+.fc-h { margin:0 0 var(--s3); font-size:var(--t2); color:var(--muted) } .fc-h b { color:var(--text); font-weight:var(--w-med) } .fc-h span { color:var(--faint) }
+.fc-row { display:grid; grid-template-columns:minmax(180px, 32%) minmax(0,1fr); gap:var(--s3); align-items:center; min-height:var(--h-btn); color:inherit; text-decoration:none; border-radius:var(--r-sm) }
+a.fc-row:hover { background:var(--surf) }
+.fc-n { display:flex; gap:var(--s2); align-items:baseline; min-width:0; padding-left:var(--s2) } .fc-n .id { flex:none; font-family:var(--mono, ui-monospace, monospace) }
+.fc-t { font-size:var(--t3); color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.fc-tr { position:relative; height:var(--h-btn) }
+.fc-tr .gl { position:absolute; top:0; bottom:0; width:1px; background:var(--line) }
+.fc-axis .fc-tr { height:20px } .fc-axis .fc-tr span { position:absolute; top:2px; transform:translateX(-50%); font-size:var(--t4); color:var(--faint); white-space:nowrap } .fc-axis .fc-tr .now { transform:none; color:var(--ok) }
+.fc-done > span { display:flex; gap:var(--s2); align-items:center; padding-left:var(--s2); font-size:var(--t3); color:var(--ok) }
+.fc-b { position:absolute; top:8px; height:12px; border-radius:3px; background:var(--surf2); border:1px solid var(--line2); min-width:6px }
+.fc-b.running { background:var(--acc-wash); border-color:var(--acc) }
+.fc-m { position:absolute; top:4px; height:20px; display:flex; align-items:center; gap:var(--s1); padding:0 var(--s2); border-radius:999px; font-size:var(--t4); white-space:nowrap }
+.fc-m b { font-weight:var(--w-med) }
+.fc-m.ask { background:var(--acc); color:var(--win) }
+.fc-m.will { border:1px dashed var(--acc); color:var(--acc); background:var(--acc-wash) }
+.fc-late { position:absolute; left:0; right:0; top:6px; height:16px; display:flex; align-items:center; padding:0 var(--s2); font-size:var(--t4); color:var(--faint); border-radius:3px; background:repeating-linear-gradient(135deg, transparent 0 6px, var(--lift-35) 6px 12px); border:1px dashed var(--line2) }
+.fc-late.after-you { color:var(--acc); border-color:var(--acc-line) } .fc-late.stopped, .fc-late.after-stop { color:var(--bad-text); border-color:var(--bad-line) }
+.fc-late i { font-style:normal; margin-left:var(--s1); font-family:var(--mono, ui-monospace, monospace) }

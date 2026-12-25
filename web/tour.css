@@ -1,0 +1,102 @@
+/* The tour (ctl/tour.js). The page is skeleton with one real part; over it a vignette and a spotlight move together, and the words
+   land beside them. Type, buttons and motion follow the first-run guide (mac/onboarding): left-aligned confident type, round buttons
+   with their key inside. Motion is transform and opacity only. */
+/* The tour's colours, named once (tests/css-colors.test.mjs). */
+:root { --tour-skel:rgba(255,255,255,.055); --tour-clear:rgba(6,7,8,0); --tour-vig-1:rgba(6,7,8,.5); --tour-vig-2:rgba(6,7,8,.74); --tour-vig-3:rgba(6,7,8,.82); --tour-cap-glow:rgba(6,7,8,.72); --tour-white:#fff; --tour-btn-bg:rgba(20,21,22,.86); --tour-btn-shadow:rgba(0,0,0,.35); --tour-main-bg:#F2F3F4; --tour-main-ink:#0B0C0D; --tour-main-hover-ink:#000; --tour-main-ring:rgba(242,243,244,.9); --tour-dot:rgba(255,255,255,.16); --tour-dot-past:rgba(255,255,255,.38); --tour-dot-on:rgba(255,255,255,.86); --tour-x:rgba(255,255,255,.88); --tour-x-hover:rgba(255,255,255,.06); --tour-chip-bg:#17181A; --tour-chip-shadow:rgba(0,0,0,.55) }
+
+
+/* ---- The page under the tour ---- */
+.tour-boot .app { opacity:0 }
+.tour-on .app { pointer-events:none; transform-origin:0 0; will-change:transform }
+.tour-on body { overflow:hidden }
+.tour-on .app * { scrollbar-width:none } .tour-on .app ::-webkit-scrollbar { display:none } /* a scroll bar is a stray bar on a skeleton */
+.tour-on .sk { color:transparent !important; background:var(--tour-skel) !important; border-color:transparent !important; box-shadow:none !important; text-shadow:none !important; outline:0 !important;
+  border-radius:5px; animation:none !important; transition:none !important; caret-color:transparent; -webkit-text-fill-color:transparent }
+.tour-on .sk::placeholder { color:transparent }
+.tour-on .sk::before, .tour-on .sk::after { content:none !important }
+.tour-on .sk > * { visibility:hidden }
+.tour-on svg.sk *, .tour-on .sk svg { visibility:hidden }
+.tour-on :is(#main, #tabs, #bar) :is(h1, h2, h3, p, span, b, a, div, li, dt, dd, button, label, small, em, i, kbd).sk:not(.c) { max-width:100%; width:fit-content }
+/* The skeleton keeps the page's frame: the rail, the lines between parts, the cards' outlines stay, quietly. */
+.tour-on .tabs a[aria-current] { background:none }
+.tour-on .tour-real { transition:none }
+/* A narrow window keeps the list beside the outcome while the tour runs, so every stop is on screen. */
+@media (max-width:900px) and (min-width:640px) {
+  .tour-on .app { height:100vh; min-height:0 }
+  .tour-on .main { grid-template-columns:232px minmax(0,1fr); overflow:hidden }
+  .tour-on .main > .pane { order:0 } .tour-on .main > .rail { border-top:0; border-right:1px solid var(--line) }
+  .tour-on .ov { grid-template-columns:minmax(0,1fr) 236px; gap:var(--s4) }
+}
+
+/* ---- The layer ---- */
+.tour { position:fixed; inset:0; z-index:var(--z-dialog); pointer-events:none; overflow:hidden; -webkit-user-select:none; user-select:none; color:var(--text) }
+.tour button { pointer-events:auto }
+.tour kbd { font:500 12px/1 var(--ui); color:inherit; opacity:.9; /* key hints read at 4.5:1 or more */ margin-left:var(--s2) }
+
+/* The vignette: a 400px square with a soft hole, scaled about tenfold round the spotlight. */
+.tour-vig { position:absolute; left:0; top:0; width:400px; height:400px; transform-origin:200px 200px; will-change:transform;
+  background:radial-gradient(closest-side, var(--tour-clear) 0 9%, var(--tour-vig-1) 16%, var(--tour-vig-2) 34%, var(--tour-vig-3) 100%) }
+.tour.end .tour-vig { opacity:1 }
+
+/* The spotlight: corners and edges move on their own and stay crisp at any size. */
+.tour-spot { position:absolute; inset:0 }
+.tour-spot[hidden] { display:none }
+.tour-spot > i { position:absolute; left:0; top:0; transform-origin:0 0; will-change:transform }
+.tour-halo { width:100px; height:100px; border-radius:40%; background:radial-gradient(closest-side, color-mix(in srgb, var(--acc) 20%, transparent), transparent) }
+.tour-c { width:12px; height:12px; border:0 solid var(--acc); border-radius:0; box-sizing:border-box }
+.tour-c.tl { border-top-width:2px; border-left-width:2px; border-top-left-radius:12px }
+.tour-c.tr { border-top-width:2px; border-right-width:2px; border-top-right-radius:12px }
+.tour-c.bl { border-bottom-width:2px; border-left-width:2px; border-bottom-left-radius:12px }
+.tour-c.br { border-bottom-width:2px; border-right-width:2px; border-bottom-right-radius:12px }
+.tour-e { background:var(--acc) }
+.tour-e.t, .tour-e.b { width:100px; height:2px }
+.tour-e.l, .tour-e.r { width:2px; height:100px }
+.tour.wait .tour-halo { animation:tour-halo 2.6s ease-in-out infinite }
+@keyframes tour-halo { 0%, 100% { opacity:.7 } 50% { opacity:1 } }
+
+/* The words: left-aligned, the line large, the second line quiet, then the buttons. */
+.tour-cap { position:absolute; left:0; top:0; width:min(460px, calc(100vw - 48px)); will-change:transform }
+.tour-cap::before { content:""; position:absolute; inset:-48px -64px; z-index:var(--z-under); border-radius:50%; background:radial-gradient(closest-side, var(--tour-cap-glow), var(--tour-clear)); pointer-events:none }
+.tour-t { margin:0; font-size:clamp(26px, 3vw, 36px); font-weight:640; line-height:1.1; letter-spacing:-.03em; color:var(--tour-white); text-wrap:balance }
+.tour-t .w { display:inline-block; will-change:transform, opacity }
+.tour-t.big { font-size:clamp(40px, 5.2vw, 64px); font-weight:650; line-height:1; letter-spacing:-.045em }
+.tour.end .tour-cap { width:min(720px, calc(100vw - 48px)) }
+.tour-say { margin:var(--s3) 0 0; font-size:16px; line-height:1.45; color:var(--muted); letter-spacing:-.005em; max-width:400px }
+.tour-btns { display:flex; gap:calc(var(--s2) + 2px); margin-top:var(--s5) }
+.tour.end .tour-btns { margin-top:calc(var(--s4) * 2) }
+.tour-b { position:relative; display:inline-flex; align-items:center; height:40px; padding:0 calc(var(--s4) + 2px); border-radius:999px; border:1px solid var(--line2); background:var(--tour-btn-bg); color:var(--dim);
+  font:540 14px/1 var(--ui); letter-spacing:-.005em; cursor:pointer; box-shadow:0 10px 30px var(--tour-btn-shadow); transition:background-color .15s, color .15s, border-color .15s }
+.tour-b:hover { color:var(--text); border-color:var(--line3) }
+.tour-b.main { border:0; background:var(--tour-main-bg); color:var(--tour-main-ink); font-weight:600 }
+.tour-b.main:hover { background:var(--tour-white); color:var(--tour-main-hover-ink) }
+.tour-b.main kbd { opacity:.72 }
+.tour-b:focus-visible { outline:2px solid var(--acc); outline-offset:3px }
+.tour-b.main::after { content:""; position:absolute; inset:-1px; border-radius:inherit; border:1px solid var(--tour-main-ring); opacity:0; pointer-events:none }
+.tour.wait .tour-b.main::after { animation:tour-breathe 2.6s ease-in-out infinite }
+@keyframes tour-breathe { 0%, 100% { opacity:0 } 50% { opacity:.9 } }
+
+/* The dots and End tour, as in the guide. */
+.tour-dots { position:absolute; left:50%; bottom:22px; translate:-50% 0; display:flex; gap:calc(var(--s3) + 2px) }
+.tour-dots i { width:6px; height:6px; border-radius:3px; background:var(--tour-dot); transition:transform .45s cubic-bezier(.3,1.4,.5,1), background-color .3s }
+.tour-dots i.past { background:var(--tour-dot-past) }
+.tour-dots i.on { background:var(--tour-dot-on); transform:scaleX(2.4) }
+.tour.end .tour-dots { opacity:0 }
+.tour-x { position:absolute; bottom:14px; right:18px; height:30px; padding:0 var(--s3); border:0; border-radius:999px; background:none; color:var(--tour-x); font:500 13px/1 var(--ui); cursor:pointer }
+.tour-x:hover { color:var(--tour-white); background:var(--tour-x-hover) }
+.tour.end .tour-x, .tour.err .tour-x { display:none }
+
+/* Something it learned, on its way to Learning. */
+.tour-fx { position:absolute; inset:0 }
+.tour-chip { position:absolute; left:0; top:0; display:inline-flex; align-items:center; gap:var(--s2); max-width:440px; height:30px; padding:0 var(--s3); border-radius:15px; background:var(--tour-chip-bg); border:1px solid var(--acc-line);
+  color:var(--text); font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; box-shadow:0 12px 30px var(--tour-chip-shadow); will-change:transform, opacity }
+.tour-chip span { overflow:hidden; text-overflow:ellipsis }
+.tour-chip i { width:6px; height:6px; border-radius:50%; background:var(--acc); flex:none }
+
+.tour.err .tour-cap { width:min(420px, calc(100vw - 48px)) }
+
+@media (prefers-reduced-motion:reduce) {
+  .tour.wait .tour-halo, .tour.wait .tour-b.main::after { animation:none }
+  .tour-dots i { transition:none }
+}
+/* The part in the spotlight keeps its words, not its own key hint: the tour's Next is the one key to press. */
+.tour-on .app .tour-real kbd { display:none }

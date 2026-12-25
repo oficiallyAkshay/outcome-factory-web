@@ -1,0 +1,171 @@
+/* Home as a landing screen, in Linear's look: a hero that says the one thing that matters now with its action, then the
+   workstreams in one framed panel below, like the product shot under a hero. Each fact is said once. */
+.wshome { position:relative; isolation:isolate; height:100%; overflow:auto; display:flex; flex-direction:column; justify-content:safe center; padding:var(--s6) var(--s5); background:var(--bg) }
+.wshome > :not(.hbg) { position:relative; z-index:var(--z-base) }
+/* The backdrop: four glows in the page's hues (amber, green, blue, red) that rove slowly and breathe, each on its own period. */
+.hbg { position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:var(--z-back) }
+.hglow { position:absolute; border-radius:50%; filter:blur(150px); mix-blend-mode:screen; animation-name:hrove, hbreath; animation-timing-function:ease-in-out; animation-iteration-count:infinite; animation-direction:alternate }
+.hglow.a { animation-delay:0s, 0s; width:56%; height:560px; left:30%; top:-240px; background:color-mix(in srgb, var(--acc) 55%, transparent); animation-duration:47s, 17s }
+.hglow.b { animation-delay:-18.3s, -6.9s; width:46%; height:520px; left:62%; top:-140px; background:color-mix(in srgb, var(--ok) 50%, transparent); animation-duration:61s, 23s }
+.hglow.c { animation-delay:-43.8s, -16.2s; width:48%; height:540px; left:2%; top:-160px; background:color-mix(in srgb, var(--info) 55%, transparent); animation-duration:73s, 27s }
+.hglow.d { animation-delay:-42.4s, -15.2s; width:36%; height:420px; left:44%; top:20px; background:color-mix(in srgb, var(--bad) 32%, transparent); animation-duration:53s, 19s }
+@keyframes hrove { 0% { transform:translate(-10%, -20px) } 33% { transform:translate(8%, 50px) } 66% { transform:translate(-4%, 90px) } 100% { transform:translate(12%, 10px) } }
+@keyframes hbreath { 0% { opacity:.55 } 100% { opacity:1 } }
+@media (prefers-reduced-motion:reduce) { .hglow { animation:none } }
+.hhero { width:100%; max-width:880px; margin:0 auto; padding:0 0 var(--s6); display:grid; justify-items:center; text-align:center; gap:var(--s4) }
+.htitle { margin:0; font-size:clamp(36px, 5.2vw, 60px); line-height:1.05; font-weight:var(--w-semi); letter-spacing:-.035em; text-wrap:balance;
+  background:linear-gradient(180deg, var(--text) 30%, var(--text-fade)); -webkit-background-clip:text; background-clip:text; color:transparent }
+.hsub { display:flex; align-items:center; gap:var(--s2); font-size:var(--t2); color:var(--text); letter-spacing:-.005em; text-shadow:0 1px 12px var(--shade-600) }
+.hpulse { position:relative; width:8px; height:8px; border-radius:50%; background:var(--acc) }
+@media (prefers-reduced-motion:reduce) { .hpulse::after { animation:none } }
+.hcta { display:flex; flex-wrap:wrap; justify-content:center; gap:var(--s2); margin-top:var(--s3) }
+.btn.lg { height:var(--h-lg); padding:0 var(--s4); font-size:var(--t3); border-radius:var(--r) }
+/* The workstream's name, and the pause control: a large bare Play or Pause icon; its colour says the state. */
+.hname { min-width:0; color:var(--text); font-size:var(--t2); font-weight:var(--w-semi); line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.hstate { flex:none; width:var(--h-inp); height:var(--h-inp); display:grid; place-items:center; padding:0; border:0; border-radius:var(--r-sm); background:none; color:var(--muted); font:inherit }
+button.hstate { cursor:pointer }
+button.hstate:hover { background:var(--surf2); color:var(--text) }
+button.hstate:focus-visible { outline:2px solid var(--text); outline-offset:1px }
+button.hstate:disabled { cursor:default; opacity:.55 } button.hstate:disabled:hover { background:none; color:var(--muted) } /* a held or busy pause reads held (F4.10) */
+.hsub .hl + .hl::before { content:'·'; margin-right:var(--s2); color:var(--faint) }
+/* The grip that sets the owner's order: in the margin left of a timeline row, faint until the row is hovered or the grip has focus. */
+.hgrip { position:absolute; left:calc(-1 * var(--s5)); top:50%; transform:translateY(-50%); z-index:var(--z-base); width:var(--s5); height:var(--h-inp); display:grid; place-items:center; padding:0; border:0; border-radius:var(--r-sm); background:none; color:var(--faint); opacity:0; cursor:grab; touch-action:none; transition:opacity .15s, background-color .15s, color .15s }
+.hx-row:hover .hgrip, .hgrip:focus-visible, .hx-row.moving .hgrip { opacity:1 } .hx-row:hover .hgrip { color:var(--muted) } .hgrip:hover { color:var(--text); background:var(--surf2) } .hgrip:focus-visible { outline:2px solid var(--text); outline-offset:1px }
+/* Hover: the row can be moved (the grip and a soft wash). Held: the row lifts, with a shadow. Landing: a bar marks where it settles, and the lift eases off on the drop. */
+.hx-row { position:relative; transition:background-color .15s, box-shadow .15s }
+.hx-row:hover { background:var(--hover); border-radius:var(--r-sm) }
+.hx-row.moving { background:var(--surf2); border-radius:var(--r-sm); cursor:grabbing; box-shadow:var(--shadow); z-index:var(--z-lift) } .hx-row.moving .hgrip { cursor:grabbing; color:var(--text); background:var(--surf) }
+.hx-row.moving::before { content:''; position:absolute; left:0; right:0; top:-2px; height:2px; border-radius:1px; background:var(--acc); pointer-events:none }
+@media (hover:none) { .hgrip { opacity:1 } }
+/* A stop sign that holds work in this workstream: a small red sign beside the name, one for each; pressing it removes the sign. Ideas: a count beside it. */
+.hx-sign, .hx-idea { flex:none; display:inline-flex; align-items:center; gap:var(--s1); height:20px; padding:0 var(--s1); border:0; border-radius:var(--r-xs); background:none; font:inherit; font-size:var(--t4); cursor:pointer; margin-left:var(--s1) } .hx-sign { color:var(--bad-text) } .hx-sign .sign-oct { width:14px; height:14px } .hx-sign:hover { background:var(--lift-80) } .hx-idea { color:var(--muted); text-decoration:none } .hx-idea:hover { color:var(--text) }
+.hx-nm { min-width:0; display:flex; align-items:center; overflow:hidden } .hx-nm > .hname { flex:0 1 auto; min-width:min(100%, 9ch) } /* the name keeps its room before any mark beside it */
+.hx-row.signs .hname { color:var(--bad-text) }
+/* A question lights the work it holds; a slot lights the slots of its workstream. */
+.hx-more.lit { border-style:solid; border-color:var(--info); background:color-mix(in srgb, var(--info) 14%, var(--surf)) }
+.hx-panel.dim .hx-slot { opacity:.4 } .hx-panel.dim .hx-slot.lit { opacity:1; border-color:var(--acc-line) }
+/* The Home page (views/home.js): the timeline panel and the factory's slots. Tokens only. */
+.hx { justify-content:flex-start; padding-top:var(--s6); padding-bottom:var(--s6); --cell:14px; --cell-min:14px; --r-cell:3px }
+body:has(.hx) #cells { display:none } /* the page says the slots itself */
+.hx .hhero { max-width:1080px; padding-bottom:var(--s6); gap:var(--s5) } .hx .htitle { padding-bottom:.1em; margin-bottom:-.1em }
+.hx .lcells { display:inline-flex; flex-wrap:nowrap; gap:var(--s1) } .hx-row .hstate { color:var(--muted) } .hx-row.paused .hstate { color:var(--text) }
+/* The three figures: one size, so none is buried. */
+.hx-figures { width:100%; display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); font-variant-numeric:tabular-nums } .hx-figure { display:grid; justify-items:center; gap:var(--s2); padding:0 var(--s4); color:inherit } .hx-figure + .hx-figure { border-left:1px solid var(--lift-120) }
+.hx-figure b { font-size:44px; line-height:1; font-weight:var(--w-semi); letter-spacing:-.03em; color:var(--text) } .hx-figure span { font-size:var(--t2); color:var(--dim) } .hx-figure.lead b { color:var(--acc) } .hx-figure.ask b { color:var(--info) } a.hx-figure:hover > span { color:var(--text); text-decoration:underline; text-underline-offset:3px }
+.hx-panel { box-sizing:border-box; width:100%; max-width:1080px; margin:0 auto; padding:var(--s3) var(--s5) var(--s4) var(--s4); background:var(--surf); border:1px solid var(--line); border-radius:var(--r-lg); box-shadow:inset 0 1px 0 var(--lift-40), 0 12px 32px -16px var(--shade-600) }
+.hx-panel > header { display:flex; align-items:center; margin-bottom:var(--s2) } 
+.hx-panel [role=tab] { height:var(--h-btn); padding:0 var(--s3); border:0; border-radius:var(--r-sm); background:none; color:var(--muted); font:inherit; font-weight:var(--w-med); cursor:pointer } .hx-panel [role=tab]:hover { color:var(--text) } .hx-panel [role=tab][aria-selected=true] { background:var(--lift-70); color:var(--text) } .hx-panel [role=tab]:focus-visible { outline:2px solid var(--text); outline-offset:1px }
+.hx-cells { display:flex; gap:var(--s1) } .hx-ghost { width:var(--cell); height:var(--cell); border-radius:var(--r-cell); background:var(--lift-40) }
+/* The factory's slots: a bar under the panel, squares by machine. */
+.hx-cap { box-sizing:border-box; width:100%; max-width:1080px; margin:var(--s3) auto 0; padding:var(--s4) var(--s5); display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:var(--s3) var(--s6); background:var(--surf); border:1px solid var(--line); border-radius:var(--r-lg); box-shadow:inset 0 1px 0 var(--lift-40), 0 12px 32px -16px var(--shade-600); font-size:var(--t4); color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; --cell:18px; --cell-min:18px; --r-cell:4px }
+.hx-busy { margin:0; display:grid; gap:var(--s1); font-size:var(--t2) } .hx-busy b { font-size:24px; line-height:1; font-weight:var(--w-semi); color:var(--text) }
+.hx-places { display:grid; gap:var(--s1) } .hx-places > div { display:grid; grid-template-columns:112px minmax(0,1fr) var(--h-btn) var(--h-btn); align-items:center; column-gap:var(--s2); min-height:var(--h-btn) } .hx-pname { font-size:var(--t3); color:var(--text) } .hx-places .cells { display:flex; flex-wrap:wrap; gap:var(--s1) }
+.hx-places .slstep { width:var(--h-btn); height:var(--h-btn); padding:0; justify-content:center }
+.hx-err { grid-column:1 / -1; margin:0; font-size:var(--t4); color:var(--bad-text); white-space:normal }
+.hx-figure small { font-size:var(--t4); line-height:1.5; color:var(--muted); text-align:center } .hx-figure small b { font-size:inherit; font-weight:var(--w-med); letter-spacing:0; line-height:inherit; color:var(--text) } .hx-figure { align-content:start }
+.hx-end, .hx-ask { position:absolute; top:0; height:28px; display:flex; align-items:center; gap:var(--s1); font-size:var(--t4); font-weight:var(--w-semi); white-space:nowrap; font-variant-numeric:tabular-nums } .hx-end { padding-left:var(--s2); color:var(--acc) } .hx-row.paused .hx-end { color:var(--muted) } .hx-ask { color:var(--info) } .hx-ask:hover { color:var(--text) }
+.hx-plot { position:relative; height:112px; margin:calc(var(--s5) + var(--s2)) 0 0 var(--s6); border-bottom:1px solid var(--line2) } .hx-plot svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible } .hx-plot .line { fill:none; stroke:var(--acc); stroke-width:2; stroke-linejoin:round; vector-effect:non-scaling-stroke }
+.hx-hit { position:absolute; inset-block:0 } .hx-hit:hover { background:linear-gradient(var(--faint), var(--faint)) center / 1px 100% no-repeat } .hx-hit:hover::after { content:attr(data-v); position:absolute; bottom:8px; left:calc(50% + 8px); z-index:var(--z-base); padding:var(--s1) var(--s2); border-radius:var(--r-sm); background:var(--float-bg-solid); border:1px solid var(--line2); color:var(--text); font-size:var(--t4); font-style:normal; white-space:nowrap; pointer-events:none } .hx-hit.left:hover::after { left:auto; right:calc(50% + 8px) }
+/* Timeline */
+.hx-row { position:relative; display:grid; grid-template-columns:var(--h-inp) calc(max(116px, var(--hx-slots, 4) * 16px) + 80px) minmax(0,1fr) 80px; align-items:center; column-gap:var(--s3); height:56px }
+.hx-name { min-width:0; display:grid; gap:var(--s1); --cell:12px; --cell-min:12px } .hx-name .hname { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.hx-row:not(.hx-units) > .hx-name { grid-template-columns:minmax(0,1fr) auto; column-gap:var(--s2) } .hx-wsteps { grid-area:1 / 2 / 3 / 3; align-self:center; display:flex }
+.hx-wstep { width:24px; height:28px; padding:0; border:0; border-radius:var(--r-xs); background:none; color:var(--faint); font:inherit; font-size:var(--t3); cursor:pointer } .hx-wstep:hover:not(:disabled) { background:var(--lift-80); color:var(--text) } .hx-wstep:focus-visible { outline:2px solid var(--text); outline-offset:-2px } .hx-wstep:disabled { opacity:.35; cursor:default }
+.hx-row .hstate { width:28px; height:28px; justify-self:center; background:var(--lift-90) } .hx-row button.hstate:hover:not(:disabled) { background:var(--lift-160) } .hx-row .hstate svg { width:14px; height:14px }
+.hx-row .hname::after { display:none } .hx-rows { position:relative }
+.hx-axis { min-height:32px; font-size:var(--t4) } .hx-axis i { position:absolute; color:var(--faint); font-style:normal; white-space:nowrap; transform:translateX(-50%) } .hx-axis i:first-child { left:0; transform:none } .hx-axis .hx-track { height:16px } .hx-row.hx-axis .hx-work { font-size:var(--t4); color:var(--faint) }
+.hx-row.hx-grid { position:absolute; inset:0; height:auto } .hx-grid .hx-track { height:100% } .hx-grid u { position:absolute; inset-block:0; background:var(--lift-30) } .hx-grid s { position:absolute; inset-block:0; width:1px; background:var(--sep) }
+/* Where the work runs out: its time as a handle on the axis, and a line from it through every row. */
+.hx-axis strong { position:absolute; top:50%; transform:translate(-50%, -50%); padding:var(--s0) var(--s2); border-radius:var(--r-xs); background:color-mix(in srgb, var(--acc) 16%, var(--surf)); box-shadow:inset 0 0 0 1px var(--acc-line); color:var(--acc); font-size:var(--t4); font-weight:var(--w-semi); font-variant-numeric:tabular-nums; white-space:nowrap }
+.hx-grid s.end { top:-8px; margin-left:-1px; background:color-mix(in srgb, var(--acc) 45%, var(--surf)) }
+.hx-track { position:relative; min-width:0; height:28px }
+/* Usage units on the same hours: what is available, with each refill. */
+/* Secondary: one row high, a thin grey line. */
+.hx-row.hx-units { height:40px } .hx-row:not(.hx-units) + .hx-units { border-top:1px solid var(--sep) } .hx-units .hx-plot { height:16px; margin:0; border:0 } .hx-units .hx-plot .line { stroke:var(--faint); stroke-width:1.25 } .hx-row.hx-units > .hx-name { grid-template-columns:auto 1fr; column-gap:var(--s2) }
+.hx-units u { position:absolute; width:4px; height:4px; margin:calc(-1 * var(--s0)) 0 0 calc(-1 * var(--s0)); border-radius:50%; background:var(--text) }
+.hx-units .hx-work { font-size:var(--t4); line-height:1.35; color:var(--faint) } .hx-units .hx-work em { display:block; font-style:normal }
+.hx-uname { font-size:var(--t4); color:var(--muted) } .hx-uleft { font-size:var(--t4); color:var(--faint); font-variant-numeric:tabular-nums; white-space:nowrap } .hx-uleft b { font-weight:var(--w-med); color:var(--muted) }
+.hx-bar, .hx-more, .hx-gap { position:absolute; top:0; overflow:hidden; box-sizing:border-box; height:28px; display:flex; align-items:center; padding:0 var(--s2); border-radius:var(--r-xs); font-size:var(--t4); font-weight:var(--w-semi); font-variant-numeric:tabular-nums; white-space:nowrap }
+.hx-bar { padding:0; min-width:3px } .hx-bar { container-type:inline-size } @container (max-width:36px) { .hx-bar em { display:none } } .hx-bar em { padding-right:var(--s2); font-style:normal } .hx-bar { justify-content:flex-end; color:var(--acc); background:color-mix(in srgb, var(--acc) 16%, var(--surf)); box-shadow:inset 0 0 0 1px var(--acc-line) }
+.hx-more { min-width:44px; gap:var(--s1); border:1px dashed var(--info-line); color:var(--info); background:var(--surf) } .hx-more em { margin-left:auto; font-style:normal } .hx-more:hover { background:var(--surf2) }
+.hx-row.paused .hx-bar { color:var(--muted); background:var(--surf); box-shadow:inset 0 0 0 1px var(--line3) } .hx-row.paused .hname, .hx-row.paused .hx-work { color:var(--muted) }
+.hx-work { text-align:right; font-size:var(--t3); color:var(--dim); font-variant-numeric:tabular-nums; white-space:nowrap }
+.hx-row.hx-axis { min-height:40px } .hx-all { font-size:var(--t4); color:var(--faint); white-space:nowrap }
+/* A wait for other work, drawn as lines alone: a dashed line keeps the two stretches one bar, and a line with a dot at each end drops
+   from the end of the work it waits for to the start of the stretch that waits. */
+/* A pause for a free slot is a faint stretch of the same bar; only a wait for other work is a dashed line. */
+.hx-gap.slot { top:10px; height:8px; padding:0; border-radius:0; background:color-mix(in srgb, var(--acc) 9%, var(--surf)) } .hx-gap.slot::before { display:none }
+.hx-gap::before { content:''; position:absolute; left:0; right:0; top:50%; margin-top:-.75px; border-top:1.5px solid var(--hx-join) }
+/* One quiet line: from the end of the work it waits for, round a corner, into the bar that can then start. */
+.hx-grid b { position:absolute; width:12px; margin-left:calc(-1 * var(--s3)); box-sizing:border-box; border:solid var(--hx-join); border-width:1.5px 0 0 1.5px; border-radius:8px 0 0 0 } .hx-grid b.up { border-width:0 0 1.5px 1.5px; border-radius:0 0 0 8px }
+.hx-rows { --hx-join:color-mix(in srgb, var(--acc) 45%, var(--surf)) }   
+:is(.hx-bar, .hx-soon, .hx-gap):focus-visible { outline:2px solid var(--text); outline-offset:1px }
+@container (max-width:92px) { .hx-more em { display:none } } /* a chip too narrow for its hours drops them whole, never cuts them */
+.hx-more { container-type:inline-size } .hx-more > span { min-width:0; overflow:hidden; text-overflow:ellipsis }
+/* A question and everything it holds, in any workstream, light together. */
+/* Slots */
+.hx-mach { display:grid; grid-template-columns:88px minmax(0,1fr); gap:var(--s3); padding:var(--s3) 0 var(--s3) var(--s2); border-top:1px solid var(--sep) } .hx-mach h3 { margin:var(--s2) 0 0; font-size:var(--t3); font-weight:var(--w-med); color:var(--text); display:grid; align-content:start; gap:var(--s0) } .hx-mach h3 span { font-size:var(--t4); color:var(--faint) } .hx-mach > div { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:var(--s2) }
+.hx-slot { display:flex; align-items:center; gap:var(--s3); height:56px; box-sizing:border-box; padding:0 var(--s3); border-radius:var(--r-sm); background:var(--surf2); border:1px solid var(--line2); min-width:0; transition:opacity .15s, border-color .15s } .hx-slot > span { min-width:0; display:grid; gap:var(--s0) } .hx-slot b, .hx-slot em { overflow:hidden; text-overflow:ellipsis; white-space:nowrap } .hx-slot b { font-size:var(--t3); font-weight:var(--w-med); color:var(--text) } .hx-slot em { font-style:normal; font-size:var(--t4); color:var(--muted); font-variant-numeric:tabular-nums } .hx-slot.ghost { background:var(--lift-25); border-color:transparent } .hx-slot.free { background:none; border-style:dashed } .hx-slot.free b { color:var(--faint) }
+/* A slot under the pointer lights the slots of the same workstream. */
+@media (max-width:760px) { .hx-cap { padding:var(--s4); grid-template-columns:minmax(0,1fr) } .hx-places > div { grid-template-columns:88px minmax(0,1fr) var(--h-btn) var(--h-btn) } .hx-slot.ghost { display:none } .hx-all { visibility:hidden } .hx-more > span, .hx-more em { display:none } .hx-axis i:nth-child(even) { display:none } .hx-mach { grid-template-columns:minmax(0,1fr) } .hx-mach h3 { margin:0; display:flex; justify-content:space-between } .hx-mach > div { grid-template-columns:minmax(0,1fr) } .hx-figure b { font-size:32px } .hx-figure { padding:0 var(--s2); align-content:start } .hx-row { grid-template-columns:var(--h-inp) 96px minmax(0,1fr) } .hx-wsteps { display:none } .hx-row:not(.hx-units) > .hx-name { grid-template-columns:minmax(0,1fr) } .hx-figures { grid-auto-flow:row; grid-template-columns:repeat(2, minmax(0,1fr)); row-gap:var(--s5) } .hx-figure:nth-child(odd) { border-left:0 } .hx-row.hx-units > .hx-name { grid-template-columns:minmax(0,1fr) } .hx-row > .hx-work, .hx-grid > span:nth-child(4) { display:none } .hx-name { --cell:9px; --cell-min:9px; --r-cell:2px } .hx-name .hx-cells, .hx-name .lcells { gap:var(--s0) } }
+/* A proof under way: a line with a fingerprint in a circle at its middle. .hx-bend carries it into the lane it holds. Pointing at the line shows .hx-tip. */
+.hx-proof { position:absolute; top:0; height:28px; display:flex; align-items:center; justify-content:center; min-width:3px; font-size:var(--t4) } .hx-proof::before { content:''; position:absolute; left:0; right:0; top:50%; margin-top:-.75px; border-top:1.5px solid var(--hx-join) } .hx-proof.bent { padding-right:calc(var(--s4) + var(--s1)) } .hx-proof.bent::before { right:calc(var(--s4) + var(--s1)) } .hx-proof:hover { z-index:var(--z-base) } .hx-proof:hover::before { border-color:var(--acc) }
+.hx-print { position:relative; display:grid; place-items:center; width:24px; height:24px; box-sizing:border-box; border:1.5px solid var(--hx-join); border-radius:50%; background:var(--surf); color:var(--acc) } .hx-proof:hover .hx-print { border-color:var(--acc) }
+.hx-bend { position:absolute; box-sizing:border-box; width:12px; margin-top:-.75px; border:solid var(--hx-join); border-width:1.5px 1.5px 0 0; border-radius:0 8px 0 0 } .hx-bend.up { margin-top:.75px; border-width:0 1.5px 1.5px 0; border-radius:0 0 8px 0 }
+.hx-bend.in { margin-top:.75px; border-width:0 0 1.5px 1.5px; border-radius:0 0 0 8px } .hx-bend.in.up { margin-top:-.75px; border-width:1.5px 0 0 1.5px; border-radius:8px 0 0 0 }
+.hx-tip { display:none; position:absolute; top:calc(100% + var(--s1)); left:var(--hx-tip, 0px); width:280px; box-sizing:border-box; padding:var(--s3); gap:var(--s1); border:1px solid var(--line2); border-radius:var(--r-sm); background:var(--surf2); box-shadow:var(--shadow); color:var(--dim); font-weight:var(--w-reg, 400); line-height:1.4; white-space:normal; pointer-events:none } .hx-tip b { color:var(--text); font-size:var(--t3); font-weight:var(--w-med) } .hx-tip small { font-size:var(--t4); color:var(--muted) }
+.hx-proof:is(:hover, :focus-visible) > .hx-tip { display:grid }
+/* The same card for every other bar. It stands beside its bar, since a bar cuts off what is wider than it. */
+:is(.hx-bar, .hx-soon, .hx-gap, .hx-more):is(:hover, :focus-visible) + .hx-tip { display:grid; z-index:var(--z-tip) }
+.hx-bar:hover { background:color-mix(in srgb, var(--acc) 28%, var(--surf)); box-shadow:inset 0 0 0 1px var(--acc) } .hx-soon:hover { background:color-mix(in srgb, var(--acc) 14%, var(--surf)) } .hx-row.paused .hx-bar:hover { background:var(--surf2) }
+.hx-gap.slot { overflow:visible } .hx-gap.slot::after { content:''; position:absolute; inset:-10px 0 } .hx-gap.slot:hover { background:color-mix(in srgb, var(--acc) 22%, var(--surf)) } .hx-gap:hover::before { border-color:var(--acc) }
+/* The day and hour under the pointer. */
+.hx-when { display:none; position:absolute; top:-8px; bottom:0; width:1px; background:var(--line3); pointer-events:none } .hx-when.on { display:block }
+.hx-panel:has(.hx-when.on) .hx-axis :is(i, strong) { opacity:.3 }
+.hx-when em { position:absolute; top:-20px; left:0; transform:translate(-50%, -50%); padding:var(--s0) var(--s2); border-radius:var(--r-xs); background:var(--surf2); box-shadow:inset 0 0 0 1px var(--line3); color:var(--text); font-size:var(--t4); font-style:normal; font-weight:var(--w-med); font-variant-numeric:tabular-nums; white-space:nowrap }
+/* Zoom and pan, left and right: .hx-pan is the line at its full width, .hx-track the part in view (ui/timescale.js sets the two variables). */
+.hx-rows .hx-track, .hx-axis .hx-track { --hx-w:calc(100% - var(--s3)); overflow-x:clip; padding-right:var(--s3); margin-right:calc(var(--s3) * -1); touch-action:pan-y } .hx-pan { position:absolute; inset-block:0; left:calc(var(--hx-x, 0) * -1 * var(--hx-w)); width:calc(var(--hx-z, 1) * var(--hx-w)) }
+.hx-panel:has(.hx-zoom) > header { justify-content:space-between } .hx-zoom { display:flex; gap:var(--s1) } .hx-zoom .tbtn { border:0; background:var(--lift-90); color:var(--dim) } .hx-zoom .tbtn:hover:not(:disabled) { background:var(--lift-160); color:var(--text) }
+.hx-drag, .hx-drag * { cursor:grabbing !important; user-select:none }
+/* On a touch screen a tap on a proof opens its card and a second tap closes it (ctl/home.js). */
+.hx-proof.open > .hx-tip { display:grid } .hx-proof.open::before { border-color:var(--acc) }
+@media (max-width:760px) { .hx-tip { position:fixed; top:auto; left:var(--s4); right:var(--s4); bottom:var(--s4); width:auto; z-index:var(--z-tip) } }
+
+/* The usage units: a chart from none to all of them. */
+.hx-row.hx-units.hx-use { height:152px; align-items:start } .hx-use .hx-plot { height:112px; margin:var(--s2) 0 0; border-bottom:1px solid var(--line2) } .hx-units.hx-use .hx-plot .line { stroke:var(--acc); stroke-width:1.5 } .hx-use .area { fill:color-mix(in srgb, var(--acc) 10%, transparent) } .hx-use .was { fill:none; stroke:var(--faint); stroke-width:1.25; stroke-dasharray:3 3; vector-effect:non-scaling-stroke }
+.hx-row.hx-units.hx-use > .hx-name { display:flex; flex-direction:column; align-items:flex-start; gap:var(--s1); padding-top:var(--s2) } .hx-use .hx-name strong { color:var(--acc); font-size:var(--t3); font-weight:var(--w-semi); font-variant-numeric:tabular-nums } .hx-use .hx-uleft { white-space:normal }
+.hx-lost { position:absolute; bottom:var(--s1); padding-left:var(--s1); border-left:1px solid var(--line2); color:var(--muted); font-size:var(--t4); font-style:normal; font-variant-numeric:tabular-nums; white-space:nowrap } .hx-lost.left { transform:translateX(-100%); padding:0 var(--s1) 0 0; border-width:0 1px 0 0 }
+.hx-use .hx-scale { height:112px; margin-top:var(--s2); display:flex; flex-direction:column; justify-content:space-between } .hx-use .hx-scale i { color:var(--faint); font-size:var(--t4); font-style:normal }
+@media (max-width:760px) { .hx-use .hx-name strong { font-size:var(--t4) } .hx-row.hx-units.hx-use { height:auto; min-height:152px } .hx-row.hx-units.hx-use > .hx-name { grid-template-columns:none } .hx-row.hx-units.hx-use > .hx-scale { display:none } .hx-use .hx-plot::before, .hx-use .hx-plot::after { position:absolute; left:var(--s1); color:var(--faint); font-size:var(--t4); line-height:1 } .hx-use .hx-plot::before { content:attr(data-top); top:var(--s1) } .hx-use .hx-plot::after { content:'0'; bottom:var(--s1) } }
+/* The pace's try row: − and + stay at the edges at any count, the count between them wraps inside the column. */
+/* A label wraps in even lines, never one word alone. */
+.hx-figure > span, .hx-figure small { text-wrap:balance } .hx-figure small b { white-space:nowrap }
+.hx-try { display:grid; grid-template-columns:var(--h-btn) minmax(0,1fr) var(--h-btn); align-items:center; gap:var(--s2); width:100%; max-width:240px; margin-top:var(--s2) }
+.hx-tryn { min-height:var(--h-btn); padding:0 var(--s1); border:0; background:none; color:var(--muted); font:inherit; font-size:var(--t4); line-height:1.3; text-align:center; cursor:pointer; overflow-wrap:anywhere }
+.hx-tryn:hover { color:var(--text); text-decoration:underline; text-underline-offset:3px }
+.hx-try.moved .hx-tryn { color:var(--acc) } .hx-tryn i { font-style:normal; white-space:nowrap }
+/* Room for work: a quiet add link in the name cell. Parked work: one quiet line under the four figures. A workstream that cannot fill its slots on its own tickets draws them dashed. */
+.hx-room > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap } .hx-room > svg { flex:none } .hx-room { flex:0 1 auto; min-width:20px; display:inline-flex; align-items:center; gap:var(--s1); height:20px; padding:0 var(--s1); margin-left:var(--s1); border-radius:var(--r-xs); font-size:var(--t4); color:var(--ok); text-decoration:none } .hx-room:hover { background:var(--lift-80); color:var(--text) }
+.hx-parked { margin:var(--s4) 0 0; font-size:var(--t4); color:var(--muted); text-align:center; font-variant-numeric:tabular-nums } .hx-parked b { font-weight:var(--w-med); color:var(--text) }
+/* When the figures were read and when they are read next: one quiet line under the figures; a source's own times sit small beside its figure */
+.hx-when { margin:var(--s3) 0 0; font-size:var(--t4); line-height:1.5; color:var(--muted); text-align:center; font-variant-numeric:tabular-nums; overflow-wrap:anywhere } .hx-off { color:var(--dim) }
+small.hx-when { display:block; margin:0; text-align:left; white-space:normal; color:var(--faint) }
+@media (max-width:760px) { .hx-when { margin-top:var(--s4) } }
+/* Work nobody has filed yet: a faint stretch after what is known, and its hours under the row's own. */
+.hx-soon { position:absolute; top:0; height:28px; box-sizing:border-box; min-width:3px; border-radius:var(--r-xs); background:color-mix(in srgb, var(--acc) 7%, var(--surf)) }
+.hx-row:not(.hx-units) > .hx-work em { display:block; font-style:normal; font-size:var(--t4); line-height:1.35; color:var(--muted) }
+/* The name cell: a stream's name shows in full, or is cut only where its own cell ends. The cell is wide enough for the name's
+   least room beside the most marks a row can hold (two stop signs, Add work, ideas, an urgent chip), so no chip is cut or pushed out. */
+.hx-row { grid-template-columns:var(--h-inp) calc(max(116px, var(--hx-slots, 4) * 16px) + 270px) minmax(0,1fr) 80px }
+.hx-nm > .hname { min-width:min(100%, 14ch) } .hx-nm > :not(.hname) { flex:none } .hx-nm .hx-room > span { overflow:visible }
+.hx-nm .ug-hchip { padding:0 var(--s2); gap:var(--s1) }
+/* A narrow window has no more room: the marks go on a line under the name, and the row grows by that line. */
+@media (max-width:760px) {
+  .hx-row { grid-template-columns:var(--h-inp) 156px minmax(0,1fr) }
+  .hx-row[data-ws] { height:auto; min-height:56px; padding-block:var(--s1) }
+  .hx-nm { flex-wrap:wrap; row-gap:var(--s1) } .hx-nm > .hname { flex:0 1 auto; max-width:100% } .hx-nm > :not(.hname):first-of-type { margin-left:0 }
+}
+/* An outcome that holds up another workstream's outcomes: one line between the two rows (.hold, in the grid) and a mark in the held row (.hx-hold) to point at. */
+.hx-grid b.hold { border-width:0 0 0 1.5px; border-radius:0; margin-left:0; width:0 } .hx-grid b.hold.undated { border-left-style:dashed }
+.hx-hold { position:absolute; top:7px; width:14px; height:14px; transform:translateX(-50%); box-sizing:border-box; border:1.5px solid var(--hx-join); border-radius:50%; background:var(--surf) } .hx-hold.undated { border-style:dashed }
+.hx-hold:is(:hover, :focus-visible) { border-color:var(--acc) } .hx-hold:focus-visible { outline:2px solid var(--text); outline-offset:1px } .hx-hold:is(:hover, :focus-visible) + .hx-tip { display:grid; z-index:var(--z-tip) }

@@ -1,0 +1,101 @@
+/* New outcome: a chat-led intake in one calm column, after Linear's new-issue flow. Tokens only, from app.css. */
+.nw { display:grid; grid-template-rows:auto minmax(0,1fr) auto; height:100%; min-height:0; background:var(--win) }
+.nw-top { display:flex; align-items:center; gap:var(--s3); padding:var(--s3) var(--s5); border-bottom:1px solid var(--line) }
+.nw-crumb { font-weight:500; color:var(--dim) }
+.nw-step { font-size:var(--t4); color:var(--faint); padding:var(--s0) var(--s2); border:1px solid var(--line2); border-radius:999px }
+.nw-scroll { overflow:auto; min-height:0; scrollbar-width:thin }
+.nw-col { max-width:680px; margin:0 auto; padding:var(--s6) var(--s5) var(--s6); display:flex; flex-direction:column; gap:var(--s4) }
+.nw-col > h1 { margin:0; font-size:24px; font-weight:500; letter-spacing:-.015em; line-height:1.3 }
+.nw-say-p { margin:0; color:var(--dim); line-height:1.55 }
+.nw-me { align-self:flex-end; max-width:80%; padding:var(--s2) var(--s3); border-radius:10px; background:var(--surf2); color:var(--text) }
+.nw-qa { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:var(--s3); align-items:baseline; padding:var(--s2) 0; border-top:1px solid var(--line); font-size:var(--t3) }
+.nw-qa .nw-q { color:var(--muted) } .nw-qa .nw-a { color:var(--text); text-align:right }
+.nw-ask { display:grid; gap:var(--s3); padding:var(--s4); border:1px solid var(--line2); border-radius:var(--r); background:var(--surf); animation:nw-in .18s ease-out }
+.nw-ask .nw-q { font-size:var(--t2); font-weight:500; line-height:1.4 }
+.nw-choices { display:grid; gap:var(--s1) }
+.nw-choice { display:flex; align-items:center; gap:var(--s3); width:100%; padding:var(--s2) var(--s3); border:1px solid transparent; border-radius:var(--r-sm); background:none; text-align:left; cursor:pointer; color:var(--text); transition:background .12s, border-color .12s }
+.nw-choice:hover, .nw-choice:focus-visible { background:var(--surf2); border-color:var(--line2) }
+.nw-choice kbd { min-width:20px; height:20px; display:grid; place-items:center; border-radius:4px; border:1px solid var(--line2); color:var(--faint); font:500 11px var(--mono) }
+.nw-choice[disabled] { opacity:.5; cursor:default }
+.nw-say { display:flex; gap:var(--s2); align-items:center; padding:var(--s1) var(--s1) var(--s1) var(--s3); border:1px solid var(--line2); border-radius:var(--r); background:var(--surf) }
+.nw-say:focus-within { border-color:var(--acc); box-shadow:0 0 0 3px color-mix(in srgb, var(--acc) 16%, transparent) } .nw-say .inp:focus, .nw-say .inp:focus-visible { box-shadow:none } /* one focus ring, on the box */
+.nw-say .inp { flex:1; border:0; background:none; height:var(--h-inp); padding:0; outline:0 }
+.nw-say:has(.inp:user-invalid) { border-color:var(--bad); box-shadow:0 0 0 3px color-mix(in srgb, var(--bad) 16%, transparent) } /* an empty send was refused: the box says so */
+.nw-say.first { padding:var(--s2) var(--s2) var(--s2) var(--s4) } .nw-say.first .inp { font-size:var(--t2); height:40px }
+.nw-typing { display:flex; gap:var(--s1); padding:var(--s2) 0 } .nw-typing i { width:6px; height:6px; border-radius:50%; background:var(--faint); animation:nw-dot 1.2s ease-in-out infinite }
+.nw-typing i:nth-child(2) { animation-delay:.15s } .nw-typing i:nth-child(3) { animation-delay:.3s }
+.nw-err { margin:0; color:var(--bad-text); font-size:var(--t3) }
+.nw-prop { display:grid; gap:var(--s4); padding:var(--s5); border:1px solid var(--line2); border-radius:var(--r); background:var(--surf); animation:nw-in .22s ease-out }
+.nw-k { display:flex; justify-content:space-between; font-size:var(--t4); color:var(--acc); text-transform:uppercase; letter-spacing:.06em } .nw-k span { color:var(--faint); text-transform:none; letter-spacing:0 }
+.nw-title { border:0; background:none; padding:0; font-size:20px; font-weight:500; letter-spacing:-.01em; color:var(--text); outline:0; width:100% }
+.nw-title::placeholder { color:var(--faint) }
+.nw-sec { display:grid; gap:var(--s0) }
+.nw-lab { font-size:var(--t4); color:var(--muted); margin-bottom:var(--s1) }
+.nw-row { display:grid; grid-template-columns:20px minmax(0,1fr) auto 24px; align-items:center; gap:var(--s2); min-height:var(--h-inp); border-radius:var(--r-sm); padding:0 var(--s1) }
+.nw-row:hover, .nw-row:focus-within { background:var(--surf2) }
+.nw-n { font-size:var(--t4); color:var(--faint); text-align:right; font-variant-numeric:tabular-nums }
+.nw-row input { border:0; background:none; outline:0; height:var(--h-inp); padding:0; color:var(--text); min-width:0 }
+.nw-row textarea { border:0; background:none; outline:0; padding:var(--s1) 0; color:var(--text); min-width:0; font:inherit; resize:none; field-sizing:content }
+.nw-after { font-size:var(--t4); color:var(--faint) }
+.nw-side { display:flex; align-items:center; gap:var(--s2) }
+.nw-line { font-size:var(--t4); color:var(--faint); background:none; border:0; padding:0 }
+.nw-faults { margin:var(--s2) 0 0; padding:0; list-style:none; font-size:var(--t4); color:var(--bad-text) } .nw-faults b { font-weight:500 }
+.nw-row .x { width:var(--h-sm); height:var(--h-sm); border:0; background:none; color:var(--faint); border-radius:4px; cursor:pointer; opacity:0 }
+.nw-row:hover .x, .nw-row:focus-within .x { opacity:1 } .nw-row .x:hover { background:var(--line2); color:var(--text) }
+.nw-add { justify-self:start; border:0; background:none; color:var(--faint); padding:var(--s1) var(--s1) var(--s1) calc(var(--s5) + var(--s2)); cursor:pointer; font-size:var(--t4) } .nw-add:hover { color:var(--text) }
+.nw-limits { display:flex; flex-wrap:wrap; gap:var(--s2) } .nw-limits span { font-size:var(--t4); color:var(--muted); padding:var(--s0) var(--s2); border:1px solid var(--line2); border-radius:999px }
+.nw-more { display:flex; justify-content:flex-start }
+.nw-foot { display:flex; align-items:center; gap:var(--s2); padding:var(--s3) var(--s5); border-top:1px solid var(--line); background:var(--win) }
+.nw-msg { font-size:var(--t4) }
+@keyframes nw-in { from { opacity:0; transform:translateY(4px) } to { opacity:1; transform:none } }
+@keyframes nw-dot { 0%, 80%, 100% { opacity:.25 } 40% { opacity:1 } }
+@media (prefers-reduced-motion:reduce) { .nw-ask, .nw-prop, .nw-typing i { animation:none } }
+/* Phone: the first box puts its button on a row of its own, so the outcome text has the full width. */
+@media (max-width:600px) { .nw-say.first { flex-wrap:wrap; padding:var(--s2) } .nw-say.first .inp { flex-basis:100%; padding:0 var(--s2) } .nw-say.first .btn { margin-left:auto } }
+
+/* the under-construction screen: content on four fifths, a quiet strip of the draft art on the last fifth */
+.soon { display:grid; grid-template-columns:minmax(0,3fr) minmax(0,2fr); height:100%; min-height:0; background:var(--bg); color:var(--text) }
+.soon-main { display:flex; flex-direction:column; overflow:auto; min-height:0 }
+.soon-art { border-left:1px solid var(--line); background:url(art/draft.jpg) 73% 50% / cover no-repeat }
+.soon-top { display:flex; justify-content:flex-end; padding:var(--s4) var(--s5) 0 }
+.soon-body { width:fit-content; max-width:min(680px, 100%); margin:auto; padding:var(--s5) var(--s6) var(--s6); animation:soon-rise .7s var(--ease) both }
+.soon h1 { margin:0; font-size:clamp(30px, 3.4vw, 44px); font-weight:650; line-height:1.06; letter-spacing:-.03em }
+.soon p { margin:var(--s3) 0 var(--s5); font-size:var(--t2); color:var(--dim) }
+.soon-split { position:relative; display:inline-flex; gap:1px }
+.soon-way { min-width:200px; height:44px; padding:0 var(--s5); font-size:var(--t2); font-weight:var(--w-semi); color:var(--acc-ink); border:0; border-radius:var(--r-pill) 0 0 var(--r-pill); background:var(--acc); cursor:pointer }
+.soon-way:hover { filter:brightness(1.08) }
+.soon-chev { display:grid; place-items:center; min-width:44px; padding:0 var(--s3) 0 var(--s2); border-radius:0 var(--r-pill) var(--r-pill) 0 }
+.soon-chev svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round }
+.soon-menu { position:absolute; z-index:var(--z-menu); top:calc(100% + var(--s2)); left:0; right:0; display:grid; padding:var(--s1); border:1px solid var(--line2); border-radius:var(--r); background:var(--surf); box-shadow:var(--elev2) }
+.soon-menu .btn { justify-content:flex-start; height:var(--h-inp) }
+.soon-split .soon-shut { position:fixed; z-index:var(--z-over) }
+.soon-think { margin-top:var(--s6); padding-top:var(--s5); border-top:1px solid var(--line) }
+.soon-think h2 { margin:0 0 var(--s4); font-size:var(--t2); font-weight:var(--w-semi) }
+.soon-think ul { margin:0; padding:0; list-style:none; display:grid; gap:var(--s3) }
+.soon-think ul ul { margin:var(--s3) 0 0 var(--s2); padding-left:var(--s5); border-left:1px solid var(--line2) }
+.soon-think b { display:block; font-size:var(--t4); font-weight:var(--w-med); color:var(--acc) }
+.soon-think span { font-size:var(--t2); color:var(--text) }
+.soon .soon-think p { margin:var(--s5) 0 0; color:var(--muted) }
+.soon .soon-think p + p { margin-top:var(--s2) }
+/* the prompt, read in a window over the page */
+.soon-shut { position:absolute; inset:0; border:0; background:none }
+.soon-win { position:relative; display:grid; grid-template-rows:auto minmax(0,1fr) auto; width:min(640px, calc(100% - var(--s6))); max-height:min(600px, calc(100% - var(--s6))); border:1px solid var(--line2); border-radius:var(--r-lg); background:var(--surf); box-shadow:var(--shadow-lg) }
+.soon-win header { display:flex; justify-content:space-between; align-items:center; padding:var(--s3) var(--s4); border-bottom:1px solid var(--line) }
+.soon-win pre { overflow:auto; margin:0; padding:var(--s4); white-space:pre-wrap; overflow-wrap:anywhere; font:var(--t4)/1.6 var(--mono); color:var(--dim); user-select:text; -webkit-user-select:text }
+.soon-win footer { display:flex; justify-content:flex-end; padding:var(--s3) var(--s4); border-top:1px solid var(--line) }
+@media (max-width:760px) { .soon { grid-template-columns:minmax(0,1fr) } .soon-art { display:none } }
+@keyframes soon-rise { from { transform:translateY(14px) } to { transform:none } } /* movement only: the words never start hidden */
+@media (prefers-reduced-motion:reduce) { .soon-body { animation:none } }
+
+/* The new-goal box: the goal's field, then a footer with the mic on the left and the prompt's
+   button on the right. */
+.soon .pbox { width:min(560px, 80vw); margin:0 0 var(--s2); border:1px solid var(--line2); border-radius:var(--r-lg); background:var(--surf) }
+.soon .pbox:focus-within { border-color:var(--edge-hi) }
+.soon .pbox.empty, .soon .pbox.empty:focus-within { border-color:var(--bad); box-shadow:0 0 0 1px var(--bad-line) } /* refused while empty (R11) */
+.soon .goal-empty { margin:0 0 var(--s3); color:var(--bad-text); font-size:var(--t4) }
+.soon .pfield { display:block; width:100%; box-sizing:border-box; min-height:64px; padding:var(--s3); border:0; background:none; color:var(--text); font:inherit; line-height:1.5; resize:vertical }
+.soon .pfield:focus { outline:none }
+.soon .pfield::placeholder { color:var(--faint) }
+.soon .pft { display:flex; align-items:center; gap:var(--s2); padding:var(--s2) }
+.soon .pft .sp { flex:1 }
+.soon .micnote { margin-bottom:var(--s3) }

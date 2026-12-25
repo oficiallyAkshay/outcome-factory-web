@@ -1,0 +1,40 @@
+# GitHub disables a scheduled workflow after 60 days
+# with no commit to the repository; any commit, on any branch, resets that
+# clock, so a repository that commits regularly never sees this schedule
+# stop.
+name: clonometer
+on:
+  schedule: [{cron: "17 */6 * * *"}]
+  workflow_dispatch:
+permissions: {}
+concurrency: {group: clonometer}
+jobs:
+  count:
+    runs-on: ubuntu-latest
+    environment: release
+    timeout-minutes: 5
+    # The action reads traffic over its own fine-grained PAT (see TRAFFIC_TOKEN
+    # below); it never touches the built-in GITHUB_TOKEN, so no permission is
+    # granted here.
+    permissions: {}
+    steps:
+      # TRAFFIC_TOKEN: a fine-grained personal access token scoped to this
+      # repository only, with two repository permissions: "Administration"
+      # read, for the GitHub traffic API, and "Contents" write, to push the
+      # numbers to the storage branch.
+      # The counter action is named by two repository variables, so this file
+      # holds no account: CLONOMETER_ACTION ("account/repository") and
+      # CLONOMETER_REF (a full commit). With CLONOMETER_ACTION unset, the
+      # steps are skipped.
+      - if: ${{ vars.CLONOMETER_ACTION != '' }}
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.CLONOMETER_ACTION }}
+          ref: ${{ vars.CLONOMETER_REF }}
+          path: .counter-action
+          persist-credentials: false
+      - if: ${{ vars.CLONOMETER_ACTION != '' }}
+        uses: ./.counter-action
+        with:
+          token: ${{ secrets.TRAFFIC_TOKEN }}
+          runs-per-day: ${{ vars.CLONOMETER_RUNS_PER_DAY }}

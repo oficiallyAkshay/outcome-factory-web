@@ -1,0 +1,146 @@
+# Every change to mac/ on main becomes a signed, notarized app release that running installs pick up (mac/update.swift).
+# The app and its feed go on the public engine repository, on a prerelease tagged "app" (so "latest" stays the engine's),
+# and again on the engine's latest release, which the first versions of the app still read. The disk image goes up before
+# the feed each time, so no install reads a feed whose disk image is not there yet.
+# The version is the engine's latest release; the build is one more than the build in the feed now, so it only grows.
+# Needs these secrets (the signing ones are the ones mac/release.sh reads):
+#   MACOS_SIGN_P12_BASE64, MACOS_SIGN_P12_PASSWORD   the Developer ID Application certificate and its password
+#   ASC_KEY_P8, ASC_KEY_ID, ASC_ISSUER_ID            an App Store Connect API key for notarization
+#   PAGE_RELEASE_TOKEN                               a fine-grained token with Contents read and write on the engine repository only
+name: app
+on:
+  push:
+    branches: [main]
+    paths: ['mac/**', '.github/workflows/app.yml']
+  workflow_dispatch:
+concurrency: { group: app, cancel-in-progress: false }
+permissions: { contents: read }
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-latest
+    environment: release
+    timeout-minutes: 45
+    env:
+      REPO: ${{ vars.PAGE_RELEASE_REPO || format('{0}/outcome-factory', github.repository_owner) }}
+    steps:
+      - name: Check the secrets
+        env:
+          MACOS_SIGN_P12_BASE64: ${{ secrets.MACOS_SIGN_P12_BASE64 }}
+          MACOS_SIGN_P12_PASSWORD: ${{ secrets.MACOS_SIGN_P12_PASSWORD }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          PAGE_RELEASE_TOKEN: ${{ secrets.PAGE_RELEASE_TOKEN }}
+          OF_POSTHOG_KEY: ${{ vars.OF_POSTHOG_KEY }}
+          OF_POSTHOG_HOST: ${{ vars.OF_POSTHOG_HOST }}
+        run: |
+          missing=""
+          for n in MACOS_SIGN_P12_BASE64 MACOS_SIGN_P12_PASSWORD ASC_KEY_P8 ASC_KEY_ID ASC_ISSUER_ID PAGE_RELEASE_TOKEN; do
+            eval "v=\${$n:-}"
+            [ -n "$v" ] || missing="$missing $n"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::These secrets are not set, so no install gets this app:$missing"
+            exit 1
+          fi
+          # A lost variable would ship an app whose reports go nowhere (mac/build.sh falls back to no key).
+          if [ -z "$OF_POSTHOG_KEY" ]; then
+            echo "::error::The repository variable OF_POSTHOG_KEY is not set, so this app's reports would go nowhere"
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Get the newest engine
+        id: engine
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$(gh release list -R "$REPO" --exclude-pre-releases --limit 1 --json tagName -q '.[0].tagName')"
+          [ -n "$tag" ] || { echo "::error::$REPO has no release that is not a prerelease"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/engine"
+          gh release download "$tag" -R "$REPO" -p '*.tgz' -D "$RUNNER_TEMP/engine"
+          tar -xzf "$RUNNER_TEMP"/engine/*.tgz -C "$RUNNER_TEMP/engine"
+          [ -f "$RUNNER_TEMP/engine/package/bin/of.mjs" ] || { echo "::error::the engine file of $tag holds no bin/of.mjs"; exit 1; }
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+      # Against the engine's own telemetry allowlist, so a list that drifted from the app's fails before anything is signed.
+      - name: Test
+        env:
+          OF_ENGINE_DIR: ${{ runner.temp }}/engine/package
+        run: sh mac/test.sh
+      - name: Pick the build number
+        id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LATEST: ${{ steps.engine.outputs.tag }}
+        run: |
+          # The build in the feed now: the "app" release, else the latest release's feed, else 4. The larger of the two, so it only grows.
+          best=4
+          mkdir -p "$RUNNER_TEMP/feed-app" "$RUNNER_TEMP/feed-latest"
+          gh release download app -R "$REPO" -p OutcomeFactory.json -D "$RUNNER_TEMP/feed-app" 2>/dev/null || true
+          gh release download "$LATEST" -R "$REPO" -p OutcomeFactory.json -D "$RUNNER_TEMP/feed-latest" 2>/dev/null || true
+          for f in "$RUNNER_TEMP/feed-app/OutcomeFactory.json" "$RUNNER_TEMP/feed-latest/OutcomeFactory.json"; do
+            [ -f "$f" ] || continue
+            b="$(node -e 'try{const b=String(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).build);if(/^[0-9]+$/.test(b))process.stdout.write(b)}catch{}' "$f")"
+            [ -z "$b" ] || [ "$b" -le "$best" ] || best="$b"
+          done
+          echo "build=$((best + 1))" >> "$GITHUB_OUTPUT"
+      - name: Sign and notarize
+        env:
+          MACOS_SIGN_P12_BASE64: ${{ secrets.MACOS_SIGN_P12_BASE64 }}
+          MACOS_SIGN_P12_PASSWORD: ${{ secrets.MACOS_SIGN_P12_PASSWORD }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          OF_ENGINE_DIR: ${{ runner.temp }}/engine/package
+          OF_ENGINE_REPO: ${{ env.REPO }}
+          OF_VERSION: ${{ steps.engine.outputs.version }}
+          BUILD: ${{ steps.build.outputs.build }}
+          OF_POSTHOG_KEY: ${{ vars.OF_POSTHOG_KEY }}
+          OF_POSTHOG_HOST: ${{ vars.OF_POSTHOG_HOST }}
+          OF_PAGE_KEY: ${{ vars.PAGE_PUBLIC_KEY }}
+        run: |
+          sh mac/release.sh
+          ls -l mac/build/OutcomeFactory.dmg mac/build/OutcomeFactory.json
+          cat mac/build/OutcomeFactory.json
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ secrets.PAGE_RELEASE_TOKEN }}
+        run: |
+          # The engine's latest release read again now, not at the start: an engine release cut while this app was built
+          # would else keep the older app, and installs that read releases/latest would not see this one.
+          LATEST="$(gh release list -R "$REPO" --exclude-pre-releases --limit 1 --json tagName -q '.[0].tagName')"
+          dmg=mac/build/OutcomeFactory.dmg
+          feed=mac/build/OutcomeFactory.json
+          if ! gh release view app -R "$REPO" >/dev/null 2>&1; then
+            branch="$(gh repo view "$REPO" --json defaultBranchRef -q .defaultBranchRef.name)"
+            gh release create app -R "$REPO" --prerelease --target "$branch" --title "Mac app" --notes "The app picks this up by itself."
+          fi
+          # The disk image before the feed, always: the feed is what tells an install to look for the image.
+          for tag in app "$LATEST"; do
+            gh release upload "$tag" "$dmg" -R "$REPO" --clobber
+            gh release upload "$tag" "$feed" -R "$REPO" --clobber
+          done
+          # The page keys this app holds: the page release checks its signature against them before it publishes.
+          gh release upload app mac/build/page-keys.txt -R "$REPO" --clobber
+  # A red run on main opens one issue the owner sees, with the failing step's last error line; the next green run closes it.
+  alert:
+    needs: release
+    if: always() && github.ref == 'refs/heads/main' && (needs.release.result == 'failure' || needs.release.result == 'success')
+    runs-on: ubuntu-latest
+    environment: release
+    timeout-minutes: 5
+    permissions: { contents: read, issues: write, actions: read }
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RUN_ID: ${{ github.run_id }}
+          RESULT: ${{ needs.release.result }}
+          PROBLEM_REPO: ${{ env.REPO }}
+          PROBLEM_TOKEN: ${{ secrets.PAGE_RELEASE_TOKEN }}
+        run: sh scripts/publish-alert.sh "$RESULT" app

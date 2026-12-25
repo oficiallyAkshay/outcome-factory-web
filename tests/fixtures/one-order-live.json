@@ -1,0 +1,15 @@
+{
+ "captured": "the live engine, 2026-12-21: GET /api/tickets (each outcome's order in one work stream) and GET /api/streams/:id/layout; outcome keys renamed, numbers kept",
+ "today": {
+  "order": { "SD-1": 0, "SD-2": 1, "SD-3": 2, "SD-4": 3, "SD-5": 4, "SD-6": 5 },
+  "cards": {
+   "SD-2": { "x": 1552, "y": 176, "w": 420, "h": 109 },
+   "SD-4": { "x": 592, "y": 869, "w": 420, "h": 158 },
+   "SD-3": { "x": 592, "y": 736, "w": 420, "h": 109 }
+  }
+ },
+ "reported": {
+  "note": "the same layout on 2026-12-21 21:23 UTC, while the engine still gave the lower card the earlier place",
+  "order": { "SD-1": 0, "SD-2": 1, "SD-4": 580, "SD-3": 591, "SD-5": 600, "SD-6": 601 }
+ }
+}

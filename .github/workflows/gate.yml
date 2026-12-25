@@ -1,0 +1,60 @@
+name: gate
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, edited] # edited: a description that gains its kind is checked again
+concurrency:
+  group: gate-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: true
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node scripts/leak-scan.mjs
+      # Keys: gitleaks, a pinned release checked against its published checksum.
+      - run: |
+          v=8.30.1
+          curl -fsSL -o "$RUNNER_TEMP/gl.tgz" "https://github.com/gitleaks/gitleaks/releases/download/v$v/gitleaks_${v}_linux_x64.tar.gz"
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/gl.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/gl.tgz" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" dir . --redact --no-banner
+      # The engine's note rules (its scripts/pr-kind.mjs, plain-note.mjs and note-check.mjs), for tests/note-gate.test.mjs
+      # and the note check below.
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.PAGE_RELEASE_REPO || format('{0}/outcome-factory', github.repository_owner) }}
+          path: engine
+          persist-credentials: false
+      - run: node --test --test-timeout=120000 tests/*.test.mjs
+        env: { OF_ENGINE_DIR: engine }
+      # The app's telemetry allowlist and the engine's must agree on every pull request, not first at the app release
+      # (mac/test.sh runs the same check there).
+      - run: node scripts/allowlist-agree.mjs engine/src/telemetry-allowlist.json mac/telemetry-allowlist.json
+      # Each pull request says its kind, "Kind: feature" or "Kind: fix" (scripts/pr-kind.mjs).
+      # The check is the base's: a pull request cannot weaken the rule it is judged by (and the one that adds it is not judged).
+      - if: github.event_name == 'pull_request'
+        uses: actions/checkout@v4
+        with: { ref: '${{ github.event.pull_request.base.sha }}', path: base }
+      - if: github.event_name == 'pull_request'
+        run: if [ -f base/scripts/pr-kind.mjs ]; then node base/scripts/pr-kind.mjs; else echo "the base has no kind check yet"; fi
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+      # A feature's note, held to the engine's rules so it reaches the engine's release whole: a title of 2 to 6 words, one
+      # plain sentence, a drawn .svg picture with no raster still or motion, and steps; then drawn in headless Chrome
+      # (scripts/note-gate.mjs). The check is the base's, as above; the pull request's files are read only for its picture.
+      - if: github.event_name == 'pull_request'
+        run: curl -fsSL -o "$RUNNER_TEMP/notes.json" "https://github.com/$ENGINE_REPO/releases/latest/download/notes.json" || echo "no notes feed yet"
+        env:
+          ENGINE_REPO: ${{ vars.PAGE_RELEASE_REPO || format('{0}/outcome-factory', github.repository_owner) }}
+      - if: github.event_name == 'pull_request'
+        run: if [ -f base/scripts/note-gate.mjs ]; then node base/scripts/note-gate.mjs; else echo "the base has no note check yet"; fi
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          HEAD_DIR: .
+          NOTES_FEED: ${{ runner.temp }}/notes.json
+          OF_ENGINE_DIR: engine

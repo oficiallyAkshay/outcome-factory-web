@@ -1,0 +1,51 @@
+# The mac check, its own workflow so an edited description never runs it: a skipped
+# run would post a passed "mac" check while the real one still runs, and main requires mac.
+# macOS minutes bill at 10 times Linux, so the job runs only when the app's build inputs changed (the scope job). A skipped
+# job counts as passed; a scope job that fails or cannot tell runs it. A push to main skips it too when its inputs
+# equal those of the pull request head a passed mac run tested.
+name: mac
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened]
+# One run for each pull request head (push to a branch is covered by the pull request run);
+# a newer push cancels the older macOS run (macOS minutes bill at 10 times Linux).
+concurrency:
+  group: mac-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: true
+jobs:
+  scope:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: read, pull-requests: read, actions: read }
+    outputs:
+      mac: ${{ steps.scope.outputs.mac }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, filter: 'blob:none' }
+      - id: scope
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+          DOTS: ${{ github.event_name == 'pull_request' && '...' || '..' }}
+          GH_TOKEN: ${{ github.token }}
+          PUSH: ${{ github.event_name == 'push' }}
+        # A push to main whose pull request head a passed mac run tested is compared with that head, so the same Mac
+        # inputs are not tested twice; a push with no such run (or one that cannot be read) is compared with the old main.
+        run: |
+          if [ "$PUSH" = true ]; then
+            tested="$(sh scripts/mac-tested.sh "$HEAD" | sed -n 's/^tested=//p')"
+            if [ -n "$tested" ]; then BASE="$tested"; fi
+          fi
+          sh scripts/mac-scope.sh "$BASE$DOTS$HEAD" >> "$GITHUB_OUTPUT"
+  mac:
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.mac != 'false' }}
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./mac/test.sh
+      - run: ./mac/build.sh
+        env: { UNIVERSAL: '1' } # as the release builds it (app.yml, through release.sh)

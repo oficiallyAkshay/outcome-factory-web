@@ -1,0 +1,61 @@
+# Every merge to main is recorded on the public engine repository, so the engine's release counts it: the pull request's
+# kind as a ref refs/app-kinds/..., and a feature's note as an annotated tag refs/app-notes/... (scripts/record-merge.mjs).
+# An app feature then raises the engine's minor version, and its note reaches the release, notes.json and the What's new pages.
+# The engine reads only refs whose time is after its newest release tag: to record a pull request again that a release
+# missed, run this by hand with its number; the refs then carry the time of that run.
+# Needs the secret PAGE_RELEASE_TOKEN: a fine-grained token with Contents read and write on the engine repository only.
+name: record
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: The number of a merged pull request to record again, with the time of now
+        required: true
+concurrency: { group: record, cancel-in-progress: false }
+permissions: { contents: write, pull-requests: read } # write: only for the media step at the end
+jobs:
+  record:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: release
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Find the merged pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ inputs.pr }}
+        run: |
+          if [ -n "$PR" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq 'select(.merged_at) | {number, merged_at, body}' > "$RUNNER_TEMP/pr.json"
+          else
+            gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --jq '[.[] | select(.merged_at)][0] // empty | {number, merged_at, body}' > "$RUNNER_TEMP/pr.json"
+          fi
+      - name: Record its kind and note on the engine repository
+        env:
+          GH_TOKEN: ${{ secrets.PAGE_RELEASE_TOKEN }}
+          REPO: ${{ vars.PAGE_RELEASE_REPO || format('{0}/outcome-factory', github.repository_owner) }}
+          PR: ${{ inputs.pr }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then echo "::error::PAGE_RELEASE_TOKEN is not set, so the engine's release does not count this merge"; exit 1; fi
+          if [ ! -s "$RUNNER_TEMP/pr.json" ]; then echo "No merged pull request made this commit; nothing to record."; exit 0; fi
+          if [ -n "$PR" ]; then set -- --at "$(date -u +%Y-%m-%dT%H:%M:%SZ)"; fi
+          node scripts/record-merge.mjs --repo "$REPO" --pr "$RUNNER_TEMP/pr.json" "$@"
+      # The media of the notes is on the engine's release now (scripts/record-merge.mjs uploaded it), so the repository stops
+      # keeping it. Done on the newest main, so a run that fell behind still lands; the media of a merge not yet recorded is
+      # still in that merge's own commit, which its record run checks out. A push that main's rules refuse leaves the media
+      # where it is: a warning, never a failed record.
+      - name: Stop keeping the media the release now holds
+        continue-on-error: true
+        run: |
+          git fetch -q origin main
+          git checkout -q --detach origin/main
+          node scripts/notes-prune.mjs
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Drop note media the engine's release holds"
+          git push -q origin HEAD:main || { echo "::warning::main refused the push that drops the note media; it stays until a pull request drops it"; exit 1; }

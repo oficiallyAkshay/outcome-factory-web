@@ -1,0 +1,968 @@
+{
+ "captured": "outcome-factory main at c9895526: POST /api/tickets/:id/lines/:line/check, GET /api/tickets/:id and an unknown route on a scratch engine, synthetic rows",
+ "before": {
+  "lines": [
+   {
+    "line": 1,
+    "key": "checkout",
+    "text": "Checkout opens in under 2 seconds",
+    "detail": null,
+    "state": "wait",
+    "value": "0",
+    "evidence": null,
+    "run": "r0",
+    "at": 1797606000000,
+    "method": "scratch",
+    "next": null,
+    "wake": null,
+    "due": 1800198000000,
+    "waits": null,
+    "proof": {
+     "target": {
+      "comparison": "<",
+      "number": 2,
+      "unit": "seconds"
+     },
+     "window": {
+      "count": 7,
+      "unit": "days",
+      "reason": "covers one full week of traffic"
+     },
+     "trigger": {
+      "type": "clock",
+      "at": "14:00"
+     },
+     "source": {
+      "type": "command",
+      "command": "echo 2.6",
+      "read": "the seconds it prints"
+     },
+     "readOn": "engine Mac"
+    },
+    "after": null,
+    "mark": null,
+    "edits": null,
+    "settled": null,
+    "parents": [],
+    "nextCheck": 1797606300000,
+    "locked": false,
+    "waitsFor": 0,
+    "typedProof": {
+     "proof": {
+      "target": {
+       "comparison": "<",
+       "number": 2,
+       "unit": "seconds"
+      },
+      "window": {
+       "count": 7,
+       "unit": "days",
+       "reason": "covers one full week of traffic"
+      },
+      "trigger": {
+       "type": "clock",
+       "at": "14:00"
+      },
+      "source": {
+       "type": "command",
+       "command": "echo 2.6",
+       "read": "the seconds it prints"
+      },
+      "readOn": "engine Mac"
+     },
+     "state": "waiting",
+     "reason": "no check-in has met the target yet",
+     "lock": {
+      "locked": false,
+      "waitsFor": 0
+     },
+     "checkIns": [
+      {
+       "kind": "value",
+       "value": 2.4,
+       "made": 1797256800000,
+       "source": "command echo 2.6 the seconds it prints on engine Mac",
+       "got": 1797606000000,
+       "counts": true
+      },
+      {
+       "kind": "value",
+       "value": 2.3,
+       "made": 1797343200000,
+       "source": "command echo 2.6 the seconds it prints on engine Mac",
+       "got": 1797606000000,
+       "counts": true
+      },
+      {
+       "kind": "value",
+       "value": 1.8,
+       "made": 1797429600000,
+       "source": "command echo 2.6 the seconds it prints on engine Mac",
+       "got": 1797606000000,
+       "counts": true
+      },
+      {
+       "kind": "value",
+       "value": 2.5,
+       "made": 1797516000000,
+       "source": "command echo 2.6 the seconds it prints on engine Mac",
+       "got": 1797606000000,
+       "counts": true
+      },
+      {
+       "kind": "value",
+       "value": 2.3,
+       "made": 1797602400000,
+       "source": "command echo 2.6 the seconds it prints on engine Mac",
+       "got": 1797606000000,
+       "counts": true
+      }
+     ],
+     "edits": [],
+     "next": {
+      "kind": "clock",
+      "at": 1797606300000
+     }
+    },
+    "reason": null
+   },
+   {
+    "line": 2,
+    "key": "status",
+    "text": "The status page answers",
+    "detail": null,
+    "state": "wait",
+    "value": "0",
+    "evidence": null,
+    "run": "r0",
+    "at": 1797606000000,
+    "method": "scratch",
+    "next": null,
+    "wake": null,
+    "due": 1800198000000,
+    "waits": null,
+    "proof": {
+     "target": {
+      "comparison": ">=",
+      "number": 99,
+      "unit": "percent"
+     },
+     "window": {
+      "count": 7,
+      "unit": "days",
+      "reason": "covers one full week of traffic"
+     },
+     "trigger": {
+      "type": "clock",
+      "at": "14:00"
+     },
+     "source": {
+      "type": "web-page",
+      "url": "https://status.example.com/api/up",
+      "read": "uptime"
+     },
+     "readOn": "anywhere"
+    },
+    "after": null,
+    "mark": null,
+    "edits": null,
+    "settled": null,
+    "parents": [],
+    "nextCheck": 1797606300000,
+    "locked": false,
+    "waitsFor": 0,
+    "typedProof": {
+     "proof": {
+      "target": {
+       "comparison": ">=",
+       "number": 99,
+       "unit": "percent"
+      },
+      "window": {
+       "count": 7,
+       "unit": "days",
+       "reason": "covers one full week of traffic"
+      },
+      "trigger": {
+       "type": "clock",
+       "at": "14:00"
+      },
+      "source": {
+       "type": "web-page",
+       "url": "https://status.example.com/api/up",
+       "read": "uptime"
+      },
+      "readOn": "anywhere"
+     },
+     "state": "waiting",
+     "reason": "no check-in has met the target yet",
+     "lock": {
+      "locked": false,
+      "waitsFor": 0
+     },
+     "checkIns": [
+      {
+       "kind": "value",
+       "value": 99.2,
+       "made": 1797256800000,
+       "source": "web-page https://status.example.com/api/up uptime",
+       "got": 1797606000000,
+       "counts": true
+      },
+      {
+       "kind": "value",
+       "value": 98.1,
+       "made": 1797343200000,
+       "source": "web-page https://status.example.com/api/up uptime",
+       "got": 1797606000000,
+       "counts": true
+      }
+     ],
+     "edits": [],
+     "next": {
+      "kind": "clock",
+      "at": 1797606300000
+     }
+    },
+    "reason": {
+     "code": "not-filed",
+     "text": "no session ticket serves this line"
+    }
+   },
+   {
+    "line": 3,
+    "key": "cart",
+    "text": "The cart loads",
+    "detail": null,
+    "state": "met",
+    "value": "0.4",
+    "evidence": null,
+    "run": "r0",
+    "at": 1797606000000,
+    "method": "scratch",
+    "next": null,
+    "wake": null,
+    "due": 1800198000000,
+    "waits": null,
+    "proof": {
+     "target": {
+      "comparison": "<",
+      "number": 1,
+      "unit": "seconds"
+     },
+     "window": null,
+     "trigger": {
+      "type": "clock",
+      "at": "14:00"
+     },
+     "source": {
+      "type": "command",
+      "command": "echo 0.4",
+      "read": "the seconds it prints"
+     },
+     "readOn": "engine Mac"
+    },
+    "after": null,
+    "mark": null,
+    "edits": null,
+    "settled": null,
+    "parents": [],
+    "nextCheck": null,
+    "locked": false,
+    "waitsFor": 0,
+    "typedProof": {
+     "proof": {
+      "target": {
+       "comparison": "<",
+       "number": 1,
+       "unit": "seconds"
+      },
+      "window": null,
+      "trigger": {
+       "type": "clock",
+       "at": "14:00"
+      },
+      "source": {
+       "type": "command",
+       "command": "echo 0.4",
+       "read": "the seconds it prints"
+      },
+      "readOn": "engine Mac"
+     },
+     "state": "met",
+     "reason": "a review met the line",
+     "lock": {
+      "locked": false,
+      "waitsFor": 0
+     },
+     "checkIns": [],
+     "edits": [],
+     "next": null
+    },
+    "reason": {
+     "code": "not-filed",
+     "text": "no session ticket serves this line"
+    }
+   },
+   {
+    "line": 4,
+    "key": "refunds",
+    "text": "Refunds take one step",
+    "detail": null,
+    "state": "wait",
+    "value": "0",
+    "evidence": null,
+    "run": "r0",
+    "at": 1797606000000,
+    "method": "scratch",
+    "next": null,
+    "wake": null,
+    "due": 1800198000000,
+    "waits": null,
+    "proof": {
+     "target": {
+      "comparison": "<=",
+      "number": 1,
+      "unit": "count"
+     },
+     "window": {
+      "count": 7,
+      "unit": "days",
+      "reason": "covers one full week of traffic"
+     },
+     "trigger": {
+      "type": "clock",
+      "at": "14:00"
+     },
+     "source": {
+      "type": "command",
+      "command": "echo 1",
+      "read": "the count it prints"
+     },
+     "readOn": "engine Mac"
+    },
+    "after": null,
+    "mark": null,
+    "edits": null,
+    "settled": null,
+    "parents": [],
+    "nextCheck": 1797606300000,
+    "locked": true,
+    "waitsFor": 2,
+    "typedProof": {
+     "proof": {
+      "target": {
+       "comparison": "<=",
+       "number": 1,
+       "unit": "count"
+      },
+      "window": {
+       "count": 7,
+       "unit": "days",
+       "reason": "covers one full week of traffic"
+      },
+      "trigger": {
+       "type": "clock",
+       "at": "14:00"
+      },
+      "source": {
+       "type": "command",
+       "command": "echo 1",
+       "read": "the count it prints"
+      },
+      "readOn": "engine Mac"
+     },
+     "state": "locked",
+     "reason": "waits for 2 build tickets under it to be done",
+     "lock": {
+      "locked": true,
+      "waitsFor": 2
+     },
+     "checkIns": [],
+     "edits": [],
+     "next": {
+      "kind": "clock",
+      "at": 1797606300000
+     }
+    },
+    "reason": null
+   }
+  ]
+ },
+ "code": {
+  "status": 200,
+  "body": {
+   "read": "code",
+   "proof": {
+    "line": 1,
+    "key": "checkout",
+    "proof": {
+     "target": {
+      "comparison": "<",
+      "number": 2,
+      "unit": "seconds"
+     },
+     "window": {
+      "count": 7,
+      "unit": "days",
+      "reason": "covers one full week of traffic"
+     },
+     "trigger": {
+      "type": "clock",
+      "at": "14:00"
+     },
+     "source": {
+      "type": "command",
+      "command": "echo 2.6",
+      "read": "the seconds it prints"
+     },
+     "readOn": "engine Mac"
+    },
+    "state": "waiting",
+    "reason": "no check-in has met the target yet",
+    "lock": {
+     "locked": false,
+     "waitsFor": 0
+    },
+    "checkIns": [
+     {
+      "kind": "value",
+      "value": 2.4,
+      "made": 1797256800000,
+      "source": "command echo 2.6 the seconds it prints on engine Mac",
+      "got": 1797606000000,
+      "counts": true
+     },
+     {
+      "kind": "value",
+      "value": 2.3,
+      "made": 1797343200000,
+      "source": "command echo 2.6 the seconds it prints on engine Mac",
+      "got": 1797606000000,
+      "counts": true
+     },
+     {
+      "kind": "value",
+      "value": 1.8,
+      "made": 1797429600000,
+      "source": "command echo 2.6 the seconds it prints on engine Mac",
+      "got": 1797606000000,
+      "counts": true
+     },
+     {
+      "kind": "value",
+      "value": 2.5,
+      "made": 1797516000000,
+      "source": "command echo 2.6 the seconds it prints on engine Mac",
+      "got": 1797606000000,
+      "counts": true
+     },
+     {
+      "kind": "value",
+      "value": 2.3,
+      "made": 1797602400000,
+      "source": "command echo 2.6 the seconds it prints on engine Mac",
+      "got": 1797606000000,
+      "counts": true
+     },
+     {
+      "kind": "value",
+      "value": 2.6,
+      "made": 1797606060000,
+      "source": "command echo 2.6 the seconds it prints on engine Mac",
+      "got": 1797606060000,
+      "manual": true,
+      "counts": false
+     }
+    ],
+    "edits": [],
+    "next": {
+     "kind": "clock",
+     "at": 1797606360000
+    }
+   }
+  }
+ },
+ "queued": {
+  "status": 202,
+  "body": {
+   "read": "queued",
+   "proof": {
+    "line": 2,
+    "key": "status",
+    "proof": {
+     "target": {
+      "comparison": ">=",
+      "number": 99,
+      "unit": "percent"
+     },
+     "window": {
+      "count": 7,
+      "unit": "days",
+      "reason": "covers one full week of traffic"
+     },
+     "trigger": {
+      "type": "clock",
+      "at": "14:00"
+     },
+     "source": {
+      "type": "web-page",
+      "url": "https://status.example.com/api/up",
+      "read": "uptime"
+     },
+     "readOn": "anywhere"
+    },
+    "state": "waiting",
+    "reason": "no check-in has met the target yet",
+    "lock": {
+     "locked": false,
+     "waitsFor": 0
+    },
+    "checkIns": [
+     {
+      "kind": "value",
+      "value": 99.2,
+      "made": 1797256800000,
+      "source": "web-page https://status.example.com/api/up uptime",
+      "got": 1797606000000,
+      "counts": true
+     },
+     {
+      "kind": "value",
+      "value": 98.1,
+      "made": 1797343200000,
+      "source": "web-page https://status.example.com/api/up uptime",
+      "got": 1797606000000,
+      "counts": true
+     }
+    ],
+    "edits": [],
+    "next": {
+     "kind": "running",
+     "at": 1797606060000,
+     "manual": true
+    }
+   }
+  }
+ },
+ "met": {
+  "status": 409,
+  "body": {
+   "error": "the proof of line 3 is met",
+   "code": "met"
+  }
+ },
+ "locked": {
+  "status": 409,
+  "body": {
+   "error": "the proof of line 4 waits for 2 build tickets under it",
+   "code": "locked"
+  }
+ },
+ "after": {
+  "lines": [
+   {
+    "line": 1,
+    "key": "checkout",
+    "text": "Checkout opens in under 2 seconds",
+    "detail": null,
+    "state": "wait",
+    "value": "0",
+    "evidence": null,
+    "run": "r0",
+    "at": 1797606000000,
+    "method": "scratch",
+    "next": null,
+    "wake": null,
+    "due": 1800198000000,
+    "waits": null,
+    "proof": {
+     "target": {
+      "comparison": "<",
+      "number": 2,
+      "unit": "seconds"
+     },
+     "window": {
+      "count": 7,
+      "unit": "days",
+      "reason": "covers one full week of traffic"
+     },
+     "trigger": {
+      "type": "clock",
+      "at": "14:00"
+     },
+     "source": {
+      "type": "command",
+      "command": "echo 2.6",
+      "read": "the seconds it prints"
+     },
+     "readOn": "engine Mac"
+    },
+    "after": null,
+    "mark": null,
+    "edits": null,
+    "settled": null,
+    "parents": [],
+    "nextCheck": 1797606360000,
+    "locked": false,
+    "waitsFor": 0,
+    "typedProof": {
+     "proof": {
+      "target": {
+       "comparison": "<",
+       "number": 2,
+       "unit": "seconds"
+      },
+      "window": {
+       "count": 7,
+       "unit": "days",
+       "reason": "covers one full week of traffic"
+      },
+      "trigger": {
+       "type": "clock",
+       "at": "14:00"
+      },
+      "source": {
+       "type": "command",
+       "command": "echo 2.6",
+       "read": "the seconds it prints"
+      },
+      "readOn": "engine Mac"
+     },
+     "state": "waiting",
+     "reason": "no check-in has met the target yet",
+     "lock": {
+      "locked": false,
+      "waitsFor": 0
+     },
+     "checkIns": [
+      {
+       "kind": "value",
+       "value": 2.4,
+       "made": 1797256800000,
+       "source": "command echo 2.6 the seconds it prints on engine Mac",
+       "got": 1797606000000,
+       "counts": true
+      },
+      {
+       "kind": "value",
+       "value": 2.3,
+       "made": 1797343200000,
+       "source": "command echo 2.6 the seconds it prints on engine Mac",
+       "got": 1797606000000,
+       "counts": true
+      },
+      {
+       "kind": "value",
+       "value": 1.8,
+       "made": 1797429600000,
+       "source": "command echo 2.6 the seconds it prints on engine Mac",
+       "got": 1797606000000,
+       "counts": true
+      },
+      {
+       "kind": "value",
+       "value": 2.5,
+       "made": 1797516000000,
+       "source": "command echo 2.6 the seconds it prints on engine Mac",
+       "got": 1797606000000,
+       "counts": true
+      },
+      {
+       "kind": "value",
+       "value": 2.3,
+       "made": 1797602400000,
+       "source": "command echo 2.6 the seconds it prints on engine Mac",
+       "got": 1797606000000,
+       "counts": true
+      },
+      {
+       "kind": "value",
+       "value": 2.6,
+       "made": 1797606060000,
+       "source": "command echo 2.6 the seconds it prints on engine Mac",
+       "got": 1797606060000,
+       "manual": true,
+       "counts": false
+      }
+     ],
+     "edits": [],
+     "next": {
+      "kind": "clock",
+      "at": 1797606360000
+     }
+    },
+    "reason": null
+   },
+   {
+    "line": 2,
+    "key": "status",
+    "text": "The status page answers",
+    "detail": null,
+    "state": "wait",
+    "value": "0",
+    "evidence": null,
+    "run": "r0",
+    "at": 1797606000000,
+    "method": "scratch",
+    "next": null,
+    "wake": null,
+    "due": 1800198000000,
+    "waits": null,
+    "proof": {
+     "target": {
+      "comparison": ">=",
+      "number": 99,
+      "unit": "percent"
+     },
+     "window": {
+      "count": 7,
+      "unit": "days",
+      "reason": "covers one full week of traffic"
+     },
+     "trigger": {
+      "type": "clock",
+      "at": "14:00"
+     },
+     "source": {
+      "type": "web-page",
+      "url": "https://status.example.com/api/up",
+      "read": "uptime"
+     },
+     "readOn": "anywhere"
+    },
+    "after": null,
+    "mark": null,
+    "edits": null,
+    "settled": null,
+    "parents": [],
+    "nextCheck": 1797606060000,
+    "locked": false,
+    "waitsFor": 0,
+    "typedProof": {
+     "proof": {
+      "target": {
+       "comparison": ">=",
+       "number": 99,
+       "unit": "percent"
+      },
+      "window": {
+       "count": 7,
+       "unit": "days",
+       "reason": "covers one full week of traffic"
+      },
+      "trigger": {
+       "type": "clock",
+       "at": "14:00"
+      },
+      "source": {
+       "type": "web-page",
+       "url": "https://status.example.com/api/up",
+       "read": "uptime"
+      },
+      "readOn": "anywhere"
+     },
+     "state": "waiting",
+     "reason": "no check-in has met the target yet",
+     "lock": {
+      "locked": false,
+      "waitsFor": 0
+     },
+     "checkIns": [
+      {
+       "kind": "value",
+       "value": 99.2,
+       "made": 1797256800000,
+       "source": "web-page https://status.example.com/api/up uptime",
+       "got": 1797606000000,
+       "counts": true
+      },
+      {
+       "kind": "value",
+       "value": 98.1,
+       "made": 1797343200000,
+       "source": "web-page https://status.example.com/api/up uptime",
+       "got": 1797606000000,
+       "counts": true
+      }
+     ],
+     "edits": [],
+     "next": {
+      "kind": "running",
+      "at": 1797606060000,
+      "manual": true
+     }
+    },
+    "reason": {
+     "code": "not-filed",
+     "text": "no session ticket serves this line"
+    }
+   },
+   {
+    "line": 3,
+    "key": "cart",
+    "text": "The cart loads",
+    "detail": null,
+    "state": "met",
+    "value": "0.4",
+    "evidence": null,
+    "run": "r0",
+    "at": 1797606000000,
+    "method": "scratch",
+    "next": null,
+    "wake": null,
+    "due": 1800198000000,
+    "waits": null,
+    "proof": {
+     "target": {
+      "comparison": "<",
+      "number": 1,
+      "unit": "seconds"
+     },
+     "window": null,
+     "trigger": {
+      "type": "clock",
+      "at": "14:00"
+     },
+     "source": {
+      "type": "command",
+      "command": "echo 0.4",
+      "read": "the seconds it prints"
+     },
+     "readOn": "engine Mac"
+    },
+    "after": null,
+    "mark": null,
+    "edits": null,
+    "settled": null,
+    "parents": [],
+    "nextCheck": null,
+    "locked": false,
+    "waitsFor": 0,
+    "typedProof": {
+     "proof": {
+      "target": {
+       "comparison": "<",
+       "number": 1,
+       "unit": "seconds"
+      },
+      "window": null,
+      "trigger": {
+       "type": "clock",
+       "at": "14:00"
+      },
+      "source": {
+       "type": "command",
+       "command": "echo 0.4",
+       "read": "the seconds it prints"
+      },
+      "readOn": "engine Mac"
+     },
+     "state": "met",
+     "reason": "a review met the line",
+     "lock": {
+      "locked": false,
+      "waitsFor": 0
+     },
+     "checkIns": [],
+     "edits": [],
+     "next": null
+    },
+    "reason": {
+     "code": "not-filed",
+     "text": "no session ticket serves this line"
+    }
+   },
+   {
+    "line": 4,
+    "key": "refunds",
+    "text": "Refunds take one step",
+    "detail": null,
+    "state": "wait",
+    "value": "0",
+    "evidence": null,
+    "run": "r0",
+    "at": 1797606000000,
+    "method": "scratch",
+    "next": null,
+    "wake": null,
+    "due": 1800198000000,
+    "waits": null,
+    "proof": {
+     "target": {
+      "comparison": "<=",
+      "number": 1,
+      "unit": "count"
+     },
+     "window": {
+      "count": 7,
+      "unit": "days",
+      "reason": "covers one full week of traffic"
+     },
+     "trigger": {
+      "type": "clock",
+      "at": "14:00"
+     },
+     "source": {
+      "type": "command",
+      "command": "echo 1",
+      "read": "the count it prints"
+     },
+     "readOn": "engine Mac"
+    },
+    "after": null,
+    "mark": null,
+    "edits": null,
+    "settled": null,
+    "parents": [],
+    "nextCheck": 1797606360000,
+    "locked": true,
+    "waitsFor": 2,
+    "typedProof": {
+     "proof": {
+      "target": {
+       "comparison": "<=",
+       "number": 1,
+       "unit": "count"
+      },
+      "window": {
+       "count": 7,
+       "unit": "days",
+       "reason": "covers one full week of traffic"
+      },
+      "trigger": {
+       "type": "clock",
+       "at": "14:00"
+      },
+      "source": {
+       "type": "command",
+       "command": "echo 1",
+       "read": "the count it prints"
+      },
+      "readOn": "engine Mac"
+     },
+     "state": "locked",
+     "reason": "waits for 2 build tickets under it to be done",
+     "lock": {
+      "locked": true,
+      "waitsFor": 2
+     },
+     "checkIns": [],
+     "edits": [],
+     "next": {
+      "kind": "clock",
+      "at": 1797606360000
+     }
+    },
+    "reason": null
+   }
+  ]
+ },
+ "noRoute": {
+  "status": 404,
+  "body": {
+   "error": "no route",
+   "code": "not_found"
+  }
+ }
+}

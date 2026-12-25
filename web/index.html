@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Outcome Factory</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#0d0c0a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Factory">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="setup.css">
+<link rel="stylesheet" href="runs.css">
+<link rel="stylesheet" href="plan.css">
+<link rel="stylesheet" href="graph.css">
+<link rel="stylesheet" href="cells.css">
+<link rel="stylesheet" href="card.css">
+<link rel="stylesheet" href="home.css">
+<link rel="stylesheet" href="learning.css">
+<link rel="stylesheet" href="new.css">
+<link rel="stylesheet" href="tour.css">
+<link rel="stylesheet" href="whatsnew.css">
+<link rel="stylesheet" href="chat.css">
+<link rel="stylesheet" href="report.css">
+<link rel="stylesheet" href="attach.css">
+<link rel="stylesheet" href="urgent.css">
+</head>
+<body>
+<div class="app">
+  <header class="tb" id="bar">
+    <span class="tb-title">Outcome Factory</span>
+    <span class="sp"></span>
+    <span class="tb-cells" id="cells" aria-label="Local and remote cells" hidden></span>
+    <span class="tb-slots" id="slots" title="Slots in use now, of all slots" hidden></span>
+    <span id="miss"></span>
+    <button type="button" class="pill" id="live" title="Refresh (r)" hidden></button>
+    <div class="mm" id="mm"></div>
+    <div class="ug-host" id="ug"></div>
+  </header>
+  <div class="vbar">
+    <nav class="tabs" id="tabs" aria-label="Views"></nav>
+  </div>
+  <main id="main" class="main"></main>
+</div>
+<div class="scrim" id="help" hidden><div class="dialog keysd" role="dialog" aria-modal="true" aria-labelledby="help-title" id="help-body"></div></div>
+<div id="wn"></div>
+<div id="upd"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

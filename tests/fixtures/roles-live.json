@@ -1,0 +1,54 @@
+[
+ {
+  "role": "agent",
+  "name": "Agent",
+  "question": "Which coding agent does the work?",
+  "tools": [],
+  "chosen": null
+ },
+ {
+  "role": "logins",
+  "name": "Logins",
+  "question": "Which program spreads runs across your logins?",
+  "tools": [
+   {
+    "id": "claude-swap",
+    "name": "claude-swap",
+    "recommended": true,
+    "installed": true,
+    "install": "uv tool install claude-swap"
+   }
+  ],
+  "chosen": null
+ },
+ {
+  "role": "cleanup",
+  "name": "Cleanup",
+  "question": "Which program clears what runs leave behind?",
+  "tools": [
+   {
+    "id": "trash-panda",
+    "name": "trash-panda",
+    "recommended": true,
+    "installed": true,
+    "install": null
+   }
+  ],
+  "chosen": null
+ },
+ {
+  "role": "resources",
+  "name": "Resources",
+  "question": "Which program spends credit you already paid for?",
+  "tools": [
+   {
+    "id": "poolshark",
+    "name": "poolshark",
+    "recommended": true,
+    "installed": true,
+    "install": "npm install -g poolshark"
+   }
+  ],
+  "chosen": null
+ }
+]

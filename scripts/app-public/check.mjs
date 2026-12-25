@@ -1,0 +1,74 @@
+// The public-app check, one part per word: `node scripts/app-public/check.mjs config [--saved <file>] [--tree <folder>]`.
+// It prints one number and nothing else.
+//
+// config: builds the settings of one commit twice, without the owner's config repository and with it, and counts
+//   (a) owner values that show without it (in the built defaults, the shipped settings file or the defaults' source), plus
+//   (b) owner values that are missing with it (the built settings drop them).
+// The config repository's slow build is read from a saved result, never run here:
+//   { "at": "<ISO time>", "ownerSettings": { "<key>": "<value>" } }   (path: --saved, else env OF_CONFIG_SAVED)
+// It prints 999, never 0, when something could not be read, when the saved result is over 1 hour old, or when its own
+// planted bad case (an owner value put into the defaults) was not counted.
+import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync, cpSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { tmpdir } from 'node:os';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const FAIL = 999;
+const MAX_AGE_MS = 60 * 60 * 1000;
+const here = dirname(fileURLToPath(import.meta.url));
+let nonce = 0;
+
+const text = v => typeof v === 'string' && v.trim() !== '';
+
+// The count for one tree (a folder holding web/model/owner-settings.js and web/settings.json) and the owner's values.
+export async function measure(tree, owner) {
+  const modPath = join(tree, 'web/model/owner-settings.js');
+  const mod = await import(pathToFileURL(modPath).href + '?n=' + nonce++);
+  const sourceText = readFileSync(modPath, 'utf8');
+  const shippedText = readFileSync(join(tree, 'web/settings.json'), 'utf8');
+  const without = mod.ownerSettings(JSON.parse(shippedText));
+  const withOwner = mod.ownerSettings(owner);
+  const own = Object.entries(owner).filter(([, v]) => text(v));
+  let shows = 0, missing = 0;
+  for (const [k, v] of own) {
+    const seen = Object.values(without).includes(v) || Object.values(mod.DEFAULTS).includes(v) || shippedText.includes(v) || sourceText.includes(v);
+    if (seen) shows++;
+    if (!(k in mod.DEFAULTS) || withOwner[k] === mod.DEFAULTS[k]) missing++; // an unknown key, or a value the build dropped
+  }
+  return shows + missing;
+}
+
+// The planted bad case: a copy of the tree whose defaults hold an owner value. It must count as at least 1.
+async function planted(tree) {
+  const dir = mkdtempSync(join(tmpdir(), 'app-public-'));
+  try {
+    cpSync(join(tree, 'web/model/owner-settings.js'), (mkdirSync(join(dir, 'web/model'), { recursive: true }), join(dir, 'web/model/owner-settings.js')));
+    cpSync(join(tree, 'web/settings.json'), join(dir, 'web/settings.json'));
+    writeFileSync(join(dir, 'package.json'), '{"type":"module"}');
+    const file = join(dir, 'web/model/owner-settings.js');
+    const src = readFileSync(file, 'utf8');
+    const value = 'https://planted-owner-value.example/notes.html';
+    const next = src.replace(/(whatsNewSite:\s*)''/, `$1'${value}'`);
+    if (next === src) return false; // the planting did not apply: not a catch
+    writeFileSync(file, next);
+    return (await measure(dir, { whatsNewSite: value })) >= 1;
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+
+export async function config({ saved, tree = join(here, '../..'), now = Date.now() } = {}) {
+  try {
+    const s = JSON.parse(readFileSync(saved, 'utf8'));
+    const age = now - Date.parse(s.at);
+    if (!Number.isFinite(age) || age > MAX_AGE_MS || age < -60000) return FAIL;
+    if (!s.ownerSettings || typeof s.ownerSettings !== 'object' || Array.isArray(s.ownerSettings)) return FAIL;
+    if (!(await planted(tree))) return FAIL;
+    return await measure(tree, s.ownerSettings);
+  } catch { return FAIL; }
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const [part, ...rest] = process.argv.slice(2);
+  const opt = n => { const i = rest.indexOf(n); return i >= 0 ? rest[i + 1] : undefined; };
+  const n = part === 'config' ? await config({ saved: opt('--saved') ?? process.env.OF_CONFIG_SAVED, ...(opt('--tree') ? { tree: opt('--tree') } : {}) }) : FAIL;
+  process.stdout.write(`${n}\n`);
+}

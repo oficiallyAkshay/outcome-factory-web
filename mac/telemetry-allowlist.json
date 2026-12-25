@@ -9,6 +9,7 @@
     "counts": "a set of numbers, each under a word from the keys list",
     "group": "a set of the fields listed under it",
     "source": "a file of the program's own code, relative to its source folder, such as src/engine.mjs",
+    "app_source": "a file of the Mac app or its web pages, relative to the repository, such as mac/Board.swift or web/app.js",
     "symbol": "the name of a function in the program's own code"
   },
   "common": {

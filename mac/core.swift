@@ -464,9 +464,9 @@ struct Allowlist {
 
   /// Why this value may not go under field `f`, or nil when it may.
   private static func problem(_ v: Any, _ f: [String: Any], at: String) -> String? {
-    if f["type"] as? String != "source", let s = v as? String, s.range(of: #"[\s/\\@~:]"#, options: .regularExpression) != nil { return "\(at) holds a path, an email or a title" }
+    if !["source", "app_source"].contains(f["type"] as? String), let s = v as? String, s.range(of: #"[\s/\\@~:]"#, options: .regularExpression) != nil { return "\(at) holds a path, an email or a title" }
     switch f["type"] as? String {
-    case "source":
+    case "source", "app_source":
       guard let s = v as? String, s.count <= 120, s.range(of: source, options: .regularExpression) != nil else { return "\(at) is not a file of our own code" }
     case "symbol":
       guard let s = v as? String, s.count <= 80, s.range(of: symbol, options: .regularExpression) != nil else { return "\(at) is not a function name" }

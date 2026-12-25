@@ -5,6 +5,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isMain } from './is-main.mjs';
 
 // Routes the page calls before the engine has them, each with what brings it. The contract test lets these through.
 export const PENDING = {
@@ -58,5 +59,5 @@ export function scan(dir) {
   });
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url))
+if (isMain(import.meta.url))
   process.stdout.write(JSON.stringify({ routes: scan(fileURLToPath(new URL('../web', import.meta.url))) }, null, 2) + '\n');

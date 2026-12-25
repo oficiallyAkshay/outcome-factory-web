@@ -30,14 +30,13 @@ jobs:
           repository: ${{ vars.PAGE_RELEASE_REPO || format('{0}/outcome-factory', github.repository_owner) }}
           path: engine
           persist-credentials: false
-      - run: node --test --test-timeout=120000 tests/*.test.mjs
-        env: { OF_ENGINE_DIR: engine }
       # The app's telemetry allowlist and the engine's must agree on every pull request, not first at the app release
       # (mac/test.sh runs the same check there).
       - run: node scripts/allowlist-agree.mjs engine/src/telemetry-allowlist.json mac/telemetry-allowlist.json
       # Each pull request says its kind, "Kind: feature" or "Kind: fix" (scripts/pr-kind.mjs).
       # The check is the base's: a pull request cannot weaken the rule it is judged by (and the one that adds it is not judged).
-      - if: github.event_name == 'pull_request'
+      - name: Note checks before tests
+        if: github.event_name == 'pull_request'
         uses: actions/checkout@v4
         with: { ref: '${{ github.event.pull_request.base.sha }}', path: base }
       - if: github.event_name == 'pull_request'
@@ -65,3 +64,5 @@ jobs:
           HEAD_DIR: .
           NOTES_FEED: ${{ runner.temp }}/notes.json
           OF_ENGINE_DIR: engine
+      - run: node --test --test-timeout=120000 tests/*.test.mjs
+        env: { OF_ENGINE_DIR: engine }

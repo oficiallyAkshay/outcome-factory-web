@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { config, measure } from '../scripts/app-public/check.mjs';
+import { config, measure, works, items, SWITCH_AT } from '../scripts/app-public/check.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const dir = mkdtempSync(join(tmpdir(), 'saved-'));
@@ -47,3 +47,28 @@ test('the owner name and account in the config repository count 0 and never show
 });
 
 test('cleanup', () => rmSync(dir, { recursive: true, force: true }));
+
+const edir = mkdtempSync(join(tmpdir(), 'works-'));
+const ev = o => { const f = join(edir, Math.random() + '.json'); writeFileSync(f, JSON.stringify({ items: o })); return f; };
+const ok = { link: 'https://example.invalid/run/1', at: '2026-12-25T10:00:00Z' };
+
+test('works counts the items of a group that have no evidence after the switch', () => {
+  const all = items(root);
+  assert.ok(all.workflows.includes('workflow:app') && all.workflows.length >= 6);
+  assert.equal(works({ group: 'fork', evidence: ev({}) }), 1);
+  assert.equal(works({ group: 'fork', evidence: ev({ 'fork:no-secret-no-deploy': ok }) }), 0);
+  assert.equal(works({ group: 'fork', evidence: ev({ 'fork:no-secret-no-deploy': { ...ok, at: '2026-12-24T10:00:00Z' } }) }), 1, 'before the switch');
+  assert.equal(works({ group: 'fork', evidence: ev({ 'fork:no-secret-no-deploy': { at: ok.at } }) }), 1, 'no link');
+  assert.equal(works({ evidence: ev({}) }), all.workflows.length + all.jobs.length + 1);
+  const full = Object.fromEntries([...all.workflows, ...all.jobs, ...all.fork].map(i => [i, ok]));
+  assert.equal(works({ evidence: ev(full) }), 0);
+});
+
+test('works prints 999 when it cannot read, names an unknown group, or counts no planted item', () => {
+  assert.equal(works({ evidence: join(edir, 'none.json') }), 999);
+  assert.equal(works({ group: 'nope', evidence: ev({}) }), 999);
+  assert.equal(works({ evidence: ev({ 'planted:missing-item': ok }) }), 999);
+  assert.equal(works({ evidence: ev({}), tree: edir }), 999);
+});
+
+test('SWITCH_AT is a time', () => assert.ok(Number.isFinite(Date.parse(SWITCH_AT))));

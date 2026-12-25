@@ -24,7 +24,7 @@ function spots(spec, svg) {
 const floorMark = (P, rows, y, c, size = 4.5) => [P.dot(rows.filter(d => d.kind === 'skip'), { x: d => d.x, y, r: size, symbol: 'diamond2', stroke: c.text, fill: 'none', strokeWidth: 1.8 }),
   P.text(rows.filter(d => d.kind === 'un'), { x: d => d.x, y, text: () => '?', fill: c.text, fontSize: 14, fontWeight: 700, stroke: c.bg, strokeWidth: 3, paintOrder: 'stroke' })];
 // A missed reading keeps its value on the chart (above its dot or its cell) without hover, in the miss's own text colour.
-const missWord = (P, rows, c, over) => P.text(rows, { ...over, text: 'word', dy: -10, fill: c.badText, fontSize: 11, fontWeight: 600, stroke: c.bg, strokeWidth: 4, paintOrder: 'stroke' });
+const missWord = (P, rows, c, over) => P.text(rows, { ...over, text: 'word', dy: over.dy ?? -10, fill: c.badText, fontSize: 11, fontWeight: 600, stroke: c.bg, strokeWidth: 4, paintOrder: 'stroke' });
 function marks(P, spec, c, narrow = false) {
   const rows = spec.pts.map((p, i) => ({ ...p, i, t: new Date(p.at), x: spec.form === 'line' ? new Date(p.at) : i }));
   const fill = d => (d.kind === 'ok' ? c.pass : d.kind === 'no' ? c.bad : 'none');
@@ -37,8 +37,9 @@ function marks(P, spec, c, narrow = false) {
       P.ruleY([spec.goal], { stroke: c.acc, strokeDasharray: '4 3', strokeWidth: 1.5 }), // over the dots, so a reading on the limit never hides it
       P.text([spec.goal], { frameAnchor: 'right', y: spec.goal, dy: -7, text: () => `limit ${spec.limit}`, fill: c.acc, fontSize: 11, textAnchor: 'end' }),
       ...floorMark(P, floor, () => spec.floor, c),
-      P.text(vals.slice(-1).filter(r => r.kind !== 'no'), { x: 't', y: 'v', text: 'word', dy: -10, fill: c.text, fontSize: 11, stroke: c.bg, strokeWidth: 4, paintOrder: 'stroke' }),
-      missWord(P, vals.filter(r => r.kind === 'no'), c, { x: 't', y: 'v' })
+      // the last reading's word sits on the side of its dot away from the limit line, so it never covers the line
+      ...[[-10, r => r.v >= spec.goal], [14, r => r.v < spec.goal]].map(([dy, side]) => P.text(vals.slice(-1).filter(r => r.kind !== 'no' && side(r)), { x: 't', y: 'v', text: 'word', dy, fill: c.text, fontSize: 11, stroke: c.bg, strokeWidth: 4, paintOrder: 'stroke' })),
+      missWord(P, vals.filter(r => r.kind === 'no'), c, { x: 't', y: 'v', dy: -15 })
     ];
   }
   const slots = Array.from({ length: spec.need }, (_, k) => ({ i: rows.length + k, k }));
@@ -71,7 +72,7 @@ function render(P, el, spec) {
   spec.floor = lo + (top - lo) * 0.1;
   const t0 = spec.pts[0]?.at ?? spec.now, t1 = Math.max(spec.end ?? 0, spec.pts.at(-1)?.at ?? 0, t0 + 6e4);
   const svg = P.plot({
-    width: w, height: H[spec.form], marginLeft: 4, marginRight: 4, marginTop: 18, marginBottom: spec.form === 'line' ? 10 : 2, style: { background: 'transparent', overflow: 'visible', fontSize: '11px' },
+    width: w, height: H[spec.form], marginLeft: 4, marginRight: 4, marginTop: spec.form === 'count' ? 14 : 18, marginBottom: spec.form === 'line' ? 10 : 2, style: { background: 'transparent', overflow: 'visible', fontSize: '11px' },
     x: spec.form === 'line' ? { type: 'utc', domain: [new Date(t0), new Date(t1)], axis: null } : { type: 'band', domain: Array.from({ length: all }, (_, i) => i), axis: null, padding: 0.12 },
     y: spec.form === 'line' || spec.form === 'count' ? { domain: [lo, top], axis: null } : { domain: [0, 1], axis: null }, marks: marks(P, spec, c, spec.form !== 'line' && (w - 8) / all < 44)
   });

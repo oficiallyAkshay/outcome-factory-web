@@ -1,0 +1,789 @@
+{
+  "about": "Every ticket cell state the engine can reach, as the app draws it today, in groups. Read by the tickets that change the cells. Engine lines are at outcome-factory main bf9ed857 (src/stage.mjs is the same as at 702997cd) (2026-12-12); app lines are web/ at this commit. The owner's picks go in docs/design/cell-picks.md, written by hand.",
+  "engine": "outcome-factory@bf9ed857",
+  "grammar": [
+    {
+      "sign": "glyph",
+      "means": "the kind of state: one glyph at most in a cell (check, question mark, bubble, merge mark, circle arrow, stop square, link)"
+    },
+    {
+      "sign": "line",
+      "means": "what it waits on: a line from the cell to the cell it waits on; a dotted line or a dotted ring is a blocker"
+    },
+    {
+      "sign": "motion",
+      "means": "work happens at this moment",
+      "still": "each moving cell also holds a still glyph: the bubble (it reads your answer), the merge mark (GitHub works); a running cell has the accent fill; with motion off the cell reads the same"
+    }
+  ],
+  "groups": [
+    {
+      "id": "done",
+      "name": "Done",
+      "needs": "Nothing.",
+      "why": "The work ended with a result; grey fill and a check.",
+      "verdict": "keep"
+    },
+    {
+      "id": "working",
+      "name": "Working now",
+      "needs": "Nothing.",
+      "why": "The factory works on it this moment; accent tint and the travelling light.",
+      "verdict": "keep"
+    },
+    {
+      "id": "resumes",
+      "name": "Starts again by itself",
+      "needs": "Nothing: the engine starts it again or ends it by itself.",
+      "why": "A run is open but no session works on it (restart, stop in progress, a redo step).",
+      "verdict": "fix",
+      "wrong": "The hover says 'marked in progress, no run' but a run is open, and the cell differs from Working only by its missing tint and light.",
+      "fixes": [
+        {
+          "key": "A",
+          "look": "accent tint and a circle arrow, no light",
+          "word": "Starts again by itself",
+          "draw": {
+            "fill": "tint",
+            "tone": "acc",
+            "ring": "solid",
+            "glyph": "redo"
+          }
+        },
+        {
+          "key": "B",
+          "look": "today's accent ring with a circle arrow, no fill",
+          "word": "Starts again by itself",
+          "draw": {
+            "fill": "none",
+            "tone": "acc",
+            "ring": "solid",
+            "glyph": "redo"
+          }
+        }
+      ],
+      "pick": "B"
+    },
+    {
+      "id": "needs-you",
+      "name": "Needs you",
+      "needs": "Your answer or pick.",
+      "why": "A question waits on you; solid blue and a question mark.",
+      "verdict": "keep"
+    },
+    {
+      "id": "check",
+      "name": "Waits on a merge or a check",
+      "needs": "Nothing: GitHub or CI acts.",
+      "why": "A run step waits on something outside; grey ring, merge mark, light.",
+      "verdict": "fix",
+      "wrong": "While the factory is paused every merge is disarmed, yet the light still travels as if the merge goes on.",
+      "fixes": [
+        {
+          "key": "A",
+          "look": "the same cell, the light stops while the factory is paused",
+          "word": "Waits on a merge · Factory paused",
+          "draw": {
+            "fill": "none",
+            "tone": "grey",
+            "ring": "solid",
+            "glyph": "gh"
+          }
+        },
+        {
+          "key": "B",
+          "look": "pause bars in place of the merge mark while paused, no light",
+          "word": "Merges after you resume",
+          "draw": {
+            "fill": "none",
+            "tone": "grey",
+            "ring": "solid",
+            "glyph": "pause"
+          }
+        }
+      ],
+      "pick": "A"
+    },
+    {
+      "id": "stopped",
+      "name": "Stopped",
+      "needs": "Your call: look at why, then start it again or drop it.",
+      "why": "The last run ended without a result.",
+      "verdict": "fix",
+      "wrong": "A run you stopped reads Failed with the red bang, the same as a run that broke.",
+      "fixes": [
+        {
+          "key": "A",
+          "look": "you stopped it: the grey end fill and a stop square; a broken run keeps red and the bang",
+          "word": "Stopped by you · Click to see why",
+          "draw": {
+            "fill": "solid",
+            "tone": "grey",
+            "ring": "none",
+            "glyph": "stop"
+          }
+        },
+        {
+          "key": "B",
+          "look": "you stopped it: red fill and a stop square in place of the bang",
+          "word": "Stopped by you · Click to see why",
+          "draw": {
+            "fill": "solid",
+            "tone": "bad",
+            "ring": "none",
+            "glyph": "stop"
+          }
+        },
+        {
+          "key": "C",
+          "look": "one red look for both, only the word changes",
+          "word": "Stopped · Click to see why",
+          "draw": {
+            "fill": "solid",
+            "tone": "bad",
+            "ring": "none",
+            "glyph": "bang"
+          }
+        }
+      ],
+      "pick": "A"
+    },
+    {
+      "id": "in-line",
+      "name": "In line",
+      "needs": "Nothing: it starts when a slot is free.",
+      "why": "Open, buildable, waits for its turn; empty well with its place number.",
+      "verdict": "keep"
+    },
+    {
+      "id": "blocked",
+      "name": "Waits on other work",
+      "needs": "Nothing: it starts when its blockers are done.",
+      "why": "Another ticket must end first.",
+      "verdict": "fix",
+      "wrong": "Only the outcome card draws the dashed ring; the rail, plan and graph draw it as a plain In line well, and a gate says Not started though it never starts.",
+      "fixes": [
+        {
+          "key": "A",
+          "look": "the dashed ring on every surface (rail, plan, graph, card), no place number",
+          "word": "Starts when OSS-12 is done",
+          "draw": {
+            "fill": "none",
+            "tone": "grey",
+            "ring": "dash",
+            "glyph": null
+          }
+        },
+        {
+          "key": "B",
+          "look": "the dashed ring and a small link glyph on every surface",
+          "word": "Waits on OSS-12",
+          "draw": {
+            "fill": "none",
+            "tone": "grey",
+            "ring": "dash",
+            "glyph": "link"
+          }
+        }
+      ],
+      "pick": "B"
+    },
+    {
+      "id": "held",
+      "name": "Held until you act",
+      "needs": "Your answer: a parked set asks one question on its outcome; a stop sign or a missing job waits for you to lift it.",
+      "why": "The engine will not start it while it is held.",
+      "verdict": "fix",
+      "wrong": "It reads Not started, the same as a ticket in line, though it waits on you. Pause bars, a hatch or a stop sign do not say that.",
+      "fixes": [
+        {
+          "key": "A",
+          "look": "the Needs you cell: blue fill and the question mark",
+          "word": "Needs you · Start it or keep it parked",
+          "draw": {
+            "as": "q"
+          }
+        },
+        {
+          "key": "B",
+          "look": "the plain well, with a line to the question on its outcome",
+          "word": "Held · Its outcome asks you",
+          "draw": {
+            "as": "n",
+            "line": "q"
+          }
+        },
+        {
+          "key": "C",
+          "look": "the plain well with a small question badge in its corner",
+          "word": "Held · Answer to start it",
+          "draw": {
+            "as": "n",
+            "badge": "q"
+          }
+        }
+      ]
+    },
+    {
+      "id": "cancelled",
+      "name": "Cancelled",
+      "needs": "Nothing: a cancelled ticket leaves every list, graph and count, so it has no cell.",
+      "why": "The tracker cancelled it; it ends with no result.",
+      "verdict": "hidden",
+      "wrong": null,
+      "hiddenBy": "web/model/tickets.js:11"
+    },
+    {
+      "id": "yours",
+      "name": "Yours to do",
+      "needs": "You do the step, or pick from its findings.",
+      "why": "A ticket for you that has not started; empty well with a white dot.",
+      "verdict": "fix",
+      "wrong": "It reads Not started with a dot, though it waits on your answer.",
+      "fixes": [
+        {
+          "key": "A",
+          "look": "the Needs you cell: blue fill and the question mark, from the start",
+          "word": "Needs you · Your step",
+          "draw": {
+            "as": "q"
+          }
+        },
+        {
+          "key": "B",
+          "look": "a blue ring and a blue question mark, no fill, until it is asked",
+          "word": "Waits on your answer · Your step next",
+          "draw": {
+            "fill": "none",
+            "tone": "you",
+            "ring": "solid",
+            "glyph": "qmark"
+          }
+        }
+      ]
+    }
+  ],
+  "rows": [
+    {
+      "id": "done-closed",
+      "group": "done",
+      "facts": "tracker closed it",
+      "stage": "done",
+      "cell": "d",
+      "hover": "Done · Click to open the ticket",
+      "from": [
+        "src/stage.mjs:35",
+        "web/model/cells.js:18"
+      ]
+    },
+    {
+      "id": "done-run",
+      "group": "done",
+      "facts": "last run done, no keep open, not reopened; tracker still open",
+      "stage": "done",
+      "cell": "d",
+      "hover": "Done · Click to open the ticket",
+      "from": [
+        "src/stage.mjs:42"
+      ]
+    },
+    {
+      "id": "done-asked",
+      "group": "done",
+      "facts": "done, a ticket for you that asked you on the way",
+      "stage": "done",
+      "cell": "d asked",
+      "hover": "Done · Click to open the ticket",
+      "from": [
+        "src/stage.mjs:42",
+        "web/model/card.js:124"
+      ]
+    },
+    {
+      "id": "done-merging",
+      "group": "done",
+      "facts": "tracker closed it while its run still lands the merge",
+      "stage": "done",
+      "cell": "d",
+      "hover": "Done · Click to open the ticket",
+      "from": [
+        "src/stage.mjs:35",
+        "src/controller.mjs:267"
+      ]
+    },
+    {
+      "id": "run",
+      "group": "working",
+      "facts": "open run, state running",
+      "stage": "running",
+      "cell": "r",
+      "hover": "Running · the agent's step",
+      "from": [
+        "src/stage.mjs:38",
+        "web/model/outcomes.js:62"
+      ]
+    },
+    {
+      "id": "run-for-you",
+      "group": "working",
+      "facts": "running, its end comes to you (owner job or findings role)",
+      "stage": "running",
+      "cell": "r to-you",
+      "hover": "Running · For you",
+      "from": [
+        "web/card/view.js:41",
+        "web/model/cells.js:39"
+      ]
+    },
+    {
+      "id": "reading",
+      "group": "working",
+      "facts": "waiting on a question, your answer sent and not yet read",
+      "stage": "waiting",
+      "cell": "a",
+      "hover": "Reading your answer · Back to work once it reads it",
+      "from": [
+        "web/model/cells.js:22"
+      ]
+    },
+    {
+      "id": "run-interrupted",
+      "group": "resumes",
+      "facts": "open run, state interrupted (the engine restarted)",
+      "stage": "running",
+      "cell": "p",
+      "hover": "Marked in progress, no run",
+      "from": [
+        "src/stage.mjs:8",
+        "src/stage.mjs:38",
+        "web/model/outcomes.js:62",
+        "web/model/cells.js:19"
+      ]
+    },
+    {
+      "id": "run-cancelling",
+      "group": "resumes",
+      "facts": "open run, state cancelling (a stop, a pause or a withdraw in progress)",
+      "stage": "running",
+      "cell": "p",
+      "hover": "Marked in progress, no run",
+      "from": [
+        "src/stage.mjs:7",
+        "src/controller.mjs:294",
+        "web/model/cells.js:19"
+      ]
+    },
+    {
+      "id": "run-redo",
+      "group": "resumes",
+      "facts": "open run waiting with a redo step, no question, no step waiting",
+      "stage": "running",
+      "cell": "p",
+      "hover": "Marked in progress, no run",
+      "from": [
+        "src/stage.mjs:37",
+        "src/stage.mjs:66",
+        "web/model/cells.js:19"
+      ]
+    },
+    {
+      "id": "ask-run",
+      "group": "needs-you",
+      "facts": "open run waiting, open question",
+      "stage": "waiting",
+      "cell": "q",
+      "hover": "Needs you · Click to answer",
+      "from": [
+        "src/stage.mjs:38",
+        "web/model/questions.js:216"
+      ]
+    },
+    {
+      "id": "ask-norun",
+      "group": "needs-you",
+      "facts": "open question, no open run (an engine question: parked set, blocker, repository)",
+      "stage": "waiting",
+      "cell": "q",
+      "hover": "Needs you · Click to answer",
+      "from": [
+        "src/stage.mjs:39",
+        "src/unstick.mjs:140"
+      ]
+    },
+    {
+      "id": "ask-done",
+      "group": "needs-you",
+      "facts": "tracker says done, findings taken back for your pick",
+      "stage": "done → waiting",
+      "cell": "q",
+      "hover": "Needs you · Click to answer",
+      "from": [
+        "web/model/questions.js:213",
+        "src/db.mjs:471"
+      ]
+    },
+    {
+      "id": "ask-owner-job",
+      "group": "needs-you",
+      "facts": "a ticket for you (owner job) in the open questions",
+      "stage": "waiting",
+      "cell": "q",
+      "hover": "Needs you · For you · Click to answer",
+      "from": [
+        "web/model/cells.js:39"
+      ]
+    },
+    {
+      "id": "ask-paused",
+      "group": "needs-you",
+      "facts": "open question while the factory is paused",
+      "stage": "waiting",
+      "cell": "q",
+      "hover": "Needs you · Click to answer",
+      "from": [
+        "web/model/cells.js:14"
+      ]
+    },
+    {
+      "id": "check",
+      "group": "check",
+      "facts": "open run waiting on a step (merge, CI, rate limit), no question",
+      "stage": "waiting → held",
+      "cell": "g",
+      "hover": "Waits on a merge or a check",
+      "from": [
+        "src/stage.mjs:38",
+        "web/model/questions.js:216"
+      ]
+    },
+    {
+      "id": "check-paused",
+      "group": "check",
+      "facts": "the same while the factory is paused: its merge is disarmed",
+      "stage": "waiting → held",
+      "cell": "g",
+      "hover": "Waits on a merge or a check",
+      "from": [
+        "src/controller.mjs:308",
+        "web/model/card.js:35"
+      ]
+    },
+    {
+      "id": "failed",
+      "group": "stopped",
+      "facts": "last run failed, not reopened",
+      "stage": "stopped",
+      "cell": "x",
+      "hover": "Failed · Click to see why it stopped",
+      "from": [
+        "src/stage.mjs:43",
+        "web/model/cells.js:20"
+      ]
+    },
+    {
+      "id": "stopped-by-you",
+      "group": "stopped",
+      "facts": "last run cancelled and not withdrawn (you pressed stop on the run)",
+      "stage": "stopped",
+      "cell": "x",
+      "hover": "Failed · Click to see why it stopped",
+      "from": [
+        "src/stage.mjs:43",
+        "src/api.mjs:456",
+        "src/runner.mjs:620"
+      ]
+    },
+    {
+      "id": "ready",
+      "group": "in-line",
+      "facts": "open, job set, no blocker, a place in line",
+      "stage": "ready",
+      "cell": "n #",
+      "hover": "Not started · #3 in line",
+      "from": [
+        "src/stage.mjs:46",
+        "web/card/view.js:41"
+      ]
+    },
+    {
+      "id": "ready-far",
+      "group": "in-line",
+      "facts": "the same, place 100 or later",
+      "stage": "ready",
+      "cell": "n n3",
+      "hover": "Not started · #112 in line",
+      "from": [
+        "web/card/view.js:41"
+      ]
+    },
+    {
+      "id": "ready-withdrawn",
+      "group": "in-line",
+      "facts": "last run withdrawn (order changed, a stop sign came off, the pause lifted)",
+      "stage": "ready",
+      "cell": "n",
+      "hover": "Not started · Waiting its turn",
+      "from": [
+        "src/stage.mjs:43",
+        "src/controller.mjs:304"
+      ]
+    },
+    {
+      "id": "ready-reopened",
+      "group": "in-line",
+      "facts": "reopened after a done or failed end",
+      "stage": "ready",
+      "cell": "n",
+      "hover": "Not started · Waiting its turn",
+      "from": [
+        "src/stage.mjs:41"
+      ]
+    },
+    {
+      "id": "ready-keep-open",
+      "group": "in-line",
+      "facts": "last run done with keep open (a review that wrote more work)",
+      "stage": "ready",
+      "cell": "n",
+      "hover": "Not started · Waiting its turn",
+      "from": [
+        "src/stage.mjs:42"
+      ]
+    },
+    {
+      "id": "ready-paused",
+      "group": "in-line",
+      "facts": "ready while the factory is paused",
+      "stage": "ready",
+      "cell": "n",
+      "hover": "Not started · Waiting its turn",
+      "from": [
+        "web/model/cells.js:14"
+      ]
+    },
+    {
+      "id": "blocked",
+      "group": "blocked",
+      "facts": "ready, an open blocker",
+      "stage": "ready",
+      "cell": "n wait",
+      "hover": "Not started · Starts when OSS-12 is done",
+      "from": [
+        "src/router.mjs:66",
+        "web/card/view.js:33"
+      ]
+    },
+    {
+      "id": "blocked-outcome",
+      "group": "blocked",
+      "facts": "ready, the outcome above it has an open blocker",
+      "stage": "ready",
+      "cell": "n wait",
+      "hover": "Not started · Its outcome waits on OSS-12",
+      "from": [
+        "src/router.mjs:78"
+      ]
+    },
+    {
+      "id": "blocked-stopped",
+      "group": "blocked",
+      "facts": "ready, its blocker stopped (the engine asks you once, on the outcome)",
+      "stage": "ready",
+      "cell": "n wait",
+      "hover": "Not started · Waits on OSS-12 · Failed",
+      "from": [
+        "src/router.mjs:64"
+      ]
+    },
+    {
+      "id": "gate",
+      "group": "blocked",
+      "facts": "a gate ticket: it closes with its outcome",
+      "stage": "new",
+      "cell": "n",
+      "hover": "Not started · Click to open the ticket",
+      "from": [
+        "src/stage.mjs:45",
+        "src/router.mjs:52"
+      ]
+    },
+    {
+      "id": "parked",
+      "group": "held",
+      "facts": "intent held (parked in the tracker)",
+      "stage": "new",
+      "cell": "n",
+      "hover": "Not started · Click to open the ticket",
+      "from": [
+        "src/stage.mjs:45",
+        "src/db.mjs:483"
+      ]
+    },
+    {
+      "id": "signed",
+      "group": "held",
+      "facts": "open, under a stop sign",
+      "stage": "ready",
+      "cell": "n",
+      "hover": "Not started · Waiting its turn",
+      "from": [
+        "src/router.mjs:50",
+        "src/api.mjs:314"
+      ]
+    },
+    {
+      "id": "no-job",
+      "group": "held",
+      "facts": "open, no job set",
+      "stage": "new",
+      "cell": "n",
+      "hover": "Not started · Click to open the ticket",
+      "from": [
+        "src/stage.mjs:45",
+        "src/router.mjs:53"
+      ]
+    },
+    {
+      "id": "cancelled",
+      "group": "cancelled",
+      "facts": "intent cancelled (in the tracker, or Drop it in an engine question)",
+      "stage": "stopped",
+      "cell": "n",
+      "hover": "Not started · Click to open the ticket",
+      "from": [
+        "src/stage.mjs:36",
+        "src/unstick.mjs:211",
+        "web/model/cells.js:20"
+      ]
+    },
+    {
+      "id": "cancelled-run",
+      "group": "cancelled",
+      "facts": "cancelled in the tracker while its run stops",
+      "stage": "stopped",
+      "cell": "n",
+      "hover": "Not started · Click to open the ticket",
+      "from": [
+        "src/stage.mjs:36",
+        "src/controller.mjs:292"
+      ]
+    },
+    {
+      "id": "yours",
+      "group": "yours",
+      "facts": "a ticket for you (owner job), not yet asked",
+      "stage": "ready",
+      "cell": "n own",
+      "hover": "Not started · For you",
+      "from": [
+        "web/model/cells.js:39",
+        "web/card/view.js:40"
+      ]
+    },
+    {
+      "id": "yours-findings",
+      "group": "yours",
+      "facts": "a findings ticket (owner-review, audit-pick, design-review), not started",
+      "stage": "ready",
+      "cell": "n own",
+      "hover": "Not started · Findings to you",
+      "from": [
+        "web/model/cells.js:35"
+      ]
+    }
+  ],
+  "impossible": [
+    {
+      "combo": "'p' for a ticket the tracker marks In Progress with no engine run",
+      "why": "the tracker never makes a ticket running: In Progress maps to intent open, and only an open run gives the stage running",
+      "line": "src/stage.mjs:5, src/stage.mjs:22, src/stage.mjs:38"
+    },
+    {
+      "combo": "waiting with no open run and no open question",
+      "why": "waiting comes only from a waiting run or an open question",
+      "line": "src/stage.mjs:38-39"
+    },
+    {
+      "combo": "failed or stopped (intent open) with an open question",
+      "why": "an open question is read before the last end",
+      "line": "src/stage.mjs:39"
+    },
+    {
+      "combo": "done (intent open) with an open question",
+      "why": "the question is read before the done end",
+      "line": "src/stage.mjs:39"
+    },
+    {
+      "combo": "a redo run that has an open question reading as running",
+      "why": "a question makes the waiting run waiting",
+      "line": "src/stage.mjs:38"
+    },
+    {
+      "combo": "a running cell and a waiting cell for one ticket",
+      "why": "a working run counts before a waiting one",
+      "line": "src/stage.mjs:70"
+    },
+    {
+      "combo": "a run of a done report moving the ticket",
+      "why": "report runs are left out of the stage facts",
+      "line": "src/stage.mjs:66, src/stage.mjs:74"
+    },
+    {
+      "combo": "a watcher's missed-look alarm reading as needs you",
+      "why": "a missed-look question is not counted as asked",
+      "line": "src/stage.mjs:77"
+    },
+    {
+      "combo": "a withdrawn run reading stopped",
+      "why": "only a cancel that is not a withdraw stops",
+      "line": "src/stage.mjs:43"
+    },
+    {
+      "combo": "a parked, gate or no-job ticket in line (ready)",
+      "why": "anything not open, without a job, or a gate is new",
+      "line": "src/stage.mjs:45"
+    },
+    {
+      "combo": "a gate ticket with a run",
+      "why": "the router never starts a gate",
+      "line": "src/router.mjs:52"
+    },
+    {
+      "combo": "a run starting under a stop sign",
+      "why": "a signed ticket may not move unless its merge is armed",
+      "line": "src/router.mjs:22, src/router.mjs:50"
+    },
+    {
+      "combo": "a session running while the factory is paused",
+      "why": "a paused tick withdraws every running and interrupted run",
+      "line": "src/controller.mjs:303-307"
+    },
+    {
+      "combo": "a closed, cancelled or parked ticket keeping an open question",
+      "why": "the engine closes it once at start and after each read",
+      "line": "src/questions.mjs:309, src/engine.mjs:38"
+    },
+    {
+      "combo": "a parked ticket keeping a waiting run",
+      "why": "the park withdraws it and lifts the old end",
+      "line": "src/questions.mjs:301-303"
+    },
+    {
+      "combo": "the For you badge and the Findings to you badge on one ticket",
+      "why": "an owner job gets For you before roles are read",
+      "line": "web/model/cells.js:39"
+    },
+    {
+      "combo": "a cell that changes when the factory pauses",
+      "why": "the pause is no cell input",
+      "line": "web/model/cells.js:14-15"
+    },
+    {
+      "combo": "the answer-being-read cell on a ticket that is not waiting",
+      "why": "reading is read only under waiting",
+      "line": "web/model/cells.js:22"
+    }
+  ],
+  "picks": "docs/design/cell-picks.md",
+  "grammarNote": "Colour does not say who acts next, and fill and edge carry no meaning of their own."
+}

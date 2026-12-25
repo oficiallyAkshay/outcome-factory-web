@@ -10,9 +10,10 @@ import { cardHtml } from '../web/card/view.js';
 import { cellHtml } from '../web/ui/cells.js';
 import { outcomes } from '../web/model/outcomes.js';
 import { graphData } from '../web/model/graph-data.js';
-import { graphCardHtml } from '../web/graph/render.js';
+import { graphCardHtml, segOfStages } from '../web/graph/render.js';
 import { outcomeMarks, stageCell } from '../web/views/shared.js';
 import { railHtml } from '../web/views/rail.js';
+import { headHtml, ticketsHtml } from '../web/views/outcome.js';
 
 const T = (id, stage, extra = {}) => ({ id, stage, title: id, body: '', updated: 1, ...extra });
 const reading = new Map([['A', { at: 1 }]]);
@@ -51,6 +52,25 @@ test('rail, graph and plan draw the same cell as the card', () => {
   const node = g.nodes.find(n => n.id === 'A');
   assert.equal(letterOf(graphCardHtml(node)), 'a', 'graph and plan ticket node');
   assert.equal(letterOf(graphCardHtml(g.nodes.find(n => n.id === 'G'))), 'g');
+});
+
+test('the outcome head strip and the tickets table say the same, by cell and by word', () => {
+  assert.match(headHtml(by.P, 'tickets', 0, { now: 5, byOut: by, ctx }), /class="c a"[^>]*data-t="A"/, 'head strip');
+  assert.match(headHtml(by.P, 'tickets', 0, { now: 5, byOut: by }), /class="c q"[^>]*data-t="A"/, 'the read ended: the tracker cell again');
+  const table = ticketsHtml(by.P, { now: 5, ctx }), row = id => table.split('<tr ').find(r => r.includes(`data-ticket="${id}"`));
+  assert.match(row('A'), /class="c a"[\s\S]*<span class="sr">Reading your answer<\/span>/);
+  assert.match(row('Q'), /<span class="sr">Needs you<\/span>/);
+});
+
+test('the graph says it in words, and the nested graph and its frame cells draw it too', () => {
+  const nodes = d => Object.fromEntries(d.nodes.map(n => [n.id, n]));
+  const flat = nodes(graphData(outs, { focus: 'P', ctx })), nest = nodes(graphData(outs, { nest: true, ctx }));
+  for (const [at, n] of [['focused', flat], ['nested', nest]]) {
+    assert.match(graphCardHtml(n.A), /class="c a"[\s\S]*<span class="sw">Reading your answer<\/span>/, at);
+    assert.doesNotMatch(graphCardHtml(n.G), /Reading your answer/, at);
+    assert.equal(letterOf(graphCardHtml(n.Q)), 'q', at);
+  }
+  assert.equal(segOfStages(['waiting', 'waiting', 'held'], [], [true, false, false]), 'aqg', 'frame cells');
 });
 
 test('css: the accent running look with a speech bubble; reduced motion keeps the bubble and stops the light', () => {

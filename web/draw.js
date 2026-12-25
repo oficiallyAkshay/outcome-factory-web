@@ -216,7 +216,7 @@ function outcomesHtml(vm) {
   if (!outs.length) return `<nav class="rail">${railHtml(outs, null, railOpts(vm))}</nav><section class="pane">${noOutcomesHtml()}</section>`;
   const o = vm.outById[S.r.id];
   if (!o) return `<nav class="rail">${railHtml(outs, null, railOpts(vm))}</nav><section class="pane"><div class="center"><h2>No outcome ${esc(S.r.id ?? '')}</h2></div></section>`;
-  return `<nav class="rail" aria-label="Outcomes">${railHtml(outs, o.id, railOpts(vm))}</nav><section class="pane">${headHtml(o, S.r.tab, vm.runsOf(o).length, { now: vm.now, byOut: vm.outById })}${outcomeBody(o, S.r.tab, S.r.ticket, vm)}</section>`;
+  return `<nav class="rail" aria-label="Outcomes">${railHtml(outs, o.id, railOpts(vm))}</nav><section class="pane">${headHtml(o, S.r.tab, vm.runsOf(o).length, { now: vm.now, byOut: vm.outById, ctx: vm.ctx })}${outcomeBody(o, S.r.tab, S.r.ticket, vm)}</section>`;
 }
 // The graph's outcome pane: the pane for the outcome picked on the graph, on the right, without Plan.
 export function graphSideHtml(vm = viewModel()) {
@@ -228,7 +228,7 @@ export function graphSideHtml(vm = viewModel()) {
   if (finished(o) && !(S.gtab === 'needs' && vm.paneAsks(o).some(a => a.t.id === S.gq))) return reportPaneHtml(o, S.reports[o.id], S.gtab);
   const tab = ['overview', 'needs', 'tickets', 'activity', 'chat'].includes(S.gtab) ? S.gtab : 'overview';
   const asking = tab === 'needs' && vm.paneAsks(o).length > 0; // a question shows: the pane opens wide, on its own width
-  return `<aside class="gside pane${asking ? ' q' : ''}" aria-label="Outcome ${esc(o.id)}">${headHtml(o, tab, vm.runsOf(o).length, { side: true, now: vm.now, byOut: vm.outById })}${outcomeBody(o, tab, null, vm, true)}</aside>`;
+  return `<aside class="gside pane${asking ? ' q' : ''}" aria-label="Outcome ${esc(o.id)}">${headHtml(o, tab, vm.runsOf(o).length, { side: true, now: vm.now, byOut: vm.outById, ctx: vm.ctx })}${outcomeBody(o, tab, null, vm, true)}</aside>`;
 }
 // A single ticket picked on the graph (a card's cell, a pane's row): its own pane, so no click there ends in nothing.
 function graphTicketHtml(id, vm) {

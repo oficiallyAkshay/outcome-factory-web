@@ -9,7 +9,7 @@ import { draw } from './draw.js';
 import { install } from './core/dispatch.js';
 import { restore, onRoute, settleRoute, routeListener } from './core/router.js';
 import { base, startSendingTimes } from './core/api.js';
-import { configureTimes } from './core/times.js';
+import { configureTimes, moved } from './core/times.js';
 import { resumeSaves } from './core/save.js';
 import { savedAccent } from './core/model.js';
 import { initResize } from './resize.js';
@@ -45,6 +45,8 @@ if (!params.has('demo')) startCells(); // the header's local and remote cells (s
 // and the card pops close.
 const { routed, fromAddress } = routeListener(() => { applyRoute(); onRouteFresh(); closePops(); });
 onRoute(routed);
+addEventListener('hashchange', moved);
+addEventListener('popstate', moved);
 addEventListener('hashchange', fromAddress);
 addEventListener('popstate', fromAddress);
 installWindow();

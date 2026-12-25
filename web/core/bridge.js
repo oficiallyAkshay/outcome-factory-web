@@ -10,7 +10,6 @@ export const TYPES = Object.freeze({
   save: 'save', // save a file the page holds (a question's report): { name, text }; the app writes it into Downloads
   dictate: 'dictate', // start or stop dictation: { on }; the words come back through window.ofDictate
   grab: 'grab', // grab a screen region (macOS screencapture -i); the app answers through window.of.grabbed
-  times: 'times', // the click, read, save and restart timings the window kept: { rows }; the app appends them to the board's window-times file
   voice: 'voice', // record a voice note: { on, keep }; on: false with keep: false drops it. The note comes back through window.ofVoice
 });
 export const MESSAGE_TYPES = Object.freeze(Object.values(TYPES));
@@ -25,8 +24,6 @@ export const canDictate = () => globalThis.ofDictates === true;
 // The app can record a voice note as m4a with its transcript (mac/main.swift sets it before the page runs).
 export const canVoice = () => globalThis.ofVoiceNotes === true;
 // The app can grab a screen region (mac/main.swift sets it before the page runs); a browser and an older app cannot.
-// The app can append timing rows to the board's state file (mac/main.swift sets it before the page runs).
-export const canTimes = () => globalThis.ofTimes === true;
 export const canGrab = () => globalThis.ofGrabs === true;
 
 // Send one message. A type outside the list is a typo and throws. In a browser there is nobody to hear it: false.

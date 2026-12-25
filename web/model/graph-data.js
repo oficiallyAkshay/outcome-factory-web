@@ -23,11 +23,14 @@ const KINDS = [[/^(hand[- ]?over|hand step|owner)/i, 'hand'], [/review|audit/i, 
 // line, what is being asked or read, a pause, the urgent fixes and the slot answer. A frame made for a hover, a pick or a stream message
 // that moved none of these draws the same cards, so it takes them from here and never builds a card again.
 const CARDS = new WeakMap();
+// The slot answer is not one of them: a card keeps the lanes it asked about and the words it was given, and is built again only when one of
+// those words changed, so a slot count written for one stream builds the cards of that stream and no other.
 function cardOf(o, outs, outById, place, ctx) {
-  const sig = [outs, place, ctx?.asking, ctx?.reading, ctx?.paused, ctx?.urgent, ctx?.slotWait], hit = CARDS.get(o);
-  if (hit && hit.sig.every((v, i) => v === sig[i])) return hit.card;
-  const card = cardModel(o, outById, { place, ctx });
-  CARDS.set(o, { sig, card });
+  const sig = [outs, place, ctx?.asking, ctx?.reading, ctx?.paused, ctx?.urgent, !!ctx?.slotWait], hit = CARDS.get(o);
+  if (hit && hit.sig.every((v, i) => v === sig[i]) && hit.asked.every(([lane, said]) => (ctx?.slotWait?.(lane) ?? null) === said)) return hit.card;
+  const asked = [], seen = ctx?.slotWait && { ...ctx, slotWait: lane => { const said = ctx.slotWait(lane) ?? null; asked.push([lane, said]); return said; } };
+  const card = cardModel(o, outById, { place, ctx: seen ?? ctx });
+  CARDS.set(o, { sig, asked, card });
   return card;
 }
 

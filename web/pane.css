@@ -1,5 +1,5 @@
 /* The new ticket pane (preview): one screen at 420 x 800. Part heights match BUDGET in model/pane.js. */
-.pane2 { gap:var(--s3); max-height:none; position:static; overflow:visible }
+.pane2 { max-width:640px; gap:var(--s3); max-height:none; position:static; overflow:visible }
 .pane2 .p2-h { display:grid; gap:var(--s1); max-height:96px; overflow:hidden }
 .pane2 .p2-h h3 { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden }
 .pane2 .p2-state { max-height:32px }
@@ -19,4 +19,6 @@
 .pane2 .p2-others { font-size:var(--t3) }
 /* On a ticket's own page the address bar of the page already names the ticket and its stage: the pane says each once. */
 .solo:has(.pane2) > .f, .solo .pane2 .p2-h .id { display:none }
-.solo .pane2 { max-width:640px }
+/* The form's own heading repeats its button and its hint: it stays for a screen reader only. The state's one action is the loud button. */
+.pane2 .p2-act .lab { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
+.pane2 .p2-act form .btn { background:var(--acc); color:var(--acc-ink); border-color:transparent }

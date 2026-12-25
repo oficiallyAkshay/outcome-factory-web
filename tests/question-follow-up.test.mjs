@@ -34,8 +34,8 @@ for (const [name, draw] of [['full page', page], ['pane', (tab, ...r) => pane(ta
   const at = r => (name === 'pane' ? r : { 'X-1': r });
   test(`${name}: the open round opens first with its own choices and no earlier picture; the earlier round's tab shows its pictures and choices read only`, () => {
     const open = draw(at(null));
-    assert.match(open, /role="tab" data-act="rtab:X-1:1" aria-selected="false">Round 1</);
-    assert.match(open, /role="tab" data-act="rtab:X-1:2" aria-selected="true">Round 2 · Open</);
+    assert.match(open, /role="tab" data-act="rtab:X-1:1:2" aria-selected="false">Round 1</);
+    assert.match(open, /role="tab" data-act="rtab:X-1:2:2" aria-selected="true">Round 2 · Open</);
     assert.deepEqual(imgs(open), [], 'round 2 has only text choices: no picture');
     assert.doesNotMatch(open, /Show all pictures/);
     assert.match(open, /Keep it plain/); assert.match(open, /<textarea/);
@@ -95,4 +95,16 @@ test('the round tabs use the app tab bar and the chosen tab is kept for the sess
   const { roundTabsHtml } = await import('../web/views/question.js');
   assert.match(roundTabsHtml('X-1', [{ round: 1 }], 2, null), /class="tabs rtabs" role="tablist"/);
   delete globalThis.sessionStorage;
+});
+
+test('a kept tab is dropped once a newer round is open', () => {
+  const q3 = { kind: 'question', round: 3, at: '2026-12-18T10:10:00Z', body: { text: 'Third?', choices: [{ label: 'Go on' }] } };
+  const es = [...entries, { kind: 'answer', round: 2, at: '2026-12-18T10:08:00Z', body: { choice: 'Keep it plain' } }, q3];
+  // he looked at Round 2 while it was the open round (stored with open: 2); round 3 has since arrived
+  const stale = page({ 'X-1': { n: 2, open: 2 } }, es, q3);
+  assert.match(stale, /<textarea/, 'the newest round opens, with its answer field');
+  assert.match(stale, /Go on/); assert.doesNotMatch(stale, /Keep it plain/);
+  assert.match(pane({ n: 2, open: 2 }, es, q3), /<textarea/);
+  // a choice made while round 3 is open holds
+  assert.doesNotMatch(page({ 'X-1': { n: 2, open: 3 } }, es, q3), /<textarea/);
 });

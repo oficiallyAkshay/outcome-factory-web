@@ -4,7 +4,7 @@
 // tests/fixtures/new-controls/<number>.json holds the number, the kind, the controls before and after (types, actions and
 // file names only) and the right verdict, set by reading the pull request and not by running the check. No network.
 import { readdirSync, readFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
+import { isMain } from './is-main.mjs';
 import { judge } from './new-controls.mjs';
 
 export const FIXTURES = new URL('../tests/fixtures/new-controls/', import.meta.url);
@@ -29,4 +29,4 @@ export function replay(fixtures) {
   return n;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) console.log(replay(loadFixtures()));
+if (isMain(import.meta.url)) console.log(replay(loadFixtures()));

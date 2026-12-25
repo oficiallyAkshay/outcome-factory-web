@@ -2,7 +2,8 @@
 // box; only what happens after the send differs (`where`). Also: picking options, the draft text and the compare line.
 import { KEYS, setJson, session } from '../core/persist.js';
 import { S, invalidate } from '../core/store.js';
-import { post, getText, fail, writeErr, noRoute } from '../core/api.js';
+import { getText, fail, writeErr, noRoute } from '../core/api.js';
+import { send as sendSave } from '../core/save.js';
 import { send, TYPES, inApp, canSave } from '../core/bridge.js';
 import { go, here, still } from '../core/router.js';
 import { register, on } from '../core/dispatch.js';
@@ -25,7 +26,7 @@ export const saidOf = body => [body.choice, body.text].filter(Boolean).join(': '
 // on an engine without that route, it goes as a note.
 export async function sendAnswer(id, q, body, text) {
   if (!q) return sendNote(id, text);
-  try { await post(`tickets/${enc(id)}/answer`, body); }
+  try { await sendSave(`tickets/${enc(id)}/answer`, body, 'POST'); }
   catch (err) { if (!noRoute(err)) throw err; return sendNote(id, text); }
   await reread(id); // the ticket itself; readingAnswer then reads it and its parents until it leaves Needs you
 }
@@ -94,7 +95,9 @@ export async function submitAnswer(id, note, { where = 'page' } = {}) {
   // The question stays drawn as it was, with the button busy, until the page after it is ready: the answered ticket is never
   // drawn in between as a waiting ticket with no question (its raw text), nor as a blank or skeleton screen.
   if (row && d) S.sending = { t: row, d };
-  S.sent = { id, busy: true }; invalidate(); // the button shows the save in progress until the engine replies
+  S.sent = { id, busy: true };
+  // The answer shows as given on the click, before the engine answers: it is in the Answered list and the badge reads it. A refusal takes it out.
+  const before = S.answered; fileAnswered(id, q, d, text); if (q) S.reading.set(id, { at: Date.now() }); invalidate();
   try {
     if (hasFiles(id)) await uploadAll(id, id); // the files reach the ticket before the answer wakes its agent
     await sendAnswer(id, q, made.body, text);
@@ -115,7 +118,7 @@ export async function submitAnswer(id, note, { where = 'page' } = {}) {
       goOn(at, nextAsk);
     }
   } catch (err) {
-    S.sending = null;
+    S.sending = null; S.reading.delete(id); S.answered = before; // the old state comes back
     if (answeredFirst(err)) return closedElsewhere(id, q, d, err);
     S.sent = { id, err: true, ...(err.attach ? { attach: true } : {}), msg: err.attach ? err.message : writeErr(err) }; // a file's reason shows once, under the files (views/attach.js)
     if (where === 'page') S.draft[id] = (S.attach[id] ?? []).some(f => f.voice) ? note : said; // a note already sent keeps its words here
@@ -192,7 +195,7 @@ const pickMany = ({ name, args, act, el }) => {
   else { pickOption(id, key); if (pickedElse(id, key, fieldOf(el))) return; }
   invalidate(); focusAfterPaint(() => [...document.querySelectorAll('[data-act]')].find(x => x.dataset.act === act));
 };
-register('rtab', ({ args }) => { S.roundTab[args[0]] = Number(args[1]); setJson(KEYS.roundTab, S.roundTab, session()); invalidate(); }); // a question's round tab; the draft stays in S.draft
+register('rtab', ({ args }) => { S.roundTab[args[0]] = { n: Number(args[1]), open: Number(args[2]) }; setJson(KEYS.roundTab, S.roundTab, session()); invalidate(); }); // a question's round tab; the draft stays in S.draft
 register('mall', pickMany); register('mpick', pickMany);
 register('gpick', ({ args, act }) => { // the pick keeps the focus, so Tab and Space go on from it
   const [id, ...rest] = args, key = rest.join(':');

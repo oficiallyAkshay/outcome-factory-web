@@ -6,7 +6,7 @@
 // replaced: its held board starts empty) and { type: 'read' } (a full read of the engine's rows, answered when it began and landing
 // after the `during` rows listed on it). `start` is the engine's rows at the beginning.
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { isMain } from './is-main.mjs';
 import { heldBoard, applyRow } from '../web/model/held.js';
 
 export function replay({ start, events }) {
@@ -34,7 +34,7 @@ export function replay({ start, events }) {
   return { ...total, seconds: (Date.now() - t0) / 1000 };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   const file = process.argv[2];
   if (!file) { console.error('usage: node scripts/window-replay.mjs <log.json>'); process.exit(2); }
   const r = replay(JSON.parse(readFileSync(file, 'utf8')));

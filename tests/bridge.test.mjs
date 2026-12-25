@@ -29,6 +29,7 @@ await import('../web/ctl/chrome.js');
 await import('../web/ctl/answer.js');
 await import('../web/ctl/dictate.js');
 await import('../web/ctl/voice.js');
+const { clicked, drawn, heldRows, configureTimes } = await import('../web/core/times.js');
 const { VIEWS } = await import('../web/model/route.js');
 const { setupHtml } = await import('../web/views/setup.js');
 dispatcher.install(dom.document);
@@ -64,6 +65,7 @@ test('every real sender posts a message from the list with exactly the list\'s f
   click('op'); note(); // an action button
   S.docs = { abc: { text: '# Report' } }; globalThis.ofSaves = true;
   click('sv'); note(); // a report's Download
+  globalThis.ofTimes = true; configureTimes({ raf: f => f() }); clicked(); drawn({ view: 'home' }); heldRows(); note(); // a timed click goes to the app
   click('gr'); note(); // the + menu's Grab a screen region
   click('mic'); note(); // the mic of an answer box
   click('vn'); note(); // the wave tool of an answer box

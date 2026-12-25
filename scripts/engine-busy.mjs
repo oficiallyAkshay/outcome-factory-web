@@ -1,7 +1,7 @@
 // The engine's busy share of one core over a stretch of time: node scripts/engine-busy.mjs <pid> <seconds>
 // It reads the process's cpu time (ps) at the start and at the end and prints {"pid", "seconds", "busy"} where busy is 0..1 of one core.
 import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { isMain } from './is-main.mjs';
 
 // ps prints cpu time as [[dd-]hh:]mm:ss(.ss); the answer is in seconds.
 export function cpuSeconds(text) {
@@ -18,7 +18,7 @@ export async function busy(pid, seconds) {
   return { pid: Number(pid), seconds: Math.round(wall), busy: Math.round((used / wall) * 1000) / 1000 };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   const [pid, seconds] = process.argv.slice(2);
   if (!pid || !(Number(seconds) > 0)) { console.error('usage: node scripts/engine-busy.mjs <pid> <seconds>'); process.exit(2); }
   console.log(JSON.stringify(await busy(pid, Number(seconds))));

@@ -61,7 +61,9 @@ final class Engine {
     let group = DispatchGroup()
     for p in ports { group.enter(); probe(port: p) { if $0 { answering.insert(p) }; group.leave() } }
     group.notify(queue: .main) {
-      let choice = EngineChoice.choose(file: alive ? file : nil, pidAlive: alive, answering: answering, saved: saved, config: config)
+      let age = (try? FileManager.default.attributesOfItem(atPath: Self.fileURL.path))?[.modificationDate].flatMap { $0 as? Date }.map { Date().timeIntervalSince($0) }
+      let choice = EngineChoice.choose(file: alive ? file : nil, pidAlive: alive, answering: answering, saved: saved, config: config,
+                                       fresh: age.map { $0 < EngineChoice.freshLimit } ?? false)
       guard case .use(let p) = choice else { return done(false) }
       if p != Settings.port { Settings.d.set(p, forKey: "port") }
       done(true)
@@ -145,7 +147,7 @@ final class Engine {
     p.environment = startEnv()
     p.terminationHandler = { [weak self] done in
       let signal = done.terminationReason == .uncaughtSignal
-      DispatchQueue.main.async { self?.exited(done.terminationStatus, signal: signal) } }
+      DispatchQueue.main.async { self?.exited(done.terminationStatus, signal: signal, ended: done.processIdentifier) } }
     do { try p.run() } catch {
       Update.log("the engine did not start: \(error.localizedDescription)", as: "engine")
       return "Outcome Factory could not start: \(error.localizedDescription)" }
@@ -227,10 +229,12 @@ final class Engine {
 
   /// The engine process the app started ended. Each end is one line in the app log with its code and what the app does about it
   /// (Health.endDecision): a normal stop or exit 75 starts it again at once, any other end after a growing wait, up to five in five minutes.
-  private func exited(_ code: Int32, signal: Bool = false) {
+  private func exited(_ code: Int32, signal: Bool = false, ended: Int32? = nil) {
     let lived = startedAt.map { Date().timeIntervalSince($0) }
     shortRun = Health.nextShortRun(previous: shortRun, lived: lived)
-    let d = Health.endDecision(code: code, signal: signal, stopping: stopping, leaveRunning: leaveRunning, crashes: crashes, shortRun: shortRun)
+    // Another engine holds the lock: engine.json names a live process that is not the one that just ended.
+    let other = (try? Data(contentsOf: Self.fileURL)).flatMap { EngineFile($0) }.map { $0.pid != Int(ended ?? 0) && (kill(pid_t($0.pid), 0) == 0 || errno == EPERM) } ?? false
+    let d = Health.endDecision(code: code, signal: signal, stopping: stopping, leaveRunning: leaveRunning, crashes: crashes, shortRun: shortRun, otherRuns: other)
     Update.log(d.line, as: "engine")
     let wasStopping = stopping; stopping = false
     if wasStopping || leaveRunning {

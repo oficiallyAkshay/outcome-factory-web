@@ -4,7 +4,7 @@
 // The keys file is the one the app release publishes (mac/build.sh): one base64 public key for each line.
 import { readFileSync } from 'node:fs';
 import { createPublicKey, verify } from 'node:crypto';
-import { pathToFileURL } from 'node:url';
+import { isMain } from './is-main.mjs';
 
 const SPKI = Buffer.from('302a300506032b6570032100', 'hex');
 
@@ -24,7 +24,7 @@ export function accepts(meta, keys) {
   });
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta.url)) {
   const [pageFile, keysFile] = process.argv.slice(2);
   if (!pageFile || !keysFile) { console.error('usage: page-key-check.mjs <page.json> <page-keys.txt>'); process.exit(2); }
   const keys = keysOf(readFileSync(keysFile, 'utf8'));

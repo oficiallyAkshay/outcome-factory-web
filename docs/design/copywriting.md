@@ -12,7 +12,7 @@ This table holds the Outcome Factory names, state words, actions and notificatio
 | Talk with a run | "question" with rounds, "answer" (not "reply"), "option" with a letter (A, B, C), "note" (not "comment"). |
 | Learning | "lesson" (not "learning", "memory", "insight"). "check" for a test or gate a ticket waits on (never "CI" or "pipeline"). |
 | Other nouns | "plan", "planner" (not "assistant" or "AI"), "pull request", "repository", "By hand" for a step a person does outside the product, "Sample" for demo data. |
-| Views | Home, Graph, Outcomes, Learning, Settings; inside an outcome: Overview, Needs you, Plan, Tickets, Activity. The same names on page tabs, the View menu, the menu bar and keys help. A view the page no longer has does not show in a menu. |
+| Views | Home, Graph, Outcomes, Learning, Settings; inside an outcome: Overview, Needs you, Plan, Tickets, Activity, Chat. The same names on page tabs, the View menu, the menu bar and keys help. A view the page no longer has does not show in a menu. |
 | Ticket states | Ready, Running, Needs you, Waits on a check, Done, Stopped. A tracker ticket marked in progress with no run says "Waiting for a slot" (and why) when no slot is free, else "Waiting to restart". |
 | Run states | Running, Finished, Failed, Interrupted, Paused, Canceled. |
 | Outcome states | One-time: Open, Running, Reached. Ongoing: Holding, Slipped. Done when line: Met, Not met, Watched. |

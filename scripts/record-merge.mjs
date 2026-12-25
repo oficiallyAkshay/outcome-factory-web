@@ -14,7 +14,7 @@ import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { isMain } from './is-main.mjs';
 import { kindOf } from './pr-kind.mjs';
 
 export const RELEASE = 'app';
@@ -51,7 +51,7 @@ export function records(pr, { download, at = pr.merged_at }) {
   return result;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta.url)) {
   const args = process.argv.slice(2), opt = name => { const i = args.indexOf(name); return i < 0 ? null : args[i + 1]; };
   const repo = opt('--repo'), file = opt('--pr');
   if (!repo || !file) { console.error('usage: record-merge.mjs --repo <owner/name> --pr <file> [--at <ISO time>]'); process.exit(2); }

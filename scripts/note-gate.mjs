@@ -10,6 +10,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { isMain } from './is-main.mjs';
 
 export const engineDir = (env = process.env) => resolve(env.OF_ENGINE_DIR || 'engine');
 const load = (dir, file) => import(pathToFileURL(resolve(dir, 'scripts', file)).href);
@@ -25,7 +26,7 @@ export async function noteGap(body, { engine = engineDir(), taken = [] } = {}) {
   return null;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta.url)) {
   const engine = engineDir(), body = process.env.PR_BODY;
   const feed = process.env.NOTES_FEED && existsSync(process.env.NOTES_FEED) ? JSON.parse(readFileSync(process.env.NOTES_FEED, 'utf8')) : null;
   const gap = await noteGap(body, { engine, taken: (feed?.entries ?? []).map(e => e.title).filter(Boolean) });

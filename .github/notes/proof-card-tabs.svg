@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 384" width="640" height="384" role="img" aria-label="A proof card with Build and Prove tabs and a chart of readings against a limit">
+<title>A proof card with Build and Prove tabs and a chart of readings against a limit</title>
+<defs><pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="rgba(255,255,255,.08)"/></pattern></defs>
+<rect width="640" height="384" fill="#0D1117"/><rect width="640" height="384" fill="url(#dots)"/>
+<g font-family="Inter, -apple-system, Segoe UI, sans-serif">
+<rect x="64" y="48" width="512" height="232" rx="10" fill="#141516" stroke="#34343A"/>
+<text x="88" y="84" font-size="16" fill="#A4A9B2">Build</text>
+<rect x="150" y="62" width="80" height="30" rx="6" fill="#18191b" stroke="#E0A458"/>
+<text x="166" y="83" font-size="16" font-weight="600" fill="#F7F8F8">Prove</text>
+<path d="M88 190H552" stroke="#E0A458" stroke-width="2" stroke-dasharray="6 5"/>
+<text x="470" y="182" font-size="16" fill="#E0A458">limit</text>
+<circle cx="120" cy="220" r="6" fill="#F7F8F8"/><circle cx="190" cy="212" r="6" fill="#F7F8F8"/>
+<circle cx="260" cy="226" r="6" fill="#F7F8F8"/><circle cx="330" cy="150" r="6" fill="#A4A9B2"/>
+<circle cx="400" cy="218" r="6" fill="#F7F8F8"/>
+<rect x="344" y="108" width="150" height="26" rx="6" fill="#18191b" stroke="#34343A"/>
+<text x="354" y="126" font-size="16" fill="#F7F8F8">2.4 s · missed</text>
+<text x="64" y="324" font-size="16" fill="#F7F8F8">Press Build or Prove on a proof card.</text>
+<text x="64" y="348" font-size="16" fill="#A4A9B2">Point at a reading to see its value and time.</text>
+</g></svg>

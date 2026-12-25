@@ -3,6 +3,7 @@
 // ahead of, the slots in use, and when the rest resumes. Pure: tickets and the run order in, one plain object out.
 import { runOrder } from './tickets.js';
 import { rowOf, slotSum } from './lanes.js';
+import { natural } from './text.js';
 
 const FIFTEEN_MIN = 15 * 6e4;
 // An Urgent ticket the engine takes now or next: ready or running, with a job, open, and under no stop sign.
@@ -30,7 +31,7 @@ export function urgentFixes(tickets = [], { after = null, next = [], laneCfg = n
       : Object.keys(plain).filter(o => !ids.has(o) && plain[o] < plain[t.id] && now[o] > now[t.id] && streamOf(by.get(o)) === stream)
         .sort((a, b) => plain[a] - plain[b]);
     return { id: t.id, title: t.title ?? t.id, stage: t.stage, stream, outcome: top(t).id, jumped };
-  }).sort((a, b) => (a.stage === 'running') !== (b.stage === 'running') ? (a.stage === 'running' ? -1 : 1) : a.id.localeCompare(b.id, 'en', { numeric: true }));
+  }).sort((a, b) => (a.stage === 'running') !== (b.stage === 'running') ? (a.stage === 'running' ? -1 : 1) : natural(a.id, b.id));
   const running = fixes.filter(f => f.stage === 'running').length, ready = fixes.length - running;
   const total = slotSum(stats?.slots) ?? null, used = stats?.slots?.used ?? 0;
   const pushed = new Set(fixes.flatMap(f => f.jumped));

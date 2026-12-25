@@ -24,3 +24,8 @@ export const unlink = text => String(text ?? '')
   .replace(LINK, (_, words) => (BARE.test(words) ? shortUrl(words) : words))
   .replace(AUTO, (_, url) => shortUrl(url))
   .replace(ESCAPED, '$1');
+
+// Ids in natural order (OF-9 before OF-10). One shared collator: `localeCompare` with options builds a new collator on every call,
+// which made one sort of a few thousand tickets the slowest step of drawing a page.
+const NATURAL = new Intl.Collator(undefined, { numeric: true });
+export const natural = (a, b) => NATURAL.compare(String(a), String(b));

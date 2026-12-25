@@ -1,7 +1,7 @@
 // What the page works out from S: the derived model (derive) and read-only questions about it (the outcome list, the open
 // questions, the graph's data, the order of a list). Nothing here touches the DOM or the engine; only derive() (called by the load
 // controller) and setPick() (called by the answer controls) write.
-import { viewModel } from './vm.js';
+import { viewModel, counts } from './vm.js';
 import { KEYS, kept, readLayout, local } from './persist.js';
 import { streamOf, viewOf, looseOf, nodeScope } from '../model/stream-layout.js';
 import { S, touch } from './store.js';
@@ -18,6 +18,7 @@ import { TICKET_GROUPS, railGroups } from '../model/lists.js';
 // between tickets and between outcomes, to preview ordering by a graph instead of by columns.
 export const withDeps = (ts, s = S) => (s.deps && s.depsOn ? ts.map(t => (s.deps.tickets?.[t.id]?.length ? { ...t, blockers: [...new Set([...(t.blockers ?? []), ...s.deps.tickets[t.id]])] } : t)) : ts);
 export function derive(s = S) {
+  counts.derives++;
   s.tv = s.tickets ? splitWaits(withDeps(s.tickets.filter(t => t.stage !== 'cancelled'), s), s.detail, s.asking) : null;
   s.outs = s.tv ? outcomes(s.tv, { now: Date.now(), avgMs: (s.stats?.claim_to_done?.last5?.ms?.length ?? 5) >= 3 ? s.stats?.claim_to_done?.last5?.avg_ms ?? null : null, slots: s.stats?.slots?.total ?? 1, runs: s.runs, cancelled: new Set(s.tickets.filter(t => t.stage === 'cancelled').map(t => t.id)) }) : null;
   touch(); // the model changed: the view model is built again

@@ -13,6 +13,7 @@ const LIMIT = 100;
 async function job(rounds) {
   const { bootBig, bigBoard } = await import('../tests/helpers/big-board.mjs');
   const b = await bootBig(bigBoard()), out = [];
+  await b.go('#/'); await b.go('#/learning'); // the window's own boot draw is not a click: one warm-up keeps a job's cold first draw out of the table
   for (const [name, hash] of Object.entries(PAGES)) for (let i = 0; i < rounds; i++) { await b.go('#/learning'); { const c0 = process.cpuUsage(), ms = await b.go(hash), c = process.cpuUsage(c0); out.push([name, ms, (c.user + c.system) / 1000]); } }
   b.stop(); process.stdout.write(JSON.stringify(out)); process.exit(0);
 }

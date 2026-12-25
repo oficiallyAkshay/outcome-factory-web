@@ -269,7 +269,9 @@ const nextOfLine = (l, now) => {
 function goalHtml(l, sp) {
   const t = sp.target, q = sp.source?.question || l.card.what || '';
   const zero = t !== 'yes' && isZero(t) && !!sp.measure;
-  const num = t === 'yes' ? '' : `<b class="lc-big">${esc(zero ? (ofAll(sp) ? '100%' : 'No') : toReach(t) ? String(t.number) : targetOf(t).replace(/^= /, ''))}</b>`;
+  // A goal to reach says "at least", so its number never reads as the result; all of something is only "100%".
+  const least = t?.comparison === '>=' && !(t.unit === 'percent' && t.number >= 100);
+  const num = t === 'yes' ? '' : `${least ? 'at least ' : ''}<b class="lc-big">${esc(zero ? (ofAll(sp) ? '100%' : 'No') : toReach(t) ? String(t.number) : targetOf(t).replace(/^[=≥] /, ''))}</b>`;
   const n = passesNeeded(sp), hold = sp.window && n ? `, checked ${n} times` : ''; // how long it must hold is the proof facts' (card/proof-facts.js)
   const goal = `<span class="lc-say"><span class="lc-gw">Goal:</span> ${[num, sp.measure ? esc(measureWords(t, sp.measure)) : ''].filter(Boolean).join(' ') || 'yes'}${hold}</span>`;
   if (!sp.measure) return `${goal}${q ? moreHtml('what', q, ' lc-what') : ''}`;

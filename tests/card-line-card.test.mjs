@@ -133,6 +133,9 @@ test('bytes read in MB, a unit the measure repeats is left out, and a zero goal 
   assert.match(goal(mem), /^Goal: ≤ 150 MB of memory held,/);
   assert.deepEqual(points(mem), [['ok', '120 MB']]);
   assert.match(goal(draw({ comparison: '<=', number: 5, unit: 'minutes' }, 'minutes for the longest spell to end', 1.9171)), /^Goal: ≤ 5 minutes for the longest spell to end,/);
+  assert.match(goal(draw({ comparison: '>=', number: 54, unit: 'count' }, 'of 60 supplier rows are right', 23)), /^Goal: at least 54 of 60 supplier rows are right,/);
+  assert.match(goal(draw({ comparison: '>=', number: 90, unit: 'percent' }, 'of duties are right', 44)), /^Goal: at least 90% of duties are right,/);
+  assert.match(goal(draw({ comparison: '>=', number: 100, unit: 'percent' }, 'of cards carry a label', 40)), /^Goal: 100% of cards carry a label,/);
   const zero = { comparison: '=', number: 0, unit: 'count' };
   const no = draw(zero, 'items wrongly removed', 0);
   assert.match(goal(no), /^Goal: No items wrongly removed,/);

@@ -190,3 +190,31 @@ test('a running ticket names its current step in plain words', () => {
   assert.match(paneModel(T('X-1', { stage: 'running', runs: [run], now: { step: 'build/make' } }), opts()).sentence, /^Making the change in OF-System, started 5 min ago/);
   assert.match(paneModel(T('X-1', { stage: 'running', runs: [run], now: { label: 'Reading the ticket' } }), opts()).sentence, /^Reading the ticket in OF-System/);
 });
+
+test('a running ticket with no live run is on hold and says why, in the card\'s words', () => {
+  const d = T('X-1', { stage: 'running', runs: [] });
+  const m = paneModel(d, opts());
+  assert.equal(m.state, 'held');
+  assert.equal(m.sentence, 'No job runs it now.');
+  const slot = paneModel(d, opts({ ctx: { byId: {}, slotWait: () => 'All 4 of the factory’s slots are in use' } }));
+  assert.equal(slot.sentence, 'All 4 of the factory’s slots are in use.');
+  assert.doesNotMatch(slot.sentence, /run is going/i);
+});
+
+test('the running sentence reads the step from the board row first, so a step change shows', () => {
+  const run = { state: 'running', lane: 'OF-System', started: NOW - 5 * 60000, ended: null };
+  const d = T('X-1', { stage: 'running', runs: [run], now: { step: 'build/make' } });
+  const byId = { 'X-1': { id: 'X-1', now: { label: 'Reading the ticket' } } };
+  assert.match(paneModel(d, opts({ ctx: { byId } })).sentence, /^Reading the ticket in OF-System/);
+  assert.match(paneModel(d, opts()).sentence, /^Making the change in OF-System/);
+});
+
+test('a done ticket with no result says its merged pull request title, else its last run end', () => {
+  const merged = { pr: 7, url: 'u', state: 'merged', title: 'Add the export button', checks: [] };
+  assert.match(paneModel(T('X-1', { stage: 'done' }), opts({ ci: merged })).sentence, /^Merged as pull request #7: Add the export button\./);
+  const run = { state: 'done', started: NOW - 3600e3, ended: NOW - 60e3 };
+  const m = paneModel(T('X-1', { stage: 'done', runs: [run] }), opts());
+  assert.match(m.sentence, /last run ended/i);
+  assert.doesNotMatch(m.sentence, /holds no result/);
+  assert.match(paneModel(T('X-1', { stage: 'done' }), opts()).sentence, /holds no result/);
+});

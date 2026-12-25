@@ -60,10 +60,10 @@ test('a send the engine refuses or loses never throws and keeps the rows', async
   assert.equal(r.rows().length, 1);
 });
 
-test('an answer that rightly says no is ok; a server error is not; ids are never kept in a route', async () => {
+test('a read that rightly says no is ok; a refused save and a server error are not; ids are never kept in a route', async () => {
   const r = rig({ status: { 'tickets/OF-9/why': 404, 'config': 409, 'stats': 500 } });
   await optional('tickets/OF-9/why'); await post('config', {}).catch(() => {}); await get('stats').catch(() => {});
-  assert.deepEqual(r.rows().map(x => [x.what, x.ok]), [['GET tickets/{id}/why', true], ['POST config', true], ['GET stats', false]]);
+  assert.deepEqual(r.rows().map(x => [x.what, x.ok]), [['GET tickets/{id}/why', true], ['POST config', false], ['GET stats', false]]);
 });
 
 test('files and text reads are timed too', async () => {
@@ -160,28 +160,12 @@ test('rows go to the engine in small batches; a refused batch is dropped from th
   assert.equal(down.rows().length, 60);
 });
 
-test('a click and a read go to the app as lines of kind, ms, ok, jobs and ts only when the app can take them; polls never do', async () => {
-  const r = rig({ took: { 'stats': 40 } }); const got = [];
-  configureTimes({ jobs: () => 2, mirror: rows => got.push(...rows) });
-  clicked(); r.tick(90); drawn({ view: 'home' }); r.frames();
-  await get('stats'); await post('config', {}); await optional('meters', { poll: true });
-  assert.deepEqual(got, [], 'nothing is sent inside the draw or the call: the timer after it sends');
-  heldRows();
-  assert.deepEqual(got, [{ kind: 'draw', ms: 90, ok: true, jobs: 2, ts: 5 }, { kind: 'read', ms: 40, ok: true, jobs: 2, ts: 5 }, { kind: 'save', ms: 0, ok: true, jobs: 2, ts: 5 }]);
-  configureTimes({ jobs: () => 0, mirror: () => { throw new Error('app gone'); } });
-  clicked(); r.tick(5); drawn({ view: 'home' }); r.frames(); heldRows(); // a failing bridge never throws into the page
-  clicked(); r.tick(5); drawn({ view: 'home' }); r.frames();
-  assert.equal(r.rows().at(-1).kind, 'draw');
-});
-
-test('a save, a given-up save and a restart go to the app with the same fields, ok false when refused', async () => {
-  const r = rig({ took: { 'config': 30 }, status: { 'lanes': 503 }, fail: { 'jobs': new TypeError('refused') } }); const got = [];
-  configureTimes({ jobs: () => 4, mirror: rows => got.push(...rows) });
-  await post('config', {});
+test('a save carries the jobs running when it was made; a refused or failed save is ok false, and no row goes to the app', async () => {
+  rig({ took: { 'config': 30 }, status: { 'lanes': 409, 'ci': 503 }, fail: { 'jobs': new TypeError('refused') } });
+  let n = 4; configureTimes({ jobs: () => n });
+  const slow = post('config', {}); n = 0; await slow; // the jobs finished before the answer: the row keeps the count at the click
   await assert.rejects(post('lanes', {}, 'PUT'));
   await assert.rejects(post('jobs', {}));
-  heldRows();
-  assert.deepEqual(got.map(x => [x.kind, x.ok, x.jobs, Object.keys(x).sort().join()]), [
-    ['save', true, 4, 'jobs,kind,ms,ok,ts'], ['restart', false, 4, 'jobs,kind,ms,ok,ts'], ['restart', false, 4, 'jobs,kind,ms,ok,ts']]);
-  void r;
+  assert.deepEqual(heldRows().map(x => [x.kind, x.ok, x.jobs, Object.keys(x).sort().join()]), [
+    ['save', true, 4, 'at,jobs,kind,ms,ok,what'], ['save', false, 0, 'at,jobs,kind,ms,ok,what'], ['restart', false, 0, 'at,jobs,kind,ms,ok,what']]);
 });

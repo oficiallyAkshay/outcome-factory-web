@@ -67,7 +67,7 @@ The page in `web/` is plain ES modules with no framework and no build step. This
 
 | Test | Rule |
 |---|---|
-| `tests/page-views.test.mjs` | Every module under `web/` that builds HTML is found by scanning, and none reads the clock; those that only render read no global (`graph/render.js` may use `document` to build the canvas). `card/view.js` is still on a pending list for its `Date.now()` default |
+| `tests/page-views.test.mjs` | Every module under `web/` that builds HTML is found by scanning, and none reads the clock; those that only render read no global (`graph/render.js` may use `document` to build the canvas) |
 | `tests/layers.test.mjs` | The layer order: what each part of `web/` may import, and no import cycle |
 | `tests/bridge.test.mjs` | The Mac sources (`main.swift`, `statusitem.swift`) match `mac/bridge.json` in both directions |
 | CSS tests (`card`, `cell-agree`, `marks`, `spacing`, `no-growing-pulse`, others) | Owner's look rules that the DOM double cannot compute |

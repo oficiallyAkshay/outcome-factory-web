@@ -77,7 +77,7 @@ function entryText(e) {
   return e.kind;
 }
 const FENCE = String.fromCharCode(96).repeat(3);
-const plainBody = b => unlink(b).split(FENCE).join('').replace(/^#+\s*/gm, '').replace(/\*\*(.+?)\*\*/g, '$1').trim().slice(0, 1200);
+export const plainBody = b => unlink(b).split(FENCE).join('').replace(/^#+\s*/gm, '').replace(/\*\*(.+?)\*\*/g, '$1').trim().slice(0, 1200);
 
 // ---- The sheet's parts ------------------------------------------------------------------------------------
 
@@ -93,7 +93,7 @@ function factsHtml(d, { now, ctx, ci }) {
     ['Updated', d.updated ? rel(d.updated, 'ago') : '–'], ci?.pr ? ['Pull request', ciHtml(ci)] : null].filter(Boolean);
   return `<dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
 }
-function headHtml(d, wide) {
+export function headHtml(d, wide) {
   const meta = [d.id, d.lane, d.job].filter(Boolean);
   const btn = wide ? '<button type="button" class="btn sm ghost" data-act="tmodal:close" aria-label="Close">Close <kbd>Esc</kbd></button>'
     : '<button type="button" class="btn sm ghost" data-act="tmodal:open" title="Open the full ticket">Expand <kbd>e</kbd></button>';
@@ -143,12 +143,12 @@ function roundHtml(r, { d, now, redo, live, api, docs, rs = [] }) {
       ${reply}</div>`;
 }
 // The voice notes sent to this ticket, each with its transcript, to play back from the engine's copy (views/voice.js).
-function voiceHtml(entries, play) {
+export function voiceHtml(entries, play) {
   const ns = storedNotes(entries);
   return ns.length ? `<section class="tv-voice"><div class="lab">Voice notes <span>${ns.length}</span></div>${ns.map(n => storedNoteHtml(n, play)).join('')}</section>` : '';
 }
-const qaHtml = (rs, c) => (rs.length ? `<section class="tv-qa"><div class="lab">Questions and answers <span>${rs.length}</span></div>${rs.map(r => roundHtml(r, c)).join('')}</section>` : '');
-function redoFormHtml(redo, live) {
+export const qaHtml = (rs, c) => (rs.length ? `<section class="tv-qa"><div class="lab">Questions and answers <span>${rs.length}</span></div>${rs.map(r => roundHtml(r, c)).join('')}</section>` : '');
+export function redoFormHtml(redo, live) {
   if (redo.round != null) return '';
   const busy = live || redo.state === 'busy' ? 'disabled' : '';
   const msg = redo.msg && redo.round == null ? status(redo.state, redo.msg) : '';
@@ -156,24 +156,24 @@ function redoFormHtml(redo, live) {
       <textarea class="inp" id="redo-text" name="text" rows="2" placeholder="What should change?">${esc(redo.open ? redo.draft ?? '' : '')}</textarea>
       <div class="rrow"><button class="btn sm" ${busy} title="${live ? 'A run is going' : ''}">Redo</button>${msg}</div></form>`;
 }
-function noteFormHtml(d, note) {
+export function noteFormHtml(d, note) {
   const hint = openQuestion(d.entries ?? []) ? 'Your answer. It goes to the next run…' : 'Write a note. It goes into the next run…';
   return `<form data-act="note" class="tv-note"><label class="lab" for="note-text">Note to this ticket</label>
       <textarea class="inp" id="note-text" name="text" rows="2" placeholder="${hint}">${esc(note.draft ?? '')}</textarea>
       <div class="rrow"><button class="btn sm" ${note.state === 'busy' ? 'disabled' : ''}>Send <kbd>⌘↩</kbd></button>${note.msg ? status(note.state, note.msg) : ''}</div></form>`;
 }
-function runsHtml(d, now, wide) {
+export function runsHtml(d, now, wide) {
   if (!(d.runs ?? []).length) return '';
   const word = r => `<span class="${r.state === 'failed' ? 'bad' : ''}">${esc(runEndWord(r))}${r.lane ? ` · ${esc(r.lane)}` : ''}</span>`;
   const row = r => `<div><span class="m">${rel(r.started, 'ago')}</span>${word(r)}<span class="f">${runDur(r)}</span></div>`;
   return `<div><div class="lab" style="margin-bottom:var(--s1)">Runs <span>${d.runs.length}</span></div><div class="cyc">${d.runs.slice(0, wide ? 20 : 6).map(row).join('')}</div></div>`;
 }
-function historyHtml(hist, now) {
+export function historyHtml(hist, now) {
   if (!hist.length) return '';
   const row = e => `<div><span class="m">${e.at ? rel(e.at, 'ago') : ''}</span><span>${prose(entryText(e))}</span><span class="f">${esc(cap(e.kind))}</span></div>`;
   return `<div><div class="lab" style="margin-bottom:var(--s1)">History</div><div class="cyc">${hist.map(row).join('')}</div></div>`;
 }
-const briefHtml = (brief, wide) => (brief ? `<details class="brief" ${wide ? 'open' : ''}><summary>The brief</summary><div>${esc(brief)}</div></details>` : '');
+export const briefHtml = (brief, wide) => (brief ? `<details class="brief" ${wide ? 'open' : ''}><summary>The brief</summary><div>${esc(brief)}</div></details>` : '');
 
 const SKELETON = '<div class="skel" style="width:40%"></div><div class="skel" style="width:80%;height:18px"></div><div class="skel"></div>';
 export function sheetHtml(d, { now, ctx, note = {}, why, inList = false, wide = false, redo = {}, ci = null, api = '', docs = {}, play = null }) {
@@ -199,10 +199,10 @@ export const ticketModalHtml = sheet => `<div class="tmodal" role="dialog" aria-
 
 // A ticket that belongs to no outcome (repository upkeep, one-off fixes): its sheet on a page of its own,
 // with a way back to where the link was.
-export function ticketPageHtml(d, { id, t, now, ctx, note, why, redo, ci, api, docs, play = null }) {
+export function ticketPageHtml(d, { id, t, now, ctx, note, why, redo, ci, api, docs, play = null, render = sheetHtml }) {
   const head = t ? `<span class="f">${esc(id)} · ${esc(stageWord(t.stage))}${t.repo ? ` · ${esc(t.repo)}` : ''}</span>` : `<span class="f">${esc(id)}</span>`;
   const none = `<div class="center"><h2>No ticket ${esc(id)}</h2><p>Outcome Factory has no ticket with this ID.</p><a class="btn sm" href="#/outcomes">Outcomes</a></div>`;
   const parent = d?.parent ?? t?.parent, up = parent ? `<a href="#/ticket/${esc(parent)}">${esc(parent)}</a>` : '<span>No outcome</span>';
   return `<div class="solo"><nav class="crumb"><button type="button" class="btn sm ghost" data-act="back">← Back</button>${up}<span>›</span><b>${esc(id)}</b></nav>${head}
-    ${t || d ? sheetHtml(d, { now, ctx, note, why, redo, ci, api, docs, play }) : none}</div>`;
+    ${t || d ? render(d, { now, ctx, note, why, redo, ci, api, docs, play }) : none}</div>`;
 }

@@ -176,6 +176,14 @@ function cutSince(sp, c) {
   const at = Date.parse(`${m[1]}T${m[2]}Z`), xs = counted(c).filter(x => x.kind === 'value');
   return xs.length && xs.every(x => meets(sp.target, x.value)) && at < xs[0].made - (xs[0].made % 60_000) ? at : null;
 }
+// The time the engine says the count has held since (its reason, UTC to the minute), for the facts and for the end of the chart's
+// window, so both read one source. A counted miss after that time means the reason is out of date: then null, and the chart counts
+// from its own readings.
+const holdSince = (sp, c) => {
+  const m = sp.window && /^held since (\d{4}-\d\d-\d\d) (\d\d:\d\d)/.exec(c.reason ?? '');
+  const at = m ? Date.parse(`${m[1]}T${m[2]}Z`) : null;
+  return at != null && !counted(c).some(x => x.kind === 'value' && x.made >= at && !meets(sp.target, x.value)) ? at : null;
+};
 // The Prove stage's few words: what meets the proof.
 function proveWords(l, sp) {
   const c = l.card;
@@ -245,7 +253,7 @@ function newest(all, n) {
 function checkInsHtml(l, sp, now) {
   const next = nextOfLine(l, now), timed = /^(in |due|running)/.test(next);
   if (!l.card.checkIns) return next ? `<span class="lc-nx">Next check ${next}</span>` : '';
-  const all = l.card.checkIns, since = l.proof === 'met' ? null : cutSince(sp, l.card);
+  const all = l.card.checkIns, since = l.proof === 'met' ? null : cutSince(sp, l.card), hold = since ?? (l.proof === 'met' ? null : holdSince(sp, l.card));
   // A cut list cannot say how many passes are left: it draws only the next one.
   const need = l.proof === 'met' ? 0 : since != null ? 1 : Math.max(1, passesNeeded(sp) - passRun(sp, l.card)), xs = newest(all, Math.max(SHOWN / 2 - 1, SHOWN - need));
   const cell = x => (x.kind === 'value' ? [meets(sp.target, x.value) ? 'ok' : 'no', valueWord(sp, x.value)] : [x.kind === 'skipped' ? 'skip' : 'un', x.kind]);
@@ -255,11 +263,11 @@ function checkInsHtml(l, sp, now) {
   const past = xs.map((x, i) => { const [k, v] = cell(x); return `<span class="lc-c ${k}"><i>${esc(v)}</i><em>${x.manual ? 'manual' : i === 0 ? esc(age(x.made, now)) : ''}</em></span>`; });
   const wait = !timed ? '' : next.startsWith('in ') ? (one ? `next ${next}` : next.slice(3)) : 'now';
   const empty = Array.from({ length: drawn }, (_, i) => `<span class="lc-c due"><i>${more && i === drawn - 1 ? `+${more + 1}` : i === 0 ? wait : ''}</i><em></em></span>`);
-  const notes = xs.filter(x => x.kind !== 'value').reverse().map(x => `<span class="${x.kind === 'skipped' ? 'skip' : 'un'}"><b>${NOTE[x.kind]} ${esc(age(x.made, now))}</b> · ${moreHtml(`note:${x.made}`, x.reason || 'no reason given')}</span>`).join('');
-  const graph = charted(sp) ? chartHtml(sp, all, now, !timed || l.proof === 'met' ? '' : next.startsWith('in ') ? next.slice(3) : 'now', since) : '';
+  const notes = xs.filter(x => x.kind !== 'value').reverse().map(x => `<span class="${x.kind === 'skipped' ? 'skip' : 'un'}" data-at="${x.made}"><b>${NOTE[x.kind]} ${esc(age(x.made, now))}</b> · ${moreHtml(`note:${x.made}`, x.reason || 'no reason given')}</span>`).join('');
+  const graph = charted(sp) ? chartHtml(sp, all, now, !timed || l.proof === 'met' ? '' : next.startsWith('in ') ? next.slice(3) : 'now', hold) : '';
   const cells = graph ? '' : past.join('') + empty.join(''), outOf = toReach(sp.target) && xs.length ? `<span class="lc-of">out of ${esc(String(sp.target.number))}</span>` : '';
   const body = `${graph}${cells ? `<span class="lc-cells${one ? ' one' : ''}">${cells}</span>` : ''}${outOf}`;
-  return `${pcHtml(sp, body, charted(sp) ? all : xs, need, now, timed && l.proof !== 'met', since, wait)}${notes ? `<span class="lc-notes">${notes}</span>` : ''}${next && !timed ? `<span class="lc-nx">Next check ${next}</span>` : ''}`;
+  return `${pcHtml(sp, body, charted(sp) ? all : xs, need, now, timed && l.proof !== 'met', since, wait, hold)}${notes ? `<span class="lc-notes">${notes}</span>` : ''}${next && !timed ? `<span class="lc-nx">Next check ${next}</span>` : ''}`;
 }
 // What the page draws a reading with (card/proof-chart.js): one form for each kind of goal, named here so the page needs no proof
 // rules. The readings keep their own words (value, time in Eastern, result, reason), so a hover or an arrow key only picks one.
@@ -270,14 +278,14 @@ const windowEnd = (sp, xs, now, since) => {
   for (const x of xs.filter(x => x.kind === 'value' && typeof x.value === 'number' && counts(x))) start = meets(sp.target, x.value) ? start ?? x.made : null;
   return (since ?? start ?? now) + sp.window.count * (MS[sp.window.unit] ?? 0);
 };
-function pcHtml(sp, body, xs, need, now, pending, cut, wait) {
+function pcHtml(sp, body, xs, need, now, pending, cut, wait, hold = cut) {
   const t = sp.target, form = formOf(sp), manual = x => (x.manual ? ' · manual, never counts' : '');
   const pts = xs.map(x => {
     const num = x.kind === 'value' && typeof x.value === 'number', ok = x.kind === 'value' && meets(t, x.value);
     const say = x.kind === 'value' ? `${valueWord(sp, x.value)} · ${etAt(x.made)} Eastern · ${ok ? 'passed' : 'missed'}${manual(x)}` : `${NOTE[x.kind]} · ${etAt(x.made)} Eastern · ${x.reason || 'no reason given'}`;
     return { at: x.made, v: num ? x.value : typeof x.value === 'boolean' ? +x.value : null, kind: x.kind === 'value' ? (ok ? 'ok' : 'no') : x.kind === 'skipped' ? 'skip' : 'un', manual: !!x.manual, say, word: x.kind === 'value' ? valueWord(sp, x.value) : x.kind };
   });
-  const spec = { form, goal: t === 'yes' ? null : t.number, limit: t === 'yes' ? 'yes' : inUnit(t.number, t.unit, true), cmp: t === 'yes' ? '=' : t.comparison, pts, need: Math.max(0, need), pending: !!pending, wait: wait || '', end: sp.window && charted(sp) ? Math.max(windowEnd(sp, xs, now, cut), xs.at(-1)?.made ?? 0) : null, now, cutSince: cut != null ? etAt(cut) : null };
+  const spec = { form, goal: t === 'yes' ? null : t.number, limit: t === 'yes' ? 'yes' : inUnit(t.number, t.unit, true), cmp: t === 'yes' ? '=' : t.comparison, pts, need: Math.max(0, need), pending: !!pending, wait: wait || '', end: sp.window && charted(sp) ? Math.max(windowEnd(sp, xs, now, hold), xs.at(-1)?.made ?? 0) : null, now, cutSince: cut != null ? etAt(cut) : null };
   const label = `${plural(pts.length, 'reading')} against ${targetOf(t)}. Use the left and right arrow keys to read each.`;
   return `<span class="lc-pc" data-pc="${esc(JSON.stringify(spec))}" role="group" aria-label="${esc(label)}" tabindex="0"><span class="pc-draw" aria-hidden="true"></span><span class="pc-fb">${body}</span><span class="pc-read" aria-live="polite"></span></span>`;
 }
@@ -312,7 +320,7 @@ function checkHtml(l, check) {
   const say = lock ? `waits for ${plural(l.card.waitsFor || 1, 'ticket')}` : check?.msg ?? '';
   return `<span class="lc-chk"><button type="button" class="btn sm" data-act="pcheck:run"${lock || busy ? ' disabled' : ''}>${busy ? 'Checking…' : 'Check now'}</button>${say ? `<span class="lc-nx"${lock ? '' : ' role="alert"'}>${esc(say)}</span>` : ''}</span>`;
 }
-const targetHtml = (l, sp, now, check) => `<span class="lc-sec lc-now">${goalHtml(l, sp)}${factsHtml(sp, l.card, l.proof, now)}${checkInsHtml(l, sp, now)}${checkHtml(l, check)}</span>`;
+const targetHtml = (l, sp, now, check) => `<span class="lc-sec lc-now">${goalHtml(l, sp)}${factsHtml(sp, l.card, l.proof, now, undefined, holdSince(sp, l.card))}${checkInsHtml(l, sp, now)}${checkHtml(l, check)}</span>`;
 const ticketsHtml = cells => (cells.length ? `<span class="lc-tks">${cells.map(x => `<a class="lc-tk" href="${makeHash({ view: 'ticket', ticket: x.id })}" data-oc-go data-tk-link="${esc(x.id)}">${cellHtml(x.c, { cls: 'lc-sq' })}<span class="lc-id">${esc(x.id)}</span><span>${esc(x.title)}</span></a>`).join('')}</span>` : '<span class="lc-nx">No tickets yet</span>');
 // The head's phrase of a line with no proof: where it stands.
 function headPhrase(l) {

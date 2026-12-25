@@ -30,7 +30,7 @@ const track = h => [...h.matchAll(/<button type="button" role="tab" class="lc-sg
 const cells = h => [...h.matchAll(/<span class="lc-c ([a-z]+)"><i>([^<]*)<\/i><em>([^<]*)<\/em><\/span>/g)].map(x => [x[1], x[2], x[3]]);
 // A measured number over a window is a chart, not cells: its points as [ok or no, value].
 const points = h => [...h.matchAll(/<span class="lc-pt( no)?(?: manual)?" style="[^"]*" title="([^"]*?) · /g)].map(x => [x[1] ? 'no' : 'ok', x[2]]);
-const notes = h => [...h.matchAll(/<span class="(skip|un)"><b>([^<]+)<\/b> · <span class="lc-val">([^<]+)<\/span><\/span>/g)].map(x => [x[1], x[2], x[3]]);
+const notes = h => [...h.matchAll(/<span class="(skip|un)"(?: data-at="\d+")?><b>([^<]+)<\/b> · <span class="lc-val">([^<]+)<\/span><\/span>/g)].map(x => [x[1], x[2], x[3]]);
 const mark = h => h.match(/^<span class="lc-h"><span class="oc-fp ([a-z-]+)" role="img" aria-label="([^"]+)">/)?.slice(1);
 
 test('the model takes the four states and the check-ins from the typed proof, and the old states are gone', () => {

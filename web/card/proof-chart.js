@@ -8,7 +8,7 @@
 // and the reason when it was skipped or unread, into the line under the chart. That line has a fixed height and sits in the card,
 // so reading never moves the card, and the card's hover never sees it as a new target. The markup inside .pc-fb stays what a page
 // without the library shows; one reading, none and a list the engine cut short each say so, never an empty chart.
-const H = { line: 92, count: 76, passes: 44, yesno: 44 };
+const H = { line: 84, count: 76, passes: 44, yesno: 44 };
 const SVG = 'http://www.w3.org/2000/svg';
 let plot = null;
 const lib = () => (plot ??= import('../vendor/plot.js'));
@@ -16,64 +16,76 @@ export const pcSpec = el => { try { return JSON.parse(el.dataset.pc); } catch { 
 
 // Where each reading stands in the drawing (x, y in the svg's pixels), from the scales Plot made.
 function spots(spec, svg) {
-  const x = svg.scale('x'), y = svg.scale('y'), band = x.bandwidth ?? 0;
-  return spec.pts.map((p, i) => ({ cx: spec.form === 'line' ? x.apply(new Date(p.at)) : x.apply(i) + band / 2, cy: spec.form === 'line' ? y.apply(p.v ?? 0) : spec.form === 'count' ? y.apply(p.v ?? 0) : y.range[0] - 0, w: band }));
+  const x = svg.scale('x'), y = svg.scale('y'), band = x.bandwidth ?? 0, line = spec.form === 'line';
+  return spec.pts.map((p, i) => ({ cx: line ? x.apply(new Date(p.at)) : x.apply(i) + band / 2, cy: spec.form === 'passes' || spec.form === 'yesno' ? y.apply(0.5) : y.apply(p.v ?? spec.floor), w: band }));
 }
+// A skipped or an unread check is marked the same way in every chart: a hollow diamond (skipped) or a cross (unread), at the floor of
+// a line or count chart and in the middle of a cell of the others.
+const floorMark = (P, rows, y, c, size = 4.5) => P.dot(rows, { x: d => d.x, y, r: size, symbol: d => (d.kind === 'skip' ? 'diamond2' : 'cross'), stroke: d => (d.kind === 'un' ? c.bad : c.text), fill: 'none', strokeWidth: 1.8 });
 function marks(P, spec, c, narrow = false) {
-  const fill = d => (d.kind === 'ok' ? c.done : d.kind === 'no' ? c.bad : 'none');
-  const rows = spec.pts.map((p, i) => ({ ...p, i, t: new Date(p.at) }));
+  const rows = spec.pts.map((p, i) => ({ ...p, i, t: new Date(p.at), x: spec.form === 'line' ? new Date(p.at) : i }));
+  const fill = d => (d.kind === 'ok' ? c.pass : d.kind === 'no' ? c.bad : 'none');
+  const floor = rows.filter(r => r.v == null && !(spec.form === 'passes' || spec.form === 'yesno'));
   if (spec.form === 'line') {
-    const vals = rows.filter(r => r.v != null), floor = rows.filter(r => r.v == null);
+    const vals = rows.filter(r => r.v != null);
     return [
       P.ruleY([spec.goal], { stroke: c.acc, strokeDasharray: '4 3' }),
       P.text([spec.goal], { frameAnchor: 'right', y: spec.goal, dy: -7, text: () => `limit ${spec.limit}`, fill: c.acc, fontSize: 11, textAnchor: 'end' }),
-      P.lineY(vals, { x: 't', y: 'v', stroke: c.done, strokeWidth: 1.5 }),
-      P.dot(vals, { x: 't', y: 'v', r: 3.5, fill, stroke: d => (d.manual ? c.done : fill(d)), strokeWidth: 1.5 }),
-      P.dot(floor, { x: 't', y: () => 0, r: 4, symbol: d => (d.kind === 'skip' ? 'diamond2' : 'cross'), stroke: d => (d.kind === 'un' ? c.bad : c.muted), fill: 'none', strokeWidth: 1.5 }),
-      P.text(vals.filter((r, k) => k === vals.length - 1), { x: 't', y: 'v', text: 'word', dy: -9, fill: c.text, fontSize: 11 })
+      P.lineY(vals, { x: 't', y: 'v', stroke: c.line, strokeWidth: 1.5 }),
+      P.dot(vals, { x: 't', y: 'v', r: 4, fill, stroke: d => (d.manual ? c.text : fill(d)), strokeWidth: 1.5 }),
+      floorMark(P, floor, () => spec.floor, c),
+      P.text(vals.slice(-1), { x: 't', y: 'v', text: 'word', dy: -10, fill: c.text, fontSize: 11, stroke: c.bg, strokeWidth: 4, paintOrder: 'stroke' })
     ];
   }
   const slots = Array.from({ length: spec.need }, (_, k) => ({ i: rows.length + k, k }));
-  const ink = d => (d.kind === 'ok' ? c.doneInk : d.kind === 'no' ? c.accInk : d.kind === 'un' ? c.bad : c.muted);
+  const ink = d => (d.kind === 'ok' ? c.passInk : d.kind === 'no' ? c.onBad : d.kind === 'un' ? c.bad : c.text);
   const base = [P.rect(slots, { x: 'i', y1: 0, y2: spec.form === 'count' ? spec.goal : 1, fill: 'none', stroke: c.line3, strokeDasharray: '3 2', rx: 3, insetLeft: 1, insetRight: 1 })];
-  if (spec.form === 'count') return [...base, P.barY(rows, { x: 'i', y: d => d.v ?? 0, fill: d => (d.v == null ? 'none' : c.done), stroke: d => (d.v == null ? c.line3 : 'none'), insetLeft: 1, insetRight: 1, rx: 3 }),
-    P.ruleY([spec.goal], { stroke: c.acc, strokeDasharray: '4 3' }), P.text(rows, { x: 'i', y: d => d.v ?? 0, text: d => (d.v == null ? '·' : d.word), dy: -7, fill: c.text, fontSize: 11 })];
-  return [...base, P.rect(rows, { x: 'i', y1: 0, y2: 1, fill: d => (d.kind === 'ok' ? c.done : d.kind === 'no' ? c.bad : 'none'), stroke: d => (d.kind === 'skip' ? c.line3 : d.kind === 'un' ? c.bad : 'none'), insetLeft: 1, insetRight: 1, rx: 3 }),
-    P.text(rows, { x: 'i', y: 0.5, text: d => (d.kind === 'skip' ? (narrow ? '–' : 'skip') : d.kind === 'un' ? (narrow ? '?' : 'unread') : d.word), fill: ink, fontSize: 11 }),
-    P.text(narrow ? [] : slots.slice(0, 1), { x: 'i', y: 0.5, text: () => spec.wait || '', fill: c.muted, fontSize: 11 })];
+  if (spec.form === 'count') return [...base, P.barY(rows.filter(r => r.v != null), { x: 'i', y: 'v', fill: c.pass, insetLeft: 1, insetRight: 1, rx: 3 }),
+    P.ruleY([spec.goal], { stroke: c.acc, strokeDasharray: '4 3' }), P.text([spec.goal], { frameAnchor: 'right', y: spec.goal, dy: -7, text: () => `goal ${spec.limit}`, fill: c.acc, fontSize: 11, textAnchor: 'end' }),
+    floorMark(P, floor, () => spec.floor, c), P.text(rows.filter(r => r.v != null), { x: 'i', y: 'v', text: 'word', dy: -7, fill: c.text, fontSize: 11, stroke: c.bg, strokeWidth: 4, paintOrder: 'stroke' })];
+  const glyph = d => (d.kind === 'skip' ? '◇' : d.kind === 'un' ? '✕' : d.word);
+  return [...base, P.rect(rows, { x: 'i', y1: 0, y2: 1, fill: d => (d.kind === 'ok' ? c.pass : d.kind === 'no' ? c.bad : 'none'), stroke: d => (d.kind === 'skip' ? c.text : d.kind === 'un' ? c.bad : 'none'), strokeWidth: 1.5, insetLeft: 1, insetRight: 1, rx: 3 }),
+    P.text(rows, { x: 'i', y: 0.5, text: glyph, fill: ink, fontSize: d => (d.kind === 'ok' || d.kind === 'no' ? 11 : 14) })];
 }
 function shell(el, spec) {
   el.querySelector('.pc-draw').replaceChildren();
   const all = spec.pts.length + spec.need, note = !spec.pts.length ? 'No reading yet' : spec.pts.length === 1 ? 'One reading so far' : spec.cutSince ? `Earlier readings are not shown; held since ${spec.cutSince}` : '';
-  return { all, note };
+  const nx = spec.form === 'line' || !spec.wait ? '' : spec.wait === 'now' ? 'Next check due now' : `Next check in ${spec.wait.replace(/^next /, '')}`;
+  return { all, note: [note, nx].filter(Boolean).join(' · ') };
 }
 function colours(el) {
   const g = n => getComputedStyle(el).getPropertyValue(n).trim() || 'currentColor';
-  return { done: g('--done'), bad: g('--bad'), acc: g('--acc'), text: g('--text'), muted: g('--muted'), line3: g('--line3'), doneInk: g('--done-ink'), accInk: g('--acc-ink') };
+  // A passed reading is the done ink on the card (light on dark), never the quiet fill of a done cell, which hardly shows on it.
+  return { pass: g('--done-ink'), passInk: g('--done'), bad: g('--bad'), onBad: g('--bg'), acc: g('--acc'), text: g('--text'), line: g('--muted'), line3: g('--edge'), bg: g('--surf2'), muted: g('--muted') };
 }
 function render(P, el, spec) {
   const w = Math.floor(el.clientWidth) || 0, host = el.querySelector('.pc-draw'); if (!w) return null;
   const c = colours(el), { all, note } = shell(el, spec), vals = spec.pts.filter(p => p.v != null).map(p => p.v);
-  const top = Math.max(spec.goal ?? 1, ...vals, 1) * 1.2;
+  // The scale fits the readings and the limit: a little room over the highest and, for the skipped and unread checks, under the lowest.
+  const nums = [...vals, ...(spec.goal != null ? [spec.goal] : [])], hiV = Math.max(...nums, 1), loV = spec.form === 'count' ? 0 : Math.min(...nums, hiV);
+  const pad = (hiV - loV) * 0.22 || 1, hasFloor = spec.pts.some(p => p.v == null), lo = spec.form === 'count' ? (hasFloor ? -hiV * 0.14 : 0) : loV - pad * (hasFloor ? 1.1 : 0.5), top = hiV + pad;
+  spec.floor = lo + (top - lo) * 0.1;
   const t0 = spec.pts[0]?.at ?? spec.now, t1 = Math.max(spec.end ?? 0, spec.pts.at(-1)?.at ?? 0, t0 + 6e4);
   const svg = P.plot({
     width: w, height: H[spec.form], marginLeft: 4, marginRight: 4, marginTop: 12, marginBottom: spec.form === 'line' ? 10 : 2, style: { background: 'transparent', overflow: 'visible', fontSize: '11px' },
     x: spec.form === 'line' ? { type: 'utc', domain: [new Date(t0), new Date(t1)], axis: null } : { type: 'band', domain: Array.from({ length: all }, (_, i) => i), axis: null, padding: 0.12 },
-    y: spec.form === 'line' || spec.form === 'count' ? { domain: [0, top], axis: null } : { domain: [0, 1], axis: null }, marks: marks(P, spec, c, spec.form !== 'line' && (w - 8) / all < 44)
+    y: spec.form === 'line' || spec.form === 'count' ? { domain: [lo, top], axis: null } : { domain: [0, 1], axis: null }, marks: marks(P, spec, c, spec.form !== 'line' && (w - 8) / all < 44)
   });
   svg.setAttribute('aria-hidden', 'true'); host.append(svg);
   if (note) { const n = document.createElement('span'); n.className = 'pc-note'; n.textContent = note; host.append(n); }
   return svg;
 }
+// A skipped or unread check's reason stands once: while its reading is marked, its line under the card keeps its space and hides.
+function dupe(el, p) { for (const n of el.parentElement?.querySelectorAll('.lc-notes [data-at]') ?? []) n.classList.toggle('pc-dupe', !!p && n.dataset.at === String(p.at)); }
 // The marked reading: a ring and a guide inside the drawing; its words in the line under it.
 function mark(el, svg, spec, i) {
   svg.querySelector('.pc-sel')?.remove();
   const read = el.querySelector('.pc-read'), p = spec.pts[i];
-  if (!p) { read.textContent = spec.pts.length ? 'Point at a reading, or use the arrow keys' : ''; read.classList.remove('on'); return; }
+  if (!p) { read.textContent = ''; read.classList.remove('on'); dupe(el, null); return; }
   const s = spots(spec, svg)[i], g = document.createElementNS(SVG, 'g'), h = parseFloat(svg.getAttribute('height'));
   g.setAttribute('class', `pc-sel ${p.kind}`);
   g.innerHTML = spec.form === 'line' ? `<line x1="${s.cx}" x2="${s.cx}" y1="0" y2="${h}"/><circle cx="${s.cx}" cy="${p.v == null ? svg.scale('y').apply(0) : s.cy}" r="6.5"/>` : `<rect x="${s.cx - s.w / 2}" y="1" width="${s.w}" height="${h - 2}" rx="4"/>`;
-  svg.append(g); read.textContent = p.say; read.classList.add('on');
+  svg.append(g); read.textContent = p.say; read.classList.add('on'); dupe(el, p);
 }
 function nearest(el, svg, spec, ev) {
   const r = svg.getBoundingClientRect(), x = ev.clientX - r.left, sp = spots(spec, svg);

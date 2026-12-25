@@ -327,8 +327,8 @@ body.no-nums .oc-tk.n { font-size:0 } body.no-nums .oc-tk.n .oc-tip { font-size:
    height inside the card, so pointing at a reading never moves or closes the card. */
 .oc-lt .lc-pc { display:grid; gap:4px; border-radius:6px; outline:none } .oc-lt .lc-pc:focus-visible { box-shadow:0 0 0 2px var(--acc) }
 .oc-lt .lc-pc .pc-draw, .oc-lt .lc-pc .pc-read { display:none } .oc-lt .lc-pc.pc-on .pc-draw { display:block; position:relative; cursor:crosshair } .oc-lt .lc-pc.pc-on .pc-read { display:block }
-.oc-lt .lc-pc.pc-on .lc-plot, .oc-lt .lc-pc.pc-on .lc-cells { display:none } .oc-lt .lc-pc.pc-on .lc-graph { margin-top:0 }
+.oc-lt .lc-pc.pc-on .lc-plot, .oc-lt .lc-pc.pc-on .lc-cells, .oc-lt .lc-pc.pc-on .lc-of { display:none } .oc-lt .lc-pc.pc-on .lc-graph { margin-top:0 }
 .oc-lt .pc-draw svg { display:block; max-width:100% } .oc-lt .pc-note { display:block; color:var(--faint); font-size:12px }
 .oc-lt .pc-read { height:2.9em; overflow:hidden; color:var(--faint); font-size:12px; font-variant-numeric:tabular-nums; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical }
-.oc-lt .pc-read.on { color:var(--text) }
+.oc-lt .pc-read.on { color:var(--text) } .oc-lt .lc-notes .pc-dupe { visibility:hidden }
 .oc-lt .pc-sel { fill:none; stroke:var(--text); stroke-width:1.5; pointer-events:none } .oc-lt .pc-sel line { stroke:var(--line3); stroke-width:1 } .oc-lt .pc-sel rect { fill:var(--lift-50) }

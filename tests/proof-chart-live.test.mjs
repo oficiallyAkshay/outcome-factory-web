@@ -53,6 +53,8 @@ for (const b of document.querySelectorAll('.oc-lt')) {
     pc.focus({ preventScroll: true }); o.focused = read.textContent;
     for (const k of ['ArrowLeft', 'ArrowLeft', 'ArrowRight', 'Home', 'End']) { ev(pc, 'keydown', { key: k }); o.keys.push(read.textContent); }
     o.sel = svg.querySelectorAll('.pc-sel').length;
+    ev(pc, 'keydown', { key: 'End' }); o.dupes = [...b.querySelectorAll('.lc-notes .pc-dupe')].length; o.notes = b.querySelectorAll('.lc-notes [data-at]').length;
+    ev(host, 'pointerleave', {}); o.pc = pc.querySelector('.pc-note')?.textContent ?? '';
   }
   const r1 = b.getBoundingClientRect(); o.moved = [r1.left - r0.left, r1.top - r0.top, r1.width - r0.width, r1.height - r0.height];
   o.out = [...b.querySelectorAll('*')].filter(e => { const x = e.getBoundingClientRect(); return x.width && (x.left < r1.left - 0.5 || x.right > r1.right + 0.5); }).length;
@@ -90,6 +92,11 @@ test('each form of proof draws its readings with the library; a reading is marke
       assert.match(r.focused, / · /, `${k}: focus marks the newest reading`);
       assert.equal(r.sel, 1, `${k}: one reading marked`);
     }
+    assert.equal(res.count.idle, '', 'nothing stands as a hint under a chart at rest');
+    assert.match(res.passes.pc, /Next check in 23h/, 'the passes chart keeps the next check');
+    assert.match(res.yesno.pc, /Next check in 23h/);
+    assert.equal(res.passes.dupes, 1, 'the marked unread reading hides its line below, so its reason shows once');
+    assert.equal(res.count.notes, 1);
     assert.match(res['line-none'].note, /No reading yet/);
     assert.match(res['line-one'].note, /One reading so far/);
     assert.match(res['line-cut'].note, /Earlier readings are not shown; held since/);

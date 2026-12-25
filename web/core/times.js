@@ -3,6 +3,7 @@
 // A row: { at, kind: read | poll | save | restart | draw, ms, jobs, ok, what } and no other field. `what` is the route with its ids as {id};
 // `jobs` is the number of jobs running when the call or click was made. No ticket id, text or name is ever kept.
 import { TIMES_SEND_MS, TIMES_READ_LIMIT_MS, TIMES_STOPPED_MS, TIMES_AWAY_MS, TIMES_CLICK_STALE_MS } from './timing.js';
+import { send, TYPES, canTimes } from './bridge.js';
 import { KEYS, local, kept, set, remove } from './persist.js';
 
 const KEEP_ROWS = 500; // the window keeps this many unsent rows; the oldest go first
@@ -26,7 +27,7 @@ export const leftOut = (method, path) => OUT.some(o => o.m === method && o.re.te
 export const routeOf = (method, path) => `${method} ${clean(path).replace(/^(tickets|outcomes|lessons|lanes|streams|reports|roles|integrations)\/(?!order$)[^/]+/, '$1/{id}/').replace(/\/\/+/g, '/').replace(/\/$/, '').replace(/\/lines\/[^/]+/, '/lines/{id}').replace(/\/layout\/[^/]+\/[^/]+$/, '/layout/{id}/{id}')}`;
 
 const realTimeout = globalThis.setTimeout.bind(globalThis); // kept at load: a page or a test that swaps the clock's timers never sees this one
-let env = { jobs: () => 0, now: () => globalThis.performance?.now?.() ?? Date.now(), wall: () => new Date().getTime(), store: () => local(), hidden: () => globalThis.document?.visibilityState === 'hidden', raf: f => (globalThis.requestAnimationFrame ?? (g => setTimeout(g, 16)))(f), after: (f, ms) => realTimeout(f, ms) };
+let env = { jobs: () => 0, now: () => globalThis.performance?.now?.() ?? Date.now(), wall: () => new Date().getTime(), store: () => local(), hidden: () => globalThis.document?.visibilityState === 'hidden', raf: f => (globalThis.requestAnimationFrame ?? (g => setTimeout(g, 16)))(f), after: (f, ms) => realTimeout(f, ms), mirror: rows => { if (canTimes()) send(TYPES.times, { rows }); } };
 export const configureTimes = (o = {}) => { env = { ...env, ...o }; };
 // The rows are parsed from the store once and written back in one write for a burst of calls: a page change makes hundreds of reads,
 // and parsing and writing the whole list for each of them was most of the time a click took on a big board.
@@ -44,14 +45,21 @@ const save = rows => { // storage full or off: the rows of this minute are lost,
   const kept_ = rows.slice(-KEEP_ROWS), raw = JSON.stringify(kept_);
   if (set(KEYS.windowTimes, raw, env.store())) last = { raw, rows: kept_ };
 };
-const flushRows = () => { flushing = false; const rows = pendingRows; pendingRows = null; if (rows) save(rows); };
+// Page clicks and reads also go to the app, which appends them to the board's window-times file (one line each: kind, ms, ok, jobs, ts).
+// This runs in the timer after the draw, never in it, and a failure is dropped: the file is the proof's, never the page's.
+let mirrorRows = [];
+const mirrorOut = () => { const rows = mirrorRows; mirrorRows = []; if (rows.length) try { env.mirror(rows); } catch { /* the page goes on */ } };
+const flushRows = () => { flushing = false; const rows = pendingRows; pendingRows = null; if (rows) save(rows); mirrorOut(); };
 export const heldRows = () => { flushRows(); return load(); };
-export const clearRows = () => { pendingRows = null; last = null; remove(KEYS.windowTimes, env.store()); };
+export const clearRows = () => { pendingRows = null; mirrorRows = []; last = null; remove(KEYS.windowTimes, env.store()); };
 
 const jobsNow = () => { try { const n = Math.round(env.jobs()); return n > 0 ? n : 0; } catch { return 0; } }; // a count that cannot be read is 0: timing never throws into a click
 export function record(kind, what, ms, ok, jobs = jobsNow()) {
   if (!Number.isFinite(ms)) return;
-  pendingRows = [...load(), { at: env.wall(), kind, ms: Math.round(ms), jobs, ok: !!ok, what }].slice(-KEEP_ROWS);
+  const at = env.wall();
+  pendingRows = [...load(), { at, kind, ms: Math.round(ms), jobs, ok: !!ok, what }].slice(-KEEP_ROWS);
+  if (kind === 'draw' || kind === 'read') mirrorRows.push({ kind, ms: Math.round(ms), ok: !!ok, jobs, ts: at });
+  if (mirrorRows.length > KEEP_ROWS) mirrorRows.splice(0, mirrorRows.length - KEEP_ROWS);
   if (!flushing) { flushing = true; env.after(flushRows, 250)?.unref?.(); }
 }
 

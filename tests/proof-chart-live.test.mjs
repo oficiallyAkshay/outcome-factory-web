@@ -54,6 +54,9 @@ for (const b of document.querySelectorAll('.oc-lt')) {
     for (const k of ['ArrowLeft', 'ArrowLeft', 'ArrowRight', 'Home', 'End']) { ev(pc, 'keydown', { key: k }); o.keys.push(read.textContent); }
     o.sel = svg.querySelectorAll('.pc-sel').length;
     ev(pc, 'keydown', { key: 'End' }); o.dupes = [...b.querySelectorAll('.lc-notes .pc-dupe')].length; o.notes = b.querySelectorAll('.lc-notes [data-at]').length;
+    const sr2 = svg.getBoundingClientRect(); o.txtOut = [...svg.querySelectorAll('text')].filter(t => { const x = t.getBoundingClientRect(); return x.width && (x.left < sr2.left - 0.5 || x.right > sr2.right + 0.5); }).length;
+    o.gap = [parseFloat(getComputedStyle(read).marginTop), parseFloat(getComputedStyle(read).marginBottom)];
+    if (b.dataset.k === 'count') { o.rings = []; for (const k of ['Home', 'End']) { ev(pc, 'keydown', { key: k }); const q = svg.querySelector('.pc-sel rect').getBoundingClientRect(); const i = k === 'Home' ? 0 : n - 1; o.rings.push([q.top, q.bottom, q.height]); } o.svgH = svg.getBoundingClientRect().height; }
     ev(host, 'pointerleave', {}); o.pc = pc.querySelector('.pc-note')?.textContent ?? '';
   }
   const r1 = b.getBoundingClientRect(); o.moved = [r1.left - r0.left, r1.top - r0.top, r1.width - r0.width, r1.height - r0.height];
@@ -90,8 +93,11 @@ test('each form of proof draws its readings with the library; a reading is marke
       for (const t of [...r.hover, ...r.keys]) assert.match(t, / · [A-Z][a-z]{2} \d+, \d+:\d\d (AM|PM) Eastern · (passed|missed|.+)/, `${k}: value, time in Eastern and result: ${t}`);
       if (n > 1) assert.notEqual(r.keys[3], r.keys[4], `${k}: Home and End reach the two ends`);
       assert.match(r.focused, / · /, `${k}: focus marks the newest reading`);
+      assert.equal(r.txtOut, 0, `${k}: every value stays inside the frame, the first and the last too`);
+      assert.deepEqual(r.gap, [8, 8], `${k}: 8 px above and below the line of facts`);
       assert.equal(r.sel, 1, `${k}: one reading marked`);
     }
+    assert.ok(res.count.rings[0][2] < 60 && res.count.rings[0][2] < res.count.svgH - 14, 'the ring of a count reading fits its bar, not the height up to the goal');
     assert.equal(res.count.idle, '', 'nothing stands as a hint under a chart at rest');
     assert.doesNotMatch(res.passes.pc + res.yesno.pc, /next check/i, 'the next check is told once, in the facts, never in the chart');
     assert.equal(res.passes.dupes, 0, 'the line below keeps its full reason while a reading is marked');

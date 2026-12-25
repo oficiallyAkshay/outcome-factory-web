@@ -24,7 +24,7 @@ function spots(spec, svg) {
 const floorMark = (P, rows, y, c, size = 4.5) => [P.dot(rows.filter(d => d.kind === 'skip'), { x: d => d.x, y, r: size, symbol: 'diamond2', stroke: c.text, fill: 'none', strokeWidth: 1.8 }),
   P.text(rows.filter(d => d.kind === 'un'), { x: d => d.x, y, text: () => '?', fill: c.text, fontSize: 14, fontWeight: 700, stroke: c.bg, strokeWidth: 3, paintOrder: 'stroke' })];
 // A missed reading keeps its value on the chart (above its dot or its cell) without hover, in the miss's own text colour.
-const missWord = (P, rows, c, over) => P.text(rows, { ...over, text: 'word', dy: over.dy ?? -10, fill: c.badText, fontSize: 11, fontWeight: 600, stroke: c.bg, strokeWidth: 4, paintOrder: 'stroke' });
+const missWord = (P, rows, c, over) => P.text(rows, { ...over, textAnchor: over.textAnchor ?? 'middle', text: 'word', dy: over.dy ?? -10, fill: c.badText, fontSize: 11, fontWeight: 600, stroke: c.bg, strokeWidth: 4, paintOrder: 'stroke' });
 function marks(P, spec, c, narrow = false) {
   const rows = spec.pts.map((p, i) => ({ ...p, i, t: new Date(p.at), x: spec.form === 'line' ? new Date(p.at) : i }));
   const fill = d => (d.kind === 'ok' ? c.pass : d.kind === 'no' ? c.bad : 'none');
@@ -72,7 +72,7 @@ function render(P, el, spec) {
   spec.floor = lo + (top - lo) * 0.1;
   const t0 = spec.pts[0]?.at ?? spec.now, t1 = Math.max(spec.end ?? 0, spec.pts.at(-1)?.at ?? 0, t0 + 6e4);
   const svg = P.plot({
-    width: w, height: H[spec.form], marginLeft: 4, marginRight: 4, marginTop: spec.form === 'count' ? 14 : 18, marginBottom: spec.form === 'line' ? 10 : 2, style: { background: 'transparent', overflow: 'visible', fontSize: '11px' },
+    width: w, height: H[spec.form], marginLeft: spec.form === 'line' ? 24 : 4, marginRight: spec.form === 'line' ? 24 : 4, marginTop: spec.form === 'count' ? 14 : 18, marginBottom: spec.form === 'line' ? 10 : 2, style: { background: 'transparent', overflow: 'visible', fontSize: '11px' },
     x: spec.form === 'line' ? { type: 'utc', domain: [new Date(t0), new Date(t1)], axis: null } : { type: 'band', domain: Array.from({ length: all }, (_, i) => i), axis: null, padding: 0.12 },
     y: spec.form === 'line' || spec.form === 'count' ? { domain: [lo, top], axis: null } : { domain: [0, 1], axis: null }, marks: marks(P, spec, c, spec.form !== 'line' && (w - 8) / all < 44)
   });
@@ -86,7 +86,8 @@ function mark(el, svg, spec, i) {
   const read = el.querySelector('.pc-read'), p = spec.pts[i];
   if (!p) { read.textContent = ''; read.classList.remove('on'); return; }
   const s = spots(spec, svg)[i], g = document.createElementNS(SVG, 'g'), h = parseFloat(svg.getAttribute('height')), y = svg.scale('y');
-  const top = y.apply(spec.form === 'count' ? spec.goal : 1), bot = y.apply(0); // a cell's own box: from its floor to its top
+  const flat = spec.form === 'count' && p.v == null; // a count's skipped or unread check sits on the floor: its box is the mark's own
+  const top = flat ? s.cy - 9 : y.apply(spec.form === 'count' ? p.v : 1), bot = flat ? s.cy + 9 : y.apply(0); // a count's bar runs from the floor to its own top, a cell fills its box
   g.setAttribute('class', `pc-sel ${p.kind}`);
   g.innerHTML = spec.form === 'line' ? `<line x1="${s.cx}" x2="${s.cx}" y1="${s.cy + 7}" y2="${h}"/><circle cx="${s.cx}" cy="${s.cy}" r="6.5"/>` : `<rect x="${s.cx - s.w / 2}" y="${top - 1.5}" width="${s.w}" height="${bot - top + 3}" rx="4"/>`;
   svg.append(g); read.textContent = p.say; read.classList.add('on');

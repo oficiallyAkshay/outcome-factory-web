@@ -329,6 +329,6 @@ body.no-nums .oc-tk.n { font-size:0 } body.no-nums .oc-tk.n .oc-tip { font-size:
 .oc-lt .lc-pc .pc-draw, .oc-lt .lc-pc .pc-read { display:none } .oc-lt .lc-pc.pc-on .pc-draw { display:block; position:relative; cursor:crosshair } .oc-lt .lc-pc.pc-on .pc-read { display:block }
 .oc-lt .lc-pc.pc-on .lc-plot, .oc-lt .lc-pc.pc-on .lc-cells, .oc-lt .lc-pc.pc-on .lc-of { display:none } .oc-lt .lc-pc.pc-on .lc-graph { margin-top:0 }
 .oc-lt .pc-draw svg { display:block; max-width:100% } .oc-lt .pc-note { display:block; color:var(--faint); font-size:12px }
-.oc-lt .pc-read { height:13px; line-height:13px; padding-top:0; box-sizing:content-box; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:var(--faint); font-size:12px; font-variant-numeric:tabular-nums }
+.oc-lt .pc-read { height:13px; line-height:13px; margin:8px 0; padding-top:0; box-sizing:content-box; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:var(--faint); font-size:12px; font-variant-numeric:tabular-nums }
 .oc-lt .pc-read.on { color:var(--text) }
 .oc-lt .pc-sel { fill:none; stroke:var(--text); stroke-width:1.5; pointer-events:none } .oc-lt .pc-sel line { stroke:var(--line3); stroke-width:1 } .oc-lt .pc-sel rect { fill:var(--lift-50) }

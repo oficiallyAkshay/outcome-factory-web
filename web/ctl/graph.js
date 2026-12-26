@@ -8,9 +8,9 @@ import { gscope, derive, savedLayout, hasLayout } from '../core/model.js';
 import { byIdFocus, focusAfterPaint, afterPaint } from '../core/mount.js';
 import { step } from '../model/lists.js';
 import { KEYS, set as keep, setJson, writeLayout, local } from '../core/persist.js';
-import { writeSaved, writeNote, writeNoteSize, sendFrame, rememberLayout, restoreLayout } from './layout.js';
+import { writeSaved, writeNote, writeStreamNote, writeNoteSize, sendFrame, rememberLayout, restoreLayout } from './layout.js';
 import { makeFrame, moveFrame, resizeFrame, dropCard, union } from '../model/frames.js';
-import { streamOf, textSize, nodeScope } from '../model/stream-layout.js';
+import { streamOf, textSize, nodeScope, nextStreamNoteId } from '../model/stream-layout.js';
 import { rowOf } from '../model/lanes.js';
 import { fitFrames, CARD } from '../graph/layout.js';
 import { COPIED_MS, LINK_ERR_MS, UNDO_MS, EDIT_HOLD_MS, GRAPH_FLY_DELAY_MS, FIND_RING_MS } from '../core/timing.js';
@@ -454,6 +454,28 @@ export function keepNote(el) {
   if (el.value.trim()) did('note-save');
 }
 register('cnote', ({ e, data }) => { e.preventDefault(); openNote(data.id); });
+// A note about the work stream, in its graph header: a click on it (or on Add note) opens it for typing in place; Enter keeps it,
+// Esc drops what was typed, and an empty one is removed. A save the engine refuses keeps the text open with the reason under it.
+export function openStreamNote(id) {
+  const ws = savedLayout(gscope()).ws;
+  if (!ws || S.r.view !== 'graph') return;
+  S.snote = { id: id === 'new' ? nextStreamNoteId(S.layouts[ws].notes) : id, fresh: id === 'new' };
+  drawNow();
+  focusAfterPaint(() => document.querySelector('.sn-in'), { end: true });
+}
+export async function keepStreamNote(el) {
+  const id = el?.dataset.snote, cur = S.snote;
+  if (!id || cur?.id !== id) return;
+  const ws = savedLayout(gscope()).ws, text = el.value;
+  S.snote = null; // shut at once, so Enter and the click away save once
+  const r = await writeStreamNote(ws, id, text);
+  if (!r.ok) S.snote = { id, fresh: cur.fresh, text, err: r.why || 'The note was not saved.' };
+  else if (text.trim()) did('note-save');
+  drawNow();
+}
+register('snote', ({ e, data }) => { e.preventDefault(); openStreamNote(data.id); });
+on('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && e.target.classList?.contains('sn-in')) { e.preventDefault(); keepStreamNote(e.target); } });
+on('focusout', e => { if (e.target.classList?.contains('sn-in')) keepStreamNote(e.target); });
 // A kept note's text size (S, M, L or XL), picked under its card on hover.
 export function sizeNote(id, sz) { if (writeNoteSize(gscope(), id, sz)) did('text-size'); invalidate(); }
 register('nsize', ({ e, args: [sz], data }) => { e.preventDefault(); sizeNote(data.id, sz); });

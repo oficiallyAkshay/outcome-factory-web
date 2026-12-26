@@ -265,9 +265,15 @@ const graphEdits = g => (S.gnest || !g ? {} : { onUnlink: l => call('graph:unlin
 // The files waiting in the answer and goal boxes (views/attach.js), as the views read them.
 // voice: the app can record a voice note; rec: the box recording one; play: the note that plays (views/voice.js).
 const attachView = () => ({ items: S.attach, menu: S.attachMenu, drag: S.attachDrag, msg: S.attachMsg, grab: canGrab(), voice: canVoice(), rec: S.voice, play: S.play, now: Date.now() });
+// The open work stream's notes for its graph header, null where the engine keeps none (no layout route, or the layout not read yet).
+function streamNotesView() {
+  const l = savedLayout(gscope());
+  return l.ws ? { items: l.streamNotes, edit: S.snote } : null;
+}
 function graphOpts(vm) {
   const { selO } = vm.graphView;
   return { sel: S.r.ticket, msg: S.gmsg, msgWhy: S.gmsgWhy, sign: S.gsign, deps: S.deps ? S.depsOn : null, search: S.gfind ?? null, hits: vm.hits, findAt: S.gfindAt, ws: S.r.ws ?? null, wsPause: vm.pause, wsSlots: S.r.ws ? streamSlots(S.laneCfg, S.r.ws, S.stats) : null, slotsOf: id => streamSlots(S.laneCfg, id, S.stats), pending: S.pending, tap: S.ghTap, nums: S.nums, hideDone: !!S.hideDone[S.r.ws ?? ''], meters: S.missing.has('meters') ? null : S.meterOn, arrange: arrangeOf(gscope()), undo: S.gundo?.text ?? null,
+    streamNotes: S.r.ws ? streamNotesView() : null,
     sheet: S.r.ticket && !selO && !vm.outById[S.r.ticket] ? sheetFor(S.r.ticket, false, vm) : '' };
 }
 // The mic of one answer or goal field: null where nothing can hear it (a browser, an older app), else that field's dictation.

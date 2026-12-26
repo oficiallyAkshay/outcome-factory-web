@@ -30,7 +30,7 @@ export const savedName = () => kept(KEYS.name) ?? '';
 // The stored spots and frames of a graph level: the engine's for a work stream it keeps (ctl/layout.js), else this browser's.
 export function savedLayout(scope, s = S) {
   const ws = streamOf(scope), l = ws ? s.layouts[ws] : null;
-  if (!l) return { ws: null, saved: readLayout(local(), scope), frames: [], notes: {}, noteSizes: {} };
+  if (!l) return { ws: null, saved: readLayout(local(), scope), frames: [], notes: {}, noteSizes: {}, streamNotes: [] };
   const v = viewOf(l);
   return { ws, ...v, saved: { ...readLayout(local(), nodeScope(scope)), ...v.saved } };
 }

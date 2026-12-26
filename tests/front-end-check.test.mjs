@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { clickable, compare, plantsCaught, same, stable, record, findChrome, FAIL, SIZES, SCREENS } from '../scripts/front-end-check.mjs';
+import { clickable, compare, plantsCaught, same, stable, record, findChrome, openChrome, STATE, ASSETS, agreed, FAIL, SIZES, SCREENS } from '../scripts/front-end-check.mjs';
 
 const model = () => ({ sizes: {
   desktop: { home: { controls: [{ k: 'button|go|Go#0', x: 10, y: 10, w: 80, h: 30 }, { k: 'a||Docs#0', x: 100, y: 10, w: 50, h: 30 }], actions: { 'key ?': { changed: true }, 'key Escape': { changed: false }, 'click button|go|Go#0': { changed: true } } } },
@@ -104,9 +104,32 @@ test('a form is never clicked: only buttons and links the page acts on, in view,
   assert.equal(clickable({ ...c('a|x|X#0'), inView: false }), false);
 });
 
+test('a pick that moves from one option to another reads as a changed state', () => {
+  // Two options, A picked then B picked: the same words, and the same classes once sorted, so only each control's own name tells them apart.
+  const read = picked => {
+    const opt = key => ({ dataset: { act: `gpick:T:${key}` }, id: '', name: '', className: key === picked ? 'op pick' : 'op', getAttribute: n => (n === 'aria-checked' ? String(key === picked) : null), checked: undefined });
+    const opts = [opt('A'), opt('B')], main = { innerText: 'One\nTwo', scrollHeight: 10 };
+    const document = { getElementById: () => main, body: main, documentElement: { scrollHeight: 10 }, querySelectorAll: sel => (sel.startsWith('[data-act]') ? opts : opts) };
+    return new Function('document', 'location', `return ${STATE}`)(document, { hash: '#/x' });
+  };
+  assert.notEqual(read('A'), read('B'));
+  assert.equal(read('A'), read('A'));
+});
+
 test('the recorded sizes and screens are the three sizes and the page screens', () => {
   assert.deepEqual(Object.keys(SIZES), ['desktop', 'phone', 'mac']);
   assert.ok(Object.keys(SCREENS).length >= 6);
+});
+
+// Without this the page ran on the real clock with its animations on, so two recordings read what the runner's speed made of them.
+test('the recorded page has its clock stopped and its animations off', { skip: !findChrome() && 'no Chrome here' }, async () => {
+  const b = await openChrome(findChrome());
+  try {
+    await b.s('Page.navigate', { url: 'data:text/html,<!doctype html><head></head><body><p style="transition: all 9s">x</p>' });
+    for (let i = 0; i < 50 && !(await b.evalIn(`document.readyState === 'complete' && !!document.querySelector('p')`)); i++) await new Promise(r => setTimeout(r, 100));
+    assert.equal(await b.evalIn('new Date().toISOString()'), '2026-01-15T12:00:00.000Z');
+    assert.equal(await b.evalIn(`getComputedStyle(document.querySelector('p')).transitionDuration`), '0s');
+  } finally { b.close(); }
 });
 
 test('two recordings of the real page in Chrome read the same, and a planted bad case is counted in the real model', { skip: !findChrome() && 'no Chrome here', timeout: 240000 }, async () => {
@@ -116,4 +139,40 @@ test('two recordings of the real page in Chrome read the same, and a planted bad
   assert.ok(cells.every(c => c.controls.length > 3), 'the page draws its controls');
   assert.equal(compare(a, b).count, 0, compare(a, b).first.join('; '));
   assert.ok(plantsCaught(a), 'a moved and a dead button are counted in the real model');
+});
+
+test('a recording waits for the page fonts and pictures before it measures any control', async () => {
+  const seen = [];
+  const doc = { fonts: { ready: new Promise(r => setTimeout(() => { seen.push('fonts'); r(); }, 20)) }, images: [{ complete: true }, { complete: false, set onload(f) { setTimeout(() => { seen.push('image'); f(); }, 20); }, set onerror(f) {} }] };
+  await new Function('document', 'return ' + ASSETS)(doc);
+  assert.deepEqual(seen.sort(), ['fonts', 'image']);
+});
+
+test('a screen reads as the places two loads in a row agree on', async () => {
+  const run = async seq => { let n = 0; const got = await agreed(async () => seq[n++], { tries: 4 }); return [got, n]; };
+  assert.deepEqual(await run(['a', 'b', 'b', 'c']), ['b', 3]);
+  assert.deepEqual(await run(['a', 'a']), ['a', 2]);
+  assert.deepEqual(await run(['a', 'b', 'c', 'd']), ['d', 4]);
+});
+
+test('the page draws again once its font has arrived, so a box is not left at the height it had in the fallback font, and the graph opens its first view again', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../web/app.js', import.meta.url), 'utf8');
+  assert.match(src, /st\.view = null; invalidate\(\);[\s\S]*fonts\?\.ready\?\.then\(again\)[\s\S]*addEventListener\?\.\('loadingdone', again\)/);
+});
+
+test('a graph view nobody has moved is placed again when the floating tools change height, and a moved view stays', async () => {
+  const { readFileSync } = await import('node:fs');
+  const render = readFileSync(new URL('../web/graph/render.js', import.meta.url), 'utf8');
+  assert.match(render, /if \(st\.view && !st\.touched && st\.edge !== edge\) st\.view = null;/);
+  assert.match(render, /st\.touched = false; st\.edge = edge;/);
+  const input = readFileSync(new URL('../web/graph/input.js', import.meta.url), 'utf8');
+  assert.equal((input.match(/st\.touched = true/g) ?? []).length, 4, 'every pan, drag and zoom marks the view as moved');
+});
+
+test('a click is judged against the page read right before it, so a late redraw is not counted as the click', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../scripts/front-end-check.mjs', import.meta.url), 'utf8');
+  assert.match(src, /const was = await act\(\); if \(was !== false/);
+  assert.match(src, /const was = await settled\(b\.evalIn\);\s*await clickAt\(b\.s, now\.cx, now\.cy\);\s*return was;/);
 });

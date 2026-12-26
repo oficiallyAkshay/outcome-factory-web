@@ -164,11 +164,12 @@ export async function record({ sizes = SIZES, screens = SCREENS, keys = KEYS, cl
       model.sizes[size] = {};
       for (const [screen, hash] of Object.entries(screens)) {
         await load(hash);
-        const found = await b.evalIn(CONTROLS), before = await settled(b.evalIn);
+        await settled(b.evalIn);
+        const found = await b.evalIn(CONTROLS);
         if (picturesDir) { mkdirSync(picturesDir, { recursive: true }); writeFileSync(join(picturesDir, `${size}-${screen}.png`), Buffer.from((await b.s('Page.captureScreenshot', { format: 'png' })).result.data, 'base64')); }
         const actions = {};
         // Whether the action changes the page: tried up to three times, so a click that missed while the page was still arriving is not dead.
-        const tries = async act => { for (let i = 0; i < 3; i++) { await load(hash); if (await act() && (await settled(b.evalIn)) !== before) return true; } return false; };
+        const tries = async act => { for (let i = 0; i < 3; i++) { await load(hash); const was = await settled(b.evalIn); if (await act() && (await settled(b.evalIn)) !== was) return true; } return false; };
         for (const key of keys) actions[`key ${key}`] = { changed: await tries(async () => { await pressKey(b.s, key); return true; }) };
         for (const c of found.filter(c => c.act && !c.ext && c.inView).slice(0, clicks)) actions[`click ${c.k}`] = { changed: await tries(async () => {
           const now = (await b.evalIn(CONTROLS)).find(d => d.k === c.k);

@@ -8,7 +8,7 @@ export const chatRoute = id => ({ method: 'POST', path: `/api/outcomes/${encodeU
 // box and after a new round opens. GET gives { messages }, POST sends one message to the read-only reply agent.
 export const questionChatRoute = id => ({ method: 'POST', path: `/api/questions/${encodeURIComponent(id)}/chat`, history: `/api/questions/${encodeURIComponent(id)}/chat` });
 const QUESTION_WORDS = { placeholder: 'Ask a question here. Write your answer in the answer field above.', emptyTitle: 'Nothing asked yet',
-  emptyText: 'Ask about the question, its options or its document. The reply comes from a separate agent that only reads.', reading: 'Reading the question' };
+  emptyText: 'Ask about the question, its options or the file it holds. The reply comes from a separate agent that only reads.', reading: 'Reading the question' };
 async function history(id, fetchFn) {
   const r = await fetchFn(`${base()}${questionChatRoute(id).history}`, { headers: token() ? { authorization: `Bearer ${token()}` } : {} });
   if (!r.ok) throw new Error(`history ${r.status}`);

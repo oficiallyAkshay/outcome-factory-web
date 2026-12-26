@@ -58,14 +58,14 @@ function historyPart(d, m) {
 // controls the state did not put first. The details share a name, so one is open at a time.
 function moreHtml(m, d, o) {
   const k = m.action?.kind, ctl = [];
-  if (m.others) ctl.push(`<div class="p2-others">${plural(m.others, 'more open question')}: <a class="lnk" href="#/needs/${encodeURIComponent(d.id)}">answer them after the first</a></div>`);
   if (k !== 'redo' && m.state !== 'cancelled') ctl.push(redoFormHtml(o.redo, o.live));
   if (k !== 'note' && !['cancelled', 'done'].includes(m.state)) ctl.push(noteFormHtml(d, o.note));
   const part = (key, title, body) => `<details class="p2-part" name="p2" data-part="${key}"><summary>${title}</summary><div class="p2-below">${body}</div></details>`;
   const parts = [part('brief', 'Brief', briefPart(d)), part('decisions', 'Decisions', decisionsPart(d, m, o)), part('history', 'History', historyPart(d, m))];
   const c = ctl.filter(Boolean).join('');
+  if (m.others) parts.splice(0, 0, part('others', plural(m.others, 'more open question'), `<div class="p2-others"><a class="lnk" href="#/needs/${encodeURIComponent(d.id)}">Answer them after the first</a></div>`));
   const redo = k !== 'redo' && m.state !== 'cancelled', note = k !== 'note' && !['cancelled', 'done'].includes(m.state);
-  if (c) parts.push(part('actions', redo && note ? 'Redo or add a note' : redo ? 'Redo' : note ? 'Add a note' : 'More questions', c));
+  if (c) parts.push(part('actions', redo && note ? 'Redo or add a note' : redo ? 'Redo' : 'Add a note', c));
   return `<div class="p2-more">${parts.join('')}</div>`;
 }
 

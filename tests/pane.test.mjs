@@ -230,3 +230,13 @@ test('a done ticket with no result says its merged pull request title, else its 
   assert.doesNotMatch(m.sentence, /holds no result/);
   assert.match(paneModel(T('X-1', { stage: 'done' }), opts()).sentence, /holds no result/);
 });
+
+test('a done ticket shows its stored proof result and its newest run, whatever order the runs come in', () => {
+  const entries = [{ kind: 'proof', at: 1, body: { text: 'Merged pull request #215: Jump physics.' } }];
+  const old = { state: 'done', started: NOW - 9e6, ended: NOW - 8e6 }, fresh = { state: 'done', started: NOW - 4e6, ended: NOW - 3e6 };
+  assert.equal(paneModel(T('X-1', { stage: 'done', entries, runs: [fresh, old] }), opts()).sentence, 'Merged pull request #215: Jump physics.');
+  const failed = { state: 'failed', started: NOW - 2e8, ended: NOW - 1.1e8 }, fin = { state: 'done', started: NOW - 1e8, ended: NOW - 1e8 + 1 };
+  assert.match(paneModel(T('X-1', { stage: 'done', runs: [failed, fin] }), opts()).sentence, /finished/i);
+  const lateFail = { state: 'failed', started: NOW - 5e6, ended: NOW - 4e6 };
+  assert.match(paneModel(T('X-1', { stage: 'stopped', runs: [lateFail, fin] }), opts()).sentence, /last run ended: failed/i);
+});

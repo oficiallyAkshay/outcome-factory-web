@@ -2,6 +2,8 @@
 // It touches no page state and no DOM (it reads the page's own address and the token meta tag once, when first asked).
 // `configure` lets a test give its own base, token and fetch.
 
+import { timeCall, flushTimes, startTimes } from './times.js';
+
 let cfg = { base: undefined, token: undefined, fetch: undefined };
 export const configure = (o = {}) => { cfg = { ...cfg, ...o }; };
 
@@ -32,13 +34,20 @@ export const useFetch = f => { cfg = { ...cfg, fetch: f }; };
 
 // What an engine error answer says it is (its `error` field), cut short; null when the answer holds none.
 const errorReason = async r => { try { const e = (await r.json())?.error; return typeof e === 'string' && e.trim() ? e.trim().slice(0, 200) : null; } catch { return null; } };
-export async function get(path) {
+// Time one call from the ask to the full answer (core/times.js): a thrown error with a status is the engine answering.
+async function timed(method, path, run, opts) {
+  const done = timeCall(method, path, opts);
+  try { const r = await run(); done(); return r; } catch (e) { done({ error: e, status: e?.status }); throw e; }
+}
+export const get = (path, opts) => timed('GET', path, () => read(path), opts);
+async function read(path) {
   const r = await call(`${base()}/api/${path}`, () => ({ cache: 'no-store', headers: auth() }));
   if (!r.ok) throw Object.assign(new Error(`${path}: HTTP ${r.status}`), { status: r.status, reason: await errorReason(r) });
   return r.json();
 }
 // A stored file's text (a question's report).
-export async function getText(path) {
+export const getText = path => timed('GET', path, () => readText(path));
+async function readText(path) {
   const r = await doFetch(`${base()}/api/${path}`, { headers: auth() });
   if (!r.ok) throw Object.assign(new Error(`HTTP ${r.status}`), { status: r.status });
   return r.text();
@@ -48,10 +57,12 @@ export async function getText(path) {
 let gen = 0;
 export const dataGen = () => gen;
 export const bumpData = () => { gen++; };
-export async function post(path, body, method = 'POST') {
+// `key`: the save's one idempotency-key, the same each time the save is sent again (core/save.js); the engine stores a key once.
+export const post = (path, body, method = 'POST', { key, since } = {}) => timed(method, path, () => write(path, body, method, key), { since });
+async function write(path, body, method, key) {
   gen++;
   try {
-    const r = await call(`${base()}/api/${path}`, () => ({ method, headers: auth({ 'content-type': 'application/json' }), body: JSON.stringify(body) }));
+    const r = await call(`${base()}/api/${path}`, () => ({ method, headers: auth({ 'content-type': 'application/json', ...(key ? { 'idempotency-key': key } : {}) }), body: JSON.stringify(body) }));
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw Object.assign(new Error(j.error ?? `HTTP ${r.status}`), { status: r.status, code: j.code, details: j.details, answer: j });
     return j;
@@ -64,9 +75,14 @@ export async function report(path, body) {
   catch { return false; }
 }
 
+// The timing rows go to the engine in one write; the engine answering is the only thing that drops them from the window's storage.
+export const sendTimes = () => flushTimes(rows => report('window-times', { rows }));
+export const startSendingTimes = () => startTimes(rows => report('window-times', { rows }));
+
 // A file's own bytes (an attachment), its type in the header, the name in the path's query. A File or Blob goes as its bytes in an
 // ArrayBuffer: the Mac app's page loads through its own scheme handler, and WebKit gives that handler no body for a Blob (the engine got 0 bytes).
-export async function postFile(path, data, type = 'application/octet-stream') {
+export const postFile = (path, data, type) => timed('POST', path, () => writeFile(path, data, type));
+async function writeFile(path, data, type = 'application/octet-stream') {
   gen++;
   try {
     const body = typeof data?.arrayBuffer === 'function' ? await data.arrayBuffer() : data;
@@ -81,10 +97,10 @@ export async function postFile(path, data, type = 'application/octet-stream') {
 // (an upgrade may bring the route) or the page reloads. The set is shown in the bar (view.missingHtml). A 404 on one ticket's own
 // read (tickets/<id>/...) is a ticket that does not exist, an old link: it answers null and marks no route missing; a 405 there does.
 export const missing = new Set();
-export async function optional(path) {
+export async function optional(path, opts) {
   const key = path.split('?')[0];
   if (missing.has(key)) return null;
-  try { return await get(path); } catch (e) {
+  try { return await get(path, opts); } catch (e) {
     if (e.status !== 404 && e.status !== 405) throw e;
     if (e.status === 405 || !/^tickets\/[^/]+\//.test(key)) missing.add(key);
     return null;

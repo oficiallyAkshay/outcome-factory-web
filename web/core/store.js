@@ -137,6 +137,7 @@ export const makeState = () => ({
   reading: new Map(), // answers sent and not yet read by the engine, by ticket
 
   // ---- ui: Home, Setup, Learning ---------------------------------------------------------------------------
+  saveWaits: {}, // key -> true of each save that waits for the engine to come back (core/save.js): the control says so and the save goes once
   pending: {}, // controls waiting for the engine (a write in flight), by name
   smsg: null, // the result of the last Setup write
   lorder: null, // the work stream order a Home drag shows before the engine keeps it (ctl/lanes.js), every lane id

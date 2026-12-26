@@ -1,5 +1,5 @@
 // Marks on the card: no role mark on a cell, no findings chip on a done ticket, one tip at a time and never over the row.
-// Cells use the one alphabet (web/model/cells.js CELLS: d r p q g x n, class c-<letter>); the card context comes in as ctx (tests/helpers/ctx.mjs).
+// Cells use the one alphabet (web/model/cells.js CELLS: d r a p q g x n, class c-<letter>); the card context comes in as ctx (tests/helpers/ctx.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

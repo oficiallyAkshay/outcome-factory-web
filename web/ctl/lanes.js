@@ -1,6 +1,6 @@
 // The lane editor on Setup: it works on a draft; Save sends it whole.
 import { S, invalidate, releaseDraw } from '../core/store.js';
-import { post } from '../core/api.js';
+import { send } from '../core/save.js';
 import { register, on } from '../core/dispatch.js';
 import { laneDraft, laneEdit, lanesSave, lanesMsg, typedCount, clamp } from '../model/setup.js';
 import { load } from './load.js';
@@ -12,7 +12,7 @@ export const draftNow = () => (S.ldraft ??= laneDraft(S.laneCfg));
 export async function lanesWrite(act) {
   if (act === 'lanes:save') {
     const req = lanesSave(S.ldraft); S.pending.lanes = true; S.smsg = null; invalidate();
-    try { await post('lanes', req.body, 'PUT'); S.ldraft = null; S.smsg = { id: 'lanes', ...lanesMsg(null) }; }
+    try { await send('lanes', req.body, 'PUT'); S.ldraft = null; S.smsg = { id: 'lanes', ...lanesMsg(null) }; }
     catch (err) { S.smsg = { id: 'lanes', ...lanesMsg(err) }; }
     delete S.pending.lanes; await load(); return invalidate();
   }
@@ -30,7 +30,7 @@ export async function slotsWrite(id, n) {
   const was = S.laneCfg?.lanes?.find(l => l.id === id), key = `slot:${id}`;
   if (!was || !Number.isInteger(n) || n < 0 || n === was.slots || S.pending[key]) return;
   setSlots(id, n); S.pending[key] = true; S.hmsg = null; invalidate();
-  try { await post(`lanes/${encodeURIComponent(id)}`, { slots: n }); }
+  try { await send(`lanes/${encodeURIComponent(id)}`, { slots: n }, 'POST'); }
   catch (err) {
     if (S.laneCfg?.lanes?.find(l => l.id === id)?.slots === n) setSlots(id, was.slots);
     const msg = `Could not set the slots of ${id}: ${err?.message ?? 'no reason given'}`;
@@ -68,7 +68,7 @@ export async function orderWrite(ids, was) {
   if (ids.join('\n') === was.join('\n')) { if (!S.hdrag) S.lorder = null; return invalidate(); }
   show(ids); S.hmsg = null;
   const key = 'lorder', mine = (S.pending[key] ?? 0) + 1; S.pending[key] = mine;
-  try { await post('lanes/order', { ids }, 'PUT'); }
+  try { await send('lanes/order', { ids }, 'PUT'); }
   catch (err) { if (S.pending[key] === mine && !S.hdrag) { S.laneCfg = inOrder(S.laneCfg, was); S.hmsg = `Could not keep the new order: ${err?.message ?? 'no reason given'}`; } }
   if (S.pending[key] !== mine) return; // a newer move is on its way: its answer reads the engine
   delete S.pending[key];

@@ -6,7 +6,7 @@ import { wsName, cap } from '../model/words.js';
 import { esc } from '../ui/html.js';
 import { ENTER_MS } from '../core/timing.js';
 import { makeHash } from '../model/route.js';
-import { cellOf, segOf, forYou, stateWords } from '../model/cells.js';
+import { cellOf, segOf, forYou, stateWords, cellWord } from '../model/cells.js';
 import { cardHtml as outcomeCard, waitsTip } from '../card/view.js';
 import { FY } from '../ui/fy.js';
 import { cellHtml, cells } from '../ui/cells.js';
@@ -36,7 +36,8 @@ const STATE = { waiting: 'waiting', live: 'working', running: 'working', done: '
 // A graph node's stage as the one cell letter: 'live' is a ticket with an engine run, the other stages are the tracker's.
 // why: a held node's engine reason (model/cells.js), which picks its look.
 export const nodeCell = (st, why = null) => cellOf({ id: 'n', stage: st === 'live' ? 'running' : st, why }, { live: st === 'live' ? new Set(['n']) : new Set() });
-export const segOfStages = (stages, whys = []) => segOf(stages.map((st, i) => ({ id: i, stage: st === 'live' ? 'running' : st, why: whys[i] ?? null })), { live: new Set(stages.flatMap((st, i) => (st === 'live' ? [i] : []))) });
+// reads: which of them have an answer being read (graphData sets it from the page's reading map).
+export const segOfStages = (stages, whys = [], reads = []) => segOf(stages.map((st, i) => ({ id: i, stage: st === 'live' ? 'running' : st, why: whys[i] ?? null })), { live: new Set(stages.flatMap((st, i) => (st === 'live' ? [i] : []))), reading: new Set(reads.flatMap((r, i) => (r ? [i] : []))) });
 // The note under an outcome card of a work stream's graph (look B: a slip joined to the card's foot). It is part of the card, so it
 // moves with it, takes the card's width and wraps, and the card is measured with it (nothing below overlaps it). Its text is never cut.
 // note: { text, edit, can } its text, whether it is being typed, and whether this graph keeps notes (only a work stream's does).
@@ -84,8 +85,8 @@ export function graphCardHtml(n, mini = false, note = null) { // exported for th
   const hold = n.kind === 'ticket' && n.holds?.length && !STATE[n.stage]
     ? { cls: ' wait', html: `<svg class="wring" aria-hidden="true"><rect x=".5" y=".5" rx="7.5"/></svg><div class="ptip wtip" role="tooltip">${waitsTip({ waits: n.holds })}</div>` } : { cls: '', html: '' };
   if (mini) return `<div class="${cls}${hold.cls} mini" data-id="${esc(n.id)}">${hold.html}${ports}<div class="nh"><span class="ni">${esc(n.key)}</span>${tag}${state}</div><div class="nb"><div class="tt">${esc(cap(title))}</div>${f.pics?.length ? faceHtml(n, { pics: f.pics, picsMore: f.picsMore }) : ''}</div></div>`;
-  // The only state words: a running ticket's time, and what a held ticket waits on, in the engine's words (no cell says that).
-  const sw = n.stage === 'live' && f.since != null ? `Running ${rel(f.since, 'dur')}` : n.stage === 'held' ? esc(stateWords(n)) : '';
+  // The only state words: a running ticket's time, an answer being read, and what a held ticket waits on, in the engine's words (no cell says that).
+  const sw = n.stage === 'live' && f.since != null ? `Running ${rel(f.since, 'dur')}` : n.reading ? cellWord('a') : n.stage === 'held' ? esc(stateWords(n)) : '';
   const ts = sw || meta ? `<div class="ts">${sw ? `<span class="sw">${sw}</span>` : ''}${meta ? `<span>${meta}</span>` : ''}</div>` : '';
   return `<div class="${cls}${f.kind ? ` k-${f.kind}` : ''}${hold.cls}" data-id="${esc(n.id)}">${hold.html}${ports}<div class="nh"><span class="ni">${esc(n.key)}</span>${tag}${state}</div>
     <div class="nb">${title && title !== n.key ? `<div class="tt">${esc(cap(title))}</div>` : ''}${faceHtml(n, f)}${ts}</div></div>`;
@@ -260,7 +261,7 @@ export function drawGraph(root, data, { scope = 'all', sel = null, onPick, onOpe
     for (const f of (shownFrames = room.frames)) { const e = fel.get(f.id); if (e) Object.assign(e.style, { top: `${f.y}px`, height: `${f.h}px` }); }
   }
   box._roomK = parseFloat(world.style.getPropertyValue?.('--gk')) || 1;
-  for (const f of frames) { const ns = data.nodes.filter(n => n.frame === f.id); f.seg = segOfStages(ns.map(n => n.stage), ns.map(n => n.why)); }
+  for (const f of frames) { const ns = data.nodes.filter(n => n.frame === f.id); f.seg = segOfStages(ns.map(n => n.stage), ns.map(n => n.why), ns.map(n => n.reading)); }
   // Each stop sign's held zone: a striped area behind the signed card and the cards it holds after it (design C).
   const zones = signZones(signNodes, ownLinks, pos, size);
   const zoneHtml = zones.flatMap(z => z.rects.map((r, i) => `<div class="gsignz${z.tight ? ' tight' : ''}" data-sign="${esc(z.id)}" style="left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px">${i ? '' : `<b${z.tight ? '' : ` style="margin:${z.corner.y - r.y}px 0 0 ${z.corner.x - r.x}px"`}>${z.holds ? 'Held: holds work now' : 'Held by your sign'}</b>`}</div>`)).join('');

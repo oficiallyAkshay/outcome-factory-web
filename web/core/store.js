@@ -91,6 +91,7 @@ export const makeState = () => ({
   meterRemote: kept(KEYS.meterRemote) || '', // the other machine's name in the last read, '' with one machine
   lightRows: kept(KEYS.light) === '1', // closed tickets are read as short rows; one opened or searched is read in full (ctl/load.js). Off by default
   meterOn: kept(KEYS.meters) !== '0', // the graph shows the machine meters (and reads them)
+  snote: null, // the work stream note being typed in the graph header: { id, fresh, text?, err? }
   cnote: null, // the outcome card (graph id) whose note is being typed on a work stream's graph
   garr: { scope: null, on: false, undo: [] }, // Move cards: the graph level the mode is on for, the layout before each change on that level (Cmd+Z, ctl/layout.js rememberLayout), newest last: [{ prev | snap, at, scope }]
   layouts: {}, // stream -> its graph's layout as the engine keeps it (ctl/layout.js), or null: the engine has none, so this browser keeps it

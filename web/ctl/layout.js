@@ -6,7 +6,7 @@ import { get, post, fail } from '../core/api.js';
 import { S, invalidate, pressed } from '../core/store.js';
 import { readLayout, writeLayout, layoutScopes, remove, KEYS, local, oldTextSizes, dropTextSizes } from '../core/persist.js';
 import { savedLayout } from '../core/model.js';
-import { streamOf, outcomeOf, isEmpty, unframed, noteText, storedFrame, textSize, nodeScope } from '../model/stream-layout.js';
+import { streamOf, outcomeOf, isStreamNote, isEmpty, unframed, noteText, storedFrame, textSize, nodeScope } from '../model/stream-layout.js';
 import { CARD } from '../graph/layout.js';
 import { union } from '../model/frames.js';
 import { viewModel } from '../core/vm.js';
@@ -135,6 +135,20 @@ export function writeNote(scope, id, raw, size = null) {
   // A kept note keeps its text size; a removed note's size goes with it, so a new one starts at M.
   if (text !== was) { rememberLayout(scope); put(ws, 'notes', oid, text ? { text, w: size?.w || CARD.outcome, h: size?.h || NOTE_H, ...(was && n.size ? { size: n.size } : {}) } : null); }
   return true;
+}
+
+// A note about the whole work stream (`stream:<n>`): kept like a card's note but no change of the graph, so it is never on the undo
+// list. Says whether the engine kept it; a refusal leaves the typed text with the caller, and `why` is what the graph said.
+export async function writeStreamNote(ws, id, raw) {
+  const text = noteText(raw);
+  if (!ws || !isStreamNote(id) || !S.layouts[ws]) return { ok: false, why: '' };
+  if (text === (S.layouts[ws].notes[id]?.text ?? '')) return { ok: true };
+  const n = fails.get(ws) ?? 0;
+  untracked = true;
+  let p;
+  try { p = put(ws, 'notes', id, text ? { text, w: CARD.outcome, h: NOTE_H } : null); } finally { untracked = false; }
+  await p;
+  return (fails.get(ws) ?? 0) === n ? { ok: true } : { ok: false, why: S.linkErr ?? '' };
 }
 
 // Cmd+Z on a graph level: the layout before each change (a card move, a frame made, moved, sized, named or removed, a note kept)

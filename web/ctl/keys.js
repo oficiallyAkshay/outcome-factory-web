@@ -114,6 +114,7 @@ function escape(e, typing) {
   if (S.r.view === 'new' && (S.peek || S.pmenu)) { S.peek = null; S.pmenu = false; return invalidate(); } // Esc closes the prompt window or menu before the page
   if (S.tmodal) { S.tmodal = false; S.redo = {}; return invalidate(); } // Esc closes the full ticket first, even from its text boxes
   if (S.r.view === 'graph' && S.gsign) { S.gsign = false; return invalidate(); } // Esc ends the Stop sign mode
+  if (S.r.view === 'graph' && S.snote) { S.snote = null; return invalidate(); } // Esc drops the stream note being typed; the kept one stays
   if (S.r.view === 'graph' && S.cnote) { S.cnote = null; return invalidate(); } // Esc drops the note being typed; the kept one stays
   if (S.r.view === 'graph' && !!viewModel().overlay) { S.gshut = S.r.ticket; return invalidate(); } // Esc closes the question box, which has no close button
   if (S.r.view === 'graph' && S.gfind != null) { S.gfind = null; return invalidate(); } // Esc closes Find, even from its box

@@ -1,0 +1,18 @@
+{
+  "badge": "1,787 (7d) \u2022 1,787 (all-time)",
+  "last7": 1787,
+  "last7_short": "1,787",
+  "metric": "clones",
+  "repo": "oficiallyAkshay/outcome-factory-web",
+  "schema": 1,
+  "since": "2026-12-12",
+  "total": 1787,
+  "total_short": "1,787",
+  "updated": "2026-12-26",
+  "window": {
+    "count": 1787,
+    "days": 14,
+    "uniques": 362
+  },
+  "window_short": "1,787"
+}

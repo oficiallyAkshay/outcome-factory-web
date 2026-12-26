@@ -42,7 +42,7 @@ export function compare(base, now) {
     const have = new Map(at.controls.map(c => [c.k, c]));
     for (const c of was.controls) {
       const d = have.get(c.k); have.delete(c.k);
-      if (!d) { n++; note(where, c.k, 'is gone'); } else if (['x', 'y', 'w', 'h'].some(f => Math.abs(d[f] - c[f]) > MOVE)) { n++; note(where, c.k, 'moved'); }
+      if (!d) { n++; note(where, c.k, 'is gone'); } else if (['x', 'y', 'w', 'h'].some(f => Math.abs(d[f] - c[f]) > MOVE)) { n++; note(where, c.k, `moved (${['x', 'y', 'w', 'h'].map(f => `${c[f]}>${d[f]}`).join(' ')})`); }
     }
     for (const k of have.keys()) { n++; note(where, k, 'is new'); }
     for (const [name, a] of Object.entries(was.actions)) {
@@ -149,6 +149,12 @@ export async function stable(read, { need = 3, gap = 400, max = 25, wait = nap }
   for (let i = 0; i < max && same < need; i++) { await wait(gap); last = await read(); const now = JSON.stringify(last); same = now === was ? same + 1 : 0; was = now; }
   return last ?? JSON.parse(was);
 }
+// A screen's places are the ones two loads in a row agree on: the first load of a cold browser can still shift after it has sat still for a while, and a second recording meets it warm. At most `tries` loads; the last read is the answer.
+export async function agreed(read, { tries = 4 } = {}) {
+  let was = await read();
+  for (let i = 1; i < tries; i++) { const now = await read(); if (JSON.stringify(now) === JSON.stringify(was)) return now; was = now; }
+  return was;
+}
 const pressKey = (s, key) => ['keyDown', 'keyUp'].reduce((p, type) => p.then(() => s('Input.dispatchKeyEvent', { type, key, text: key.length === 1 ? key : undefined })), Promise.resolve());
 const clickAt = async (s, x, y) => { for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await s('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 }); };
 
@@ -181,9 +187,7 @@ export async function record({ sizes = SIZES, screens = SCREENS, keys = KEYS, cl
       await b.s('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: size === 'phone' });
       model.sizes[size] = {};
       for (const [screen, hash] of Object.entries(screens)) {
-        await load(hash);
-        await settled(b.evalIn);
-        const found = await stable(() => b.evalIn(CONTROLS));
+        const found = await agreed(async () => { await load(hash); await settled(b.evalIn); return stable(() => b.evalIn(CONTROLS)); });
         if (picturesDir) { mkdirSync(picturesDir, { recursive: true }); writeFileSync(join(picturesDir, `${size}-${screen}.png`), Buffer.from((await b.s('Page.captureScreenshot', { format: 'png' })).result.data, 'base64')); }
         const actions = {};
         // Whether the action changes the page: tried up to three times, so a click that missed while the page was still arriving is not dead.

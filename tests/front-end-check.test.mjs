@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { clickable, compare, plantsCaught, same, stable, record, findChrome, STATE, ASSETS, FAIL, SIZES, SCREENS } from '../scripts/front-end-check.mjs';
+import { clickable, compare, plantsCaught, same, stable, record, findChrome, STATE, ASSETS, agreed, FAIL, SIZES, SCREENS } from '../scripts/front-end-check.mjs';
 
 const model = () => ({ sizes: {
   desktop: { home: { controls: [{ k: 'button|go|Go#0', x: 10, y: 10, w: 80, h: 30 }, { k: 'a||Docs#0', x: 100, y: 10, w: 50, h: 30 }], actions: { 'key ?': { changed: true }, 'key Escape': { changed: false }, 'click button|go|Go#0': { changed: true } } } },
@@ -135,4 +135,11 @@ test('a recording waits for the page fonts and pictures before it measures any c
   const doc = { fonts: { ready: new Promise(r => setTimeout(() => { seen.push('fonts'); r(); }, 20)) }, images: [{ complete: true }, { complete: false, set onload(f) { setTimeout(() => { seen.push('image'); f(); }, 20); }, set onerror(f) {} }] };
   await new Function('document', 'return ' + ASSETS)(doc);
   assert.deepEqual(seen.sort(), ['fonts', 'image']);
+});
+
+test('a screen reads as the places two loads in a row agree on', async () => {
+  const run = async seq => { let n = 0; const got = await agreed(async () => seq[n++], { tries: 4 }); return [got, n]; };
+  assert.deepEqual(await run(['a', 'b', 'b', 'c']), ['b', 3]);
+  assert.deepEqual(await run(['a', 'a']), ['a', 2]);
+  assert.deepEqual(await run(['a', 'b', 'c', 'd']), ['d', 4]);
 });

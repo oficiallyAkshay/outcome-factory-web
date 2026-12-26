@@ -21,7 +21,7 @@ import { tmpdir, homedir } from 'node:os';
 import { join, extname, normalize, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isMain } from './is-main.mjs';
-import { count as auditCount, FAIL as AUDIT_FAIL } from './structure-audit.mjs';
+import { count as auditCount, FAIL as AUDIT_FAIL, auditRepo } from './structure-audit.mjs';
 
 export const FAIL = 999, MAX_AGE = 36e5, MOVE = 2; // a control that shifts or changes size by more than MOVE px has moved
 export const SIZES = { desktop: [1440, 900], phone: [390, 844], mac: [1360, 860] }; // the Mac window opens at 1360 x 860 (mac/main.swift)
@@ -104,8 +104,8 @@ const CONTROLS = `(() => {
   }
   return out;
 })()`;
-// The words on the screen as a sorted list: cells that arrive in another order are not a different state (their places are compared as controls).
-const STATE = `(() => { let h = 5381; const t = (document.getElementById('main') || document.body).innerText.split('\\n').map(l => l.trim()).filter(Boolean).sort().join('\\n') + '|' + location.hash + '|' + document.documentElement.scrollHeight + '|' + (document.getElementById('main') || document.body).scrollHeight + '|' + document.querySelectorAll('button, a[href], input, select, textarea, [data-act]').length;
+// The words on the screen as a sorted list, and which controls are picked, pressed or open (a pick changes no word): cells that arrive in another order are not a different state (their places are compared as controls).
+const STATE = `(() => { let h = 5381; const t = (document.getElementById('main') || document.body).innerText.split('\\n').map(l => l.trim()).filter(Boolean).sort().join('\\n') + '|' + location.hash + '|' + document.documentElement.scrollHeight + '|' + (document.getElementById('main') || document.body).scrollHeight + '|' + document.querySelectorAll('button, a[href], input, select, textarea, [data-act]').length + '|' + [...document.querySelectorAll('[data-act], input, select, textarea')].map(e => [e.className, e.getAttribute('aria-checked'), e.getAttribute('aria-pressed'), e.getAttribute('aria-selected'), e.getAttribute('aria-expanded'), e.checked].join(',')).sort().join(';');
   for (let i = 0; i < t.length; i++) h = (h * 33 + t.charCodeAt(i)) | 0; return String(h >>> 0); })()`;
 // No animation or transition: a panel that slides in would else be measured at whatever width it had when the chart in it was drawn.
 const STILL = `document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '*, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }'; document.head.append(s); });`;
@@ -150,6 +150,10 @@ export async function stable(read, { need = 3, gap = 400, max = 25, wait = nap }
 const pressKey = (s, key) => ['keyDown', 'keyUp'].reduce((p, type) => p.then(() => s('Input.dispatchKeyEvent', { type, key, text: key.length === 1 ? key : undefined })), Promise.resolve());
 const clickAt = async (s, x, y) => { for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await s('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 }); };
 
+// A control the recording clicks: one the page acts on, in view, not a link out. A form is no button: its centre falls on a field or on a gap
+// by a pixel of layout, so a click there does something in one recording and nothing in the next.
+export const clickable = c => c.act && !c.ext && c.inView && !c.k.startsWith('form|');
+
 // Records the model of the page. opts: { sizes, screens, keys, clicks, picturesDir }
 export async function record({ sizes = SIZES, screens = SCREENS, keys = KEYS, clicks = CLICKS, picturesDir, chrome = findChrome() } = {}) {
   if (!chrome) throw new Error('no Chrome here');
@@ -182,7 +186,7 @@ export async function record({ sizes = SIZES, screens = SCREENS, keys = KEYS, cl
         // Whether the action changes the page: tried up to three times, so a click that missed while the page was still arriving is not dead.
         const tries = async act => { for (let i = 0; i < 3; i++) { await load(hash); const was = await settled(b.evalIn); if (await act() && (await settled(b.evalIn)) !== was) return true; } return false; };
         for (const key of keys) actions[`key ${key}`] = { changed: await tries(async () => { await pressKey(b.s, key); return true; }) };
-        for (const c of found.filter(c => c.act && !c.ext && c.inView).slice(0, clicks)) actions[`click ${c.k}`] = { changed: await tries(async () => {
+        for (const c of found.filter(clickable).slice(0, clicks)) actions[`click ${c.k}`] = { changed: await tries(async () => {
           const now = (await b.evalIn(CONTROLS)).find(d => d.k === c.k);
           if (now) await clickAt(b.s, now.cx, now.cy);
           return !!now;
@@ -205,7 +209,15 @@ async function main(argv) {
   if (part === 'audit') { // one number and nothing else, in under a minute, whatever goes wrong
     const stop = setTimeout(() => { process.stdout.write(`${AUDIT_FAIL}\n`); process.exit(0); }, 55e3);
     let out = AUDIT_FAIL;
-    try { out = auditCount(readFileSync(rest[0] || join(dirname(resultPath()), 'structure-audit-result.json'), 'utf8')); } catch { /* unreadable: FAIL */ }
+    try {
+      if (rest[0]) out = auditCount(readFileSync(rest[0], 'utf8'));
+      else { // no file named: audit the repository now (about a second), so no saved result has to exist or be fresh
+        const res = auditRepo(), file = join(dirname(resultPath()), 'structure-audit-result.json');
+        const text = JSON.stringify({ at: Date.now(), count: res.findings.length, files: res.files, findings: res.findings });
+        try { mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, text); } catch { /* the number does not need the saved copy */ }
+        out = auditCount(text);
+      }
+    } catch { /* unreadable: FAIL */ }
     clearTimeout(stop); process.stdout.write(`${out}\n`); return;
   }
   if (part === 'record') {

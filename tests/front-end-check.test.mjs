@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { compare, plantsCaught, same, stable, record, findChrome, FAIL, SIZES, SCREENS } from '../scripts/front-end-check.mjs';
+import { clickable, compare, plantsCaught, same, stable, record, findChrome, FAIL, SIZES, SCREENS } from '../scripts/front-end-check.mjs';
 
 const model = () => ({ sizes: {
   desktop: { home: { controls: [{ k: 'button|go|Go#0', x: 10, y: 10, w: 80, h: 30 }, { k: 'a||Docs#0', x: 100, y: 10, w: 50, h: 30 }], actions: { 'key ?': { changed: true }, 'key Escape': { changed: false }, 'click button|go|Go#0': { changed: true } } } },
@@ -94,6 +94,14 @@ test('stable reads again until the answer stops changing, and gives up after the
   let n = 0;
   await stable(async () => [n++], { max: 4, wait: () => {} });
   assert.equal(n, 5, 'one first read and at most four more');
+});
+
+test('a form is never clicked: only buttons and links the page acts on, in view, not leading out', () => {
+  const c = k => ({ k, act: true, ext: false, inView: true });
+  assert.equal(clickable(c('button|go|Go#0')), true);
+  assert.equal(clickable(c('form|ganswer|Where?#0')), false);
+  assert.equal(clickable({ ...c('a|x|X#0'), ext: true }), false);
+  assert.equal(clickable({ ...c('a|x|X#0'), inView: false }), false);
 });
 
 test('the recorded sizes and screens are the three sizes and the page screens', () => {

@@ -44,23 +44,24 @@ let env = { asleep: () => false, jobs: () => 0, version: () => 0, now: () => glo
 export const configureTimes = (o = {}) => { env = { ...env, ...o }; };
 // The rows are parsed from the store once and written back in one write for a burst of calls: a page change makes hundreds of reads,
 // and parsing and writing the whole list for each of them was most of the time a click took on a big board.
-let last = null, pendingRows = null, flushing = false; // last: { raw, rows } as the store holds them; pendingRows: rows not yet written
+let last = null, pendingRows = null, flushing = false, memoryRows = null; // memoryRows: the rows kept here when the store refuses them // last: { raw, rows } as the store holds them; pendingRows: rows not yet written
 const load = () => {
   if (pendingRows) return pendingRows;
   const raw = kept(KEYS.windowTimes, env.store());
+  if (memoryRows && raw === null) return memoryRows;
   if (last && last.raw === raw) return last.rows;
   let r = []; try { r = JSON.parse(raw ?? 'null'); } catch { /* a broken value is no rows */ }
   r = Array.isArray(r) ? r : [];
   last = { raw, rows: r };
   return r;
 };
-const save = rows => { // storage full or off: the rows of this minute are lost, the page is not
+const save = rows => { // storage full or off: the rows stay in the window's memory until sent, the page is never hurt
   const kept_ = trim(rows), raw = JSON.stringify(kept_);
-  if (set(KEYS.windowTimes, raw, env.store())) last = { raw, rows: kept_ };
+  if (set(KEYS.windowTimes, raw, env.store())) { last = { raw, rows: kept_ }; memoryRows = null; } else memoryRows = kept_.length ? kept_ : null;
 };
 const flushRows = () => { flushing = false; const rows = pendingRows; pendingRows = null; if (rows) save(rows); };
 export const heldRows = () => { flushRows(); return load(); };
-export const clearRows = () => { pendingRows = null; last = null; remove(KEYS.windowTimes, env.store()); };
+export const clearRows = () => { pendingRows = null; last = null; memoryRows = null; remove(KEYS.windowTimes, env.store()); };
 
 const jobsNow = () => { try { const n = Math.round(env.jobs()); return n > 0 ? n : 0; } catch { return 0; } }; // a count that cannot be read is 0: timing never throws into a click
 export function record(kind, what, ms, ok, jobs = jobsNow()) {

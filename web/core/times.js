@@ -63,6 +63,7 @@ const flushRows = () => { flushing = false; const rows = pendingRows; pendingRow
 export const heldRows = () => { flushRows(); return load(); };
 export const clearRows = () => { pendingRows = null; last = null; memoryRows = null; remove(KEYS.windowTimes, env.store()); };
 
+export const now = () => env.now();
 const jobsNow = () => { try { const n = Math.round(env.jobs()); return n > 0 ? n : 0; } catch { return 0; } }; // a count that cannot be read is 0: timing never throws into a click
 export function record(kind, what, ms, ok, jobs = jobsNow()) {
   if (!Number.isFinite(ms)) return;
@@ -74,9 +75,10 @@ export function record(kind, what, ms, ok, jobs = jobsNow()) {
 // ---- A read or a save: from the ask to the full answer ------------------------------------------------------------
 const pending = new Set(); // (a read the page stopped by a page change aborts its fetch: AbortError below)
 // Start timing one call. `done(outcome)` ends it: { ok } or { error } (a thrown error, with `status` when the engine answered). Returns done.
-export function timeCall(method, path, { poll = false } = {}) {
+export function timeCall(method, path, { poll = false, since } = {}) {
   if (leftOut(method, path)) return () => {};
-  const route = routeOf(method, path), t0 = env.now(), hidden0 = env.hidden(), jobs0 = jobsNow();
+  // `since`: a save sent again after the engine was away keeps the time of the click, so its row is the whole wait to the confirmation
+  const route = routeOf(method, path), t0 = since ?? env.now(), hidden0 = env.hidden(), jobs0 = jobsNow();
   const c = { settled: false, t0 };
   const kindOf = (away) => (method === 'GET' ? (poll ? 'poll' : 'read') : away ? 'restart' : 'save');
   const finish = (ok, away, ms = env.now() - t0) => {

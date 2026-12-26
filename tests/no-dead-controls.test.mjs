@@ -79,6 +79,7 @@ const CLICKS = {
   '.us-exact': 'data-act app:exact shows or hides the last share\'s exact data (ctl/setup)',
   '.gwires path.whit': 'a click removes the line (graph/input onUnlink)', '.gfr-x': 'data-act gframe:del: Remove frame (ctl/graph removeFrame)',
   '.gn.ocn > .gnote.add': 'data-act cnote: Add a note under the card (ctl/graph openNote)', '.tsz-b': 'data-act nsize or gframe:size: the text size of a note or a frame name (ctl/graph)',
+  '.sn-add': 'data-act snote: Add note opens the work stream note editor in the graph header (views/graph-chrome.js)',
   '.wn-go': 'data-act wn:note: Show me opens the note\'s detail (ctl/whatsnew)',
   '.attb': 'data-act attmenu: the + menu of an answer or goal box (ctl/attach)', '.atmi': 'data-act attpick or attgrab: pick files or grab a screen region (ctl/attach)', '.atx': 'data-act attrm: remove a file from the box (ctl/attach)',
   '.vplay': 'data-act voiceplay: play or pause a voice note, in a box or on a ticket (ctl/voice)',

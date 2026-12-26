@@ -9,7 +9,7 @@
     "expirationTime": null,
     "keys": {
       "p256dh": "BEZBS0UtVEVTVC1QMjU2REgtTk9ULVJFQUwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-      "auth": "RkFLRS1URVNULUFVVEgtTw"
+      "auth": "fake-test-auth"
     }
   },
   "POST /api/push/subscriptions": {

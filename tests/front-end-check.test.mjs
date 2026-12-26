@@ -169,3 +169,10 @@ test('a graph view nobody has moved is placed again when the floating tools chan
   const input = readFileSync(new URL('../web/graph/input.js', import.meta.url), 'utf8');
   assert.equal((input.match(/st\.touched = true/g) ?? []).length, 4, 'every pan, drag and zoom marks the view as moved');
 });
+
+test('a click is judged against the page read right before it, so a late redraw is not counted as the click', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../scripts/front-end-check.mjs', import.meta.url), 'utf8');
+  assert.match(src, /const was = await act\(\); if \(was !== false/);
+  assert.match(src, /const was = await settled\(b\.evalIn\);\s*await clickAt\(b\.s, now\.cx, now\.cy\);\s*return was;/);
+});

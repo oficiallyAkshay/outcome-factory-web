@@ -58,7 +58,7 @@ let gen = 0;
 export const dataGen = () => gen;
 export const bumpData = () => { gen++; };
 // `key`: the save's one idempotency-key, the same each time the save is sent again (core/save.js); the engine stores a key once.
-export const post = (path, body, method = 'POST', { key } = {}) => timed(method, path, () => write(path, body, method, key));
+export const post = (path, body, method = 'POST', { key, since } = {}) => timed(method, path, () => write(path, body, method, key), { since });
 async function write(path, body, method, key) {
   gen++;
   try {

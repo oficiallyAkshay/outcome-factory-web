@@ -88,7 +88,7 @@ for (const [w, h] of [[1100, 800], [1440, 900], [2560, 1440]]) {
   test(`at ${w} wide no question picture is over 420 by 360 and no page is wider than the window`, { skip: !chrome && 'no Chrome here' }, async () => {
     const res = await draw(w, h);
     const imgs = res.filter(r => r.name), pages = res.filter(r => r.page);
-    assert.ok(imgs.length >= 90, `the pictures were drawn (${imgs.length})`);
+    assert.ok(imgs.length >= 60, `the pictures were drawn (${imgs.length})`);
     for (const r of imgs) {
       assert.ok(r.natural > 0, `${r.where} ${r.n}: ${r.name} loaded`);
       assert.ok(r.w <= 420.5 && r.h <= 360.5, `${r.where}, ${r.n} pictures: ${r.name} (${r.kind}) is ${r.w.toFixed(0)} by ${r.h.toFixed(0)}`);

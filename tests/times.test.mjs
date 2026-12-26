@@ -178,3 +178,30 @@ test('a burst of reads never pushes a save out of the rows the window holds', as
   assert.ok(rows.length <= 500, 'the window keeps at most 500 rows');
   assert.equal(rows.filter(x => x.kind === 'save').length, 1, 'the save is still held');
 });
+
+test('in the Mac app a window the page calls hidden still times its saves and clicks; asleep does not', async () => {
+  const { hiddenNow } = await import('../web/core/times.js');
+  assert.equal(hiddenNow({ app: true, sleeping: false, visibility: 'hidden' }), false);
+  assert.equal(hiddenNow({ app: true, sleeping: true, visibility: 'visible' }), true);
+  assert.equal(hiddenNow({ app: false, sleeping: false, visibility: 'hidden' }), true);
+});
+
+test('a window whose storage refuses every write still sends its save and draw rows', async () => {
+  const sent = []; let t = 1000;
+  configureTimes({ now: () => t, wall: () => 5, hidden: () => false, jobs: () => 4, after: () => ({ unref() {} }), raf: f => f(), store: () => ({ getItem: () => null, setItem() { throw new Error('full'); }, removeItem() {} }) });
+  clearRows();
+  configure({ base: '', token: '', fetch: async (url, init = {}) => {
+    const path = String(url).replace(/^.*?\/api\//, '');
+    if (path.startsWith('window-times')) { sent.push(...JSON.parse(init.body).rows); return { ok: true, status: 200, json: async () => ({}) }; }
+    t += 30; return { ok: path !== 'tickets/T-1/note', status: path !== 'tickets/T-1/note' ? 200 : 409, json: async () => ({ error: 'no' }) };
+  } });
+  await post('tickets/T-1/answer', { a: 1 });
+  await post('tickets/T-1/note', { a: 1 }).catch(() => {});
+  clicked(); t += 20; drawn({ view: 'home' });
+  assert.equal(await sendTimes(), true);
+  assert.deepEqual(sent.map(({ kind, what, ok, jobs }) => ({ kind, what, ok, jobs })), [
+    { kind: 'save', what: 'POST tickets/{id}/answer', ok: true, jobs: 4 },
+    { kind: 'save', what: 'POST tickets/{id}/note', ok: false, jobs: 4 },
+    { kind: 'draw', what: 'page home', ok: true, jobs: 4 }]);
+  clearRows();
+});

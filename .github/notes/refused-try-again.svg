@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 384" width="640" height="384" role="img" aria-label="The menu bar menu shows a refused call with its reason and a Try again item under it">
+<title>The menu bar menu shows a refused call with its reason and a Try again item under it</title>
+<defs><pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="rgba(255,255,255,.08)"/></pattern></defs>
+<rect width="640" height="384" fill="#0D1117"/><rect width="640" height="384" fill="url(#dots)"/>
+<g font-family="Inter, -apple-system, Segoe UI, sans-serif">
+<rect x="64" y="32" width="512" height="28" rx="6" fill="#141516" stroke="#34343A"/>
+<text x="84" y="51" font-size="14" fill="#A4A9B2">Menu bar</text>
+<circle cx="548" cy="46" r="6" fill="#E0A458"/>
+<rect x="296" y="72" width="280" height="280" rx="10" fill="#141516" stroke="#34343A"/>
+<circle cx="316" cy="98" r="4" fill="#E0A458"/>
+<text x="330" y="103" font-size="15" font-weight="600" fill="#F7F8F8">Waiting</text>
+<line x1="312" y1="124" x2="560" y2="124" stroke="#34343A"/>
+<text x="316" y="152" font-size="15" fill="#E0A458">The call was refused</text>
+<text x="316" y="176" font-size="14" fill="#A4A9B2">The engine said no</text>
+<rect x="308" y="194" width="256" height="36" rx="6" fill="#18191b" stroke="#E0A458"/>
+<text x="324" y="218" font-size="16" font-weight="600" fill="#F7F8F8">Try again</text>
+<line x1="312" y1="250" x2="560" y2="250" stroke="#34343A"/>
+<text x="316" y="278" font-size="15" fill="#A4A9B2">Open Outcome Factory</text>
+<text x="316" y="306" font-size="15" fill="#A4A9B2">Quit</text>
+</g>
+</svg>

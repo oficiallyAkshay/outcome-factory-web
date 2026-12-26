@@ -159,7 +159,7 @@ final class StatusItem: NSObject, NSMenuDelegate {
     Task { @MainActor in
       if let err = await app?.monitor.setPaused(to) {
         AppFaults.shared.report("shown", .swift(#fileID, #line, #function, type: "StatusItem"))
-        let a = NSAlert(); a.messageText = to ? "Could not pause Outcome Factory" : "Could not resume Outcome Factory"; a.informativeText = err; a.runModal()
+        let a = NSAlert(); a.messageText = to ? "Could not pause Outcome Factory" : "Could not resume Outcome Factory"; a.informativeText = err; Notice.show(a)
       }
       app?.monitor.read()
     }

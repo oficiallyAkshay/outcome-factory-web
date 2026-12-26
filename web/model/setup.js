@@ -19,8 +19,8 @@ export const totalOf = view => view.stats?.slots?.total ?? view.config?.slots ??
 // null until the cells are read, or from an engine without the route. With a burst block (the route's `limits`) also burst, the
 // limit of the Railway cells now, and max, the most it may be (burst.maxCells); both null without the block.
 export function cellCounts(cells) {
-  if (!cells || !Array.isArray(cells.local)) return null;
-  const local = cells.local.length, remote = Array.isArray(cells.remote) && cells.remote.length ? cells.remote.length : null;
+  if (!cells || !Array.isArray(cells['local'])) return null;
+  const local = cells['local'].length, remote = Array.isArray(cells.remote) && cells.remote.length ? cells.remote.length : null;
   const L = cells.limits, railway = Number.isInteger(L?.burst) && Number.isInteger(L?.maxCells);
   return { local, remote, total: local + (remote ?? 0), burst: railway ? L.burst : null, max: railway ? L.maxCells : null };
 }
@@ -79,9 +79,9 @@ export function setupAct(act, el, view = {}) {
     if (!c || (by == null && to == null) || !['local', 'remote', 'burst'].includes(a) || c[a] == null) return null;
     const [lo, hi] = cellRange(a, c), n = to != null ? clamp(to, lo, hi) : c[a] + by;
     if (n < lo || n > hi || n === c[a]) return null;
-    const want = { local: c.local, remote: c.remote, burst: c.burst, [a]: n }, remote = want.remote ?? 0;
+    const want = { local: c['local'], remote: c.remote, burst: c.burst, [a]: n }, remote = want.remote ?? 0;
     if (a === 'burst') return { method: 'PUT', path: '/api/cells/limits', body: { burst: n }, id: 'cells', cli: null, want };
-    return { method: 'PUT', path: '/api/config/slots', body: { total: want.local + remote, remote }, id: 'cells', cli: null, want };
+    return { method: 'PUT', path: '/api/config/slots', body: { total: want['local'] + remote, remote }, id: 'cells', cli: null, want };
   }
   if (what === 'role') {
     const r = rolesView(view.roles, view.integrations).find(x => x.role === a), v = rest.length ? rest.join(':') : el?.value;

@@ -144,19 +144,19 @@ enum AppFaults {
     watch()
   }
 
-  /// The notice, once per launch: an alert after whatever is on screen. An ask needs a PostHog key in the build.
+  /// The notice, once per launch: an alert that holds nothing up (notice.swift). An ask needs a PostHog key in the build.
   private static func show(_ n: FaultNotice) {
     let a = NSAlert()
     switch n {
     case .reported(let text):
       a.messageText = text
-      a.runModal()
+      Notice.show(a)
     case .ask(let text):
       guard !Usage.sendsNowhere else { return }
       a.messageText = "Something went wrong."
       a.informativeText = text
       a.addButton(withTitle: "Send report"); a.addButton(withTitle: "Not now")
-      if a.runModal() == .alertFirstButtonReturn { shared.sendHeld(); sent() }
+      Notice.show(a) { shared.sendHeld(); sent() }
     }
   }
 

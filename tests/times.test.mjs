@@ -178,3 +178,10 @@ test('a burst of reads never pushes a save out of the rows the window holds', as
   assert.ok(rows.length <= 500, 'the window keeps at most 500 rows');
   assert.equal(rows.filter(x => x.kind === 'save').length, 1, 'the save is still held');
 });
+
+test('in the Mac app a window the page calls hidden still times its saves and clicks; asleep does not', async () => {
+  const { hiddenNow } = await import('../web/core/times.js');
+  assert.equal(hiddenNow({ app: true, sleeping: false, visibility: 'hidden' }), false);
+  assert.equal(hiddenNow({ app: true, sleeping: true, visibility: 'visible' }), true);
+  assert.equal(hiddenNow({ app: false, sleeping: false, visibility: 'hidden' }), true);
+});

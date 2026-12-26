@@ -5,6 +5,8 @@ set -eu
 cd "$(dirname "$0")"
 mkdir -p build
 swiftc -o build/core-tests core.swift tests/main.swift
+swiftc -o build/notice-tests notice.swift tests/notice/main.swift -framework Cocoa
+build/notice-tests
 ALLOW=telemetry-allowlist.json
 if [ -n "${OF_ENGINE_DIR:-}" ] && [ -f "$OF_ENGINE_DIR/src/telemetry-allowlist.json" ]; then ALLOW="$OF_ENGINE_DIR/src/telemetry-allowlist.json"; fi
 # With the engine at hand, its list and the app's own must agree on everything both hold: drift fails here, not in the field.

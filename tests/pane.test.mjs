@@ -289,3 +289,10 @@ test('the count of other open questions shows only on a ticket that asks', () =>
   assert.equal(paneModel(T('A-1', { stage: 'stopped', entries: two }), opts()).others, 0);
   assert.equal(paneModel(T('A-1', { stage: 'waiting', entries: two }), opts()).others, 1);
 });
+
+test('the history leaves out a failure the first screen already says', () => {
+  const d = T('A-1', { stage: 'stopped', entries: [{ kind: 'finding', at: 5, body: { state: 'failed', error: 'tests are red' } }] });
+  const m = paneModel(d, opts());
+  assert.match(m.sentence, /tests are red/);
+  assert.doesNotMatch(paneHtml(d, opts()).split('data-part="history"')[1], /tests are red/);
+});

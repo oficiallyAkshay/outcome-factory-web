@@ -205,3 +205,14 @@ test('a window whose storage refuses every write still sends its save and draw r
     { kind: 'draw', what: 'page home', ok: true, jobs: 4 }]);
   clearRows();
 });
+
+test('a save made while the window was awake is timed even when the window falls asleep before the engine confirms it', async () => {
+  const r = rig({ took: { config: 40 } });
+  configureTimes({ jobs: () => 4 });
+  const slow = post('config', { paused: true });
+  r.hide(true); // the window hides while the save is on its way
+  await slow;
+  const read = get('stats'); await read;
+  assert.deepEqual(heldRows().map(x => [x.kind, x.ok, x.jobs, x.ms]), [['save', true, 4, 40]], 'the save is kept; a read ended while hidden is not');
+  configureTimes({ jobs: () => 0 });
+});

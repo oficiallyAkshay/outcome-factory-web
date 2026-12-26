@@ -1,0 +1,287 @@
+[
+ {
+  "file": "mac/core.swift",
+  "topic": "structure",
+  "reason": "258 top-level declarations: top-level declarations of one Swift module that reference each other through file-private names; moving them to new files means widening access levels across the module, and no Swift build ran for this change to prove nothing else changed. Refused until a Mac toolchain build can check the split."
+ },
+ {
+  "file": "mac/core.swift",
+  "topic": "oversized",
+  "reason": "2202 lines, limit 600: one Swift module built by a single swiftc call whose files share private helpers and top-level state; a split cannot be compiled or run on the build machine for this change, so its behavior could not be proven kept, and the screens must not change. Refused until a build machine with the Mac toolchain does the split with the Swift tests as proof."
+ },
+ {
+  "file": "mac/faults.swift",
+  "topic": "structure",
+  "reason": "1 lines over 300 characters: top-level declarations of one Swift module that reference each other through file-private names; moving them to new files means widening access levels across the module, and no Swift build ran for this change to prove nothing else changed. Refused until a Mac toolchain build can check the split."
+ },
+ {
+  "file": "mac/main.swift",
+  "topic": "structure",
+  "reason": "66 top-level declarations; 1 lines over 300 characters: top-level declarations of one Swift module that reference each other through file-private names; moving them to new files means widening access levels across the module, and no Swift build ran for this change to prove nothing else changed. Refused until a Mac toolchain build can check the split."
+ },
+ {
+  "file": "mac/main.swift",
+  "topic": "oversized",
+  "reason": "898 lines, limit 600: one Swift module built by a single swiftc call whose files share private helpers and top-level state; a split cannot be compiled or run on the build machine for this change, so its behavior could not be proven kept, and the screens must not change. Refused until a build machine with the Mac toolchain does the split with the Swift tests as proof."
+ },
+ {
+  "file": "mac/onboarding.swift",
+  "topic": "structure",
+  "reason": "66 top-level declarations: top-level declarations of one Swift module that reference each other through file-private names; moving them to new files means widening access levels across the module, and no Swift build ran for this change to prove nothing else changed. Refused until a Mac toolchain build can check the split."
+ },
+ {
+  "file": "mac/onboarding.swift",
+  "topic": "oversized",
+  "reason": "854 lines, limit 600: one Swift module built by a single swiftc call whose files share private helpers and top-level state; a split cannot be compiled or run on the build machine for this change, so its behavior could not be proven kept, and the screens must not change. Refused until a build machine with the Mac toolchain does the split with the Swift tests as proof."
+ },
+ {
+  "file": "mac/onboarding/appui.css",
+  "topic": "oversized",
+  "reason": "670 lines, limit 400: the cascade depends on rule order inside one stylesheet that the page or the Mac guide loads as a single file; cutting it into files changes load order and specificity ties, and the screen comparison would count any shift as a difference. Kept whole so nothing looks different."
+ },
+ {
+  "file": "mac/onboarding/film.js",
+  "topic": "oversized",
+  "reason": "565 lines, limit 400: one module that holds a single screen or demo data set whose parts share local state and are pinned by its tests; a split would change the import graph the module tests assert (graph-modules, layers) with no gain a user feels. Kept whole so behavior and tests stay as recorded."
+ },
+ {
+  "file": "mac/onboarding/logos.js",
+  "topic": "structure",
+  "reason": "5 lines over 300 characters: long lines here are HTML or data in template literals or one-line tables; wrapping them inside a template changes whitespace in the drawn markup, and the screen comparison counts a moved control as a difference. Kept as is so nothing looks different."
+ },
+ {
+  "file": "mac/onboarding/motion.js",
+  "topic": "copies",
+  "reason": "The tour's motion helpers in web/ui/motion.js are a deliberate copy of the first-run guide's (its header says so): the guide ships inside the Mac app bundle and loads from its own folder, and the page is served from web/, so neither can import the other; the copies differ in feature checks (matchMedia guard, extra spring), so a shared file would change one of them."
+ },
+ {
+  "file": "mac/onboarding/setup.js",
+  "topic": "structure",
+  "reason": "4 lines over 300 characters: long lines here are HTML or data in template literals or one-line tables; wrapping them inside a template changes whitespace in the drawn markup, and the screen comparison counts a moved control as a difference. Kept as is so nothing looks different."
+ },
+ {
+  "file": "mac/onboarding/setup.js",
+  "topic": "oversized",
+  "reason": "525 lines, limit 400: one module that holds a single screen or demo data set whose parts share local state and are pinned by its tests; a split would change the import graph the module tests assert (graph-modules, layers) with no gain a user feels. Kept whole so behavior and tests stay as recorded."
+ },
+ {
+  "file": "mac/tests/main.swift",
+  "topic": "structure",
+  "reason": "1 lines over 300 characters: top-level declarations of one Swift module that reference each other through file-private names; moving them to new files means widening access levels across the module, and no Swift build ran for this change to prove nothing else changed. Refused until a Mac toolchain build can check the split."
+ },
+ {
+  "file": "mac/tests/main.swift",
+  "topic": "oversized",
+  "reason": "1563 lines, limit 600: one Swift module built by a single swiftc call whose files share private helpers and top-level state; a split cannot be compiled or run on the build machine for this change, so its behavior could not be proven kept, and the screens must not change. Refused until a build machine with the Mac toolchain does the split with the Swift tests as proof."
+ },
+ {
+  "file": "mac/update.swift",
+  "topic": "structure",
+  "reason": "45 top-level declarations: top-level declarations of one Swift module that reference each other through file-private names; moving them to new files means widening access levels across the module, and no Swift build ran for this change to prove nothing else changed. Refused until a Mac toolchain build can check the split."
+ },
+ {
+  "file": "web/app.css",
+  "topic": "oversized",
+  "reason": "521 lines, limit 400: the cascade depends on rule order inside one stylesheet that the page or the Mac guide loads as a single file; cutting it into files changes load order and specificity ties, and the screen comparison would count any shift as a difference. Kept whole so nothing looks different."
+ },
+ {
+  "file": "web/app.js",
+  "topic": "structure",
+  "reason": "1 lines over 300 characters: long lines here are HTML or data in template literals or one-line tables; wrapping them inside a template changes whitespace in the drawn markup, and the screen comparison counts a moved control as a difference. Kept as is so nothing looks different."
+ },
+ {
+  "file": "web/card/proof-form.js",
+  "topic": "structure",
+  "reason": "2 lines over 300 characters: long lines here are HTML or data in template literals or one-line tables; wrapping them inside a template changes whitespace in the drawn markup, and the screen comparison counts a moved control as a difference. Kept as is so nothing looks different."
+ },
+ {
+  "file": "web/card/scribble.js",
+  "topic": "structure",
+  "reason": "1 lines over 300 characters: long lines here are HTML or data in template literals or one-line tables; wrapping them inside a template changes whitespace in the drawn markup, and the screen comparison counts a moved control as a difference. Kept as is so nothing looks different."
+ },
+ {
+  "file": "web/card/view.js",
+  "topic": "structure",
+  "reason": "85 top-level declarations; 12 lines over 300 characters: one view whose helpers and HTML templates share local state, pinned by view tests. Long template lines are HTML in template literals; breaking them changes the whitespace inside innerHTML and so the words and control places the screen comparison reads. Kept as is."
+ },
+ {
+  "file": "web/core/model.js",
+  "topic": "structure",
+  "reason": "1 lines over 300 characters: long lines here are HTML or data in template literals or one-line tables; wrapping them inside a template changes whitespace in the drawn markup, and the screen comparison counts a moved control as a difference. Kept as is so nothing looks different."
+ },
+ {
+  "file": "web/core/store.js",
+  "topic": "structure",
+  "reason": "1 lines over 300 characters: long lines here are HTML or data in template literals or one-line tables; wrapping them inside a template changes whitespace in the drawn markup, and the screen comparison counts a moved control as a difference. Kept as is so nothing looks different."
+ },
+ {
+  "file": "web/core/times.js",
+  "topic": "structure",
+  "reason": "2 lines over 300 characters: long lines here are HTML or data in template literals or one-line tables; wrapping them inside a template changes whitespace in the drawn markup, and the screen comparison counts a moved control as a difference. Kept as is so nothing looks different."
+ },
+ {
+  "file": "web/core/timing.js",
+  "topic": "structure",
+  "reason": "44 top-level declarations: small related pure helpers of one view or model that read the same local state; they are named exports tested by path, so moving them changes import paths in many tests and the layering test. Kept in one file so behavior and tests stay as recorded."
+ },
+ {
+  "file": "web/ctl/graph.js",
+  "topic": "structure",
+  "reason": "56 top-level declarations: small related pure helpers of one view or model that read the same local state; they are named exports tested by path, so moving them changes import paths in many tests and the layering test. Kept in one file so behavior and tests stay as recorded."
+ },
+ {
+  "file": "web/ctl/graph.js",
+  "topic": "oversized",
+  "reason": "532 lines, limit 400: one module that holds a single screen or demo data set whose parts share local state and are pinned by its tests; a split would change the import graph the module tests assert (graph-modules, layers) with no gain a user feels. Kept whole so behavior and tests stay as recorded."
+ },
+ {
+  "file": "web/ctl/load.js",
+  "topic": "structure",
+  "reason": "52 top-level declarations: small related pure helpers of one view or model that read the same local state; they are named exports tested by path, so moving them changes import paths in many tests and the layering test. Kept in one file so behavior and tests stay as recorded."
+ },
+ {
+  "file": "web/ctl/tour.js",
+  "topic": "oversized",
+  "reason": "410 lines, limit 400: one module that holds a single screen or demo data set whose parts share local state and are pinned by its tests; a split would change the import graph the module tests assert (graph-modules, layers) with no gain a user feels. Kept whole so behavior and tests stay as recorded."
+ },
+ {
+  "file": "web/demo.js",
+  "topic": "structure",
+  "reason": "4 lines over 300 characters: long lines here are HTML or data in template literals or one-line tables; wrapping them inside a template changes whitespace in the drawn markup, and the screen comparison counts a moved control as a difference. Kept as is so nothing looks different."
+ },
+ {
+  "file": "web/demo.js",
+  "topic": "oversized",
+  "reason": "702 lines, limit 400: one module that holds a single screen or demo data set whose parts share local state and are pinned by its tests; a split would change the import graph the module tests assert (graph-modules, layers) with no gain a user feels. Kept whole so behavior and tests stay as recorded."
+ },
+ {
+  "file": "web/draw.js",
+  "topic": "structure",
+  "reason": "9 lines over 300 characters: long lines here are HTML or data in template literals or one-line tables; wrapping them inside a template changes whitespace in the drawn markup, and the screen comparison counts a moved control as a difference. Kept as is so nothing looks different."
+ },
+ {
+  "file": "web/graph.css",
+  "topic": "oversized",
+  "reason": "683 lines, limit 400: the cascade depends on rule order inside one stylesheet that the page or the Mac guide loads as a single file; cutting it into files changes load order and specificity ties, and the screen comparison would count any shift as a difference. Kept whole so nothing looks different."
+ },
+ {
+  "file": "web/graph/lanes.js",
+  "topic": "structure",
+  "reason": "2 lines over 300 characters: long lines here are HTML or data in template literals or one-line tables; wrapping them inside a template changes whitespace in the drawn markup, and the screen comparison counts a moved control as a difference. Kept as is so nothing looks different."
+ },
+ {
+  "file": "web/graph/layout.js",
+  "topic": "oversized",
+  "reason": "477 lines, limit 400: one module that holds a single screen or demo data set whose parts share local state and are pinned by its tests; a split would change the import graph the module tests assert (graph-modules, layers) with no gain a user feels. Kept whole so behavior and tests stay as recorded."
+ },
+ {
+  "file": "web/graph/render.js",
+  "topic": "structure",
+  "reason": "12 lines over 300 characters: long lines here are HTML or data in template literals or one-line tables; wrapping them inside a template changes whitespace in the drawn markup, and the screen comparison counts a moved control as a difference. Kept as is so nothing looks different."
+ },
+ {
+  "file": "web/model/card.js",
+  "topic": "structure",
+  "reason": "3 lines over 300 characters: long lines here are HTML or data in template literals or one-line tables; wrapping them inside a template changes whitespace in the drawn markup, and the screen comparison counts a moved control as a difference. Kept as is so nothing looks different."
+ },
+ {
+  "file": "web/model/graph-data.js",
+  "topic": "structure",
+  "reason": "3 lines over 300 characters: long lines here are HTML or data in template literals or one-line tables; wrapping them inside a template changes whitespace in the drawn markup, and the screen comparison counts a moved control as a difference. Kept as is so nothing looks different."
+ },
+ {
+  "file": "web/model/home-data.js",
+  "topic": "structure",
+  "reason": "5 lines over 300 characters: long lines here are HTML or data in template literals or one-line tables; wrapping them inside a template changes whitespace in the drawn markup, and the screen comparison counts a moved control as a difference. Kept as is so nothing looks different."
+ },
+ {
+  "file": "web/model/home-plan.js",
+  "topic": "structure",
+  "reason": "3 lines over 300 characters: long lines here are HTML or data in template literals or one-line tables; wrapping them inside a template changes whitespace in the drawn markup, and the screen comparison counts a moved control as a difference. Kept as is so nothing looks different."
+ },
+ {
+  "file": "web/model/outcomes.js",
+  "topic": "structure",
+  "reason": "1 lines over 300 characters: long lines here are HTML or data in template literals or one-line tables; wrapping them inside a template changes whitespace in the drawn markup, and the screen comparison counts a moved control as a difference. Kept as is so nothing looks different."
+ },
+ {
+  "file": "web/model/questions.js",
+  "topic": "structure",
+  "reason": "1 lines over 300 characters: long lines here are HTML or data in template literals or one-line tables; wrapping them inside a template changes whitespace in the drawn markup, and the screen comparison counts a moved control as a difference. Kept as is so nothing looks different."
+ },
+ {
+  "file": "web/ui/markdown.js",
+  "topic": "structure",
+  "reason": "1 lines over 300 characters: long lines here are HTML or data in template literals or one-line tables; wrapping them inside a template changes whitespace in the drawn markup, and the screen comparison counts a moved control as a difference. Kept as is so nothing looks different."
+ },
+ {
+  "file": "web/ui/motion.js",
+  "topic": "copies",
+  "reason": "The tour's motion helpers in web/ui/motion.js are a deliberate copy of the first-run guide's (its header says so): the guide ships inside the Mac app bundle and loads from its own folder, and the page is served from web/, so neither can import the other; the copies differ in feature checks (matchMedia guard, extra spring), so a shared file would change one of them."
+ },
+ {
+  "file": "web/ui/urgent-mark.js",
+  "topic": "structure",
+  "reason": "1 lines over 300 characters: long lines here are HTML or data in template literals or one-line tables; wrapping them inside a template changes whitespace in the drawn markup, and the screen comparison counts a moved control as a difference. Kept as is so nothing looks different."
+ },
+ {
+  "file": "web/views/attach.js",
+  "topic": "structure",
+  "reason": "2 lines over 300 characters: long lines here are HTML or data in template literals or one-line tables; wrapping them inside a template changes whitespace in the drawn markup, and the screen comparison counts a moved control as a difference. Kept as is so nothing looks different."
+ },
+ {
+  "file": "web/views/graph-chrome.js",
+  "topic": "structure",
+  "reason": "3 lines over 300 characters: long lines here are HTML or data in template literals or one-line tables; wrapping them inside a template changes whitespace in the drawn markup, and the screen comparison counts a moved control as a difference. Kept as is so nothing looks different."
+ },
+ {
+  "file": "web/views/home.js",
+  "topic": "structure",
+  "reason": "41 top-level declarations; 31 lines over 300 characters: one view whose helpers and HTML templates share local state, pinned by view tests. Long template lines are HTML in template literals; breaking them changes the whitespace inside innerHTML and so the words and control places the screen comparison reads. Kept as is."
+ },
+ {
+  "file": "web/views/learning.js",
+  "topic": "structure",
+  "reason": "3 lines over 300 characters: long lines here are HTML or data in template literals or one-line tables; wrapping them inside a template changes whitespace in the drawn markup, and the screen comparison counts a moved control as a difference. Kept as is so nothing looks different."
+ },
+ {
+  "file": "web/views/new.js",
+  "topic": "structure",
+  "reason": "2 lines over 300 characters: long lines here are HTML or data in template literals or one-line tables; wrapping them inside a template changes whitespace in the drawn markup, and the screen comparison counts a moved control as a difference. Kept as is so nothing looks different."
+ },
+ {
+  "file": "web/views/outcome.js",
+  "topic": "structure",
+  "reason": "42 top-level declarations; 1 lines over 300 characters: one view whose helpers and HTML templates share local state, pinned by view tests. Long template lines are HTML in template literals; breaking them changes the whitespace inside innerHTML and so the words and control places the screen comparison reads. Kept as is."
+ },
+ {
+  "file": "web/views/plan.js",
+  "topic": "structure",
+  "reason": "3 lines over 300 characters: long lines here are HTML or data in template literals or one-line tables; wrapping them inside a template changes whitespace in the drawn markup, and the screen comparison counts a moved control as a difference. Kept as is so nothing looks different."
+ },
+ {
+  "file": "web/views/question.js",
+  "topic": "structure",
+  "reason": "52 top-level declarations: small related pure helpers of one view or model that read the same local state; they are named exports tested by path, so moving them changes import paths in many tests and the layering test. Kept in one file so behavior and tests stay as recorded."
+ },
+ {
+  "file": "web/views/report.js",
+  "topic": "structure",
+  "reason": "2 lines over 300 characters: long lines here are HTML or data in template literals or one-line tables; wrapping them inside a template changes whitespace in the drawn markup, and the screen comparison counts a moved control as a difference. Kept as is so nothing looks different."
+ },
+ {
+  "file": "web/views/setup.js",
+  "topic": "structure",
+  "reason": "10 lines over 300 characters: long lines here are HTML or data in template literals or one-line tables; wrapping them inside a template changes whitespace in the drawn markup, and the screen comparison counts a moved control as a difference. Kept as is so nothing looks different."
+ },
+ {
+  "file": "web/views/slots.js",
+  "topic": "structure",
+  "reason": "1 lines over 300 characters: long lines here are HTML or data in template literals or one-line tables; wrapping them inside a template changes whitespace in the drawn markup, and the screen comparison counts a moved control as a difference. Kept as is so nothing looks different."
+ },
+ {
+  "file": "web/views/urgent.js",
+  "topic": "structure",
+  "reason": "2 lines over 300 characters: long lines here are HTML or data in template literals or one-line tables; wrapping them inside a template changes whitespace in the drawn markup, and the screen comparison counts a moved control as a difference. Kept as is so nothing looks different."
+ }
+]

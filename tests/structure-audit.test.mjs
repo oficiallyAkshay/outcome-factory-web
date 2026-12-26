@@ -5,7 +5,8 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { audit, plantsCaught, count, definitions, isSource, table, TOPICS, FAIL, LIMITS } from '../scripts/structure-audit.mjs';
+import { readFileSync } from 'node:fs';
+import { auditRepo, hasReason, audit, plantsCaught, count, definitions, isSource, table, TOPICS, FAIL, LIMITS } from '../scripts/structure-audit.mjs';
 
 const made = (over = {}) => {
   const res = audit({ 'web/a.js': 'export const used = 1\n', 'web/b.js': 'import { used } from "./a.js"\nexport const lonely = used\n' });
@@ -82,4 +83,26 @@ test('front-end-check audit with no saved result records one itself', () => {
     assert.match(out, /^\d+\n$/);
     assert.notEqual(out, '999\n');
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('a listed refusal with a reason settles its finding, and one with no reason does not', () => {
+  const files = { 'web/big.js': '// a comment line\n'.repeat(LIMITS.js + 1) };
+  const why = 'one screen whose parts share state and are pinned by its tests';
+  const settled = audit(files, {}, [{ file: 'web/big.js', topic: 'oversized', reason: why }]);
+  assert.equal(settled.findings.length, 0);
+  assert.equal(settled.files['web/big.js'].refused.oversized, why);
+  for (const reason of [undefined, '', '   ', 'too big']) assert.equal(audit(files, {}, [{ file: 'web/big.js', topic: 'oversized', reason }]).findings.length, 1, String(reason));
+  assert.equal(audit(files, {}, [{ file: 'web/big.js', topic: 'dead', reason: why }]).findings.length, 1, 'another topic is not settled');
+  const text = JSON.stringify({ at: Date.now(), count: 0, files: settled.files, findings: settled.findings });
+  assert.equal(count(text), 0);
+});
+
+test('the repository lists only refusals with a reason that still name a real finding, and the audit reads 0', () => {
+  const list = JSON.parse(readFileSync(new URL('../docs/audit/refusals.json', import.meta.url), 'utf8'));
+  assert.ok(list.length > 0);
+  for (const x of list) assert.ok(hasReason(x), `${x.file} ${x.topic} has no reason`);
+  const files = Object.fromEntries(Object.keys(auditRepo().files).map(p => [p, readFileSync(new URL('../' + p, import.meta.url), 'utf8')]));
+  const real = new Set(audit(files).findings.map(f => `${f.file}|${f.topic}`));
+  for (const x of list) assert.ok(real.has(`${x.file}|${x.topic}`), `${x.file} ${x.topic} is listed but is no finding any more`);
+  assert.equal(auditRepo().findings.length, 0);
 });

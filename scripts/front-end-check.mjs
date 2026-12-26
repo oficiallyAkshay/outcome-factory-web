@@ -191,12 +191,15 @@ export async function record({ sizes = SIZES, screens = SCREENS, keys = KEYS, cl
         if (picturesDir) { mkdirSync(picturesDir, { recursive: true }); writeFileSync(join(picturesDir, `${size}-${screen}.png`), Buffer.from((await b.s('Page.captureScreenshot', { format: 'png' })).result.data, 'base64')); }
         const actions = {};
         // Whether the action changes the page: tried up to three times, so a click that missed while the page was still arriving is not dead.
-        const tries = async act => { for (let i = 0; i < 3; i++) { await load(hash); const was = await settled(b.evalIn); if (await act() && (await settled(b.evalIn)) !== was) return true; } return false; };
-        for (const key of keys) actions[`key ${key}`] = { changed: await tries(async () => { await pressKey(b.s, key); return true; }) };
+        // The state it is compared with is read right before the action (after the places have sat still), so a late redraw of the page, such as the font arriving, is not taken for the action's doing.
+        const tries = async act => { for (let i = 0; i < 3; i++) { await load(hash); const was = await act(); if (was !== false && (await settled(b.evalIn)) !== was) return true; } return false; };
+        for (const key of keys) actions[`key ${key}`] = { changed: await tries(async () => { const was = await settled(b.evalIn); await pressKey(b.s, key); return was; }) };
         for (const c of found.filter(clickable).slice(0, clicks)) actions[`click ${c.k}`] = { changed: await tries(async () => {
           const now = (await stable(() => b.evalIn(CONTROLS), { need: 2, gap: 250, max: 12 })).find(d => d.k === c.k); // the places must sit still, or the click lands beside the control
-          if (now) await clickAt(b.s, now.cx, now.cy);
-          return !!now;
+          if (!now) return false;
+          const was = await settled(b.evalIn);
+          await clickAt(b.s, now.cx, now.cy);
+          return was;
         }) };
         model.sizes[size][screen] = { controls: found.map(({ k, x, y, w, h }) => ({ k, x, y, w, h })), actions };
       }

@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { clickable, compare, plantsCaught, same, stable, record, findChrome, STATE, ASSETS, agreed, FAIL, SIZES, SCREENS } from '../scripts/front-end-check.mjs';
+import { clickable, compare, plantsCaught, same, stable, record, findChrome, openChrome, STATE, ASSETS, agreed, FAIL, SIZES, SCREENS } from '../scripts/front-end-check.mjs';
 
 const model = () => ({ sizes: {
   desktop: { home: { controls: [{ k: 'button|go|Go#0', x: 10, y: 10, w: 80, h: 30 }, { k: 'a||Docs#0', x: 100, y: 10, w: 50, h: 30 }], actions: { 'key ?': { changed: true }, 'key Escape': { changed: false }, 'click button|go|Go#0': { changed: true } } } },
@@ -119,6 +119,17 @@ test('a pick that moves from one option to another reads as a changed state', ()
 test('the recorded sizes and screens are the three sizes and the page screens', () => {
   assert.deepEqual(Object.keys(SIZES), ['desktop', 'phone', 'mac']);
   assert.ok(Object.keys(SCREENS).length >= 6);
+});
+
+// Without this the page ran on the real clock with its animations on, so two recordings read what the runner's speed made of them.
+test('the recorded page has its clock stopped and its animations off', { skip: !findChrome() && 'no Chrome here' }, async () => {
+  const b = await openChrome(findChrome());
+  try {
+    await b.s('Page.navigate', { url: 'data:text/html,<!doctype html><head></head><body><p style="transition: all 9s">x</p>' });
+    for (let i = 0; i < 50 && !(await b.evalIn(`document.readyState === 'complete' && !!document.querySelector('p')`)); i++) await new Promise(r => setTimeout(r, 100));
+    assert.equal(await b.evalIn('new Date().toISOString()'), '2026-01-15T12:00:00.000Z');
+    assert.equal(await b.evalIn(`getComputedStyle(document.querySelector('p')).transitionDuration`), '0s');
+  } finally { b.close(); }
 });
 
 test('two recordings of the real page in Chrome read the same, and a planted bad case is counted in the real model', { skip: !findChrome() && 'no Chrome here', timeout: 240000 }, async () => {

@@ -21,7 +21,7 @@ import { tmpdir, homedir } from 'node:os';
 import { join, extname, normalize, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isMain } from './is-main.mjs';
-import { count as auditCount, FAIL as AUDIT_FAIL } from './structure-audit.mjs';
+import { count as auditCount, FAIL as AUDIT_FAIL, auditRepo } from './structure-audit.mjs';
 
 export const FAIL = 999, MAX_AGE = 36e5, MOVE = 2; // a control that shifts or changes size by more than MOVE px has moved
 export const SIZES = { desktop: [1440, 900], phone: [390, 844], mac: [1360, 860] }; // the Mac window opens at 1360 x 860 (mac/main.swift)
@@ -205,7 +205,15 @@ async function main(argv) {
   if (part === 'audit') { // one number and nothing else, in under a minute, whatever goes wrong
     const stop = setTimeout(() => { process.stdout.write(`${AUDIT_FAIL}\n`); process.exit(0); }, 55e3);
     let out = AUDIT_FAIL;
-    try { out = auditCount(readFileSync(rest[0] || join(dirname(resultPath()), 'structure-audit-result.json'), 'utf8')); } catch { /* unreadable: FAIL */ }
+    try {
+      if (rest[0]) out = auditCount(readFileSync(rest[0], 'utf8'));
+      else { // no file named: audit the repository now (about a second), so no saved result has to exist or be fresh
+        const res = auditRepo(), file = join(dirname(resultPath()), 'structure-audit-result.json');
+        const text = JSON.stringify({ at: Date.now(), count: res.findings.length, files: res.files, findings: res.findings });
+        try { mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, text); } catch { /* the number does not need the saved copy */ }
+        out = auditCount(text);
+      }
+    } catch { /* unreadable: FAIL */ }
     clearTimeout(stop); process.stdout.write(`${out}\n`); return;
   }
   if (part === 'record') {

@@ -74,3 +74,12 @@ test('front-end-check audit prints one number and nothing else', () => {
     assert.equal(run(join(dir, 'missing.json')), '999\n');
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('front-end-check audit with no saved result records one itself', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'audit-home-'));
+  try {
+    const out = execFileSync(process.execPath, ['scripts/front-end-check.mjs', 'audit'], { encoding: 'utf8', env: { ...process.env, OF_HOME: dir } });
+    assert.match(out, /^\d+\n$/);
+    assert.notEqual(out, '999\n');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

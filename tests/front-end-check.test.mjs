@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { compare, plantsCaught, same, record, findChrome, FAIL, SIZES, SCREENS } from '../scripts/front-end-check.mjs';
+import { clickable, compare, plantsCaught, same, stable, record, findChrome, FAIL, SIZES, SCREENS } from '../scripts/front-end-check.mjs';
 
 const model = () => ({ sizes: {
   desktop: { home: { controls: [{ k: 'button|go|Go#0', x: 10, y: 10, w: 80, h: 30 }, { k: 'a||Docs#0', x: 100, y: 10, w: 50, h: 30 }], actions: { 'key ?': { changed: true }, 'key Escape': { changed: false }, 'click button|go|Go#0': { changed: true } } } },
@@ -84,6 +84,24 @@ test('the command prints one number and nothing else, also for a missing file', 
     assert.equal(run('same', old), '999\n');
     assert.equal(run('same', join(dir, 'none.json')), '999\n');
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('stable reads again until the answer stops changing, and gives up after the most reads', async () => {
+  const seq = [[1], [2], [3], [3], [3], [3], [3]]; let i = 0;
+  const waits = [];
+  assert.deepEqual(await stable(async () => seq[Math.min(i++, seq.length - 1)], { wait: ms => waits.push(ms) }), [3]);
+  assert.equal(i, 6, 'three equal reads in a row after the last change');
+  let n = 0;
+  await stable(async () => [n++], { max: 4, wait: () => {} });
+  assert.equal(n, 5, 'one first read and at most four more');
+});
+
+test('a form is never clicked: only buttons and links the page acts on, in view, not leading out', () => {
+  const c = k => ({ k, act: true, ext: false, inView: true });
+  assert.equal(clickable(c('button|go|Go#0')), true);
+  assert.equal(clickable(c('form|ganswer|Where?#0')), false);
+  assert.equal(clickable({ ...c('a|x|X#0'), ext: true }), false);
+  assert.equal(clickable({ ...c('a|x|X#0'), inView: false }), false);
 });
 
 test('the recorded sizes and screens are the three sizes and the page screens', () => {

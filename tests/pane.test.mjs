@@ -296,3 +296,8 @@ test('the history leaves out a failure the first screen already says', () => {
   assert.match(m.sentence, /tests are red/);
   assert.doesNotMatch(paneHtml(d, opts()).split('data-part="history"')[1], /tests are red/);
 });
+
+test('more open questions have their own row, named by their count', () => {
+  const h = paneHtml(T('A-1', { stage: 'waiting', entries: [Q(1), Q(2), Q(3)] }), opts());
+  assert.match(h, /<summary>2 more open questions<\/summary>/);
+});

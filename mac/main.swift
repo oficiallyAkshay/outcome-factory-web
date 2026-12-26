@@ -536,7 +536,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
       let to = dir.appendingPathComponent(SaveName.free(name) { FileManager.default.fileExists(atPath: dir.appendingPathComponent($0).path) })
       try Data(text.utf8).write(to: to, options: .withoutOverwriting)
       NSWorkspace.shared.activateFileViewerSelecting([to])
-    } catch { AppFaults.shared.report("shown", .swift(#fileID, #line, #function, type: "AppDelegate")); NSAlert(error: error).runModal() }
+    } catch { AppFaults.shared.report("shown", .swift(#fileID, #line, #function, type: "AppDelegate")); Notice.show(NSAlert(error: error)) }
   }
 
   /// The system's crosshair grab of a screen region; the PNG goes back to the page's box (Grab in core.swift), and Esc sends nothing.
@@ -547,7 +547,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
       let png = try? Data(contentsOf: file); try? FileManager.default.removeItem(at: file)
       DispatchQueue.main.async { self?.web.evaluateJavaScript("window.of?.grabbed(\(Grab.payload(key: key, png: png, at: Date())))"); NSApp.activate(ignoringOtherApps: true) }
     }
-    do { try p.run() } catch { AppFaults.shared.report("shown", .swift(#fileID, #line, #function, type: "AppDelegate")); NSAlert(error: error).runModal() }
+    do { try p.run() } catch { AppFaults.shared.report("shown", .swift(#fileID, #line, #function, type: "AppDelegate")); Notice.show(NSAlert(error: error)) }
   }
 
   /// Test mode (off unless OF_TEST_GRAB is set, see Grab.testRegion): once, a fixed region of the page goes the real grab's way.

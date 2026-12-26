@@ -1,12 +1,21 @@
 // What the person feels, timed and sent to the engine (POST window-times, about once a minute): each read, each save and each click
 // that draws a page. The rows wait in the window's own storage while the engine is away, so a freeze is never lost.
+// The engine's file holds only these rows, from POST window-times: the app writes none of its own.
 // A row: { at, kind: read | poll | save | restart | draw, ms, jobs, ok, what } and no other field. `what` is the route with its ids as {id};
 // `jobs` is the number of jobs running when the call or click was made. No ticket id, text or name is ever kept.
 import { TIMES_SEND_MS, TIMES_READ_LIMIT_MS, TIMES_STOPPED_MS, TIMES_AWAY_MS, TIMES_CLICK_STALE_MS, TIMES_CLICK_IDLE_MS } from './timing.js';
-import { send, TYPES, canTimes } from './bridge.js';
 import { KEYS, local, kept, set, remove } from './persist.js';
 
-const KEEP_ROWS = 500; // the window keeps this many unsent rows; the oldest go first
+const KEEP_ROWS = 500; // the window keeps this many unsent rows
+// Over the limit, reads and polls go first (the oldest first): a page change makes hundreds of reads, and they must never push out the
+// few saves and clicks between two sends. Only when no read is left does the oldest row of any kind go.
+const trim = rows => {
+  let over = rows.length - KEEP_ROWS;
+  if (over <= 0) return rows;
+  const out = [];
+  for (const r of rows) { if (over > 0 && (r.kind === 'read' || r.kind === 'poll')) over--; else out.push(r); }
+  return over > 0 ? out.slice(over) : out;
+};
 
 // The routes of the window that are NOT timed, in one list: they are slow by nature (a planner or chat answer, an install, a sign-in, a read that
 // must ask GitHub or another service) and would only fill the count. `METHOD path`, a * is one path part, a query is ignored.
@@ -26,40 +35,39 @@ export const leftOut = (method, path) => OUT.some(o => o.m === method && o.re.te
 // The route as the row names it: ids as {id}.
 export const routeOf = (method, path) => `${method} ${clean(path).replace(/^(tickets|outcomes|lessons|lanes|streams|reports|roles|integrations)\/(?!order$)[^/]+/, '$1/{id}/').replace(/\/\/+/g, '/').replace(/\/$/, '').replace(/\/lines\/[^/]+/, '/lines/{id}').replace(/\/layout\/[^/]+\/[^/]+$/, '/layout/{id}/{id}')}`;
 
+// Hidden means asleep. In the Mac app the page's own visibility says 'hidden' for a window the app draws offscreen, which dropped every save and click
+// row; there the app's own word (ctl/sleep.js, `asleep`) is the one that counts. A browser tab has only its visibility.
+export const hiddenNow = ({ app, sleeping, visibility }) => (app ? !!sleeping : visibility === 'hidden');
+const isHidden = () => hiddenNow({ app: !!globalThis.webkit?.messageHandlers?.of, sleeping: env.asleep(), visibility: globalThis.document?.visibilityState });
 const realTimeout = globalThis.setTimeout.bind(globalThis); // kept at load: a page or a test that swaps the clock's timers never sees this one
-let env = { jobs: () => 0, version: () => 0, now: () => globalThis.performance?.now?.() ?? Date.now(), wall: () => new Date().getTime(), store: () => local(), hidden: () => globalThis.document?.visibilityState === 'hidden', raf: f => (globalThis.requestAnimationFrame ?? (g => setTimeout(g, 16)))(f), after: (f, ms) => realTimeout(f, ms), mirror: rows => { if (canTimes()) send(TYPES.times, { rows }); } };
+let env = { asleep: () => false, jobs: () => 0, version: () => 0, now: () => globalThis.performance?.now?.() ?? Date.now(), wall: () => new Date().getTime(), store: () => local(), hidden: () => isHidden(), raf: f => (globalThis.requestAnimationFrame ?? (g => setTimeout(g, 16)))(f), after: (f, ms) => realTimeout(f, ms) };
 export const configureTimes = (o = {}) => { env = { ...env, ...o }; };
 // The rows are parsed from the store once and written back in one write for a burst of calls: a page change makes hundreds of reads,
 // and parsing and writing the whole list for each of them was most of the time a click took on a big board.
-let last = null, pendingRows = null, flushing = false; // last: { raw, rows } as the store holds them; pendingRows: rows not yet written
+let last = null, pendingRows = null, flushing = false, memoryRows = null; // memoryRows: the rows kept here when the store refuses them // last: { raw, rows } as the store holds them; pendingRows: rows not yet written
 const load = () => {
   if (pendingRows) return pendingRows;
   const raw = kept(KEYS.windowTimes, env.store());
+  if (memoryRows && raw === null) return memoryRows;
   if (last && last.raw === raw) return last.rows;
   let r = []; try { r = JSON.parse(raw ?? 'null'); } catch { /* a broken value is no rows */ }
   r = Array.isArray(r) ? r : [];
   last = { raw, rows: r };
   return r;
 };
-const save = rows => { // storage full or off: the rows of this minute are lost, the page is not
-  const kept_ = rows.slice(-KEEP_ROWS), raw = JSON.stringify(kept_);
-  if (set(KEYS.windowTimes, raw, env.store())) last = { raw, rows: kept_ };
+const save = rows => { // storage full or off: the rows stay in the window's memory until sent, the page is never hurt
+  const kept_ = trim(rows), raw = JSON.stringify(kept_);
+  if (set(KEYS.windowTimes, raw, env.store())) { last = { raw, rows: kept_ }; memoryRows = null; } else memoryRows = kept_.length ? kept_ : null;
 };
-// Page clicks and reads also go to the app, which appends them to the board's window-times file (one line each: kind, ms, ok, jobs, ts).
-// This runs in the timer after the draw, never in it, and a failure is dropped: the file is the proof's, never the page's.
-let mirrorRows = [];
-const mirrorOut = () => { const rows = mirrorRows; mirrorRows = []; if (rows.length) try { env.mirror(rows); } catch { /* the page goes on */ } };
-const flushRows = () => { flushing = false; const rows = pendingRows; pendingRows = null; if (rows) save(rows); mirrorOut(); };
+const flushRows = () => { flushing = false; const rows = pendingRows; pendingRows = null; if (rows) save(rows); };
 export const heldRows = () => { flushRows(); return load(); };
-export const clearRows = () => { pendingRows = null; mirrorRows = []; last = null; remove(KEYS.windowTimes, env.store()); };
+export const clearRows = () => { pendingRows = null; last = null; memoryRows = null; remove(KEYS.windowTimes, env.store()); };
 
 const jobsNow = () => { try { const n = Math.round(env.jobs()); return n > 0 ? n : 0; } catch { return 0; } }; // a count that cannot be read is 0: timing never throws into a click
 export function record(kind, what, ms, ok, jobs = jobsNow()) {
   if (!Number.isFinite(ms)) return;
   const at = env.wall();
-  pendingRows = [...load(), { at, kind, ms: Math.round(ms), jobs, ok: !!ok, what }].slice(-KEEP_ROWS);
-  if (kind === 'draw' || kind === 'read') mirrorRows.push({ kind, ms: Math.round(ms), ok: !!ok, jobs, ts: at });
-  if (mirrorRows.length > KEEP_ROWS) mirrorRows.splice(0, mirrorRows.length - KEEP_ROWS);
+  pendingRows = trim([...load(), { at, kind, ms: Math.round(ms), jobs, ok: !!ok, what }]);
   if (!flushing) { flushing = true; env.after(flushRows, 250)?.unref?.(); }
 }
 
@@ -68,22 +76,22 @@ const pending = new Set(); // (a read the page stopped by a page change aborts i
 // Start timing one call. `done(outcome)` ends it: { ok } or { error } (a thrown error, with `status` when the engine answered). Returns done.
 export function timeCall(method, path, { poll = false } = {}) {
   if (leftOut(method, path)) return () => {};
-  const route = routeOf(method, path), t0 = env.now(), hidden0 = env.hidden();
+  const route = routeOf(method, path), t0 = env.now(), hidden0 = env.hidden(), jobs0 = jobsNow();
   const c = { settled: false, t0 };
   const kindOf = (away) => (method === 'GET' ? (poll ? 'poll' : 'read') : away ? 'restart' : 'save');
   const finish = (ok, away, ms = env.now() - t0) => {
     if (c.settled) return; c.settled = true; pending.delete(c); clearTimeout(c.timer);
-    if (!hidden0 && !env.hidden()) record(kindOf(away), route, ms, ok); // a time taken while the window is hidden is never sent
+    if (!hidden0 && !env.hidden()) record(kindOf(away), route, ms, ok, jobs0); // a time taken while the window is hidden is never sent
   };
   c.stop = () => { if (env.now() - t0 >= TIMES_STOPPED_MS) finish(false, false); else { c.settled = true; pending.delete(c); clearTimeout(c.timer); } };
   c.timer = env.after(() => finish(false, false, TIMES_READ_LIMIT_MS), TIMES_READ_LIMIT_MS); c.timer?.unref?.();
   pending.add(c);
   return ({ error, status } = {}) => {
-    if (!error) return finish(true, false); // an answer in time that says no (a refusal, a not found) is the engine answering
+    if (!error) return finish(true, false); // a read that rightly says no (a not found) is the engine answering; a save the engine refuses is not saved: ok false
     if (error.name === 'AbortError') return c.stop(); // stopped by a page change
     const ms = env.now() - t0;
     if (status == null) return finish(false, ms < TIMES_AWAY_MS); // never answered: a quick refusal means the engine process is gone or restarting
-    return finish(status < 500, status === 502 || status === 503 ? true : false); // 502 and 503: a restarting engine; a 5xx is a failed read
+    return finish(method === 'GET' && status < 500, status === 502 || status === 503 ? true : false); // 502 and 503: a restarting engine; a 5xx is a failed read
   };
 }
 // ---- A click that draws a page: from the click to the first full frame -------------------------------------------

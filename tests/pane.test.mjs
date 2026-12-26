@@ -283,3 +283,9 @@ test('a ticket the engine says waits is on hold; a long question never ends in a
   const q = paneModel(T('A-1', { stage: 'waiting', entries: [Q(1, `Should we ${'really '.repeat(60)}go?`)] }), opts());
   assert.doesNotMatch(q.sentence, /…\.$/);
 });
+
+test('the count of other open questions shows only on a ticket that asks', () => {
+  const two = [Q(1), Q(2)];
+  assert.equal(paneModel(T('A-1', { stage: 'stopped', entries: two }), opts()).others, 0);
+  assert.equal(paneModel(T('A-1', { stage: 'waiting', entries: two }), opts()).others, 1);
+});

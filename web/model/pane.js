@@ -108,7 +108,7 @@ export function paneModel(d, { ctx = {}, ci = null, now = Date.now(), api = '', 
     action = { kind: 'note', label: 'Send a note' };
   }
   return {
-    id: d.id, title: d.title ?? d.id, state, stateWord: STATE_WORD[state], sentence, action, others: Math.max(0, open.length - 1),
+    id: d.id, title: d.title ?? d.id, state, stateWord: STATE_WORD[state], sentence, action, others: state === 'asking' ? Math.max(0, open.length - 1) : 0,
     pictures: state === 'done' || state === 'running' ? pics.slice(0, 1) : [], pr: pr && state === 'done' ? pr : null,
     pictureCount: pics.length, live: !!live,
   };

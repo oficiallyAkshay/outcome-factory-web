@@ -35,28 +35,33 @@ export const leftOut = (method, path) => OUT.some(o => o.m === method && o.re.te
 // The route as the row names it: ids as {id}.
 export const routeOf = (method, path) => `${method} ${clean(path).replace(/^(tickets|outcomes|lessons|lanes|streams|reports|roles|integrations)\/(?!order$)[^/]+/, '$1/{id}/').replace(/\/\/+/g, '/').replace(/\/$/, '').replace(/\/lines\/[^/]+/, '/lines/{id}').replace(/\/layout\/[^/]+\/[^/]+$/, '/layout/{id}/{id}')}`;
 
+// Hidden means asleep. In the Mac app the page's own visibility says 'hidden' for a window the app draws offscreen, which dropped every save and click
+// row; there the app's own word (ctl/sleep.js, `asleep`) is the one that counts. A browser tab has only its visibility.
+export const hiddenNow = ({ app, sleeping, visibility }) => (app ? !!sleeping : visibility === 'hidden');
+const isHidden = () => hiddenNow({ app: !!globalThis.webkit?.messageHandlers?.of, sleeping: env.asleep(), visibility: globalThis.document?.visibilityState });
 const realTimeout = globalThis.setTimeout.bind(globalThis); // kept at load: a page or a test that swaps the clock's timers never sees this one
-let env = { jobs: () => 0, version: () => 0, now: () => globalThis.performance?.now?.() ?? Date.now(), wall: () => new Date().getTime(), store: () => local(), hidden: () => globalThis.document?.visibilityState === 'hidden', raf: f => (globalThis.requestAnimationFrame ?? (g => setTimeout(g, 16)))(f), after: (f, ms) => realTimeout(f, ms) };
+let env = { asleep: () => false, jobs: () => 0, version: () => 0, now: () => globalThis.performance?.now?.() ?? Date.now(), wall: () => new Date().getTime(), store: () => local(), hidden: () => isHidden(), raf: f => (globalThis.requestAnimationFrame ?? (g => setTimeout(g, 16)))(f), after: (f, ms) => realTimeout(f, ms) };
 export const configureTimes = (o = {}) => { env = { ...env, ...o }; };
 // The rows are parsed from the store once and written back in one write for a burst of calls: a page change makes hundreds of reads,
 // and parsing and writing the whole list for each of them was most of the time a click took on a big board.
-let last = null, pendingRows = null, flushing = false; // last: { raw, rows } as the store holds them; pendingRows: rows not yet written
+let last = null, pendingRows = null, flushing = false, memoryRows = null; // memoryRows: the rows kept here when the store refuses them // last: { raw, rows } as the store holds them; pendingRows: rows not yet written
 const load = () => {
   if (pendingRows) return pendingRows;
   const raw = kept(KEYS.windowTimes, env.store());
+  if (memoryRows && raw === null) return memoryRows;
   if (last && last.raw === raw) return last.rows;
   let r = []; try { r = JSON.parse(raw ?? 'null'); } catch { /* a broken value is no rows */ }
   r = Array.isArray(r) ? r : [];
   last = { raw, rows: r };
   return r;
 };
-const save = rows => { // storage full or off: the rows of this minute are lost, the page is not
+const save = rows => { // storage full or off: the rows stay in the window's memory until sent, the page is never hurt
   const kept_ = trim(rows), raw = JSON.stringify(kept_);
-  if (set(KEYS.windowTimes, raw, env.store())) last = { raw, rows: kept_ };
+  if (set(KEYS.windowTimes, raw, env.store())) { last = { raw, rows: kept_ }; memoryRows = null; } else memoryRows = kept_.length ? kept_ : null;
 };
 const flushRows = () => { flushing = false; const rows = pendingRows; pendingRows = null; if (rows) save(rows); };
 export const heldRows = () => { flushRows(); return load(); };
-export const clearRows = () => { pendingRows = null; last = null; remove(KEYS.windowTimes, env.store()); };
+export const clearRows = () => { pendingRows = null; last = null; memoryRows = null; remove(KEYS.windowTimes, env.store()); };
 
 const jobsNow = () => { try { const n = Math.round(env.jobs()); return n > 0 ? n : 0; } catch { return 0; } }; // a count that cannot be read is 0: timing never throws into a click
 export function record(kind, what, ms, ok, jobs = jobsNow()) {

@@ -8,6 +8,7 @@ export const KEYS = Object.freeze({
   snapshot: 'of:snapshot', // the last good read of the engine, so a restart shows data at once
   route: 'of.route', // the page you were on, restored on a reload (kept in both stores)
   tabRoutes: 'of.tabroutes', // { tab: address } the top tabs remember (both stores)
+  roundTab: 'of.roundtab', // { ticket: round } the round tab looked at on a question, kept for the session (session store)
   accent: 'of.accent', // the owner's accent colour, when not the default
   name: 'of.name', // the owner's name for their factory
   cellNums: 'of.cellnums', // '0' hides the numbers in the cells

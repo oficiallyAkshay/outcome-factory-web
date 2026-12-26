@@ -1,7 +1,7 @@
 // Question pictures never draw oversized. Drawn by the
 // real question views in headless Chrome with the page's styles, at 1440 and 2560 wide, with 1, 2 and 9 pictures (a very wide one,
 // a very tall one, a common one and a small one among them), on the Needs page and in the graph's question box: no thumbnail is over
-// 420 by 360 (a follow-up's earlier pictures are under 360 high and their two tiles fill the pane width), no page is wider than the window, a small picture keeps its own size, a lone picture is as large as one in a set, and at
+// 420 by 360 no page is wider than the window, a small picture keeps its own size, a lone picture is as large as one in a set, and at
 // 1440 by 900 the next choice still shows under a choice with one picture. The test skips where no Chrome is installed.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -49,12 +49,12 @@ for (const n of [1, 2, 9]) {
   const cmp = { kind: 'question', round: 2, body: { text: 'Compare?', choices: [{ label: 'Yes' }, { label: 'No' }], attachments: [{ hash: 'wide', name: 'before.png' }, { hash: 'tall', name: 'after.png' }] } };
   const t = { id: 'X-1', title: 'a ticket' };
   const entries = [earlier, reply, q];
-  root.innerHTML = needsHtml([{ t, q, at: 1, outcome: null }], { sel: 'X-1', detail: { 'X-1': { entries } }, allPics: { 'X-1': true } });
+  root.innerHTML = needsHtml([{ t, q, at: 1, outcome: null }], { sel: 'X-1', detail: { 'X-1': { entries } }, tabs: {} });
   await measure('needs', n);
   root.innerHTML = needsHtml([{ t, q: loose, at: 1, outcome: null }], { sel: 'X-1', detail: { 'X-1': { entries: [loose] } } });
   await measure('needs-loose', n);
   for (const [name, qq, es] of [['box', q, entries], ['box-loose', loose, [loose]], ['box-compare', cmp, [cmp]]]) {
-    root.innerHTML = '<div class="qnode">' + askNodeHtml({ t, q: qq }, { entries: es, allPics: true }) + '</div>';
+    root.innerHTML = '<div class="qnode">' + askNodeHtml({ t, q: qq }, { entries: es }) + '</div>';
     await measure(name, n);
   }
 }
@@ -88,11 +88,11 @@ for (const [w, h] of [[1100, 800], [1440, 900], [2560, 1440]]) {
   test(`at ${w} wide no question picture is over 420 by 360 and no page is wider than the window`, { skip: !chrome && 'no Chrome here' }, async () => {
     const res = await draw(w, h);
     const imgs = res.filter(r => r.name), pages = res.filter(r => r.page);
-    assert.ok(imgs.length >= 90, `the pictures were drawn (${imgs.length})`);
+    assert.ok(imgs.length >= 60, `the pictures were drawn (${imgs.length})`);
     for (const r of imgs) {
       assert.ok(r.natural > 0, `${r.where} ${r.n}: ${r.name} loaded`);
-      assert.ok((r.kind === 'qprev' || r.w <= 420.5) && r.h <= 360.5, `${r.where}, ${r.n} pictures: ${r.name} (${r.kind}) is ${r.w.toFixed(0)} by ${r.h.toFixed(0)}`);
-      if (/small/.test(r.name) && r.kind !== 'qprev') assert.ok(r.w <= 102.5, // 100 px and a 1 px border each side
+      assert.ok(r.w <= 420.5 && r.h <= 360.5, `${r.where}, ${r.n} pictures: ${r.name} (${r.kind}) is ${r.w.toFixed(0)} by ${r.h.toFixed(0)}`);
+      if (/small/.test(r.name)) assert.ok(r.w <= 102.5, // 100 px and a 1 px border each side
         `${r.where}: the small picture is not scaled up (${r.w.toFixed(0)} wide)`);
     }
     for (const p of pages) assert.ok(p.page <= p.win, `${p.where}, ${p.n} pictures: the page is ${p.page} wide in a ${p.win} window`);
@@ -100,18 +100,6 @@ for (const [w, h] of [[1100, 800], [1440, 900], [2560, 1440]]) {
     for (const where of ['needs', 'needs-loose', 'box', 'box-loose']) {
       const size = n => imgs.filter(r => r.where === where && r.n === n && /^(\w-)?wide/.test(r.name)).map(r => Math.round(r.w));
       assert.deepEqual(size(1), size(2), `${where}: one picture alone is the size it has beside another`);
-    }
-    // A follow-up's earlier pictures sit in equal tiles, as the approved mock-up: in each row every tile and every picture has one size,
-    // and each picture fills its tile's width (8 px padding and a 1 px border each side), whatever its own shape.
-    const rows = Object.groupBy(imgs.filter(r => r.kind === 'qprev' && r.tw), r => `${r.where} ${r.n} ${r.top}`);
-    assert.ok(Object.keys(rows).length >= 4, `the follow-up grids were drawn (${Object.keys(rows).length} rows)`);
-    for (const [row, rs] of Object.entries(rows)) {
-      const one = (k, what) => assert.equal(new Set(rs.map(r => Math.round(r[k]))).size, 1, `${row}: the ${what} differ (${rs.map(r => `${r.name} ${Math.round(r[k])}`).join(', ')})`);
-      one('tw', 'tile widths'); one('th', 'tile heights'); one('w', 'picture widths'); one('h', 'picture heights');
-      for (const r of rs) assert.ok(Math.abs(r.tw - 18 - r.w) < 1, `${row}: ${r.name} is ${r.w.toFixed(0)} wide in a ${r.tw.toFixed(0)} tile`);
-      // The two tiles of a row fill the pane width, as the mock-up (they once stopped at 438 px each and left the right of a 1060 px pane empty).
-      if (rs.length === 2) assert.ok(Math.abs(Math.min(...rs.map(r => r.tl)) - rs[0].gl) < 1 && Math.abs(Math.max(...rs.map(r => r.tr)) - rs[0].gr) < 1,
-        `${row}: the tiles span ${Math.round(Math.min(...rs.map(r => r.tl)))} to ${Math.round(Math.max(...rs.map(r => r.tr)))} of a grid ${Math.round(rs[0].gl)} to ${Math.round(rs[0].gr)}`);
     }
     if (w === 1440) {
       const one = pages.find(p => p.where === 'needs' && p.n === 1);

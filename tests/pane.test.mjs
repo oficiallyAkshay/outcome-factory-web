@@ -275,3 +275,11 @@ test('a blocker is named in plain stage words; a stop sign shows on a ticket tha
   assert.equal(a.state, 'asking');
   assert.match(a.sentence, /Your stop sign also holds it\.$/);
 });
+
+test('a ticket the engine says waits is on hold; a long question never ends in an ellipsis and a full stop', () => {
+  const m = paneModel(T('A-1', { stage: 'ready', job: 'build' }), opts({ why: { tone: 'warn', text: 'Waits for 2 open child tickets.' } }));
+  assert.equal(m.state, 'held');
+  assert.equal(m.action.kind, 'note');
+  const q = paneModel(T('A-1', { stage: 'waiting', entries: [Q(1, `Should we ${'really '.repeat(60)}go?`)] }), opts());
+  assert.doesNotMatch(q.sentence, /…\.$/);
+});

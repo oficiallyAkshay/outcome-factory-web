@@ -169,3 +169,12 @@ test('a save carries the jobs running when it was made; a refused or failed save
   assert.deepEqual(heldRows().map(x => [x.kind, x.ok, x.jobs, Object.keys(x).sort().join()]), [
     ['save', true, 4, 'at,jobs,kind,ms,ok,what'], ['save', false, 0, 'at,jobs,kind,ms,ok,what'], ['restart', false, 0, 'at,jobs,kind,ms,ok,what']]);
 });
+
+test('a burst of reads never pushes a save out of the rows the window holds', async () => {
+  const r = rig();
+  await post('config', { paused: true });
+  for (let i = 0; i < 700; i++) await get(`stats?n=${i}`);
+  const rows = r.rows();
+  assert.ok(rows.length <= 500, 'the window keeps at most 500 rows');
+  assert.equal(rows.filter(x => x.kind === 'save').length, 1, 'the save is still held');
+});

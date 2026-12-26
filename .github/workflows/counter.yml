@@ -31,5 +31,5 @@ jobs:
       - uses: ./.counter-action
         with:
           token: ${{ secrets.TRAFFIC_TOKEN }}
-          branch: clonometer
+          branch: badges
           runs-per-day: ${{ vars.CLONOMETER_RUNS_PER_DAY }}

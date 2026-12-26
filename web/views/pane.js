@@ -50,8 +50,8 @@ function decisionsPart(d, m, o) {
   const rest = loose.length ? `<div class="rnd"><span class="k">Pictures of the ticket</span><div class="ogrid">${loose.map(p => pic(p)).join('')}</div></div>` : '';
   return ds.length || rest ? `${ds.map(one).join('')}${rest}${voiceHtml(d.entries ?? [], o.play)}` : '<p class="empty">No question has been answered on this ticket.</p>';
 }
-function historyPart(d) {
-  const rows = historyOf(d);
+function historyPart(d, m) {
+  const rows = historyOf(d, { skip: m.sentence }); // a row the first screen already says is not said again
   return rows.length ? `<div class="cyc">${rows.map(r => `<div><span class="m">${r.at ? rel(r.at, 'ago') : ''}</span><span>${prose(r.text)}</span></div>`).join('')}</div>` : '<p class="empty">The record holds no events for this ticket.</p>';
 }
 // What sits below the first screen: three parts, each one click (the brief with its Done when, the decisions, the history), then the
@@ -62,7 +62,7 @@ function moreHtml(m, d, o) {
   if (k !== 'redo' && m.state !== 'cancelled') ctl.push(redoFormHtml(o.redo, o.live));
   if (k !== 'note' && !['cancelled', 'done'].includes(m.state)) ctl.push(noteFormHtml(d, o.note));
   const part = (key, title, body) => `<details class="p2-part" name="p2" data-part="${key}"><summary>${title}</summary><div class="p2-below">${body}</div></details>`;
-  const parts = [part('brief', 'Brief', briefPart(d)), part('decisions', 'Decisions', decisionsPart(d, m, o)), part('history', 'History', historyPart(d))];
+  const parts = [part('brief', 'Brief', briefPart(d)), part('decisions', 'Decisions', decisionsPart(d, m, o)), part('history', 'History', historyPart(d, m))];
   const c = ctl.filter(Boolean).join('');
   const redo = k !== 'redo' && m.state !== 'cancelled', note = k !== 'note' && !['cancelled', 'done'].includes(m.state);
   if (c) parts.push(part('actions', redo && note ? 'Redo or add a note' : redo ? 'Redo' : note ? 'Add a note' : 'More questions', c));

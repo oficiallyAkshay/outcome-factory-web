@@ -156,12 +156,12 @@ function eventWords(e, stage) {
 }
 // One list, newest first, joining the runs and the events. The live run is left out (the first screen says when it started), and so
 // is any move to the stage the ticket is in now (the first screen says where it stands).
-export function historyOf(d, { limit = 30 } = {}) {
+export function historyOf(d, { limit = 30, skip = null } = {}) {
   const rows = [];
   for (const e of d.entries ?? []) if (KINDS.includes(e.kind)) { const text = eventWords(e, d.stage); if (text) rows.push({ at: e.at ?? 0, text }); }
   for (const r of d.runs ?? []) {
     if (r.ended == null && ['running', 'cancelling'].includes(r.state)) continue;
     rows.push({ at: r.started ?? 0, text: `A run${r.lane ? ` in ${r.lane}` : ''} ${r.ended == null && !['failed', 'interrupted', 'done', 'cancelled'].includes(r.state) ? 'was started' : `ended: ${runEndWord(r).toLowerCase()}`}` });
   }
-  return rows.sort((a, b) => b.at - a.at).slice(0, limit);
+  return rows.filter(r => !skip || !skip.includes(r.text)).sort((a, b) => b.at - a.at).slice(0, limit);
 }

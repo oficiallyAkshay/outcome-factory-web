@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 384" width="640" height="384" role="img" aria-label="A work stream title card with two notes under its name">
+<title>A work stream title card with two notes under its name</title>
+<defs><pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="rgba(255,255,255,.08)"/></pattern></defs>
+<rect width="640" height="384" fill="#0D1117"/><rect width="640" height="384" fill="url(#dots)"/>
+<g font-family="Inter, -apple-system, Segoe UI, sans-serif">
+<text x="64" y="52" font-size="16" fill="#A4A9B2">Graph header</text>
+<rect x="64" y="64" width="320" height="200" rx="10" fill="#141516" stroke="#34343A"/>
+<rect x="80" y="80" width="200" height="36" rx="6" fill="#18191b" stroke="#34343A"/>
+<text x="92" y="103" font-size="16" font-weight="600" fill="#F7F8F8">Web stream</text>
+<rect x="292" y="80" width="76" height="36" rx="6" fill="none" stroke="#E0A458" stroke-dasharray="4 3"/>
+<text x="304" y="103" font-size="16" fill="#E0A458">Add note</text>
+<rect x="80" y="130" width="288" height="44" rx="6" fill="#18191b" stroke="#34343A"/>
+<text x="92" y="157" font-size="16" fill="#F7F8F8">Check the sandbox keys first</text>
+<rect x="80" y="186" width="288" height="44" rx="6" fill="#18191b" stroke="#34343A"/>
+<text x="92" y="213" font-size="16" fill="#F7F8F8">Ship after the review</text>
+<text x="64" y="312" font-size="16" fill="#F7F8F8">A work stream keeps its own notes in its header.</text>
+<text x="64" y="336" font-size="16" fill="#A4A9B2">Notes change no plan, order or run.</text>
+</g></svg>

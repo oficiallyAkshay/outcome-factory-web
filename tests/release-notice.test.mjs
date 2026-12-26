@@ -14,13 +14,14 @@ const alert = resolve('scripts/publish-alert.sh');
 const checker = resolve('scripts/page-key-check.mjs');
 const swift = readFileSync('mac/tests/main.swift', 'utf8');
 
-// A fake gh: logs each call, keeps an uploaded file's text, and gives the failed step's log.
+// A fake gh: logs each call, keeps an uploaded file's text, and gives the failed job's log.
 function runAlert(result, which, { problem = true } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'notice-'));
   try {
     writeFileSync(join(dir, 'gh'), `#!/bin/sh
 echo "$*" >> "${dir}/calls"
-[ "$1 $2" = "run view" ] && printf 'release\\tTest\\t2026-12-23T08:19:12.2Z the allowlist disagrees: events.x\\n'
+[ "$2" = "repos/o/r/actions/runs/1/jobs" ] && echo 5
+[ "$2" = "repos/o/r/actions/jobs/5/logs" ] && printf '2026-12-23T08:19:12.2Z the allowlist disagrees: events.x\\n'
 if [ "$1 $2" = "release upload" ]; then cp "$4" "${dir}/uploaded.json"; fi
 exit 0
 `);

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 384" width="640" height="384" role="img" aria-label="A question pane with a tab for each round: Round 1 holds its pictures, Round 2 is open with text choices">
+<title>A question pane with a tab for each round: Round 1 holds its pictures, Round 2 is open with text choices</title>
+<defs><pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="rgba(255,255,255,.08)"/></pattern></defs>
+<rect width="640" height="384" fill="#0D1117"/><rect width="640" height="384" fill="url(#dots)"/>
+<g font-family="Inter, -apple-system, Segoe UI, sans-serif">
+<rect x="64" y="48" width="512" height="232" rx="10" fill="#141516" stroke="#34343A"/>
+<rect x="84" y="64" width="108" height="32" rx="6" fill="#18191b" stroke="#34343A"/>
+<text x="100" y="85" font-size="16" fill="#A4A9B2">Round 1</text>
+<rect x="200" y="64" width="150" height="32" rx="6" fill="#18191b" stroke="#E0A458" stroke-width="2"/>
+<text x="216" y="85" font-size="16" font-weight="600" fill="#F7F8F8">Round 2 · Open</text>
+<rect x="84" y="116" width="260" height="10" rx="5" fill="#454850"/>
+<rect x="84" y="148" width="472" height="40" rx="6" fill="#18191b" stroke="#34343A"/>
+<circle cx="104" cy="168" r="7" fill="#18191b" stroke="#E0A458" stroke-width="2"/>
+<text x="124" y="174" font-size="16" fill="#F7F8F8">Words only, option A</text>
+<rect x="84" y="200" width="472" height="40" rx="6" fill="#18191b" stroke="#34343A"/>
+<circle cx="104" cy="220" r="7" fill="#18191b" stroke="#6b6f78" stroke-width="2"/>
+<text x="124" y="226" font-size="16" fill="#F7F8F8">Words only, option B</text>
+<text x="64" y="320" font-size="16" fill="#F7F8F8">Each round of a question has its own tab.</text>
+<text x="64" y="344" font-size="16" fill="#A4A9B2">Its pictures and choices stay in that tab.</text>
+</g></svg>

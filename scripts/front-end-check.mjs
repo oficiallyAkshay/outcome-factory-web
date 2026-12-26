@@ -133,10 +133,12 @@ async function openChrome(chrome) {
 }
 
 const nap = ms => new Promise(r => setTimeout(r, ms));
-// The state once it has stopped changing: the same read three times, 250 ms apart (animations and timers finish), at most 5 s.
-async function settled(evalIn) {
+// The state once it has stopped changing: the same read three times, 250 ms apart (animations and timers finish), at most 15 s: on a
+// loaded runner the page can take many seconds to arrive, and a read cut off at 5 s differs from the next recording's.
+export const SETTLE_READS = 60;
+export async function settled(evalIn, { max = SETTLE_READS, wait = nap } = {}) {
   let was = await evalIn(STATE), same = 0;
-  for (let i = 0; i < 20; i++) { await nap(250); const now = await evalIn(STATE); same = now === was ? same + 1 : 0; was = now; if (same >= 2) break; }
+  for (let i = 0; i < max; i++) { await wait(250); const now = await evalIn(STATE); same = now === was ? same + 1 : 0; was = now; if (same >= 2) break; }
   return was;
 }
 // A read repeated until it comes back the same `need` times in a row, `gap` ms apart, at most `max` reads; the last read is the answer. The page
@@ -169,7 +171,7 @@ export async function record({ sizes = SIZES, screens = SCREENS, keys = KEYS, cl
   const load = async hash => { // a fresh page each time, so no action leaves anything behind for the next
     await b.s('Page.navigate', { url: 'about:blank' });
     await b.s('Page.navigate', { url: url(hash) });
-    for (let i = 0; i < 60; i++) { await nap(100); if (await b.evalIn(`!!document.getElementById('main')?.children.length`)) break; }
+    for (let i = 0; i < 200; i++) { await nap(100); if (await b.evalIn(`!!document.getElementById('main')?.children.length`)) break; }
     await b.evalIn(REDRAW);
     await settled(b.evalIn);
   };
@@ -183,8 +185,8 @@ export async function record({ sizes = SIZES, screens = SCREENS, keys = KEYS, cl
         const found = await stable(() => b.evalIn(CONTROLS));
         if (picturesDir) { mkdirSync(picturesDir, { recursive: true }); writeFileSync(join(picturesDir, `${size}-${screen}.png`), Buffer.from((await b.s('Page.captureScreenshot', { format: 'png' })).result.data, 'base64')); }
         const actions = {};
-        // Whether the action changes the page: tried up to three times, so a click that missed while the page was still arriving is not dead.
-        const tries = async act => { for (let i = 0; i < 3; i++) { await load(hash); const was = await settled(b.evalIn); if (await act() && (await settled(b.evalIn)) !== was) return true; } return false; };
+        // Whether the action changes the page: tried up to five times, so a click that missed while the page was still arriving is not dead.
+        const tries = async act => { for (let i = 0; i < 5; i++) { await load(hash); const was = await settled(b.evalIn); if (await act() && (await settled(b.evalIn)) !== was) return true; } return false; };
         for (const key of keys) actions[`key ${key}`] = { changed: await tries(async () => { await pressKey(b.s, key); return true; }) };
         for (const c of found.filter(clickable).slice(0, clicks)) actions[`click ${c.k}`] = { changed: await tries(async () => {
           const now = (await b.evalIn(CONTROLS)).find(d => d.k === c.k);

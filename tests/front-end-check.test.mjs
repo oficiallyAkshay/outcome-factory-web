@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { clickable, compare, plantsCaught, same, stable, record, findChrome, FAIL, SIZES, SCREENS } from '../scripts/front-end-check.mjs';
+import { clickable, compare, plantsCaught, same, settled, stable, record, findChrome, FAIL, SIZES, SCREENS } from '../scripts/front-end-check.mjs';
 
 const model = () => ({ sizes: {
   desktop: { home: { controls: [{ k: 'button|go|Go#0', x: 10, y: 10, w: 80, h: 30 }, { k: 'a||Docs#0', x: 100, y: 10, w: 50, h: 30 }], actions: { 'key ?': { changed: true }, 'key Escape': { changed: false }, 'click button|go|Go#0': { changed: true } } } },
@@ -94,6 +94,14 @@ test('stable reads again until the answer stops changing, and gives up after the
   let n = 0;
   await stable(async () => [n++], { max: 4, wait: () => {} });
   assert.equal(n, 5, 'one first read and at most four more');
+});
+
+test('settled waits for a page that arrives slowly on a loaded runner, up to 15 s of reads', async () => {
+  let reads = 0; // the page keeps changing for 30 reads (7.5 s), then holds still
+  const slow = async () => String(Math.min(reads++, 30));
+  assert.equal(await settled(slow, { wait: () => {} }), '30', 'a read of a page still arriving is not the settled state');
+  let n = 0;
+  assert.equal(await settled(async () => String(n++), { wait: () => {} }), String(60), 'it gives up after 60 reads');
 });
 
 test('a form is never clicked: only buttons and links the page acts on, in view, not leading out', () => {

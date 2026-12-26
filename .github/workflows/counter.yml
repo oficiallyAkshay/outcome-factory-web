@@ -22,19 +22,14 @@ jobs:
       # repository only, with two repository permissions: "Administration"
       # read, for the GitHub traffic API, and "Contents" write, to push the
       # numbers to the storage branch.
-      # The counter action is named by two repository variables, so this file
-      # holds no account: CLONOMETER_ACTION ("account/repository") and
-      # CLONOMETER_REF (a full commit). With CLONOMETER_ACTION unset, the
-      # steps are skipped.
-      - if: ${{ vars.CLONOMETER_ACTION != '' }}
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
-          repository: ${{ vars.CLONOMETER_ACTION }}
-          ref: ${{ vars.CLONOMETER_REF }}
+          repository: ${{ github.repository_owner }}/clonometer
+          ref: b1cc1b48ac9a6a38ae505cf060a0a1de82682413 # v1.2.0
           path: .counter-action
           persist-credentials: false
-      - if: ${{ vars.CLONOMETER_ACTION != '' }}
-        uses: ./.counter-action
+      - uses: ./.counter-action
         with:
           token: ${{ secrets.TRAFFIC_TOKEN }}
+          branch: clonometer
           runs-per-day: ${{ vars.CLONOMETER_RUNS_PER_DAY }}

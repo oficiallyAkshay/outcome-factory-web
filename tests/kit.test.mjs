@@ -40,7 +40,7 @@ test('the tokens include the colours, the type sizes and the space steps of :roo
 
 test('the page lists every part, the files that use it and an empty held-by-none list', () => {
   const html = pageHtml({});
-  for (const p of PARTS) assert.ok(html.includes(`id="${p.id}"`), p.id);
+  for (const p of PARTS) assert.ok(html.includes(`id="kit-${p.id}"`), p.id);
   assert.ok(html.includes('Nothing: every class of the CSS belongs to a part above.'));
   assert.ok(Object.keys(usage()).length === PARTS.length);
 });

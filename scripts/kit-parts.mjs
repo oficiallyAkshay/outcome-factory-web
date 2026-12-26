@@ -46,7 +46,6 @@ export const PARTS = [
   { id: 'chat', kind: 'panel', name: 'Chat', pic: '.chat', owns: re('chat|of-chat|chat-wait|msg|me|saved') },
   { id: 'paused', kind: 'screen', name: 'Paused and empty screens', pic: '.paused', owns: re('paused|down|empty|center|calm|inbox|hd|dmark|zero|gempty|us-empty|wn-none|f') },
   { id: 'resize', kind: 'layout', name: 'Resize edge', pic: '.rz-edge', owns: re('rz-edge|rz-drag|rz-hot|panning|nosheet|sr') },
-  { id: 'misc', kind: 'layout', name: 'Layout helpers', pic: '.sp', owns: re('sr|app|main|dec|full|hl|hx|ctx|mono|wide|cap') },
 ];
 // Two versions of one part, both kept as they are. Named, never merged.
 export const PAIRS = [

@@ -114,7 +114,7 @@ const STILL = `document.addEventListener('DOMContentLoaded', () => { const s = d
 const REDRAW = `(async () => { await new Promise(r => setTimeout(r, 400)); const els = document.querySelectorAll('[data-chart]'); if (!els.length) return; els.forEach(e => { delete e.dataset.drawn; e.replaceChildren(); }); (await import('./chart.js')).drawCharts(document); })()`;
 const FREEZE = `{ const T = ${NOW}, D = Date; globalThis.Date = class extends D { constructor(...a) { super(...(a.length ? a : [T])); } static now() { return T; } }; }`;
 
-async function openChrome(chrome) {
+export async function openChrome(chrome) {
   const prof = mkdtempSync(join(tmpdir(), 'front-end-check-'));
   const proc = spawn(chrome, ['--headless=new', '--no-startup-window', '--disable-gpu', '--no-sandbox', '--no-first-run', '--hide-scrollbars', `--user-data-dir=${prof}`, '--remote-debugging-port=0', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
   const wsUrl = await new Promise((ok, no) => { let b = ''; proc.stderr.on('data', d => { b += d; const m = b.match(/ws:\/\/\S+/); if (m) ok(m[0]); }); proc.on('exit', () => no(new Error(`Chrome ended: ${b.slice(0, 300)}`))); });
@@ -132,7 +132,7 @@ async function openChrome(chrome) {
   return { s, evalIn, close };
 }
 
-const nap = ms => new Promise(r => setTimeout(r, ms));
+export const nap = ms => new Promise(r => setTimeout(r, ms));
 // The state once it has stopped changing: the same read three times, 250 ms apart (animations and timers finish), at most 5 s.
 async function settled(evalIn) {
   let was = await evalIn(STATE), same = 0;

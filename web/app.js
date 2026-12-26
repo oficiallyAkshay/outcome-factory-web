@@ -6,6 +6,7 @@ import { inApp } from './core/bridge.js';
 import { pruneSeen } from './core/persist.js';
 import { S, onDraw, holdWhilePressed, version, asleep, invalidate } from './core/store.js';
 import { draw } from './draw.js';
+import { graphState } from './graph/camera.js';
 import { install } from './core/dispatch.js';
 import { restore, onRoute, settleRoute, routeListener } from './core/router.js';
 import { base, startSendingTimes } from './core/api.js';
@@ -57,7 +58,10 @@ attachZoom(document);
 wireCards();
 loadDeps();
 startClocks();
-globalThis.document?.fonts?.ready?.then(() => invalidate()); // the page font swaps in late and changes how text wraps: every card and box is measured again once it is there
+{ // the page font swaps in late and changes how text wraps (ready can come before the swap, so loadingdone is the sign): every card and box is measured again once it is there, and a graph opens its first view again, since it was placed under tools that were a line taller in the fallback font
+  const again = () => { for (const st of graphState.scopes.values()) st.view = null; invalidate(); };
+  globalThis.document?.fonts?.ready?.then(again); globalThis.document?.fonts?.addEventListener?.('loadingdone', again);
+}
 
 // In the macOS app ⌘N is the menu key for a new outcome; in a browser it opens a window, so the page shows c.
 (async () => {

@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // The front-end check: does the page look and act the same as it did when it was recorded?
 //   node scripts/front-end-check.mjs same [result.json]      prints ONE number: the differences counted, and nothing else
+//   node scripts/front-end-check.mjs audit [result.json]     prints ONE number: the files-and-topics of the structure audit that hold a finding
+//                                                           (scripts/structure-audit.mjs record saves the result); 999 when unreadable, over an hour old, or a planted case is missed
 //   node scripts/front-end-check.mjs record <dir> [--baseline model.json]    (CI) draws every screen in headless Chrome, writes
 //                                                           <dir>/model.json, <dir>/result.json and <dir>/pictures/*.png
 //   node scripts/front-end-check.mjs fetch                  (the Mac) downloads the newest result of the CI run with gh
@@ -19,6 +21,7 @@ import { tmpdir, homedir } from 'node:os';
 import { join, extname, normalize, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isMain } from './is-main.mjs';
+import { count as auditCount, FAIL as AUDIT_FAIL } from './structure-audit.mjs';
 
 export const FAIL = 999, MAX_AGE = 36e5, MOVE = 2; // a control that shifts or changes size by more than MOVE px has moved
 export const SIZES = { desktop: [1440, 900], phone: [390, 844], mac: [1360, 860] }; // the Mac window opens at 1360 x 860 (mac/main.swift)
@@ -191,6 +194,12 @@ async function main(argv) {
     try { out = same(readFileSync(rest[0] || resultPath(), 'utf8')); } catch { /* unreadable: FAIL */ }
     clearTimeout(stop); process.stdout.write(`${out}\n`); return;
   }
+  if (part === 'audit') { // one number and nothing else, in under a minute, whatever goes wrong
+    const stop = setTimeout(() => { process.stdout.write(`${AUDIT_FAIL}\n`); process.exit(0); }, 55e3);
+    let out = AUDIT_FAIL;
+    try { out = auditCount(readFileSync(rest[0] || join(dirname(resultPath()), 'structure-audit-result.json'), 'utf8')); } catch { /* unreadable: FAIL */ }
+    clearTimeout(stop); process.stdout.write(`${out}\n`); return;
+  }
   if (part === 'record') {
     const dir = rest[0], bi = rest.indexOf('--baseline');
     if (!dir) { console.error('usage: front-end-check.mjs record <dir> [--baseline model.json]'); process.exit(2); }
@@ -210,10 +219,10 @@ async function main(argv) {
     mkdirSync(dirname(to), { recursive: true }); writeFileSync(to, readFileSync(join(tmp, 'result.json'))); rmSync(tmp, { recursive: true, force: true });
     console.log(`saved run ${id} to ${to}`); return;
   }
-  console.error('usage: front-end-check.mjs same [result.json] | record <dir> [--baseline model.json] | fetch'); process.exit(2);
+  console.error('usage: front-end-check.mjs same [result.json] | audit [result.json] | record <dir> [--baseline model.json] | fetch'); process.exit(2);
 }
 
 if (isMain(import.meta.url)) await main(process.argv.slice(2)).catch(e => {
-  if (process.argv[2] === 'same') { process.stdout.write(`${FAIL}\n`); return; }
+  if (process.argv[2] === 'same' || process.argv[2] === 'audit') { process.stdout.write(`${FAIL}\n`); return; }
   console.error(String(e.message ?? e)); process.exit(1);
 });

@@ -72,7 +72,7 @@ export function livePlaces({ cells, meters, tickets, now }) {
   const byTicket = new Map((tickets ?? []).map(t => [t.id, t]));
   const one = c => { const id = c?.ticket ?? c?.run?.ticket ?? null; if (!id) return null; const t = byTicket.get(id), o = byTicket.get(t?.parent), since = c.since ?? c.started ?? c.run?.started ?? c.run?.since; return [t?.lane ?? '', since ? Math.max(0, Math.round((now - (typeof since === 'number' ? since : Date.parse(since))) / 6e4)) : null, o?.title ?? t?.title ?? id]; };
   const fill = (list, n) => { const on = (list ?? []).map(one).filter(Boolean); return [...on, ...Array.from({ length: Math.max(0, n - on.length) }, () => null)]; };
-  const L = cells.limits ?? {}, out = [{ id: 'local', name: 'This Mac', slots: fill(cells.local, localSet(cells)) }];
+  const L = cells.limits ?? {}, out = [{ id: 'local', name: 'This Mac', slots: fill(cells['local'], localSet(cells)) }];
   if (Number.isInteger(L.remote) || cells.remote?.length) out.push({ id: 'remote', name: meters?.remote?.name ?? 'Other machine', slots: fill(cells.remote, L.remote ?? cells.remote.length) });
   if (Number.isInteger(L.burst)) out.push({ id: 'burst', name: 'Railway', slots: fill(cells.burstCells, L.burst), max: L.maxCells });
   return out;
@@ -144,5 +144,5 @@ export function withSlots(cells, id, n) {
   if (!cells) return cells;
   if (id !== 'local') return { ...cells, limits: { ...(cells.limits ?? {}), [id]: n } };
   const heat = cells.heat ?? {}, slots = heat.slots ?? {};
-  return { ...cells, heat: { ...heat, slots: { ...slots, local: { ...(slots.local ?? {}), settings: n } } } };
+  return { ...cells, heat: { ...heat, slots: { ...slots, local: { ...(slots['local'] ?? {}), settings: n } } } };
 }

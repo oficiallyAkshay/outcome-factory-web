@@ -100,8 +100,8 @@ function cellStep(which, label, n, c, busy) {
 function cellsRowHtml(view) {
   const read = cellCounts(view.cells);
   if (!read) return '';
-  const busy = !!view.pending?.cells, c = busy && view.cellsWant ? { ...read, ...view.cellsWant, total: view.cellsWant.local + (view.cellsWant.remote ?? 0) } : read;
-  const steps = cellStep('local', 'This Mac', c.local, c, busy) + (c.remote == null ? '' : cellStep('remote', 'On the other machine', c.remote, c, busy))
+  const busy = !!view.pending?.cells, c = busy && view.cellsWant ? { ...read, ...view.cellsWant, total: view.cellsWant['local'] + (view.cellsWant.remote ?? 0) } : read;
+  const steps = cellStep('local', 'This Mac', c['local'], c, busy) + (c.remote == null ? '' : cellStep('remote', 'On the other machine', c.remote, c, busy))
     + (c.burst == null ? '' : cellStep('burst', 'On Railway', c.burst, c, busy));
   const railway = railwayLine(view.cells);
   return row('Cells', `Total ${esc(c.total)}`, `<span class="st-cells">${steps}</span>${holdMark(busy)}`,

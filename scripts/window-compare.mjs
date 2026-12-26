@@ -13,6 +13,7 @@ import { execFile } from 'node:child_process';
 import { tmpdir, availableParallelism, freemem } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isMain } from './is-main.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const SECTIONS = ['pages', 'counts', 'waits', 'search', 'menubar', 'notices'];
@@ -139,7 +140,7 @@ export async function capture(url, { token = process.env.OF_TOKEN ?? '', fetch =
   return copy;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   const a = process.argv.slice(2), opt = k => (a.includes(k) ? a[a.indexOf(k) + 1] : undefined);
   try {
     if (a[0] === '--capture') { writeFileSync(a[2], JSON.stringify(await capture(a[1]))); console.log(`copy written: ${a[2]}`); process.exit(0); }

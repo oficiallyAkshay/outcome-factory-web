@@ -74,6 +74,8 @@ const { S, flush } = await import('../web/core/store.js');
 const { viewModel } = await import('../web/core/vm.js');
 const { railOrder } = await import('../web/core/model.js');
 const { cellOf } = await import('../web/model/cells.js');
+const { KEYS, session, local } = await import('../web/core/persist.js');
+const remove = (k, st) => { try { st.removeItem(k); } catch { /* a blocked store */ } };
 
 const $ = id => dom.document.getElementById(id);
 // The order of a tag's attributes follows how the node was made (drawn fresh, or patched in place), which says nothing of what is shown:
@@ -81,6 +83,7 @@ const $ = id => dom.document.getElementById(id);
 const sortAttrs = html => html.replace(/<([a-zA-Z][\w:-]*)((?:\s+[^\s=>\/]+(?:="[^"]*")?)+)(\s*\/?)>/g, (m, tag, attrs, end) => `<${tag} ${(attrs.match(/[^\s=]+(?:="[^"]*")?/g) ?? []).sort().join(' ')}${end}>`);
 const shown = () => sortAttrs([$('tabs')?.innerHTML ?? '', $('slots')?.textContent ?? '', $('main')?.innerHTML ?? ''].join('\n'));
 const visit = async hash => {
+  S.tabRoutes = undefined; S.lastOut = undefined; for (const st of [session(), local()]) { remove(KEYS.tabRoutes, st); remove(KEYS.route, st); } // what the tabs remember of an earlier page is not part of this one: a page reads the same whatever was visited before it
   loc.hash = hash; win.dispatchEvent(new win.Event('hashchange'));
   await settle(3); flush?.(); await settle(1);
   return shown();

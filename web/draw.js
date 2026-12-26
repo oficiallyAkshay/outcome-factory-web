@@ -13,6 +13,7 @@ import { whatsNewHtml } from './views/whatsnew.js';
 import { updateHtml } from './views/update.js';
 import { newestVersion } from './model/update.js';
 import { ticketPageHtml, ticketModalHtml, sheetHtml } from './views/sheet.js';
+import { paneHtml, paneOn } from './views/pane.js';
 import { needsHtml, askNodeHtml } from './views/question.js';
 import { graphHtml } from './views/graph-chrome.js';
 import { learningHtml } from './views/learning.js';
@@ -27,6 +28,7 @@ import { attachKey } from './views/attach.js';
 import { call } from './core/dispatch.js';
 import { S } from './core/store.js';
 import { base } from './core/api.js';
+import { drawn } from './core/times.js';
 import { $, setHtml, setCls, setText, keepUi, restoreUi, fillTimes } from './core/mount.js';
 import { drawCharts } from './chart.js';
 import { mountChats } from './chat.js';
@@ -160,14 +162,14 @@ function drawPage() {
   document.documentElement.dataset.view = S.r.view; // the screen an alert shows on: the Mac app's fault report names it (a fixed word, never a title)
   drawBar();
   const main = $('main'), outs = vm.outs;
-  if (fullPageError(S.live, vm.loaded)) { setCls(main, 'full'); setHtml(main, pausedHtml({ error: S.error })); return; }
+  if (fullPageError(S.live, vm.loaded)) { setCls(main, 'full'); setHtml(main, pausedHtml({ error: S.error })); drawn({ view: S.r.view, failed: true }); return; }
   if (S.r.view === 'new') return drawNew();
   const kept = keepUi(main);
   const focus = kept.focus;
   setCls(main, S.r.view === 'outcomes' ? 'main' : 'full');
   let html = null; // what the view says, written once below, only when it differs from the last write
   if (S.r.view === 'outcomes') html = outcomesHtml(vm);
-  else if (S.r.view === 'ticket') html = vm.loaded ? ticketPageHtml(vm.detail[S.r.ticket], { id: S.r.ticket, t: vm.byId[S.r.ticket], now: vm.now, ctx: vm.sheetCtx, note: S.note, why: vm.why[S.r.ticket], redo: S.redo ?? {}, ci: vm.ci?.[S.r.ticket] ?? null, api: base(), docs: S.docs, play: S.play }) : loadingHtml();
+  else if (S.r.view === 'ticket') html = vm.loaded ? ticketPageHtml(vm.detail[S.r.ticket], { id: S.r.ticket, t: vm.byId[S.r.ticket], now: vm.now, ctx: vm.sheetCtx, note: S.note, why: vm.why[S.r.ticket], redo: S.redo ?? {}, ci: vm.ci?.[S.r.ticket] ?? null, api: base(), docs: S.docs, play: S.play, render: paneOn(globalThis.location?.search) ? paneHtml : sheetHtml }) : loadingHtml();
   else if (S.r.view === 'needs') html = !vm.loaded ? loadingHtml() : needsHtml(vm.asks, { sel: S.r.ticket, detail: vm.detail, pick: pickOf(S.r.ticket), draft: S.draft[S.r.ticket] ?? '', note: !!S.noteOpen[S.r.ticket], sent: S.sent?.id === S.r.ticket ? S.sent : null, answered: vm.answered, api: base(), now: vm.now, copied: S.copied, browse: vm.openIds, docs: S.docs, allPics: S.allPics, attach: attachView(), mic: micFor('p-ans'), preview: S.preview });
   else if (S.r.view === 'home') html = homePage(vm);
   else if (S.r.view === 'graph') html = outs ? graphHtml(vm.graph, graphOpts(vm)) + graphSideHtml(vm) : loadingHtml();
@@ -195,6 +197,7 @@ function drawPage() {
   };
   if (now) graphView();
   requestAnimationFrame(() => {
+    drawn({ view: S.r.view, placeholder: !!main.querySelector('[aria-busy="true"]') }); // a click's page is drawn: its time stops (core/times.js)
     drawCharts(main);
     mountChats(main); // the Chat tab's island: a fresh session in a new box, and one whose box left the page ends
     if (S.r.view === 'outcomes' && S.r.tab === 'plan' && outs && S.r.id) // the Plan tab draws the same graph component as home
@@ -207,7 +210,7 @@ function drawPage() {
 // is open the side one is left out, so the page has one of each form.
 export function sheetFor(id, wide = false, vm = viewModel()) {
   if (!id || (S.tmodal && !wide)) return '';
-  return sheetHtml(vm.detail[id], { now: vm.now, wide, ctx: vm.sheetCtx, note: S.note, why: vm.why[id], redo: S.redo ?? {}, ci: vm.ci?.[id] ?? null, api: base(), docs: S.docs, play: S.play });
+  return (paneOn(globalThis.location?.search) ? paneHtml : sheetHtml)(vm.detail[id], { now: vm.now, wide, ctx: vm.sheetCtx, note: S.note, why: vm.why[id], redo: S.redo ?? {}, ci: vm.ci?.[id] ?? null, api: base(), docs: S.docs, play: S.play });
 }
 const railOpts = vm => ({ q: S.railQ ?? '', showDone: !!S.railDone, tab: S.r.tab ?? 'overview', app: !!native, byOut: vm.outById, ctx: vm.ctx });
 function outcomesHtml(vm) {
@@ -216,7 +219,7 @@ function outcomesHtml(vm) {
   if (!outs.length) return `<nav class="rail">${railHtml(outs, null, railOpts(vm))}</nav><section class="pane">${noOutcomesHtml()}</section>`;
   const o = vm.outById[S.r.id];
   if (!o) return `<nav class="rail">${railHtml(outs, null, railOpts(vm))}</nav><section class="pane"><div class="center"><h2>No outcome ${esc(S.r.id ?? '')}</h2></div></section>`;
-  return `<nav class="rail" aria-label="Outcomes">${railHtml(outs, o.id, railOpts(vm))}</nav><section class="pane">${headHtml(o, S.r.tab, vm.runsOf(o).length, { now: vm.now, byOut: vm.outById })}${outcomeBody(o, S.r.tab, S.r.ticket, vm)}</section>`;
+  return `<nav class="rail" aria-label="Outcomes">${railHtml(outs, o.id, railOpts(vm))}</nav><section class="pane">${headHtml(o, S.r.tab, vm.runsOf(o).length, { now: vm.now, byOut: vm.outById, ctx: vm.ctx })}${outcomeBody(o, S.r.tab, S.r.ticket, vm)}</section>`;
 }
 // The graph's outcome pane: the pane for the outcome picked on the graph, on the right, without Plan.
 export function graphSideHtml(vm = viewModel()) {
@@ -228,7 +231,7 @@ export function graphSideHtml(vm = viewModel()) {
   if (finished(o) && !(S.gtab === 'needs' && vm.paneAsks(o).some(a => a.t.id === S.gq))) return reportPaneHtml(o, S.reports[o.id], S.gtab);
   const tab = ['overview', 'needs', 'tickets', 'activity', 'chat'].includes(S.gtab) ? S.gtab : 'overview';
   const asking = tab === 'needs' && vm.paneAsks(o).length > 0; // a question shows: the pane opens wide, on its own width
-  return `<aside class="gside pane${asking ? ' q' : ''}" aria-label="Outcome ${esc(o.id)}">${headHtml(o, tab, vm.runsOf(o).length, { side: true, now: vm.now, byOut: vm.outById })}${outcomeBody(o, tab, null, vm, true)}</aside>`;
+  return `<aside class="gside pane${asking ? ' q' : ''}" aria-label="Outcome ${esc(o.id)}">${headHtml(o, tab, vm.runsOf(o).length, { side: true, now: vm.now, byOut: vm.outById, ctx: vm.ctx })}${outcomeBody(o, tab, null, vm, true)}</aside>`;
 }
 // A single ticket picked on the graph (a card's cell, a pane's row): its own pane, so no click there ends in nothing.
 function graphTicketHtml(id, vm) {
@@ -282,5 +285,6 @@ function graphOverlay(vm) {
 export function drawNew() {
   const main = $('main');
   setCls(main, 'full');
+  drawn({ view: 'new' });
   setHtml(main, soonHtml({ copied: S.copied, peek: S.peek, menu: S.pmenu, goal: S.form.title, empty: S.goalEmpty, mic: micFor('goal-text'), attach: attachView() }));
 }

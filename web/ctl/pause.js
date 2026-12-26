@@ -1,6 +1,7 @@
 // Pausing: the stop sign on one outcome (its card or Home), one workstream (a lane), or every workstream at once.
 import { S, invalidate } from '../core/store.js';
-import { post, optional } from '../core/api.js';
+import { optional } from '../core/api.js';
+import { send } from '../core/save.js';
 import { register } from '../core/dispatch.js';
 import { KEYS, getJson, setJson } from '../core/persist.js';
 import { load } from './load.js';
@@ -26,7 +27,7 @@ export async function outcomePause(id, how) {
   S.signs[id] = { signed, holdsWork: signed && !!was?.holdsWork }; // a full read that lands before the engine answers keeps it
   mark(id, S.signs[id]);
   try {
-    const t = await post(`tickets/${enc(id)}/sign`, { signed }, 'PUT');
+    const t = await send(`tickets/${enc(id)}/sign`, { signed }, 'PUT');
     if (typeof t?.signed === 'boolean' && S.signs[id]?.signed === signed) mark(id, { signed: t.signed, holdsWork: !!t.holdsWork }); // a later click wins
   } catch (err) {
     if (was && S.signs[id]?.signed === signed) mark(id, { signed: was.signed, holdsWork: was.holdsWork });
@@ -61,8 +62,8 @@ export async function pauseAll(how) { // how: 'pause' | 'resume'
   else { const was = stopped().filter(id => ids.includes(id)); if (was.length) ids = was; }
   let first = null;
   S.pending.pause = true; S.hmsg = null; invalidate();
-  if (mode === 'live' && S.config?.paused) { try { await post('config', { paused: false }); } catch (err) { first ??= err; failed.push('the factory pause'); } }
-  for (const l of ids) { try { await post(`lanes/${enc(l)}`, { mode }); } catch (err) { first ??= err; failed.push(l); } }
+  if (mode === 'live' && S.config?.paused) { try { await send('config', { paused: false }, 'POST'); } catch (err) { first ??= err; failed.push('the factory pause'); } }
+  for (const l of ids) { try { await send(`lanes/${enc(l)}`, { mode }, 'POST'); } catch (err) { first ??= err; failed.push(l); } }
   if (failed.length) S.hmsg = `Could not ${how} all: ${reason(first)}. Not ${how === 'pause' ? 'paused' : 'resumed'}: ${failed.join(', ')}.`;
   delete S.pending.pause; S.config = await optional('config').catch(() => S.config); await load(); invalidate();
 }
@@ -71,9 +72,12 @@ export async function pauseAll(how) { // how: 'pause' | 'resume'
 // save would drop each lane's outcome lists.
 export async function pauseLane(how, id) {
   if (!S.laneCfg?.lanes?.some(l => l.id === id)) return;
-  S.pending[`ws:${id}`] = true; S.hmsg = null; invalidate();
-  try { await post(`lanes/${enc(id)}`, { mode: how === 'pause' ? 'off' : 'live' }); }
-  catch (err) { S.hmsg = `Could not ${how} ${id}: ${reason(err)}`; }
+  const key = `ws:${id}`, mode = how === 'pause' ? 'off' : 'live', was = S.laneCfg.lanes.find(l => l.id === id).mode;
+  if (S.pending[key] || was === mode) return; // the same write is on its way: a second click sends nothing more
+  const setMode = m => { S.laneCfg = { ...S.laneCfg, lanes: S.laneCfg.lanes.map(l => (l.id === id ? { ...l, mode: m } : l)) }; };
+  setMode(mode); S.pending[key] = true; S.hmsg = null; invalidate(); // the new state shows on the click, before the engine answers
+  try { await send(`lanes/${enc(id)}`, { mode }, 'POST'); }
+  catch (err) { if (S.laneCfg?.lanes?.find(l => l.id === id)?.mode === mode) setMode(was); S.hmsg = `Could not ${how} ${id}: ${reason(err)}`; }
   delete S.pending[`ws:${id}`]; await load(); invalidate();
 }
 

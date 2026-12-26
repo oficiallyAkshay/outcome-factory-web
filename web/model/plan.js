@@ -3,8 +3,9 @@ import { DAY, dur, clock } from './words.js';
 import { runEndWord } from './runs.js';
 import { STAGE_WORD } from './cells.js';
 import { ticketFace } from './graph-data.js';
+import { natural } from './text.js';
 
-export const num = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true });
+export const num = natural;
 // ---- Geometry --------------------------------------------------------------------------------------------
 
 const SIZE = { w: 220, h: 70, gx: 56, gy: 12, stubH: 40, stubGap: 10, grid: 16, head: 26, region: 28 };

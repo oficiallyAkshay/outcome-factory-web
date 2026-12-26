@@ -29,6 +29,7 @@ await import('../web/ctl/chrome.js');
 await import('../web/ctl/answer.js');
 await import('../web/ctl/dictate.js');
 await import('../web/ctl/voice.js');
+const { clicked, drawn, heldRows, configureTimes } = await import('../web/core/times.js');
 const { VIEWS } = await import('../web/model/route.js');
 const { setupHtml } = await import('../web/views/setup.js');
 dispatcher.install(dom.document);

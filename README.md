@@ -1,6 +1,6 @@
 # Outcome Factory app
 
-![Clones](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/oficiallyAkshay/outcome-factory-web/clonometer/badges/clones.json)
+![Clones](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/oficiallyAkshay/outcome-factory-web/badges/clones.json)
 
 The page and macOS app for Outcome Factory. You say what should be true, and an agent turns it into tickets and does the work.
 The page shows your outcomes, the questions that wait for you, and the work as it runs.

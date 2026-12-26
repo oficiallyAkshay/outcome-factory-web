@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { get, post, optional, getText, postFile, configure, sendTimes } from '../web/core/api.js';
 import { configureTimes, heldRows, clearRows, clicked, drawn, LEFT_OUT, leftOut, routeOf } from '../web/core/times.js';
+import { send, retryNow, closeWindow } from '../web/core/save.js';
 import { scan } from '../scripts/api-routes.mjs';
 
 // A clock the test moves, a store that is a map, a fetch that answers after the clock has moved by `took`.
@@ -215,4 +216,17 @@ test('a save made while the window was awake is timed even when the window falls
   const read = get('stats'); await read;
   assert.deepEqual(heldRows().map(x => [x.kind, x.ok, x.jobs, x.ms]), [['save', true, 4, 40]], 'the save is kept; a read ended while hidden is not');
   configureTimes({ jobs: () => 0 });
+});
+
+test('a save that waits for the engine and then lands is timed from the click to the confirmation, once as a save', async () => {
+  const r = rig();
+  let n = 0;
+  configure({ base: '', token: '', fetch: async () => { n++; if (n === 1) { r.tick(100); throw new TypeError('refused'); } r.tick(40); return { ok: true, status: 200, json: async () => ({}) }; } });
+  const p = send('config', { paused: true }, 'POST');
+  await new Promise(res => setTimeout(res, 5)); // the first try failed: the save waits
+  r.tick(900); retryNow();
+  await p;
+  const saves = heldRows().filter(x => x.kind === 'save');
+  assert.deepEqual(saves.map(x => [x.ms, x.ok]), [[1040, true]], 'the whole wait is in the time of the one save row');
+  closeWindow(); configureTimes({ jobs: () => 0 });
 });

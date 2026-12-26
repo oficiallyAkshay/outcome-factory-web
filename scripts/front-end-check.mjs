@@ -23,7 +23,7 @@ import { fileURLToPath } from 'node:url';
 import { isMain } from './is-main.mjs';
 import { count as auditCount, FAIL as AUDIT_FAIL } from './structure-audit.mjs';
 
-export const FAIL = 999, MAX_AGE = 36e5, MOVE = 2; // a control that shifts or changes size by more than MOVE px has moved
+export const FAIL = 999, MAX_AGE = 36e5, MOVE = 4; // a control that shifts or changes size by more than MOVE px has moved (a centred panel can settle 1 to 3 px apart between two loads)
 export const SIZES = { desktop: [1440, 900], phone: [390, 844], mac: [1360, 860] }; // the Mac window opens at 1360 x 860 (mac/main.swift)
 export const SCREENS = { home: '#/', graph: '#/graph', needs: '#/needs', learning: '#/learning', setup: '#/setup', outcome: '#/outcomes/OF-40', ticket: '#/ticket/OF-45', activity: '#/outcomes/OF-40/activity' };
 export const KEYS = ['Escape', '?', '/', '0', 'ArrowDown'];

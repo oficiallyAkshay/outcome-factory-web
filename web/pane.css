@@ -11,7 +11,7 @@
 .pane2 .p2-act { display:grid; gap:var(--s2); max-height:150px; overflow:hidden }
 .pane2 .p2-act .btn, .pane2 .p2-go { justify-self:start }
 .pane2 .p2-more { display:grid }
-.pane2 .p2-part > summary { color:var(--muted); font-size:var(--t3); max-height:32px }
+.pane2 .p2-part > summary { color:var(--muted); font-size:var(--t3); box-sizing:border-box; min-height:32px; max-height:32px; padding-top:6px; cursor:pointer }
 .pane2 .p2-brief { white-space:pre-wrap; font-size:var(--t3) }
 .pane2 .p2-dw { margin:0; padding-left:var(--s4); font-size:var(--t3) }
 .pane2 .p2-opts > summary { color:var(--muted); font-size:var(--t4) }

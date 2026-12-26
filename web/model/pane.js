@@ -75,7 +75,7 @@ export function paneModel(d, { ctx = {}, ci = null, now = Date.now(), api = '', 
   const open = openRounds(entries), pics = pictures(entries, api), pr = ci?.pr ? ci : null;
   const live = liveRun(d), row = all[d.id]?.now, nowStep = row ?? d.now;
   let sentence, action = null;
-  if (state === 'cancelled') sentence = 'Closed on the tracker. It is not work any more.';
+  if (state === 'cancelled') sentence = 'Closed on the tracker.';
   else if (state === 'done') {
     const res = lastResult(entries);
     const ran = newestEnded(d.runs);
@@ -92,7 +92,7 @@ export function paneModel(d, { ctx = {}, ci = null, now = Date.now(), api = '', 
     action = { kind: 'redo', label: 'Redo' };
   } else if (state === 'asking') {
     const q = open[0];
-    sentence = `Question ${q.round}: ${whole(cut(q.text, 220)) || 'the record holds no text for it'}`;
+    sentence = `Question ${q.round}: ${whole(cut(q.text, 220)) || 'the record holds no text for it'}${signHolder(d, ctx) ? ' Your stop sign also holds it.' : ''}`;
     action = { kind: 'answer', label: `Answer question ${q.round}`, href: `#/needs/${encodeURIComponent(d.id)}` };
   } else if (state === 'sign') {
     const id = signHolder(d, ctx);
@@ -101,7 +101,7 @@ export function paneModel(d, { ctx = {}, ci = null, now = Date.now(), api = '', 
   } else {
     const open2 = openBlockers(d, ctx), w = whyOf(why ?? (d.stage === 'waiting' ? null : whyNot(d, entries, ctx)));
     const noRun = d.stage === 'running', slot = noRun ? ctx.slotWait?.(all[d.id]?.lane ?? d.lane ?? null) ?? 'No job runs it now' : null;
-    sentence = noRun ? `${slot}.` : state === 'held' && open2.length ? `It waits on ${open2.map(b => `${b}${all[b] ? ` (${all[b].stage})` : ''}`).join(', ')}.` : (whole(w?.text) || (d.stage === 'waiting' ? 'It waits on a check the engine is running.' : 'It has not started.'));
+    sentence = noRun ? `${slot}.` : state === 'held' && open2.length ? `It waits on ${open2.map(b => `${b}${all[b] ? ` (${stageWord(all[b].stage).toLowerCase()})` : ''}`).join(', ')}.` : (whole(w?.text) || (d.stage === 'waiting' ? 'It waits on a check the engine is running.' : 'It has not started.'));
     action = { kind: 'note', label: 'Send a note' };
   }
   return {

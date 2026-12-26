@@ -95,7 +95,7 @@ export function attachInput(box) {
         tick = null;
         const r = box.getBoundingClientRect(), [dx, dy] = edgePan(last.clientX - r.left, last.clientY - r.top, c.cam.W, c.cam.H);
         if (!dx && !dy) return;
-        st.view = { ...st.view, x: st.view.x + dx, y: st.view.y + dy }; apply(c.cam); move(last);
+        st.view = { ...st.view, x: st.view.x + dx, y: st.view.y + dy }; st.touched = true; apply(c.cam); move(last);
         tick = frame(pan);
       };
       const onMove = ev => { move(ev); if (!tick) tick = frame(pan); };
@@ -150,7 +150,7 @@ export function attachInput(box) {
     if (!drag.moved) return;
     if (drag.group) return moveGroup(g(), drag.group, dx / drag.v.k, dy / drag.v.k);
     const cam = g()?.cam ?? drag.cam;
-    cam.st.view = { ...drag.v, x: drag.v.x + dx, y: drag.v.y + dy }; apply(cam);
+    cam.st.view = { ...drag.v, x: drag.v.x + dx, y: drag.v.y + dy }; cam.st.touched = true; apply(cam);
   });
   box.addEventListener('pointerup', () => {
     const d = drag; drag = null; box.classList.remove('panning', 'grouping');
@@ -187,9 +187,9 @@ export function attachInput(box) {
     e.preventDefault();
     const cam = g()?.cam; if (!cam) return;
     const st = cam.st;
-    if (!e.ctrlKey && !e.metaKey) { st.view = { ...st.view, x: st.view.x - e.deltaX, y: st.view.y - e.deltaY }; return apply(cam); } // scroll moves; pinch (ctrl) or cmd-scroll zooms
+    if (!e.ctrlKey && !e.metaKey) { st.view = { ...st.view, x: st.view.x - e.deltaX, y: st.view.y - e.deltaY }; st.touched = true; return apply(cam); } // scroll moves; pinch (ctrl) or cmd-scroll zooms
     const r = box.getBoundingClientRect();
-    st.view = zoomView(st.view, e.clientX - r.left, e.clientY - r.top, e.deltaY);
+    st.view = zoomView(st.view, e.clientX - r.left, e.clientY - r.top, e.deltaY); st.touched = true;
     apply(cam);
   }, { passive: false });
 }

@@ -143,3 +143,18 @@ test('a screen reads as the places two loads in a row agree on', async () => {
   assert.deepEqual(await run(['a', 'a']), ['a', 2]);
   assert.deepEqual(await run(['a', 'b', 'c', 'd']), ['d', 4]);
 });
+
+test('the page draws again once its font has arrived, so a box is not left at the height it had in the fallback font, and the graph opens its first view again', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../web/app.js', import.meta.url), 'utf8');
+  assert.match(src, /st\.view = null; invalidate\(\);[\s\S]*fonts\?\.ready\?\.then\(again\)[\s\S]*addEventListener\?\.\('loadingdone', again\)/);
+});
+
+test('a graph view nobody has moved is placed again when the floating tools change height, and a moved view stays', async () => {
+  const { readFileSync } = await import('node:fs');
+  const render = readFileSync(new URL('../web/graph/render.js', import.meta.url), 'utf8');
+  assert.match(render, /if \(st\.view && !st\.touched && st\.edge !== edge\) st\.view = null;/);
+  assert.match(render, /st\.touched = false; st\.edge = edge;/);
+  const input = readFileSync(new URL('../web/graph/input.js', import.meta.url), 'utf8');
+  assert.equal((input.match(/st\.touched = true/g) ?? []).length, 4, 'every pan, drag and zoom marks the view as moved');
+});

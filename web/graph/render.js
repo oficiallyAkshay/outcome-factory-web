@@ -143,6 +143,9 @@ export function drawGraph(root, data, { scope = 'all', sel = null, onPick, onOpe
   data = { ...data, links: unframedStarts(data.links, stored.frames) }; // no start wire into a frame
   const st = scopes.get(scope) ?? { view: null, fit: String(scope).startsWith('plan:') ? 0.6 : false }; // the Plan tab's framed graph opens zoomed out, text still readable
   scopes.set(scope, st);
+  // The first view is placed under the floating tools, and the tools can still change after it (a strip of meters that is there for one draw and gone in the next): a view the pointer has not moved is placed again when that edge moves.
+  const edge = String(scope).startsWith('plan:') ? undefined : seenTop(box);
+  if (st.view && !st.touched && st.edge !== edge) st.view = null;
   const entering = graphState.lastScope !== scope; graphState.lastScope = scope;
   const byId = new Map(data.nodes.map(n => [n.id, n]));
   attachInput(box); // once per canvas element
@@ -328,7 +331,7 @@ export function drawGraph(root, data, { scope = 'all', sel = null, onPick, onOpe
       const at = hot.length ? hot : [...pos].filter(([id]) => STATE[byId.get(id)?.stage] === 'waiting');
       focus = focusOf(at.map(([id, p]) => ({ x: p.x, y: p.y, ...size.get(id) })));
     }
-    st.view = firstView(bb, W, H, st.fit, focus, String(scope).startsWith('plan:') ? undefined : seenTop(box)).view; st.fit = false; // first view keeps card text at its real size; Fit shows it all
+    st.view = firstView(bb, W, H, st.fit, focus, String(scope).startsWith('plan:') ? undefined : seenTop(box)).view; st.fit = false; st.touched = false; st.edge = edge; // first view keeps card text at its real size; Fit shows it all
   }
   const mm = document.createElement('div');
   mm.className = 'gmini';

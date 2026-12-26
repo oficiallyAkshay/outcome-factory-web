@@ -112,6 +112,8 @@ const STILL = `document.addEventListener('DOMContentLoaded', () => { const s = d
 // A chart is drawn once, at the width its box has at that moment, and not again when the box grows; so the same page reads two heights
 // depending on a race at the first draw. The charts are drawn again at their settled width before anything is measured.
 const REDRAW = `(async () => { await new Promise(r => setTimeout(r, 400)); const els = document.querySelectorAll('[data-chart]'); if (!els.length) return; els.forEach(e => { delete e.dataset.drawn; e.replaceChildren(); }); (await import('./chart.js')).drawCharts(document); })()`;
+// The page's font swaps in when it arrives (font-display: swap) and every line is then measured again: on a slow runner that shift fell between two recordings, so a recording waits for the fonts and the pictures first.
+export const ASSETS = `(async () => { await document.fonts.ready; await Promise.all([...document.images].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; setTimeout(r, 3000); }))); })()`;
 const FREEZE = `{ const T = ${NOW}, D = Date; globalThis.Date = class extends D { constructor(...a) { super(...(a.length ? a : [T])); } static now() { return T; } }; }`;
 
 async function openChrome(chrome) {
@@ -170,6 +172,7 @@ export async function record({ sizes = SIZES, screens = SCREENS, keys = KEYS, cl
     await b.s('Page.navigate', { url: 'about:blank' });
     await b.s('Page.navigate', { url: url(hash) });
     for (let i = 0; i < 60; i++) { await nap(100); if (await b.evalIn(`!!document.getElementById('main')?.children.length`)) break; }
+    await b.evalIn(ASSETS);
     await b.evalIn(REDRAW);
     await settled(b.evalIn);
   };

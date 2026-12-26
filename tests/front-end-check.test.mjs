@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { clickable, compare, plantsCaught, same, stable, record, findChrome, STATE, FAIL, SIZES, SCREENS } from '../scripts/front-end-check.mjs';
+import { clickable, compare, plantsCaught, same, stable, record, findChrome, STATE, ASSETS, FAIL, SIZES, SCREENS } from '../scripts/front-end-check.mjs';
 
 const model = () => ({ sizes: {
   desktop: { home: { controls: [{ k: 'button|go|Go#0', x: 10, y: 10, w: 80, h: 30 }, { k: 'a||Docs#0', x: 100, y: 10, w: 50, h: 30 }], actions: { 'key ?': { changed: true }, 'key Escape': { changed: false }, 'click button|go|Go#0': { changed: true } } } },
@@ -128,4 +128,11 @@ test('two recordings of the real page in Chrome read the same, and a planted bad
   assert.ok(cells.every(c => c.controls.length > 3), 'the page draws its controls');
   assert.equal(compare(a, b).count, 0, compare(a, b).first.join('; '));
   assert.ok(plantsCaught(a), 'a moved and a dead button are counted in the real model');
+});
+
+test('a recording waits for the page fonts and pictures before it measures any control', async () => {
+  const seen = [];
+  const doc = { fonts: { ready: new Promise(r => setTimeout(() => { seen.push('fonts'); r(); }, 20)) }, images: [{ complete: true }, { complete: false, set onload(f) { setTimeout(() => { seen.push('image'); f(); }, 20); }, set onerror(f) {} }] };
+  await new Function('document', 'return ' + ASSETS)(doc);
+  assert.deepEqual(seen.sort(), ['fonts', 'image']);
 });

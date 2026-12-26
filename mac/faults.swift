@@ -140,23 +140,23 @@ enum AppFaults {
     shared.sendAsked = { Usage.sendAsked($0) }
     shared.tell = { n in DispatchQueue.main.async { show(n) } }
     let c = lastCrash()
-    if c.found { shared.report("crash", c.place) }
+    if c.found { shared.report("crash", c.place, ["origin": c.place == nil ? "unplaced" : "ours"]) }
     watch()
   }
 
-  /// The notice, once per launch: an alert after whatever is on screen. An ask needs a PostHog key in the build.
+  /// The notice, once per launch: an alert that holds nothing up (notice.swift). An ask needs a PostHog key in the build.
   private static func show(_ n: FaultNotice) {
     let a = NSAlert()
     switch n {
     case .reported(let text):
       a.messageText = text
-      a.runModal()
+      Notice.show(a)
     case .ask(let text):
       guard !Usage.sendsNowhere else { return }
       a.messageText = "Something went wrong."
       a.informativeText = text
       a.addButton(withTitle: "Send report"); a.addButton(withTitle: "Not now")
-      if a.runModal() == .alertFirstButtonReturn { shared.sendHeld(); sent() }
+      Notice.show(a) { shared.sendHeld(); sent() }
     }
   }
 
@@ -217,8 +217,10 @@ enum AppFaults {
   static let pageScript = """
     (()=>{const h=globalThis.webkit?.messageHandlers?.fault;if(!h)return;
     const top=s=>{for(const l of String(s||'').split('\\n')){const m=/^(?:([^@]*)@)?((?:of-app|of-guide):\\/\\/app\\/[^\\s?#]*?):(\\d+):\\d+$/.exec(l.trim());if(m)return{function:m[1]||'',url:m[2],line:+m[3]}}return{}};
-    addEventListener('error',e=>{const t=top(e.error&&e.error.stack);h.postMessage({kind:'uncaught',...(t.url?t:{url:e.filename,line:e.lineno})})});
-    addEventListener('unhandledrejection',e=>h.postMessage({kind:'uncaught',...top(e.reason&&e.reason.stack)}));
+    const NAMES=['typeerror','rangeerror','referenceerror','syntaxerror'],
+    info=(x,t)=>{if(!(x&&typeof x==='object'))return{origin:'none'};const n=String(x.name).toLowerCase();return{error_name:NAMES.includes(n)?n:'other',origin:t.url?'ours':/:\\d+:\\d+/.test(String(x.stack||''))?'outside':'unplaced'}};
+    addEventListener('error',e=>{const t=top(e.error&&e.error.stack);h.postMessage({kind:'uncaught',...(t.url?t:{url:e.filename,line:e.lineno}),...info(e.error,t)})});
+    addEventListener('unhandledrejection',e=>{const t=top(e.reason&&e.reason.stack);h.postMessage({kind:'uncaught',...t,...info(e.reason,t)})});
     const seen=new WeakSet(),look=()=>{for(const el of document.querySelectorAll('[role="alert"]')){if(seen.has(el))continue;seen.add(el);h.postMessage({kind:'shown',class:el.getAttribute('class')||'',why:el.getAttribute('data-why')||'',view:document.documentElement.getAttribute('data-view')||''})}};
     new MutationObserver(look).observe(document,{childList:true,subtree:true});})();
     """
@@ -236,7 +238,13 @@ enum AppFaults {
     guard let b = body as? [String: Any], let kind = b["kind"] as? String else { return }
     switch kind {
     case "uncaught":
-      shared.report("uncaught", (b["url"] as? String).flatMap { CodePlace.page(url: $0, line: (b["line"] as? NSNumber)?.intValue ?? 0, function: b["function"] as? String) })
+      // Its class and origin are fixed words from the page script, never the message or the stack.
+      var extra: [String: Any] = [:]
+      if let o = b["origin"] as? String, ["ours", "outside", "none", "unplaced"].contains(o) { extra["origin"] = o }
+      if let n = b["error_name"] as? String, ["typeerror", "rangeerror", "referenceerror", "syntaxerror", "other"].contains(n) { extra["error_name"] = n }
+      let place = (b["url"] as? String).flatMap { CodePlace.page(url: $0, line: (b["line"] as? NSNumber)?.intValue ?? 0, function: b["function"] as? String) }
+      if place == nil, extra["origin"] as? String == "ours" { extra["origin"] = "unplaced" }
+      shared.report("uncaught", place, extra)
     case "shown":
       guard let cls = b["class"] as? String else { return }
       let key = prefix + " " + cls

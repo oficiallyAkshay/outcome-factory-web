@@ -1,0 +1,111 @@
+// The front-end check prints one number: the differences between the page now and the page as recorded. A planted moved button and a
+// planted dead button each count one; unchanged code reads 0; anything it could not read, an old result or a planted case it did not
+// count reads 999, never 0.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { compare, plantsCaught, same, stable, record, findChrome, FAIL, SIZES, SCREENS } from '../scripts/front-end-check.mjs';
+
+const model = () => ({ sizes: {
+  desktop: { home: { controls: [{ k: 'button|go|Go#0', x: 10, y: 10, w: 80, h: 30 }, { k: 'a||Docs#0', x: 100, y: 10, w: 50, h: 30 }], actions: { 'key ?': { changed: true }, 'key Escape': { changed: false }, 'click button|go|Go#0': { changed: true } } } },
+  phone: { home: { controls: [{ k: 'button|go|Go#0', x: 10, y: 60, w: 300, h: 40 }], actions: { 'key ?': { changed: false } } } },
+} });
+const at = (count, m = model(), now = Date.now()) => JSON.stringify({ at: now, count, first: [], model: m });
+const run = (...a) => execFileSync(process.execPath, ['scripts/front-end-check.mjs', ...a], { encoding: 'utf8' });
+
+test('an unchanged page counts 0 differences', () => assert.equal(compare(model(), model()).count, 0));
+
+test('a planted moved button counts one', () => {
+  const now = model(); now.sizes.desktop.home.controls[0].x += 40;
+  const r = compare(model(), now);
+  assert.equal(r.count, 1);
+  assert.match(r.first[0], /moved/);
+});
+
+test('a planted dead button counts one', () => {
+  const now = model(); now.sizes.desktop.home.actions['click button|go|Go#0'] = { changed: false };
+  const r = compare(model(), now);
+  assert.equal(r.count, 1);
+  assert.match(r.first[0], /does nothing/);
+});
+
+test('a control that is gone, a new one, a screen not drawn and a key that now acts each count', () => {
+  const gone = model(); gone.sizes.desktop.home.controls.pop();
+  assert.equal(compare(model(), gone).count, 1);
+  const added = model(); added.sizes.desktop.home.controls.push({ k: 'button||New#0', x: 1, y: 1, w: 1, h: 1 });
+  assert.equal(compare(model(), added).count, 1);
+  const noScreen = model(); delete noScreen.sizes.phone.home;
+  assert.equal(compare(model(), noScreen).count, 1);
+  const other = model(); other.sizes.phone.home.actions['key ?'].changed = true;
+  assert.equal(compare(model(), other).count, 1);
+  assert.equal(compare(model(), { sizes: {} }).count, 2);
+});
+
+test('a shift of 2 px or less is not a move', () => {
+  const now = model(); now.sizes.desktop.home.controls[0].y += 2;
+  assert.equal(compare(model(), now).count, 0);
+});
+
+test('same reads the count of a fresh result', () => {
+  assert.equal(same(at(0)), 0);
+  assert.equal(same(at(7)), 7);
+});
+
+test('same prints 999 for a result it cannot read', () => {
+  for (const text of ['', 'not json', '{}', '{"at":1}', at(-1), at(1.5), JSON.stringify({ at: Date.now(), count: 0 }), JSON.stringify({ at: 'now', count: 0, model: model() })])
+    assert.equal(same(text), FAIL, text.slice(0, 40));
+});
+
+test('same prints 999 for a result over an hour old, 0 for one just under', () => {
+  const now = Date.now();
+  assert.equal(same(at(0, model(), now - 36e5 - 1000), { now }), FAIL);
+  assert.equal(same(at(0, model(), now - 36e5 + 5000), { now }), 0);
+  assert.equal(same(at(0, model(), now + 36e5), { now }), FAIL);
+});
+
+test('same prints 999 when its own planted cases are not counted', () => {
+  assert.ok(plantsCaught(model()));
+  const blind = () => ({ count: 0, first: [] }); // a compare that sees nothing
+  assert.equal(same(at(0), { count: blind }), FAIL);
+  const noActions = model(); for (const s of Object.values(noActions.sizes)) for (const c of Object.values(s)) c.actions = {};
+  assert.equal(same(at(0, noActions)), FAIL, 'a model with no click that does something cannot show a dead button');
+  assert.equal(plantsCaught({ sizes: {} }), false);
+});
+
+test('the command prints one number and nothing else, also for a missing file', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'fec-'));
+  try {
+    const good = join(dir, 'r.json'), old = join(dir, 'old.json');
+    writeFileSync(good, at(3)); writeFileSync(old, at(0, model(), Date.now() - 2 * 36e5));
+    assert.equal(run('same', good), '3\n');
+    assert.equal(run('same', old), '999\n');
+    assert.equal(run('same', join(dir, 'none.json')), '999\n');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('stable reads again until the answer stops changing, and gives up after the most reads', async () => {
+  const seq = [[1], [2], [3], [3], [3], [3], [3]]; let i = 0;
+  const waits = [];
+  assert.deepEqual(await stable(async () => seq[Math.min(i++, seq.length - 1)], { wait: ms => waits.push(ms) }), [3]);
+  assert.equal(i, 6, 'three equal reads in a row after the last change');
+  let n = 0;
+  await stable(async () => [n++], { max: 4, wait: () => {} });
+  assert.equal(n, 5, 'one first read and at most four more');
+});
+
+test('the recorded sizes and screens are the three sizes and the page screens', () => {
+  assert.deepEqual(Object.keys(SIZES), ['desktop', 'phone', 'mac']);
+  assert.ok(Object.keys(SCREENS).length >= 6);
+});
+
+test('two recordings of the real page in Chrome read the same, and a planted bad case is counted in the real model', { skip: !findChrome() && 'no Chrome here', timeout: 240000 }, async () => {
+  const opts = { sizes: { desktop: SIZES.desktop }, screens: { home: SCREENS.home, outcome: SCREENS.outcome }, keys: ['?'], clicks: 2 };
+  const a = await record(opts), b = await record(opts);
+  const cells = Object.values(a.sizes.desktop);
+  assert.ok(cells.every(c => c.controls.length > 3), 'the page draws its controls');
+  assert.equal(compare(a, b).count, 0, compare(a, b).first.join('; '));
+  assert.ok(plantsCaught(a), 'a moved and a dead button are counted in the real model');
+});

@@ -276,7 +276,7 @@ export function nestData(outs = [], { filter = 'open', hideDone = false, now = 0
     for (const k of o.kids) {
       if (have.has(k.id)) continue;
       have.add(k.id);
-      nodes.push({ id: k.id, kind: 'ticket', key: k.id, outcome: o.id, frame: o.id, fy: forYou(k, ctx), title: plain(k.title ?? k.id), stage: live.has(k.id) ? 'live' : k.stage, repo: k.repo ?? null, job: k.job ?? null, roles: k.roles ?? null,
+      nodes.push({ id: k.id, kind: 'ticket', key: k.id, outcome: o.id, frame: o.id, fy: forYou(k, ctx), title: plain(k.title ?? k.id), stage: live.has(k.id) ? 'live' : k.stage, reading: k.stage === 'waiting' && !!ctx?.reading?.has(k.id), repo: k.repo ?? null, job: k.job ?? null, roles: k.roles ?? null,
         face: ticketFace(k, { byId, run: live.get(k.id), now }) });
     }
   });

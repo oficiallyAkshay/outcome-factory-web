@@ -464,9 +464,9 @@ struct Allowlist {
 
   /// Why this value may not go under field `f`, or nil when it may.
   private static func problem(_ v: Any, _ f: [String: Any], at: String) -> String? {
-    if f["type"] as? String != "source", let s = v as? String, s.range(of: #"[\s/\\@~:]"#, options: .regularExpression) != nil { return "\(at) holds a path, an email or a title" }
+    if !["source", "app_source"].contains(f["type"] as? String ?? ""), let s = v as? String, s.range(of: #"[\s/\\@~:]"#, options: .regularExpression) != nil { return "\(at) holds a path, an email or a title" }
     switch f["type"] as? String {
-    case "source":
+    case "source", "app_source":
       guard let s = v as? String, s.count <= 120, s.range(of: source, options: .regularExpression) != nil else { return "\(at) is not a file of our own code" }
     case "symbol":
       guard let s = v as? String, s.count <= 80, s.range(of: symbol, options: .regularExpression) != nil else { return "\(at) is not a function name" }
@@ -2200,34 +2200,3 @@ struct SSEParser {
   }
 }
 
-// ---- The window's click and read timings, kept for the board's proof ----
-enum TimesFile {
-  static let keep = 3000
-  static var path: String { NSHomeDirectory() + "/.outcome-factory/board/state/window-times.jsonl" }
-  /// One JSON line for each page click ("draw") or read ("read") row, with kind, ms, ok, jobs and ts only; any other row or field is dropped.
-  static func lines(_ rows: [[String: Any]]) -> [String] {
-    rows.compactMap { r in
-      guard let kind = r["kind"] as? String, kind == "draw" || kind == "read", let ms = (r["ms"] as? NSNumber)?.intValue, let ts = (r["ts"] as? NSNumber)?.int64Value else { return nil }
-      let jobs = max(0, (r["jobs"] as? NSNumber)?.intValue ?? 0)
-      let ok = (r["ok"] as? Bool) ?? false
-      return "{\"kind\":\"\(kind)\",\"ms\":\(max(0, ms)),\"ok\":\(ok),\"jobs\":\(jobs),\"ts\":\(ts)}"
-    }
-  }
-  /// The file's text after `added` lines are put on its end: only the newest `keep` lines stay.
-  static func next(_ text: String, adding added: [String], keep: Int = TimesFile.keep) -> String {
-    let all = text.split(separator: "\n", omittingEmptySubsequences: true).map(String.init) + added
-    return all.suffix(keep).joined(separator: "\n") + (all.isEmpty ? "" : "\n")
-  }
-  private static let queue = DispatchQueue(label: "of.times-file", qos: .utility)
-  /// Appends off the main thread, so a draw never waits for the disk; a write that fails is dropped.
-  static func append(_ rows: [[String: Any]], to file: String = TimesFile.path) {
-    let added = lines(rows)
-    guard !added.isEmpty else { return }
-    queue.async {
-      let fm = FileManager.default
-      try? fm.createDirectory(atPath: (file as NSString).deletingLastPathComponent, withIntermediateDirectories: true)
-      let old = (try? String(contentsOfFile: file, encoding: .utf8)) ?? ""
-      try? next(old, adding: added).write(toFile: file, atomically: true, encoding: .utf8)
-    }
-  }
-}

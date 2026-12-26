@@ -70,7 +70,7 @@ function streamNotesHtml(notes) {
 }
 
 // Workstreams: the graph shows one at a time (or all, as rows). The title is the menu that picks which, so the name shows once
-//. The header holds only the picker and its pause: no count and no line under it.
+//. The header holds the picker, its pause and the work stream's own notes: no count and no other line under it.
 // Each row: whether the workstream runs or is paused, its name with its open outcomes after a bullet and its slots as cells under
 // it (the ones in use lit), and its questions in the question cell of a child outcome row (none: no cell).
 // slotsOf: id => model/lanes.js streamSlots, or null (no slot model: no cells).

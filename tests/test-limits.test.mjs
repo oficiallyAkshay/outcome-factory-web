@@ -37,6 +37,14 @@ test('the suite runs with a limit for each test', () => {
   for (const f of ['gate.yml', 'page.yml']) assert.match(readFileSync(new URL(f, dir), 'utf8'), /node --test --test-timeout=\d+ tests\/\*\.test\.mjs/, f);
 });
 
+// The runner's limit also ends a whole file, so a longer limit set in a test never applies: a slow runner then fails a test that was still working.
+test('no test sets itself a longer limit than the suite gives its file', () => {
+  const suite = Math.min(...['gate.yml', 'page.yml'].map(f => +readFileSync(new URL(f, dir), 'utf8').match(/--test-timeout=(\d+)/)[1]));
+  const tests = new URL('./', import.meta.url);
+  for (const f of readdirSync(tests).filter(f => f.endsWith('.test.mjs') && f !== 'test-limits.test.mjs'))
+    for (const m of readFileSync(new URL(f, tests), 'utf8').matchAll(/^test\(.*\btimeout: (\d+)/gm)) assert.ok(+m[1] <= suite, `${f} sets ${m[1]} ms, the suite ends its file at ${suite} ms`);
+});
+
 test('a test that never ends fails within its limit and its file is named in the log', () => {
   const tmp = mkdtempSync(join(tmpdir(), 'hang-'));
   try {

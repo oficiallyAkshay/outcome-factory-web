@@ -68,5 +68,6 @@ jobs:
           HEAD_DIR: .
           NOTES_FEED: ${{ runner.temp }}/notes.json
           OF_ENGINE_DIR: engine
-      - run: node --test --test-timeout=120000 tests/*.test.mjs
+      # The limit also ends a whole test file, so it is no shorter than the longest limit a test sets itself (tests/test-limits.test.mjs).
+      - run: node --test --test-timeout=300000 tests/*.test.mjs
         env: { OF_ENGINE_DIR: engine }

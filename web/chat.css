@@ -5,3 +5,11 @@
 .of-chat { flex:1; min-height:0; display:flex; flex-direction:column; font:400 var(--t3)/1.5 var(--ui); color:var(--text) }
 .of-chat > div { flex:1; min-height:0 }
 .chat-wait { color:var(--muted); margin:auto }
+
+/* A question's chat (views/question.js): under the answer form, never inside it. Its own head says it asks and never answers. */
+.qwrap { display:flex; flex-direction:column; min-height:0; max-height:inherit }
+.qchat { display:flex; flex-direction:column; gap:var(--s2); border-top:1px solid var(--line2); padding:var(--s3) var(--s3) var(--s4); margin-top:var(--s3) }
+.qchat-h { display:flex; flex-direction:column; gap:var(--s0) }
+.qchat-h b { font-size:var(--t3); color:var(--text) } .qchat-h small { font-size:var(--t4); color:var(--muted) }
+.qchat-box { height:260px; flex:none; border:1px solid var(--line2); border-radius:var(--r-sm); padding:var(--s2); background:var(--bg) }
+.qchat.closed .qchat-box { height:auto; max-height:260px }

@@ -1,0 +1,97 @@
+// The question's chat: one shared part in the Needs page and the graph's box, outside the answer form, kept by the engine so it reads the same
+// in both places and after a new round opens. It asks and never answers.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { needsHtml, askNodeHtml, qChatHtml } from '../web/views/question.js';
+import { mountChats, questionChatRoute } from '../web/chat.js';
+import { configure } from '../web/core/api.js';
+import { makeDom } from './helpers/dom.mjs';
+
+const ask = (round = 1, text = 'Which way?') => ({ t: { id: 'OF-7', title: 'Pick a way' }, q: { round, body: { text, choices: ['One', 'Two'] } }, at: 1 });
+const detail = { 'OF-7': { entries: [] } };
+const page = (a, draft = '') => needsHtml([a], { sel: 'OF-7', detail, pick: [], draft });
+const box = (a, draft = '') => askNodeHtml(a, { pick: [], draft });
+const formEnd = html => html.indexOf('</form>');
+const wait = () => new Promise(r => setTimeout(r));
+
+test('the chat is in the Needs page and in the graph box, after the answer form and never inside it', () => {
+  for (const html of [page(ask()), box(ask())]) {
+    assert.equal((html.match(/data-chat-kind="question"/g) ?? []).length, 1);
+    assert.ok(html.indexOf('qchat') > formEnd(html), 'the chat sits after the form, so a message is never sent as an answer');
+    assert.match(html, /Chat about this question/);
+    assert.match(html, /does not answer the question/);
+  }
+});
+
+test('the chat part is the same in both places and does not change with a new round or a draft answer', () => {
+  const part = html => html.match(/<section class="qchat[\s\S]*?<\/section>/)[0];
+  assert.equal(part(page(ask())), part(box(ask())));
+  assert.equal(part(page(ask(2, 'A new round?'), 'half an answer')), part(page(ask())), 'the same box for every round of the question');
+  assert.match(page(ask(), 'half an answer'), /<textarea[^>]*>half an answer<\/textarea>/);
+});
+
+test('a message sent on one page reads the same on the other and after a new round: the box loads the engine\'s history', async () => {
+  configure({ base: 'http://engine', token: 'made-up' });
+  const said = [{ id: 'u0', role: 'user', parts: [{ type: 'text', text: 'What does Two cost?' }] }, { id: 'a0', role: 'assistant', parts: [{ type: 'text', text: 'It costs one run.' }] }];
+  const calls = [], mounts = [];
+  const fetchFn = async url => { calls.push(String(url)); return { ok: true, json: async () => ({ messages: said }) }; };
+  configure({ base: 'http://engine', token: 'made-up', fetch: fetchFn });
+  const importChat = async () => ({ mountChat: (el, props) => { mounts.push(props); return () => {}; } });
+  for (const html of [page(ask()), box(ask()), page(ask(2, 'A new round?'))]) {
+    const { document } = makeDom(`<main>${html}</main>`);
+    mountChats(document.querySelector('main'), { doc: document, importChat });
+    await wait();
+  }
+  assert.equal(mounts.length, 3);
+  for (const m of mounts) {
+    assert.deepEqual(m.messages, said);
+    assert.equal(m.api, 'http://engine/api/questions/OF-7/chat');
+    assert.equal(m.readOnly, false);
+  }
+  assert.ok(calls.every(u => u === 'http://engine/api/questions/OF-7/chat'));
+  assert.deepEqual(questionChatRoute('OF 7'), { method: 'POST', path: '/api/questions/OF%207/chat', history: '/api/questions/OF%207/chat' });
+  configure({ base: undefined, token: undefined, fetch: undefined });
+});
+
+test('the empty state names the chat and tells where to answer; its words reach the chat', async () => {
+  const mounts = [];
+  configure({ base: 'http://engine', fetch: async () => ({ ok: true, json: async () => ({ messages: [] }) }) });
+  const { document } = makeDom(`<main>${page(ask())}</main>`);
+  mountChats(document.querySelector('main'), { doc: document, importChat: async () => ({ mountChat: (el, p) => { mounts.push(p); return () => {}; } }) });
+  await wait();
+  assert.deepEqual(mounts[0].messages, []);
+  assert.equal(mounts[0].emptyTitle, 'Nothing asked yet');
+  assert.match(mounts[0].placeholder, /answer field above/);
+  assert.equal(mounts[0].reading, 'Reading the question');
+  configure({ base: undefined, fetch: undefined });
+});
+
+test('a closed question keeps its chat, read only', async () => {
+  const closed = qChatHtml(ask(), { closed: true });
+  assert.match(closed, /data-readonly/);
+  assert.match(closed, /The question is closed/);
+  const answered = needsHtml([], { sel: 'OF-7', detail, pick: [], answered: [{ id: 'OF-7', title: 'Pick a way', question: 'Which way?', text: 'One', at: 1 }] });
+  assert.match(answered, /data-chat-kind="question"[^>]* data-readonly/);
+  const mounts = [];
+  configure({ base: 'http://engine', fetch: async () => ({ ok: true, json: async () => ({ messages: [] }) }) });
+  const { document } = makeDom(`<main>${closed}</main>`);
+  mountChats(document.querySelector('main'), { doc: document, importChat: async () => ({ mountChat: (el, p) => { mounts.push(p); return () => {}; } }) });
+  await wait();
+  assert.equal(mounts[0].readOnly, true);
+  configure({ base: undefined, fetch: undefined });
+});
+
+test('the chat bundle shows the replying, failed (send again) and closed (read only) states', () => {
+  const js = readFileSync(new URL('../web/vendor/chat/chat.js', import.meta.url), 'utf8');
+  assert.ok(js.includes('RD??"Reading the outcome"'), 'replying: the reading line, in the question\'s words');
+  assert.ok(js.includes('"The chat could not answer: "') && js.includes('children:"Try again"'), 'failed: the reason and Try again resends');
+  assert.ok(js.includes('RO?(0,Ot.jsx)("p"') && js.includes('This question is closed. Its chat stays here to read.'), 'closed: no prompt, only a note');
+  const src = readFileSync(new URL('../scripts/chat/island.tsx', import.meta.url), 'utf8');
+  assert.match(src, /readOnly \? <p/);
+});
+
+test('a chat message goes to the chat route only: nothing here touches the answer, the draft or the question', () => {
+  const chat = readFileSync(new URL('../web/chat.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(chat, /S\.draft|submitAnswer|\/answer/);
+});

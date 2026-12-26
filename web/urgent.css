@@ -15,6 +15,7 @@
 .hrow.ug-wait { background:color-mix(in srgb, var(--surf) 55%, var(--bg)) }
 .hrow.ug-wait .hdesc, .hrow.ug-wait .hout, .hrow.ug-wait .heta, .hrow.ug-wait .hidea { opacity:.7 }
 .hrow.ug-wait .hname { color:var(--dim) }
+.ug-res { color:var(--dim); font-size:var(--t4); white-space:nowrap }
 .ug-hchip { display:inline-flex; align-items:center; gap:var(--s2); height:24px; padding:0 var(--s3); border-radius:var(--r-pill, 99px); border:1px solid var(--acc-line); background:color-mix(in srgb, var(--acc) 10%, var(--surf)); color:var(--text); font-size:var(--t4); white-space:nowrap; position:relative; z-index:var(--z-base) }
 /* E. The bar's slot meter and its list */
 .ug-meter { display:inline-flex; align-items:center; gap:var(--s2); height:24px; padding:0 var(--s3); border:1px solid var(--acc-line); border-radius:var(--r-pill, 99px); background:none; color:var(--text); font:inherit; font-size:var(--t4); white-space:nowrap; cursor:pointer }

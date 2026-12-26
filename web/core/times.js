@@ -81,7 +81,7 @@ export function timeCall(method, path, { poll = false } = {}) {
   const kindOf = (away) => (method === 'GET' ? (poll ? 'poll' : 'read') : away ? 'restart' : 'save');
   const finish = (ok, away, ms = env.now() - t0) => {
     if (c.settled) return; c.settled = true; pending.delete(c); clearTimeout(c.timer);
-    if (!hidden0 && !env.hidden()) record(kindOf(away), route, ms, ok, jobs0); // a time taken while the window is hidden is never sent
+    if (!hidden0 && (method !== 'GET' || !env.hidden())) record(kindOf(away), route, ms, ok, jobs0); // a time taken while the window is hidden is never sent; a save made awake still counts when the window falls asleep before the engine confirms it
   };
   c.stop = () => { if (env.now() - t0 >= TIMES_STOPPED_MS) finish(false, false); else { c.settled = true; pending.delete(c); clearTimeout(c.timer); } };
   c.timer = env.after(() => finish(false, false, TIMES_READ_LIMIT_MS), TIMES_READ_LIMIT_MS); c.timer?.unref?.();

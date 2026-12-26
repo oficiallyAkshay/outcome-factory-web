@@ -267,3 +267,11 @@ test('a question keeps its second sentence; a done ticket with no result names t
   const d = paneModel(T('A-1', { stage: 'done', runs: [{ id: 'r', state: 'done', started: NOW - 9e5, ended: NOW - 6e5 }] }), opts());
   assert.match(d.sentence, /^The record holds no written result\. The last run ended/);
 });
+
+test('a blocker is named in plain stage words; a stop sign shows on a ticket that also asks', () => {
+  const h = paneModel(T('A-1', { stage: 'held', blockers: ['B-1'] }), { ...opts(), ctx: { byId: { 'B-1': { id: 'B-1', stage: 'stopped' } } } });
+  assert.doesNotMatch(h.sentence, /\(stopped\)/);
+  const a = paneModel(T('A-1', { stage: 'waiting', parent: 'O-1', entries: [Q(1, 'Ship it today?')] }), { ...opts(), ctx: { byId: { 'O-1': { id: 'O-1', signed: true } } } });
+  assert.equal(a.state, 'asking');
+  assert.match(a.sentence, /Your stop sign also holds it\.$/);
+});

@@ -72,14 +72,21 @@ export function usage(cls = classes()) {
 const mime = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2' };
 // the part's own picture selector first, then every class it owns: the first one the page shows is the part's picture
 const sel = p => [p.pic, ...[...classes().keys()].filter(c => ownerOf(c) === p.id).map(c => '.' + c)].join(', ');
+const picSel = p => p.pic;
 export const SCENES = [
   ['home', '#/'], ['graph', '#/graph'], ['needs', '#/needs'], ['question', '#/needs/OF-46'], ['learning', '#/learning'], ['setup', '#/setup'], ['new goal', '#/new'],
   ['keys dialog', '#/', ['key', '?']], ['machine menu', '#/', ['click', '.mm-btn']], ['bar cells menu', '#/', ['click', '#cells']], ['whats new', '#/', ['click', '[data-act="wn:open"]']], ['new goal typing', '#/new', ['click', '.nw-choice']],
+  ['paused bar', '#/', ['eval', `(() => { const l = document.getElementById('live'); l.hidden = false; l.className = 'pill bad'; l.innerHTML = '<i></i>Paused'; })()`]],
+  ['welcome tour', '#/', null, '&tour=0'],
+  ['update window', '#/', ['eval', `window.ofUpdate({ phase: 'downloading', version: '9.9.9', from: '9.9.8', progress: 0.4 })`]],
+  ['urgent lane', '#/', ['eval', `import('/views/urgent.js').then(m => { const u = { count: 1, running: 1, ready: false, pushedBack: 2, resumeMs: 0, slots: { total: 4, used: 1 }, fixes: [{ id: 'OF-45', title: 'A sample fix', stream: 'app', stage: 'running', jumped: [] }] }; const w = document.querySelector('.wshome') ?? document.getElementById('main'); w.insertAdjacentHTML('afterbegin', m.laneHtml(u) + m.meterHtml(u, false)); })`]],
+  ['resize edge', '#/', ['eval', `document.querySelector('.tb').classList.add('rz-hot')`]],
   ['outcome', '#/outcomes/OF-40'], ['plan', '#/outcomes/OF-40/plan'], ['tickets', '#/outcomes/OF-40/tickets'], ['activity', '#/outcomes/OF-40/activity'], ['chat', '#/outcomes/OF-40/chat'], ['ticket', '#/ticket/OF-45'],
 ];
 const SIG = ['color', 'backgroundColor', 'borderTopColor', 'borderTopWidth', 'borderTopStyle', 'borderTopLeftRadius', 'fontSize', 'fontWeight', 'fontFamily', 'letterSpacing', 'lineHeight', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'height', 'opacity', 'boxShadow', 'display'];
 const SIGJS = `(el) => { const s = getComputedStyle(el), o = {}; for (const k of ${JSON.stringify(SIG)}) o[k] = s[k]; return o; }`;
 
+const STILL = `(() => { const t = document.createElement('style'); t.textContent = '*,*::before,*::after{animation:none!important;transition:none!important}'; document.head.appendChild(t); })()`;
 export async function build(dir) {
   const chrome = findChrome(); if (!chrome) throw new Error('no Chrome here');
   mkdirSync(join(dir, 'pics'), { recursive: true }); mkdirSync(join(dir, 'web'), { recursive: true });
@@ -91,17 +98,18 @@ export async function build(dir) {
     await b.s('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false });
     await b.s('DOM.enable'); await b.s('CSS.enable');
     const shoot = async (box, file) => { const { result } = await b.s('Page.captureScreenshot', { format: 'png', clip: { x: box.x, y: box.y, width: Math.max(1, box.w), height: Math.max(1, box.h), scale: 1 } }); writeFileSync(join(dir, 'pics', file), Buffer.from(result.data, 'base64')); };
-    for (const [scene, hash, step] of SCENES) {
+    for (const [scene, hash, step, query = ''] of SCENES) {
       await b.s('Page.navigate', { url: 'about:blank' });
-      await b.s('Page.navigate', { url: `http://127.0.0.1:${srv.address().port}/index.html?demo${hash}` });
+      await b.s('Page.navigate', { url: `http://127.0.0.1:${srv.address().port}/index.html?demo${query}${hash}` });
       for (let i = 0; i < 60; i++) { await nap(100); if (await b.evalIn(`!!document.getElementById('main')?.children.length`)) break; }
-      await nap(900);
+      await nap(900); await b.evalIn(STILL); await nap(100);
       if (step?.[0] === 'key') { for (const type of ['keyDown', 'keyUp']) await b.s('Input.dispatchKeyEvent', { type, key: step[1], text: type === 'keyDown' ? step[1] : undefined }); await nap(500); }
+      if (step?.[0] === 'eval') { await b.evalIn(step[1]); await nap(700); }
       if (step?.[0] === 'click') { await b.evalIn(`document.querySelector(${JSON.stringify(step[1])})?.click()`); await nap(600); }
       for (const p of PARTS) {
         if (found[p.id]) { (found[p.id].scenes ??= []).includes(scene) || (await b.evalIn(`!!document.querySelector(${JSON.stringify(sel(p))})`)) && found[p.id].scenes.push(scene); continue; }
-        const info = await b.evalIn(`(() => { const sig = ${SIGJS}; for (const el of document.querySelectorAll(${JSON.stringify(sel(p))})) { const r = el.getBoundingClientRect(); if (r.width >= 4 && r.height >= 4 && r.width <= 1440 && r.height <= 900 && getComputedStyle(el).visibility !== 'hidden') { el.scrollIntoView({ block: 'center', inline: 'center' }); const q = el.getBoundingClientRect(); el.setAttribute('data-kit', '1'); const open = [], close = []; let top = el; for (let a = el.parentElement; a && a !== document.body && open.length < 6; a = a.parentElement) { if (a.id === 'main' || /(^|\\s)(app|full)(\\s|$)/.test(a.className)) break; const at = (a.id ? ' id="' + a.id + '"' : '') + (a.className ? ' class="' + a.className + '"' : ''); open.unshift('<' + a.tagName.toLowerCase() + at + '>'); top = a; close.push('</' + a.tagName.toLowerCase() + '>'); }
- const pc = top.parentElement ? getComputedStyle(top.parentElement) : null; return { ctx: pc ? { color: pc.color, fontSize: pc.fontSize, fontWeight: pc.fontWeight, lineHeight: pc.lineHeight === 'normal' ? 'normal' : String(+(parseFloat(pc.lineHeight) / parseFloat(pc.fontSize)).toFixed(4)), fontFamily: pc.fontFamily, letterSpacing: pc.letterSpacing, textTransform: pc.textTransform } : null, html: open.join('') + el.outerHTML.slice(0, 6000) + close.join(''), cls: el.className?.baseVal ?? el.className, tag: el.tagName.toLowerCase(), box: { x: q.left, y: q.top, w: q.width, h: q.height }, sig: sig(el) }; } } return null; })()`);
+        const info = await b.evalIn(`(() => { const sig = ${SIGJS}; for (const el of [...document.querySelectorAll(${JSON.stringify(picSel(p))}), ...document.querySelectorAll(${JSON.stringify(sel(p))})]) { const r = el.getBoundingClientRect(); if (r.width >= 4 && r.height >= 4 && r.width <= 1440 && r.height <= 900 && getComputedStyle(el).visibility !== 'hidden') { el.scrollIntoView({ block: 'center', inline: 'center' }); const q = el.getBoundingClientRect(); el.setAttribute('data-kit', '1'); const ph = x => { let o = ''; for (let q = x.previousElementSibling; q; q = q.previousElementSibling) o = '<' + q.tagName.toLowerCase() + (q.className?.baseVal === undefined && q.className ? ' class="' + q.className + '"' : '') + ' style="display:none"></' + q.tagName.toLowerCase() + '>' + o; return o; }; const open = [], close = []; let top = el; for (let a = el.parentElement; a && a !== document.body && open.length < 6; a = a.parentElement) { if (a.id === 'main' || /(^|\\s)(app|full)(\\s|$)/.test(a.className)) break; const at = (a.id ? ' id="' + a.id + '"' : '') + (a.className ? ' class="' + a.className + '"' : ''); open.unshift(ph(a) + '<' + a.tagName.toLowerCase() + at + '>'); top = a; close.push('</' + a.tagName.toLowerCase() + '>'); }
+ const pc = top.parentElement ? getComputedStyle(top.parentElement) : null; return { ctx: pc ? { color: pc.color, fontSize: pc.fontSize, fontWeight: pc.fontWeight, lineHeight: pc.lineHeight === 'normal' ? 'normal' : String(+(parseFloat(pc.lineHeight) / parseFloat(pc.fontSize)).toFixed(4)), fontFamily: pc.fontFamily, letterSpacing: pc.letterSpacing, textTransform: pc.textTransform } : null, html: open.join('') + ph(el) + el.outerHTML.slice(0, 6000) + close.join(''), cls: el.className?.baseVal ?? el.className, tag: el.tagName.toLowerCase(), box: { x: q.left, y: q.top, w: q.width, h: q.height }, sig: sig(el) }; } } return null; })()`);
         if (!info) continue;
         found[p.id] = { ...info, scenes: [scene], states: {} };
         await shoot(info.box, `${p.id}-rest.png`);
@@ -122,7 +130,7 @@ export async function build(dir) {
     writeFileSync(join(dir, 'index.html'), pageHtml(found, cls));
     await b.s('Page.navigate', { url: 'about:blank' });
     const kitSrv = await new Promise(ok => { const s = createServer((req, res) => { const u = decodeURIComponent(req.url.split('?')[0]), p = normalize(join(dir, u === '/' ? 'index.html' : u)); if (!p.startsWith(dir) || !existsSync(p)) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'content-type': mime[extname(p)] ?? 'application/octet-stream' }); res.end(readFileSync(p)); }).listen(0, '127.0.0.1', () => ok(s)); });
-    await b.s('Page.navigate', { url: `http://127.0.0.1:${kitSrv.address().port}/index.html` }); await nap(1500);
+    await b.s('Page.navigate', { url: `http://127.0.0.1:${kitSrv.address().port}/index.html` }); await nap(1500); await b.evalIn(STILL); await nap(100);
     const sigs = await b.evalIn(`(() => { const sig = ${SIGJS}, o = {}; for (const e of document.querySelectorAll('[data-spec]')) { const el = e.querySelector('[data-kit]'); if (el) o[e.dataset.spec] = sig(el); } return o; })()`);
     let match = 0; const miss = [];
     for (const [id, f] of Object.entries(found)) { const s = sigs?.[id]; const bad = s ? SIG.filter(k => k !== 'height' && s[k] !== f.sig[k]) : ['not drawn']; if (!bad.length) match++; else miss.push(`${id}: ${bad.map(k => s ? `${k} ${f.sig[k]} -> ${s[k]}` : k).join('; ')}`); }

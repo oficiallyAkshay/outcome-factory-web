@@ -11,7 +11,7 @@ export const PARTS = [
   { id: 'machine-menu', kind: 'menu', name: 'Machine menu', pic: '.mm', owns: re('mm|mm-btn|mm-menu|mm-ver|kx|kh|kr|ks|kg|kgs|keysd|kd') },
   { id: 'pill', kind: 'badge', name: 'Status pill', pic: '.pill', owns: re('pill|warn|neutral') },
   // ---- controls ----
-  { id: 'button', kind: 'button', name: 'Button', pic: '.btn', owns: re('btn|pri|acc|sm|ghost|big|lg|on|tbtn|active|tbtn-on|hx-tbtn') },
+  { id: 'button', kind: 'button', name: 'Button', pic: '.btn:not(.acc)', owns: re('btn|pri|acc|sm|ghost|big|lg|on|tbtn|active|tbtn-on|hx-tbtn') },
   { id: 'chip', kind: 'badge', name: 'Chip', pic: '.chip', owns: re('chip|chip-pr|chip-ck|ckn|st-chips|lchips|ug-hchip|tag|atchip|p2-chip|wn-tag|tour-chip') },
   { id: 'link', kind: 'link', name: 'Text link', pic: '.lnk', owns: re('lnk|lnk2|lk|ltri|lsrc|src') },
   { id: 'input', kind: 'input', name: 'Text field', pic: '.inp', owns: re('inp|first|field|pfield|pft|qft|pft|pbox|qbox|micnote|pe-in|pe-fld|pe-sel|pe-seg|pe-sl|pe-l|pe-n|pe-sr|pe-t|pe-row|pe-hint|pe-sub|pe-src|pe-ro|pe-fault|pe-foot|pe-form|pe-grow|pe-why|pe-own|editing|lc-ed|lc-eds|lc-edit|lc-chk|lc-who|manual|lim|skip|un|mono') },
@@ -21,7 +21,7 @@ export const PARTS = [
   // ---- text and marks ----
   { id: 'text-marks', kind: 'text', name: 'Text marks', pic: '.m', owns: re('id|m|f|need|bad|ok|dim|dn|faint|lab|sub|h|b|t|n|d|e|w|x|s|mono|mc-note|nt|mk|rnd|why|quote|exp|val|met|tick|due|past|nil|level|lev|left|more|line|end|up|bent|moved|was|hold|held|free|ink|cool|hot|hatch|has|with|to|of|all|one|two|three|out|in|dw-dt|dw-f|dw-b|dw-t|dw-s|dw-x|dw|dwl|dw-b|done|good|idle|err|fin|r|a|c|g|p|q|o|l|u|v|y|z|k|rn|rt|rd|ro|rec|rr|rv|rq|ra|rch|rrow|rl') },
   { id: 'icon', kind: 'icon', name: 'Icon', pic: '.ico', owns: re('ico|mk|ofmark|blk|key|dmark|sign-oct|oc-sign|sign|signs|ring|signed|gsign|gsignz|hx-sign|hx-idea|sw|st-sw|wssw|gsw|gsws|wsdd|ws|wsn|wsr|wnm|wset|wscells|hstate|wslist|wslots|tlogo|tl|tmono|tmenu|trec|port|ghost|wring|wr|br|blk-lit') },
-  { id: 'cell', kind: 'cell', name: 'Cell (one ticket)', pic: '.c', owns: re('c|cells|trace|rv|asked|d|r|a|p|q|g|x|n|tb-cell|ug-cell|ug-cells|lcells|st-cells|hx-cells|wscells|lc-cells|lc-c|lc-sq|lc-tks|oc-tk|oc-ring|oc-met|oc-fp|fp-lock|fp-ok|fp-bad|tks|kdone|chk|st-cstep|st-clab|slnum|slin|slstep|slwhy|st-slots|slots|slot|lpool') },
+  { id: 'cell', kind: 'cell', name: 'Cell (one ticket)', pic: '.hx-cells .c', owns: re('c|cells|trace|rv|asked|d|r|a|p|q|g|x|n|tb-cell|ug-cell|ug-cells|lcells|st-cells|hx-cells|wscells|lc-cells|lc-c|lc-sq|lc-tks|oc-tk|oc-ring|oc-met|oc-fp|fp-lock|fp-ok|fp-bad|tks|kdone|chk|st-cstep|st-clab|slnum|slin|slstep|slwhy|st-slots|slots|slot|lpool') },
   { id: 'cell-bar', kind: 'cell', name: 'Row of cells', pic: '.cells', owns: re('cells|tb-cells-g|ug-meter|runs|zero|skel|pv|pi|po|pt|pt-row|pt-t|qpv|pvout') },
   { id: 'running-light', kind: 'cell', name: 'Running light', pic: '.trace', owns: re('trace|oc-revring|rev|review|running|run|lit|focusing|focus|hot|sel|msel|gselbox|selecting|grouping|arranging|panning|linking|moving|signing|roomopen|still|enter|fly|pinned-x|ghost|working') },
   // ---- cards and rows ----
@@ -34,7 +34,7 @@ export const PARTS = [
   // ---- screens ----
   { id: 'home-view', kind: 'screen', name: 'Home view', pic: '.wshome', owns: re('wshome|hbg|hglow|hhero|htitle|hsub|hpulse|hcta|hl|hgrip|hx[a-z-]*|signs|units|lit|ug-hchip|hold|undated|area|was|moved|bent|use|try|zoom|pan|drag|tbtn|home|gl|now|will|stopped|running|wait') },
   { id: 'graph-view', kind: 'screen', name: 'Graph canvas and tools', pic: '.graph', owns: re('graph|gbar|gz|crumb|gbody|gcanvas|gfind[a-z-]*|gmeasure|gfloat|over-tools|gbeacon|vsep|garr|garr-in|gundo|gempty|gt|gl|gnow|gtabs|gtab|gh|gsws|gfr|tight|edit|add|ts[a-zA-Z-]*|ghead|nowrap|alt|lband|lhead|lid|lv|lanes|gtitle|signs|dw|fh|ne|nw|se|n|s|e|w|hdl|aft|cmp|drag|noroom') },
-  { id: 'meter', kind: 'chart', name: 'Machine meters', pic: '.mtr', owns: re('mtr[a-z-]*|mc|mc-[a-z]+|mtr|gmtrs|chart|cool|hot|ink|free|hatch|live|faint|gneed|ug-meter|hx-bar|hx-track|hx-axis|hx-plot|hx-scale|hx-units|hx-uleft|hx-wsteps|hx-wstep') },
+  { id: 'meter', kind: 'chart', name: 'Machine meters', pic: '.hx-track', owns: re('mtr[a-z-]*|mc|mc-[a-z]+|mtr|gmtrs|chart|cool|hot|ink|free|hatch|live|faint|gneed|ug-meter|hx-bar|hx-track|hx-axis|hx-plot|hx-scale|hx-units|hx-uleft|hx-wsteps|hx-wstep') },
   { id: 'chart', kind: 'chart', name: 'Chart and plan calendar', pic: '[data-chart]', owns: re('pl-[a-z]+|s-waiting|s-done|s-stopped|fc|fc-[a-z]+|rn-bd[a-z-]*|rn-fh|good|after-you|after-stop|late|stopped|tipbox|zero|gl|now|plot') },
   { id: 'learning-view', kind: 'screen', name: 'Learning view', pic: '.lrn', owns: re('lrn|lchips|ltree|lsheet|lcrumb|lev|proposed|kept|retired|lrow|lhist|lmain|lbar|lgrp|level|tx|lrn|rlrn') },
   { id: 'setup-view', kind: 'screen', name: 'Setup guide', pic: '.set', owns: re('set|st-[a-z-]+|sp-[a-z-]+|us-[a-z-]+|tpick|tlogo|tl|tn|tmenu|tmono|trec|sm|idle|err|warn|st|stat|asks|live') },
@@ -45,7 +45,7 @@ export const PARTS = [
   { id: 'update', kind: 'overlay', name: 'Update window', pic: '.upd', owns: re('upd[a-z-]*|upd-[a-z]+|mm-ver|busy') },
   { id: 'chat', kind: 'panel', name: 'Chat', pic: '.chat', owns: re('chat|of-chat|chat-wait|msg|me|saved') },
   { id: 'paused', kind: 'screen', name: 'Paused and empty screens', pic: '.paused', owns: re('paused|down|empty|center|calm|inbox|hd|dmark|zero|gempty|us-empty|wn-none|f') },
-  { id: 'resize', kind: 'layout', name: 'Resize edge', pic: '.rz-edge', owns: re('rz-edge|rz-drag|rz-hot|panning|nosheet|sr') },
+  { id: 'resize', kind: 'layout', name: 'Resize edge', pic: '.rz-hot', owns: re('rz-edge|rz-drag|rz-hot|panning|nosheet|sr') },
 ];
 // Two versions of one part, both kept as they are. Named, never merged.
 export const PAIRS = [

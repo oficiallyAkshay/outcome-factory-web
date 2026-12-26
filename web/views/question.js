@@ -77,7 +77,7 @@ function answeredHtml(x, open, link, graph = false) {
   return `<div class="body" style="gap:var(--s4)"><div class="dq"><div class="id">${esc(x.id)} · ${esc(bareTitle(x.title ?? ''))}</div><h1>${qHead(x.question)}</h1>${qLines(x.question)}</div>
     <div class="goal"><div class="o">${x.elsewhere ? 'Answered elsewhere' : 'You answered'}</div><div><b>${prose(x.text)}</b></div></div>
     <p class="${x.pending ? 'f' : 'msg-ok'}" role="status" style="margin:0">${answeredWhere(x)}</p>
-    <div style="display:flex;gap:var(--s2)">${nextBtn}${openBtn}</div></div>`;
+    <div style="display:flex;gap:var(--s2)">${nextBtn}${openBtn}</div>${qChatHtml({ t: { id: x.id, title: x.title } }, { closed: true })}</div>`;
 }
 
 // Answers you sent stay in the inbox, dimmed, until you leave the page: first "Sent" until the engine reads the
@@ -239,6 +239,27 @@ export function choicesHtml(q, id, { pick, api = '', media = '', page = false })
   return `<div class="qopts" role="${many ? 'group' : 'radiogroup'}" aria-label="Options">${opts.map((op, i) => choiceRow(op, i, c)).join('')}</div>`;
 }
 
+// ---- The question's chat ----------------------------------------------------------------------------------
+
+// One chat for the whole question, in the Needs page and in the graph's box (never inside the answer form, so nothing typed here is sent as an
+// answer). A separate read-only agent replies; the chat changes nothing. The island is data-own: web/chat.js mounts the vendored chat into
+// it, loading the engine's history first, so the same words show in both places and after a new round opens. closed: the question closed
+// by itself; its chat stays, read only.
+export const CHAT_WORDS = {
+  head: 'Chat about this question',
+  note: 'Ask what an option means. This chat does not answer the question. Your answer above goes to the agent with this chat.',
+  field: 'Ask a question here. Write your answer in the answer field above.',
+  empty: 'Nothing asked yet',
+  emptyText: 'Ask about the question, its options or the file it holds. The reply comes from a separate agent that only reads.',
+  reading: 'Reading the question',
+};
+export const qChatHtml = (a, { closed = false } = {}) => {
+  const id = esc(a.t.id);
+  return `<section class="qchat${closed ? ' closed' : ''}" aria-label="${CHAT_WORDS.head}" data-key="qchat-${id}">
+    <div class="qchat-h"><b>${CHAT_WORDS.head}</b><small>${closed ? 'The question is closed. The chat stays here to read.' : CHAT_WORDS.note}</small></div>
+    <div class="of-chat qchat-box" id="qchat-${id}" data-own data-chat="${id}" data-chat-kind="question"${closed ? ' data-readonly' : ''} data-title="${esc(bareTitle(a.t.title ?? '') || a.t.id)}"><p class="chat-wait">Opening the chat</p></div></section>`;
+};
+
 // ---- The decision page ------------------------------------------------------------------------------------
 
 const waitsText = n => `${plural(n, 'ticket')} ${n === 1 ? 'waits' : 'wait'} for it`;
@@ -288,7 +309,7 @@ function decisionHtml(a, { pick, draft, sent, note = false, d, api, graph = fals
     ${found}
       ${picsHtml(q?.body?.images)}
       ${answerFooterHtml(a, { pick, draft, sent, note: note || !!follow, pos, fid: 'p-ans', follow: !!follow, attach, mic })}
-    </form></div>`;
+    </form>${qChatHtml(a)}</div>`;
 }
 
 // ---- The question node ------------------------------------------------------------------------------------
@@ -385,9 +406,9 @@ export function askNodeHtml(a, { pick, draft = '', sent = null, note = false, po
   const chosen = chosenOf(ownOpts(q, many), pick, many)[0] ?? null;
   const id = esc(a.t.id);
   const media = qMedia(q, api, chosen, split), follow = followUp(entries, q, api);
-  return `<form class="qbody" data-act="ganswer" data-id="${id}" data-kind="${kind}" autocomplete="off">
+  return `<div class="qwrap"><form class="qbody" data-act="ganswer" data-id="${id}" data-kind="${kind}" autocomplete="off">
       <div class="qscroll">${questionHeadHtml(a, { copied, follow, api, preview })}${docsHtml(q, api, docs, { history: questionBodies(entries, q) })}${earlierPicsHtml(follow?.pictures, a.t.id, allPics)}${media}
       ${choicesHtml(q, a.t.id, { pick, api, media })}</div>
       ${answerFooterHtml(a, { pick, draft, sent, note: note || !!follow, pos, full: true, follow: !!follow, attach, mic })}
-    </form>`;
+    </form>${qChatHtml(a)}</div>`;
 }

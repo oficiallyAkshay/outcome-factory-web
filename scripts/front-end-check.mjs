@@ -139,6 +139,14 @@ async function settled(evalIn) {
   for (let i = 0; i < 20; i++) { await nap(250); const now = await evalIn(STATE); same = now === was ? same + 1 : 0; was = now; if (same >= 2) break; }
   return was;
 }
+// A read repeated until it comes back the same `need` times in a row, `gap` ms apart, at most `max` reads; the last read is the answer. The page
+// loads its data in several reads and draws between them, so when it runs slowly its cards can sit still for a moment and then shift:
+// the words settling is not enough to measure the places of controls.
+export async function stable(read, { need = 3, gap = 400, max = 25, wait = nap } = {}) {
+  let was = JSON.stringify(await read()), same = 0, last;
+  for (let i = 0; i < max && same < need; i++) { await wait(gap); last = await read(); const now = JSON.stringify(last); same = now === was ? same + 1 : 0; was = now; }
+  return last ?? JSON.parse(was);
+}
 const pressKey = (s, key) => ['keyDown', 'keyUp'].reduce((p, type) => p.then(() => s('Input.dispatchKeyEvent', { type, key, text: key.length === 1 ? key : undefined })), Promise.resolve());
 const clickAt = async (s, x, y) => { for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await s('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 }); };
 
@@ -168,7 +176,7 @@ export async function record({ sizes = SIZES, screens = SCREENS, keys = KEYS, cl
       for (const [screen, hash] of Object.entries(screens)) {
         await load(hash);
         await settled(b.evalIn);
-        const found = await b.evalIn(CONTROLS);
+        const found = await stable(() => b.evalIn(CONTROLS));
         if (picturesDir) { mkdirSync(picturesDir, { recursive: true }); writeFileSync(join(picturesDir, `${size}-${screen}.png`), Buffer.from((await b.s('Page.captureScreenshot', { format: 'png' })).result.data, 'base64')); }
         const actions = {};
         // Whether the action changes the page: tried up to three times, so a click that missed while the page was still arriving is not dead.

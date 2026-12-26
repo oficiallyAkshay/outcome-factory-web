@@ -258,7 +258,7 @@ test('Show me in the app walks the note\'s steps from the feed, Next moves on, a
 
 // ---- The changelog from the This Mac menu: the whole feed, the last 10 minor releases, and the kept version left alone --
 test('the This Mac menu has a Changelog item, Settings has no Changelog button, and the item opens the last 10 versions', async () => {
-  for (const app of [true, false]) assert.match(machineMenuHtml({ name: app ? 'This Mac' : 'studio.local', app }), /<button type="button" role="menuitem" data-mm="log">.*<span>Changelog<\/span>/, 'the same menu holds it in the app and outside it');
+  for (const app of [true, false]) assert.match(machineMenuHtml({ name: app ? 'This Mac' : 'studio', app }), /<button type="button" role="menuitem" data-mm="log">.*<span>Changelog<\/span>/, 'the same menu holds it in the app and outside it');
   assert.doesNotMatch(setupHtml({ page: 'general' }), /Changelog|wn:log/, 'Settings no longer has the button');
   const entries = [{ version: '0.14.1', date: '2026-12-11', line: 'A patch never makes a tab.', audience: 'app' }, ...minors(12),
     { version: '0.13.0', date: '2026-12-10', line: 'A developer feature of 0.13.', audience: 'developer', media: { kind: 'none' } }];

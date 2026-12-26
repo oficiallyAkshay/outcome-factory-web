@@ -47,7 +47,7 @@ function typeProblem(v, f) {
 
 // Every problem of one value under one allowlist field, as [path, problem] pairs.
 function check(v, f, at, out) {
-  if (typeof v === 'string' && f?.type !== 'source' && f?.type !== 'app_source' && PERSONAL_VALUE.test(v)) out.push([at, 'value holds a path, an email or words']);
+  if (typeof v === 'string' && !['source', 'app_source'].includes(f?.type) && PERSONAL_VALUE.test(v)) out.push([at, 'value holds a path, an email or words']);
   if (!f) {
     out.push([at, PERSONAL_NAME.test(at.split('.').pop()) ? 'personal field, not on the allowlist' : 'not on the allowlist']);
     return;

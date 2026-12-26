@@ -143,3 +143,9 @@ test('a screen reads as the places two loads in a row agree on', async () => {
   assert.deepEqual(await run(['a', 'a']), ['a', 2]);
   assert.deepEqual(await run(['a', 'b', 'c', 'd']), ['d', 4]);
 });
+
+test('the page draws again once its font has arrived, so a box is not left at the height it had in the fallback font', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../web/app.js', import.meta.url), 'utf8');
+  assert.match(src, /document\?\.fonts\?\.ready\?\.then\(\(\) => invalidate\(\)\)/);
+});

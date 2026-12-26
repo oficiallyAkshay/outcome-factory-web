@@ -4,7 +4,7 @@
 // Inside the macOS app (window.webkit.messageHandlers.of), the page reports its bar layout so the app can drag the window from it.
 import { inApp } from './core/bridge.js';
 import { pruneSeen } from './core/persist.js';
-import { S, onDraw, holdWhilePressed, version, asleep } from './core/store.js';
+import { S, onDraw, holdWhilePressed, version, asleep, invalidate } from './core/store.js';
 import { draw } from './draw.js';
 import { install } from './core/dispatch.js';
 import { restore, onRoute, settleRoute, routeListener } from './core/router.js';
@@ -57,6 +57,7 @@ attachZoom(document);
 wireCards();
 loadDeps();
 startClocks();
+globalThis.document?.fonts?.ready?.then(() => invalidate()); // the page font swaps in late and changes how text wraps: every card and box is measured again once it is there
 
 // In the macOS app ⌘N is the menu key for a new outcome; in a browser it opens a window, so the page shows c.
 (async () => {

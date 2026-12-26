@@ -135,7 +135,7 @@ export async function openChrome(chrome) {
   return { s, evalIn, close };
 }
 
-const nap = ms => new Promise(r => setTimeout(r, ms));
+export const nap = ms => new Promise(r => setTimeout(r, ms));
 // The state once it has stopped changing: the same read three times, 250 ms apart (animations and timers finish), at most 5 s.
 async function settled(evalIn) {
   let was = await evalIn(STATE), same = 0;

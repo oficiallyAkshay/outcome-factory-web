@@ -54,7 +54,7 @@ export function cellRows(data, now = Date.now(), meters = null, cellFor = null) 
   const slots = [...rail].sort((a, b) => rank(a) - rank(b));
   const free = slots.findIndex(c => rank(c) > 0), pad = Math.max(0, limit - slots.length);
   slots.splice(free < 0 ? slots.length : free, 0, ...Array.from({ length: pad }, () => ({ state: 'up', run: null })));
-  return { groups: [group('local', 'Local', data.local, false, meters), group('remote', 'Remote', data.remote, held, meters?.remote),
+  return { groups: [group('local', 'Local', data['local'], false, meters), group('remote', 'Remote', data.remote, held, meters?.remote),
     ...(slots.length ? [group('burst', 'Railway', slots.map(c => c.run ?? null), false, null, i => (slots[i].state === 'up' ? null : 'Starting'))] : [])] };
 }
 

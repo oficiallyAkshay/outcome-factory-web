@@ -31,7 +31,7 @@ export function previewOf(q, { phone = false, busy = null } = {}) {
   try { const u = new URL(String(p.url ?? '')); if (/^https?:$/.test(u.protocol)) { href = u.href; host = u.hostname; } } catch { /* no address yet */ }
   const state = ['starting', 'ready', 'failed'].includes(p.state) ? p.state : 'idle';
   const word = busy === 'starting' && state !== 'ready' ? 'starting' : state === 'ready' && !href ? 'starting' : state;
-  const away = phone && (p.local === true || (href && LOOP.test(host)));
+  const away = phone && (p['local'] === true || (href && LOOP.test(host)));
   return { state: word, href, away: !!away, busy, error: String(p.error ?? '').split('\n')[0].trim().slice(0, 200) || 'The preview did not start.', output: String(p.output ?? '').trim().slice(-4000) };
 }
 

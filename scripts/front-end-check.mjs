@@ -1,0 +1,236 @@
+#!/usr/bin/env node
+// The front-end check: does the page look and act the same as it did when it was recorded?
+//   node scripts/front-end-check.mjs same [result.json]      prints ONE number: the differences counted, and nothing else
+//   node scripts/front-end-check.mjs audit [result.json]     prints ONE number: the files-and-topics of the structure audit that hold a finding
+//                                                           (scripts/structure-audit.mjs record saves the result); 999 when unreadable, over an hour old, or a planted case is missed
+//   node scripts/front-end-check.mjs record <dir> [--baseline model.json]    (CI) draws every screen in headless Chrome, writes
+//                                                           <dir>/model.json, <dir>/result.json and <dir>/pictures/*.png
+//   node scripts/front-end-check.mjs fetch                  (the Mac) downloads the newest result of the CI run with gh
+//
+// The page is the real web/index.html on its ?demo engine (made-up data), at three sizes: desktop, phone and the Mac app's window.
+// At each size, for each screen: every control with its place on the screen, then a fixed list of keys and of clicks, each with the
+// state it leaves (a click that leaves the page as it was is a dead button). The slow part runs in CI on a free runner at each merge to
+// main and is kept there (the model and the result as one artifact, the pictures as another, never in the repository). `same` reads the
+// newest result in under a second: a number of differences, 0 on unchanged code.
+// `same` prints 999, never 0, when it could not read the result, when the result is over an hour old, or when its own planted bad
+// case (a moved button, a dead button) was not counted.
+import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { spawn, execFileSync } from 'node:child_process';
+import { tmpdir, homedir } from 'node:os';
+import { join, extname, normalize, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { isMain } from './is-main.mjs';
+import { count as auditCount, FAIL as AUDIT_FAIL } from './structure-audit.mjs';
+
+export const FAIL = 999, MAX_AGE = 36e5, MOVE = 2; // a control that shifts or changes size by more than MOVE px has moved
+export const SIZES = { desktop: [1440, 900], phone: [390, 844], mac: [1360, 860] }; // the Mac window opens at 1360 x 860 (mac/main.swift)
+export const SCREENS = { home: '#/', graph: '#/graph', needs: '#/needs', learning: '#/learning', setup: '#/setup', outcome: '#/outcomes/OF-40', ticket: '#/ticket/OF-45', activity: '#/outcomes/OF-40/activity' };
+export const KEYS = ['Escape', '?', '/', '0', 'ArrowDown'];
+export const CLICKS = 8; // the first controls of the screen with an action, in page order
+const NOW = Date.parse('2026-01-15T12:00:00Z'); // the page's clock, so "14 min ago" reads the same in every run
+
+// ---- the comparison (pure) ----
+// A model is { sizes: { <size>: { <screen>: { controls: [{ k, x, y, w, h }], actions: { <name>: { changed } } } } } }.
+// Every difference counts one: a control gone, new or moved; a key or click that did something and now does nothing (a dead button), or the reverse.
+export function compare(base, now) {
+  let n = 0;
+  const first = [], note = (...a) => { if (first.length < 5) first.push(a.join(' ')); };
+  for (const [size, screens] of Object.entries(base?.sizes ?? {})) for (const [screen, was] of Object.entries(screens)) {
+    const at = now?.sizes?.[size]?.[screen], where = `${size}/${screen}`;
+    if (!at) { n += 1; note(where, 'is not drawn'); continue; }
+    const have = new Map(at.controls.map(c => [c.k, c]));
+    for (const c of was.controls) {
+      const d = have.get(c.k); have.delete(c.k);
+      if (!d) { n++; note(where, c.k, 'is gone'); } else if (['x', 'y', 'w', 'h'].some(f => Math.abs(d[f] - c[f]) > MOVE)) { n++; note(where, c.k, 'moved'); }
+    }
+    for (const k of have.keys()) { n++; note(where, k, 'is new'); }
+    for (const [name, a] of Object.entries(was.actions)) {
+      const b = at.actions[name];
+      if (!b) { n++; note(where, name, 'is not run'); } else if (a.changed !== b.changed) { n++; note(where, name, a.changed ? 'does nothing' : 'now does something'); }
+    }
+  }
+  return { count: n, first };
+}
+
+// The check's own planted bad cases on a copy of the model: one moved button, one dead button. Each must count exactly one.
+// Returns true when both were counted and an unchanged copy counted none.
+export function plantsCaught(model, count = compare) {
+  const copy = () => JSON.parse(JSON.stringify(model));
+  const cells = Object.values(model?.sizes ?? {}).flatMap(s => Object.values(s));
+  const ci = cells.findIndex(c => c.controls?.length), ai = cells.findIndex(c => Object.values(c.actions ?? {}).some(a => a.changed));
+  if (ci < 0 || ai < 0) return false;
+  const all = m => Object.values(m.sizes).flatMap(s => Object.values(s));
+  const moved = copy(); all(moved)[ci].controls[0].x += 40;
+  const dead = copy(), cell = all(dead)[ai], name = Object.keys(cell.actions).find(k => cell.actions[k].changed);
+  cell.actions[name] = { changed: false };
+  return count(model, copy()).count === 0 && count(model, moved).count === 1 && count(model, dead).count === 1;
+}
+
+// What `same` prints. A result is { at, count, first, model }; the number is its count, or FAIL.
+export function same(resultText, { now = Date.now(), count = compare } = {}) {
+  try {
+    const r = JSON.parse(resultText);
+    if (!Number.isInteger(r.count) || r.count < 0 || !Number.isFinite(r.at) || !r.model?.sizes) return FAIL;
+    if (now - r.at > MAX_AGE || r.at - now > 6e4) return FAIL; // over an hour old, or from the future
+    if (!plantsCaught(r.model, count)) return FAIL;
+    return r.count;
+  } catch { return FAIL; }
+}
+
+export const resultPath = (env = process.env) => join(env.OF_HOME || join(homedir(), '.outcome-factory'), 'front-end-result.json');
+
+// ---- the slow part: drive the page in headless Chrome ----
+const web = fileURLToPath(new URL('../web/', import.meta.url));
+const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2' };
+
+export function findChrome(env = process.env) {
+  const cache = join(homedir(), '.cache/puppeteer'), found = [];
+  try { for (const v of readdirSync(join(cache, 'chrome-headless-shell'))) found.push(join(cache, 'chrome-headless-shell', v, 'chrome-headless-shell-mac-arm64/chrome-headless-shell')); } catch { /* no cache */ }
+  try { for (const v of readdirSync(join(cache, 'chrome'))) found.push(join(cache, 'chrome', v, 'chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing'), join(cache, 'chrome', v, 'chrome-linux64/chrome')); } catch { /* no cache */ }
+  // Never the owner's own Chrome app: macOS takes a headless start of it for that app.
+  return [env.CHROME, env.CHROME_BIN, ...found, '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser'].find(p => p && existsSync(p));
+}
+
+const CONTROLS = `(() => {
+  const vis = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden'; };
+  const label = e => (e.getAttribute('aria-label') || e.title || e.value || e.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 40);
+  const seen = {}, out = [];
+  for (const e of document.querySelectorAll('button, a[href], [role=button], [role=tab], input, select, textarea, summary, [data-act]')) {
+    if (!vis(e)) continue;
+    const r = e.getBoundingClientRect(), base = [e.tagName.toLowerCase(), e.dataset.act || e.id || '', label(e)].join('|');
+    const i = seen[base] = (seen[base] ?? -1) + 1;
+    out.push({ k: base + '#' + i, x: Math.round(r.left + scrollX), y: Math.round(r.top + scrollY), w: Math.round(r.width), h: Math.round(r.height), cx: r.left + r.width / 2, cy: r.top + r.height / 2, act: !!e.dataset.act, ext: /^https?:/.test(e.getAttribute('href') || ''), inView: r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth });
+  }
+  return out;
+})()`;
+// The words on the screen as a sorted list: cells that arrive in another order are not a different state (their places are compared as controls).
+const STATE = `(() => { let h = 5381; const t = (document.getElementById('main') || document.body).innerText.split('\\n').map(l => l.trim()).filter(Boolean).sort().join('\\n') + '|' + location.hash + '|' + document.documentElement.scrollHeight + '|' + (document.getElementById('main') || document.body).scrollHeight + '|' + document.querySelectorAll('button, a[href], input, select, textarea, [data-act]').length;
+  for (let i = 0; i < t.length; i++) h = (h * 33 + t.charCodeAt(i)) | 0; return String(h >>> 0); })()`;
+// No animation or transition: a panel that slides in would else be measured at whatever width it had when the chart in it was drawn.
+const STILL = `document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '*, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }'; document.head.append(s); });`;
+// A chart is drawn once, at the width its box has at that moment, and not again when the box grows; so the same page reads two heights
+// depending on a race at the first draw. The charts are drawn again at their settled width before anything is measured.
+const REDRAW = `(async () => { await new Promise(r => setTimeout(r, 400)); const els = document.querySelectorAll('[data-chart]'); if (!els.length) return; els.forEach(e => { delete e.dataset.drawn; e.replaceChildren(); }); (await import('./chart.js')).drawCharts(document); })()`;
+const FREEZE = `{ const T = ${NOW}, D = Date; globalThis.Date = class extends D { constructor(...a) { super(...(a.length ? a : [T])); } static now() { return T; } }; }`;
+
+async function openChrome(chrome) {
+  const prof = mkdtempSync(join(tmpdir(), 'front-end-check-'));
+  const proc = spawn(chrome, ['--headless=new', '--no-startup-window', '--disable-gpu', '--no-sandbox', '--no-first-run', '--hide-scrollbars', `--user-data-dir=${prof}`, '--remote-debugging-port=0', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  const wsUrl = await new Promise((ok, no) => { let b = ''; proc.stderr.on('data', d => { b += d; const m = b.match(/ws:\/\/\S+/); if (m) ok(m[0]); }); proc.on('exit', () => no(new Error(`Chrome ended: ${b.slice(0, 300)}`))); });
+  const sock = new WebSocket(wsUrl);
+  await new Promise((ok, no) => { sock.onopen = ok; sock.onerror = no; });
+  let n = 0; const wait = new Map();
+  sock.onmessage = e => { const m = JSON.parse(e.data); wait.get(m.id)?.(m); wait.delete(m.id); };
+  const send = (method, params = {}, sessionId) => new Promise(r => { const id = ++n; wait.set(id, r); sock.send(JSON.stringify({ id, method, params, sessionId })); });
+  const { result: { targetId } } = await send('Target.createTarget', { url: 'about:blank' });
+  const { result: { sessionId } } = await send('Target.attachToTarget', { targetId, flatten: true });
+  const s = (m, p) => send(m, p, sessionId);
+  await s('Page.addScriptToEvaluateOnNewDocument', { source: FREEZE + STILL });
+  const evalIn = async expression => (await s('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })).result?.result?.value;
+  const close = () => { proc.kill(); try { rmSync(prof, { recursive: true, force: true, maxRetries: 5 }); } catch { /* left to the temp folder */ } };
+  return { s, evalIn, close };
+}
+
+const nap = ms => new Promise(r => setTimeout(r, ms));
+// The state once it has stopped changing: the same read three times, 250 ms apart (animations and timers finish), at most 5 s.
+async function settled(evalIn) {
+  let was = await evalIn(STATE), same = 0;
+  for (let i = 0; i < 20; i++) { await nap(250); const now = await evalIn(STATE); same = now === was ? same + 1 : 0; was = now; if (same >= 2) break; }
+  return was;
+}
+// A read repeated until it comes back the same `need` times in a row, `gap` ms apart, at most `max` reads; the last read is the answer. The page
+// loads its data in several reads and draws between them, so when it runs slowly its cards can sit still for a moment and then shift:
+// the words settling is not enough to measure the places of controls.
+export async function stable(read, { need = 3, gap = 400, max = 25, wait = nap } = {}) {
+  let was = JSON.stringify(await read()), same = 0, last;
+  for (let i = 0; i < max && same < need; i++) { await wait(gap); last = await read(); const now = JSON.stringify(last); same = now === was ? same + 1 : 0; was = now; }
+  return last ?? JSON.parse(was);
+}
+const pressKey = (s, key) => ['keyDown', 'keyUp'].reduce((p, type) => p.then(() => s('Input.dispatchKeyEvent', { type, key, text: key.length === 1 ? key : undefined })), Promise.resolve());
+const clickAt = async (s, x, y) => { for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await s('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 }); };
+
+// Records the model of the page. opts: { sizes, screens, keys, clicks, picturesDir }
+export async function record({ sizes = SIZES, screens = SCREENS, keys = KEYS, clicks = CLICKS, picturesDir, chrome = findChrome() } = {}) {
+  if (!chrome) throw new Error('no Chrome here');
+  const srv = await new Promise(ok => {
+    const s = createServer((req, res) => {
+      const u = decodeURIComponent(req.url.split('?')[0]), p = normalize(join(web, u === '/' ? 'index.html' : u));
+      if (!p.startsWith(web) || !existsSync(p)) { res.writeHead(404); return res.end(); }
+      res.writeHead(200, { 'content-type': types[extname(p)] ?? 'application/octet-stream' }); res.end(readFileSync(p));
+    }).listen(0, '127.0.0.1', () => ok(s));
+  });
+  const b = await openChrome(chrome), model = { sizes: {} };
+  const url = hash => `http://127.0.0.1:${srv.address().port}/index.html?demo${hash}`;
+  const load = async hash => { // a fresh page each time, so no action leaves anything behind for the next
+    await b.s('Page.navigate', { url: 'about:blank' });
+    await b.s('Page.navigate', { url: url(hash) });
+    for (let i = 0; i < 60; i++) { await nap(100); if (await b.evalIn(`!!document.getElementById('main')?.children.length`)) break; }
+    await b.evalIn(REDRAW);
+    await settled(b.evalIn);
+  };
+  try {
+    for (const [size, [width, height]] of Object.entries(sizes)) {
+      await b.s('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: size === 'phone' });
+      model.sizes[size] = {};
+      for (const [screen, hash] of Object.entries(screens)) {
+        await load(hash);
+        await settled(b.evalIn);
+        const found = await stable(() => b.evalIn(CONTROLS));
+        if (picturesDir) { mkdirSync(picturesDir, { recursive: true }); writeFileSync(join(picturesDir, `${size}-${screen}.png`), Buffer.from((await b.s('Page.captureScreenshot', { format: 'png' })).result.data, 'base64')); }
+        const actions = {};
+        // Whether the action changes the page: tried up to three times, so a click that missed while the page was still arriving is not dead.
+        const tries = async act => { for (let i = 0; i < 3; i++) { await load(hash); const was = await settled(b.evalIn); if (await act() && (await settled(b.evalIn)) !== was) return true; } return false; };
+        for (const key of keys) actions[`key ${key}`] = { changed: await tries(async () => { await pressKey(b.s, key); return true; }) };
+        for (const c of found.filter(c => c.act && !c.ext && c.inView).slice(0, clicks)) actions[`click ${c.k}`] = { changed: await tries(async () => {
+          const now = (await b.evalIn(CONTROLS)).find(d => d.k === c.k);
+          if (now) await clickAt(b.s, now.cx, now.cy);
+          return !!now;
+        }) };
+        model.sizes[size][screen] = { controls: found.map(({ k, x, y, w, h }) => ({ k, x, y, w, h })), actions };
+      }
+    }
+  } finally { b.close(); srv.close(); }
+  return model;
+}
+
+async function main(argv) {
+  const [part, ...rest] = argv;
+  if (part === 'same') { // one number and nothing else, in under a minute, whatever goes wrong
+    const stop = setTimeout(() => { process.stdout.write(`${FAIL}\n`); process.exit(0); }, 55e3);
+    let out = FAIL;
+    try { out = same(readFileSync(rest[0] || resultPath(), 'utf8')); } catch { /* unreadable: FAIL */ }
+    clearTimeout(stop); process.stdout.write(`${out}\n`); return;
+  }
+  if (part === 'audit') { // one number and nothing else, in under a minute, whatever goes wrong
+    const stop = setTimeout(() => { process.stdout.write(`${AUDIT_FAIL}\n`); process.exit(0); }, 55e3);
+    let out = AUDIT_FAIL;
+    try { out = auditCount(readFileSync(rest[0] || join(dirname(resultPath()), 'structure-audit-result.json'), 'utf8')); } catch { /* unreadable: FAIL */ }
+    clearTimeout(stop); process.stdout.write(`${out}\n`); return;
+  }
+  if (part === 'record') {
+    const dir = rest[0], bi = rest.indexOf('--baseline');
+    if (!dir) { console.error('usage: front-end-check.mjs record <dir> [--baseline model.json]'); process.exit(2); }
+    const model = await record({ picturesDir: join(dir, 'pictures') });
+    const base = bi > 0 ? JSON.parse(readFileSync(rest[bi + 1], 'utf8')) : null, { count, first } = base ? compare(base, model) : { count: 0, first: [] };
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'model.json'), JSON.stringify(model));
+    writeFileSync(join(dir, 'result.json'), JSON.stringify({ at: Date.now(), count, first, baseline: !base, model }));
+    console.log(`${new Date().toISOString()} recorded ${Object.values(model.sizes).reduce((a, s) => a + Object.keys(s).length, 0)} screens, ${count} differences${first.length ? `: ${first.join('; ')}` : ''}`);
+    return;
+  }
+  if (part === 'fetch') { // newest green run of the workflow, its result artifact, into the place `same` reads
+    const to = resultPath(), tmp = mkdtempSync(join(tmpdir(), 'front-end-result-'));
+    const id = execFileSync('gh', ['run', 'list', '--workflow', 'front-end.yml', '--branch', 'main', '--status', 'success', '--limit', '1', '--json', 'databaseId', '-q', '.[0].databaseId'], { encoding: 'utf8' }).trim();
+    if (!id) throw new Error('no finished run yet');
+    execFileSync('gh', ['run', 'download', id, '-n', 'front-end-result', '-D', tmp], { stdio: 'inherit' });
+    mkdirSync(dirname(to), { recursive: true }); writeFileSync(to, readFileSync(join(tmp, 'result.json'))); rmSync(tmp, { recursive: true, force: true });
+    console.log(`saved run ${id} to ${to}`); return;
+  }
+  console.error('usage: front-end-check.mjs same [result.json] | audit [result.json] | record <dir> [--baseline model.json] | fetch'); process.exit(2);
+}
+
+if (isMain(import.meta.url)) await main(process.argv.slice(2)).catch(e => {
+  if (process.argv[2] === 'same' || process.argv[2] === 'audit') { process.stdout.write(`${FAIL}\n`); return; }
+  console.error(String(e.message ?? e)); process.exit(1);
+});

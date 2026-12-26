@@ -17,7 +17,7 @@ function cards(tickets = LIVE.tickets) {
   return id => { const m = cardModel(by[id], by); return n => { const l = m.lines.find(x => x.n === n); return { l, h: lineCardHtml(l, NOW) }; }; };
 }
 const G = cards()('G');
-const track = h => [...h.matchAll(/<span class="lc-sg( [a-z]+)?"><b>([^<]+)<\/b>([^<]*)<\/span>/g)].map(x => [x[2], x[3]]);
+const track = h => [...h.matchAll(/<button type="button" role="tab" class="lc-sg[a-z ]*"[^>]*><b>([^<]+)<\/b>([^<]*)<\/button>/g)].map(x => [x[1], x[2]]);
 const cells = h => [...h.matchAll(/<span class="lc-c ([a-z]+)"><i>([^<]*)<\/i><em>([^<]*)<\/em><\/span>/g)].map(x => [x[1], x[2], x[3]]);
 const points = h => [...h.matchAll(/<span class="lc-pt[ "]/g)];
 const next = h => [...h.matchAll(/<span class="lc-c due"><i>([^<]+)<\/i>|<span class="lc-nx">Next check ([^<]+)<\/span>|<span>next in ([^<]+)<\/span>/g)].map(x => x[1] ?? x[2] ?? x[3]);
@@ -33,7 +33,7 @@ test('met: the check-ins and the met day come from the list, and no next check',
 test('waiting on a clock: its next check is the scheduler\'s time in Eastern', () => {
   const { h } = G(3);
   assert.equal(points(h).length, 4);
-  assert.match(next(h).join(), /\d+[mhd]/, 'the wait, not the clock time');
+  assert.match(text(h), /Next check at (\w{3} \d+, )?\d+:\d\d (AM|PM)/, 'the next check in Eastern, once'); assert.doesNotMatch(text(h), /next in/);
   assert.doesNotMatch(text(h), /daily at|anywhere/, 'the wait says when');
 });
 
@@ -54,7 +54,7 @@ test('due now and running now say so', () => {
 
 test('met by a review: it says so, with the day, never "one check-in" or "No check-in yet"', () => {
   const { h } = G(5);
-  assert.deepEqual(track(h), [['Build', 'no tickets'], ['Prove', 'by a review'], ['Met', 'Dec 21']]);
+  assert.deepEqual(track(h), [['Build', 'no tickets'], ['Prove', 'met Dec 21, by a review']]);
   assert.doesNotMatch(h, /one check-in|No check-in yet|Check-ins|Next check/);
 });
 
@@ -62,7 +62,7 @@ test('an older engine that sends no check-ins: the card does not claim there are
   const old = LIVE.tickets.map(t => ({ ...t, lines: t.lines.map(({ typedProof: _t, nextCheck: _n, ...l }) => l) }));
   const O = cards(old)('G');
   for (const n of [1, 2, 3, 5]) assert.doesNotMatch(O(n).h, /No check-in yet|one check-in/, `line ${n}`);
-  assert.deepEqual(track(O(5).h).at(-1), ['Met', 'Dec 21'], 'a met line still has its day');
+  assert.deepEqual(track(O(5).h).at(-1), ['Prove', 'met Dec 21, proved'], 'a met line still has its day, on the Prove tab');
   // A ticket read the page made keeps its check-ins on such a line; a list that sends them keeps its own.
   const one = { G: { lines: LIVE.tickets[0].lines } };
   assert.equal(points(cards(withLineReads(old, one))('G')(3).h).length, 4);

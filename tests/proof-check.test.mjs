@@ -30,7 +30,7 @@ const kids = [
   { id: 'G-3', parent: 'G', stage: 'ready', title: 'Refund mail', updated: 1, line: 4 },
 ];
 const line = n => { const by = Object.fromEntries(S.outs.map(o => [o.id, o])); return cardModel(by.G, by).lines[n - 1]; };
-const card = n => lineCardHtml(line(n), NOW, S.pcheck[`G:${n}`]);
+const card = (n, tab = 'prove') => lineCardHtml(line(n), NOW, S.pcheck[`G:${n}`], tab);
 async function page(extra = {}) {
   const env = makeEnv(engineRoutes({ tickets: [outcome(LIVE.before.lines), ...kids], details: { G: outcome(LIVE.before.lines) }, extra }));
   S.pcheck = {}; forgetFresh(); await load(); await freshen(['G'], { force: true }); await settle();
@@ -67,7 +67,7 @@ test('a click on an unmet proof code reads: Checking… while it reads, then the
   assert.match(h, /<span class="lc-pt no manual" [^>]*><em class="[lr]?">2\.6 s manual<\/em>/, 'the manual point, named');
   assert.equal(l.proof, before.proof, 'the line\'s state does not change');
   assert.equal(l.met, before.met);
-  assert.match(h, /<span class="lc-sg on"><b>Prove<\/b>/, 'the stage track still says Prove');
+  assert.match(h, /<button [^>]*class="lc-sg sel"[^>]*><b>Prove<\/b>/, 'the stage track still says Prove');
   assert.match(h, /data-act="pcheck:run">Check now<\/button>/, 'ready to check again');
   await settle();
   assert.equal(line(1).card.checkIns.at(-1).manual, true, 'the read after keeps the manual check-in');
@@ -90,7 +90,7 @@ test('a line with more manual than counted check-ins still shows the newest coun
   await page({ 'GET tickets/G': () => outcome(lines) });
   assert.equal(line(1).card.checkIns.filter(x => x.manual).length, 9);
   assert.deepEqual(cellsOf(card(1)).map(c => [c[1], c[2] === 'manual']), [['1.8', false], ['2.5', false], ['2.3', false], ['3.6', true], ['3.7', true], ['3.8', true]]);
-  assert.match(card(1), /<span class="lc-sg on"><b>Prove<\/b>/, 'and the state is as it was');
+  assert.match(card(1), /<button [^>]*class="lc-sg sel"[^>]*><b>Prove<\/b>/, 'and the state is as it was');
 
   // Presses between the counted check-ins keep their place in time: oldest first, whatever their kind.
   const [a, b, c, d, e] = tp.checkIns;

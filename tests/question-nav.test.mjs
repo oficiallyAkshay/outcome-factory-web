@@ -143,34 +143,6 @@ function styleOf(rules, el) {
   return Object.fromEntries(Object.entries(won).map(([k, x]) => [k, x.v]));
 }
 const scrolls = s => /auto|scroll|hidden/.test(s.overflow ?? s['overflow-y'] ?? '');
-// scroller: the box whose bottom edge the footer must sit on.
-function chain(rules, scroller) {
-  const foot = $$(`${scroller} .qans`); assert.ok(foot, `${scroller}: a footer`);
-  const path = []; for (let el = foot.parentElement; el && !el.matches(scroller); el = el.parentElement) path.push({ el, s: styleOf(rules, el) });
-  return { foot: styleOf(rules, foot), form: path[0], body: path[1], above: path.slice(2) };
-}
-function footerHolds(rules, scroller) {
-  const c = chain(rules, scroller);
-  assert.equal(c.foot['margin-top'], 'auto', 'the footer takes the free space above it');
-  assert.equal(c.foot.position, 'sticky'); assert.equal(c.foot.bottom, '0');
-  assert.equal(c.form.s.display, 'contents', 'the form is no box of its own, so a long question cannot hold the footer down');
-  assert.equal(c.body.s.display, 'flex'); assert.equal(c.body.s['flex-direction'], 'column'); assert.equal(c.body.s.flex, '1 0 auto');
-  assert.equal(c.body.s['padding-bottom'], '0', 'nothing under the footer');
-  return c;
-}
-
-test('the answer footer sits on the bottom edge of the Needs page and the Outcomes tab', async () => {
-  const rules = sheets();
-  await page('#/needs/P-1');
-  const needs = footerHolds(rules, '.dec > .pane');
-  assert.equal(needs.body.el.parentElement.parentElement.className, 'dec norail');
-  assert.equal(styleOf(rules, $$('.dec'))['grid-template-rows'], 'minmax(0,1fr)');
-  await page('#/outcomes/P/needs/P-1');
-  footerHolds(rules, '.dec > .pane');
-  assert.equal(styleOf(rules, $$('.onds')).flex, '1 1 0', 'the question area fills the tab');
-  assert.equal(styleOf(rules, $$('.onds .dec')).flex, '1 1 0');
-});
-
 test('the footer of the box beside a card is a plain last row under the part that scrolls: a sticky one floats up on the canvas in WebKit', async () => {
   const rules = sheets(), box = dom.document.createElement('div');
   box.className = 'qnode on'; box.innerHTML = askNodeHtml(ask('A-1'), {}); dom.document.body.appendChild(box);

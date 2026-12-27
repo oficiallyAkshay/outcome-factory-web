@@ -33,6 +33,7 @@ export const LEFT_OUT = [
   'GET tickets/*/ci', // asks GitHub
   'POST tickets/*/lines/*/check', 'PUT tickets/*/lines/*/proof', // runs the line's command or reads another service
   'POST tickets/*/preview', 'DELETE tickets/*/preview', // starts a site preview
+  'POST tickets/*/signin-look', // the engine looks at a site
   'GET push', 'POST push/subscriptions', 'DELETE push/subscriptions', 'POST push/test', // the phone's push service
   'POST events', 'POST window-times', // the window's own reports
 ];

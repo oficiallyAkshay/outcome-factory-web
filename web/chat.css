@@ -18,3 +18,4 @@ body[data-qchat] .qchat[data-open] { display:flex }
 .qchat-box { flex:1; min-height:0; border:1px solid var(--line2); border-radius:var(--r-sm); padding:var(--s2); background:var(--bg) }
 .of-chat > .qchat-fail { flex:none; display:flex; align-items:center; gap:var(--s2); margin-top:var(--s2); padding:var(--s2) var(--s3); border:1px solid var(--line2); border-radius:var(--r-sm); color:var(--text) }
 .qchat-fail span { flex:1 }
+.qchat { text-align:left }

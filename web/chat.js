@@ -35,7 +35,6 @@ const report = (id, event, extra = {}) => {
   Promise.resolve().then(() => currentFetch()(`${base()}${questionPressRoute(id).path}`, { method: 'POST', headers, body: JSON.stringify({ event, ...extra }) }))
     .then(r => { if (r && [404, 405, 501].includes(r.status)) reportOff = true; }).catch(() => {});
 };
-export const resetPressReports = () => { reportOff = false; };
 const pressed = new Map(); // question id -> true while its press waits for its field
 
 // The question's chat pane is anchored to the right of the screen. The open pane is named on <body data-qchat> (so a redraw keeps it open

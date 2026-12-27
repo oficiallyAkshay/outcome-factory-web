@@ -23,7 +23,22 @@ const load = (doc) => (lib ??= (() => {
   return import('./vendor/chat/chat.js');
 })());
 
+// The question's chat pane is anchored to the right of the screen. The open pane is named on <body data-qchat> (so a redraw keeps it open
+// and the pane never covers the page until asked); the button and its Close toggle it. Only the pane is shown: the draft stays in the form.
+let wired = null;
+export const setQChat = (doc, id) => { if (id) doc.body.dataset.qchat = id; else delete doc.body.dataset.qchat;
+  for (const x of doc.querySelectorAll('[data-qchat-pane]')) x.toggleAttribute('data-open', x.dataset.qchatPane === id);
+  for (const b of doc.querySelectorAll('[data-qchat-open]')) b.setAttribute('aria-expanded', String(b.dataset.qchatOpen === id)); };
+function wire(doc) {
+  if (wired === doc) return; wired = doc;
+  doc.addEventListener('click', e => {
+    const o = e.target.closest?.('[data-qchat-open]'), c = e.target.closest?.('[data-qchat-close]');
+    if (o) setQChat(doc, doc.body.dataset.qchat === o.dataset.qchatOpen ? '' : o.dataset.qchatOpen); else if (c) setQChat(doc, '');
+  });
+  doc.addEventListener('keydown', e => { if (e.key === 'Escape' && doc.body.dataset.qchat && e.target.closest?.('[data-qchat-pane]')) setQChat(doc, ''); });
+}
 export function mountChats(root, { doc = globalThis.document, importChat = load } = {}) {
+  if (doc?.body) { wire(doc); setQChat(doc, doc.body.dataset.qchat && doc.querySelector(`[data-qchat-pane="${doc.body.dataset.qchat}"]`) ? doc.body.dataset.qchat : ''); }
   for (const [box, off] of open) if (!box.isConnected) { off?.(); open.delete(box); }
   for (const box of root.querySelectorAll('[data-chat]')) {
     if (open.has(box)) continue;

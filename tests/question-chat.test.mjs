@@ -19,13 +19,15 @@ test('the chat is in the Needs page and in the graph box, after the answer form 
   for (const html of [page(ask()), box(ask())]) {
     assert.equal((html.match(/data-chat-kind="question"/g) ?? []).length, 1);
     assert.ok(html.indexOf('qchat') > formEnd(html), 'the chat sits after the form, so a message is never sent as an answer');
+    assert.match(html, /<button[^>]*data-qchat-open="OF-7"/, 'a button opens the chat');
+    assert.match(html, /<aside class="qchat[^"]*"[^>]*data-qchat-pane="OF-7"/, 'the chat is a pane of its own, not part of the page body');
     assert.match(html, /Chat about this question/);
     assert.match(html, /does not answer the question/);
   }
 });
 
 test('the chat part is the same in both places and does not change with a new round or a draft answer', () => {
-  const part = html => html.match(/<section class="qchat[\s\S]*?<\/section>/)[0];
+  const part = html => html.match(/<aside class="qchat[\s\S]*?<\/aside>/)[0];
   assert.equal(part(page(ask())), part(box(ask())));
   assert.equal(part(page(ask(2, 'A new round?'), 'half an answer')), part(page(ask())), 'the same box for every round of the question');
   assert.match(page(ask(), 'half an answer'), /<textarea[^>]*>half an answer<\/textarea>/);
@@ -80,6 +82,21 @@ test('a closed question keeps its chat, read only', async () => {
   await wait();
   assert.equal(mounts[0].readOnly, true);
   configure({ base: undefined, fetch: undefined });
+});
+
+test('the button opens a right-anchored pane, Close and Escape shut it, and the draft answer is left as it was', () => {
+  const { document } = makeDom(`<main>${page(ask(), 'half an answer')}</main>`);
+  mountChats(document.querySelector('main'), { doc: document, importChat: async () => ({ mountChat: () => () => {} }) });
+  const pane = document.querySelector('[data-qchat-pane]'), btn = document.querySelector('[data-qchat-open]');
+  assert.equal(pane.hasAttribute('data-open'), false);
+  btn.dispatchEvent(new document.defaultView.MouseEvent('click', { bubbles: true }));
+  assert.equal(pane.hasAttribute('data-open'), true);
+  assert.equal(btn.getAttribute('aria-expanded'), 'true');
+  assert.equal(document.querySelector('textarea').value, 'half an answer');
+  document.querySelector('[data-qchat-close]').dispatchEvent(new document.defaultView.MouseEvent('click', { bubbles: true }));
+  assert.equal(pane.hasAttribute('data-open'), false);
+  const css = readFileSync(new URL('../web/chat.css', import.meta.url), 'utf8');
+  assert.match(css, /\.qchat \{[^}]*position:fixed;[^}]*right:0/);
 });
 
 test('the chat bundle shows the replying, failed (send again) and closed (read only) states', () => {

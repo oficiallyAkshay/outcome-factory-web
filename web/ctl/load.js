@@ -42,7 +42,16 @@ export function setLive(state) {
 
 // ---- The saved snapshot -----------------------------------------------------------------------------------------------
 // The last answer is kept in this browser, so a paused engine still shows every outcome and ticket.
-const saveSnap = () => { keep(KEYS.snapshot, snapPack({ tickets: S.tickets, lanes: S.lanesRaw, next: S.next, runs: S.runs, stats: S.stats }, S.lastOk)); };
+// The snapshot is the whole board as text, so it is written at most once each SNAP_EVERY_MS (the newest state, after the wait), never once
+// for every read: a board of 6,400 tickets with their text is tens of megabytes of text each time.
+const SNAP_EVERY_MS = 30_000;
+let snapAt = 0, snapTimer = null;
+const writeSnap = () => { snapTimer = null; snapAt = Date.now(); keep(KEYS.snapshot, snapPack({ tickets: S.tickets, lanes: S.lanesRaw, next: S.next, runs: S.runs, stats: S.stats }, S.lastOk)); };
+const saveSnap = () => {
+  const wait = snapAt + SNAP_EVERY_MS - Date.now();
+  if (snapAt === 0 || wait <= 0) { clearTimeout(snapTimer); writeSnap(); return; }
+  if (!snapTimer) { snapTimer = setTimeout(writeSnap, wait); snapTimer.unref?.(); }
+};
 export function restoreSnapshot() {
   const snap = snapUnpack(kept(KEYS.snapshot));
   if (!snap) return false;

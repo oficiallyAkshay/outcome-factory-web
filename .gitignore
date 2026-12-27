@@ -7,3 +7,4 @@ mac/whisper/.build/
 .proof/
 .report/
 mac/onboarding/mark.js
+.github/repo-checks/node_modules/

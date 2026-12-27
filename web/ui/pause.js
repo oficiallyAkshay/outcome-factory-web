@@ -9,8 +9,6 @@ const PAUSE_LG = '<svg viewBox="0 0 12 12" width="18" height="18" aria-hidden="t
 // The one mark of a workstream's state, on Home and in the work stream dropdown: Play for a paused one, Pause for a live one
 //. size: its width in px.
 const mark = (off, size = 18) => (off ? PLAY_LG : PAUSE_LG).replace('width="18" height="18"', `width="${size}" height="${size}"`);
-// A workstream's state in a list, not a control: Home's mark, small. group: Home's group of the row (needs and running colour it).
-export const stateIcon = (off, group = '') => `<i class="wst${off ? ' off' : ''}${group === 'needs' || group === 'running' ? ' lit' : ''}" title="${off ? 'Paused' : 'Running'}" aria-label="${off ? 'Paused' : 'Running'}">${mark(off, 11)}</i>`;
 
 export function pauseIconBtn({ act, off, label, title, busy = false, held = false }) {
   const rest = `aria-pressed="${!!off}" aria-label="${esc(label)}" title="${esc(title)}">${mark(off)}</button>`;

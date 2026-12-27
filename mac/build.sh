@@ -19,16 +19,19 @@ ARCHS="$(uname -m)"
 # with (Resources/symbols-<arch>.txt: our own files, lines and function names only); the binary itself ships without them.
 for A in $ARCHS; do
   rm -rf "build/OutcomeFactory-$A.dSYM"
+  # shellcheck disable=SC2086 # SRC and FW are lists of words for the compiler
   swiftc -O -g -target "$A-apple-macos13.0" -o "build/OutcomeFactory-$A" $SRC $FW
   node symbols.mjs "build/OutcomeFactory-$A" > "$APP/Contents/Resources/symbols-$A.txt"
   strip -S "build/OutcomeFactory-$A"
 done
+# shellcheck disable=SC2046 # one word for each file name, none holds a space
 lipo -create -output "$APP/Contents/MacOS/OutcomeFactory" $(for A in $ARCHS; do echo "build/OutcomeFactory-$A"; done)
 # The Whisper helper (Voice settings), a Swift package on WhisperKit pinned in whisper/Package.resolved, beside the app's binary.
 for A in $ARCHS; do
   swift build -c release --package-path whisper --triple "$A-apple-macosx13.0" --product of-whisper
   cp "$(swift build -c release --package-path whisper --triple "$A-apple-macosx13.0" --show-bin-path)/of-whisper" "build/of-whisper-$A"
 done
+# shellcheck disable=SC2046 # one word for each file name, none holds a space
 lipo -create -output "$APP/Contents/MacOS/of-whisper" $(for A in $ARCHS; do echo "build/of-whisper-$A"; done)
 
 # The setup guide, and the page the engine serves (the guide points the config's "web" at this copy).
@@ -85,6 +88,7 @@ cp fault-thresholds.json "$APP/Contents/Resources/fault-thresholds.json"
 # PostHog project key for anonymous metrics (a public, write-only key). Empty: the app sends nothing.
 # The public keys that accept a front-end release (scripts/page-pack.mjs --keygen): the current one and, when a key change is under
 # way, the next one, one for each line of page-key.txt. The list the app holds goes to build/page-keys.txt for the page release's check.
+# shellcheck disable=SC2020 # a set of separator characters, not a word: tr turns each one into a newline
 PAGEKEY="$(printf '%s\n' "${OF_PAGE_KEY:-$(cat page-key.txt 2>/dev/null || true)}" | tr -s ' ,\t\n' '\n\n\n\n' | sed '/^$/d' | tr '\n' ' ' | sed 's/ $//')"
 printf '%s\n' "$PAGEKEY" | tr ' ' '\n' > build/page-keys.txt
 PHKEY="${OF_POSTHOG_KEY:-$(cat posthog-key.txt 2>/dev/null || true)}"

@@ -49,7 +49,7 @@ export const clickOn = (match = {}, extra = {}) => ({ target: { closest: sel => 
 
 // The routes of an engine that holds these tickets (and each one's read); the full read and the ticket reads need nothing else.
 export const engineRoutes = ({ tickets = [], details = {}, questions = [], extra = {} } = {}) => ({
-  'GET tickets?limit=500&offset=0': tickets, 'GET lanes': [], 'GET next': [], 'GET runs?limit=500': [], 'GET stats': {}, 'GET version': { version: '1.0.0' },
+  'GET tickets?limit=500&offset=0': tickets, 'GET tickets?limit=500&offset=0&closed=short': tickets, 'GET lanes': [], 'GET next': [], 'GET runs?limit=500': [], 'GET stats': {}, 'GET version': { version: '1.0.0' },
   'GET questions?state=open&limit=1000': questions,
   ...Object.fromEntries(Object.entries(details).map(([id, d]) => [`GET tickets/${encodeURIComponent(id)}`, d])),
   ...extra,

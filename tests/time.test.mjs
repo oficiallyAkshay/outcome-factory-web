@@ -21,10 +21,11 @@ import { ago, dur, greeting, doneAbout } from '../web/model/words.js';
 import { timeText, rel, liveTotal } from '../web/ui/time.js';
 import { fillTimes } from '../web/core/mount.js';
 import { makeDom } from './helpers/dom.mjs';
+import { ticketRow } from './helpers/rows.mjs';
 
 const H = 36e5, M = 6e4;
 const t0 = new Date(2026, 5, 15, 10, 0, 0).getTime(), t1 = t0 + H; // the same day, a morning apart, so day words and greetings stay
-const T = (id, stage, more = {}) => ({ id, stage, title: `Ticket ${id} about alpha`, rank: 0, updated: t0 - 2 * H, blockers: [], job: 'build', ...more });
+const T = (id, stage, more = {}) => ticketRow(id, undefined, stage, { title: `Ticket ${id} about alpha`, rank: 0, updated: t0 - 2 * H, blockers: [], job: 'build', ...more });
 const body = '## Goal\nShip it.\n\n## Done when\n- alpha works (ABC-3)\n';
 const tickets = [T('P', 'ready', { body }), T('ABC-3', 'done', { parent: 'P' }), T('ABC-4', 'waiting', { parent: 'P', blockers: ['ABC-5'] }),
   T('ABC-5', 'running', { parent: 'P', lane: 'main' }), T('ABC-6', 'held', { parent: 'P' }), T('ABC-7', 'stopped', { parent: 'P' })];

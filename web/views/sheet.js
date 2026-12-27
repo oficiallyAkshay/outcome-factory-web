@@ -27,7 +27,8 @@ const CI_WORD = {
 };
 const CK_WORD = { fail: 'failed', cancelled: 'cancelled', run: 'running', queued: 'queued', unknown: 'no result' };
 export { checkState, ciState };
-const extLink = (url, text) => `<a href="${esc(url)}" target="_blank" rel="noopener" class="lnk">${text}</a>`;
+// Only a web address becomes a link: engine text never reaches a javascript:, file: or data: address.
+const extLink = (url, text) => !/^https?:\/\//i.test(String(url)) ? text : `<a href="${esc(url)}" target="_blank" rel="noopener" class="lnk">${text}</a>`;
 const isBad = x => x === 'fail' || x === 'cancelled';
 function checkRows(ci) {
   const rows = (ci.checks ?? []).map(c => [c, checkState(c)]).filter(([, x]) => CK_WORD[x]);

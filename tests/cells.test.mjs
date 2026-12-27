@@ -23,7 +23,6 @@ test('trace() is the same string on every call, with no time in it', async () =>
 test('a running cell is the one trace() in every page, and no page writes a phase into it', () => {
   assert.ok(cellHtml('r').includes(trace()), 'the running cell holds the light');
   assert.ok(!cellHtml('d').includes('class="trace"'), 'only a running cell does');
-  const T = (id, parent, stage, extra = {}) => ({ id, parent, stage, title: id, body: '', updated: 1, ...extra });
   const ts = [T('P', null, 'running', { body: 'Done when\n- a\n' }), T('a', 'P', 'running', { line: 1, now: { label: 'Build' } }), T('b', 'P', 'done', { line: 1 })];
   const runs = [{ id: 'a#1', ticket: 'a', job: 'build', lane: 'a', state: 'running', started: 1000, ended: null, owner: 'controller:1:x' }];
   const draw = now => {
@@ -50,7 +49,6 @@ test('syncTraces puts only the trace and lap animations on the timeline zero, on
 });
 
 test('a running card draws the same HTML however long the page has been open: the step text is the model\'s first step', () => {
-  const T = (id, parent, stage, extra = {}) => ({ id, parent, stage, title: id, body: '', updated: 1, ...extra });
   const ts = [T('P', null, 'running', { body: 'Done when\n- one\n', now: { label: 'Judging the done-when lines' } }), T('a', 'P', 'running', { line: 1, now: { label: 'Build', act: 'Editing web/logic.js' } })];
   const by = Object.fromEntries(outcomes(ts, { runs: ts.filter(t => t.stage === 'running').map(t => ({ ticket: t.id, state: 'running' })) }).map(o => [o.id, o]));
   const h1 = cardHtml(cardModel(by.P, by), 1000);

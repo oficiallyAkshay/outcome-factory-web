@@ -15,6 +15,7 @@ import { dispatcher } from '../web/core/dispatch.js';
 import '../web/ctl/lanes.js';
 import { load } from '../web/ctl/load.js';
 import { makeEnv, engineRoutes, T } from './fe-env.mjs';
+import { ticketRow } from './helpers/rows.mjs';
 
 // Captured from the engine's main: GET /api/lanes, PUT /api/lanes/order saved and refused.
 const LIVE = JSON.parse(readFileSync(new URL('./fixtures/lane-order-live.json', import.meta.url), 'utf8'));
@@ -30,7 +31,7 @@ test('Home lists the work streams in the engine\'s order, also when a later one 
   const outs = [out('E', 'Engine', { asks: [{ id: 'E-1' }] }), out('A', 'App'), out('S', 'Site'), out('R', 'nowhere', { live: [{ t: { id: 'R-1' } }] })];
   const tally = homeData(outs, { laneCfg: cfg });
   assert.deepEqual(tally.streams.map(s => s.id), ['Site', 'Engine', 'rest', 'App'], 'the saved order, not needs-you first');
-  const tickets = cfg.lanes.map(l => ({ id: `${l.id}-1`, lane: l.id, job: 'build', intent: 'open', stage: 'ready', blockers: [], rank: 0 }));
+  const tickets = cfg.lanes.map(l => ticketRow(`${l.id}-1`, undefined, 'ready', { lane: l.id, job: 'build', blockers: [], rank: 0 }));
   const D = liveData({ tickets, asking: new Set(['Engine-1']), laneCfg: cfg, cells: { local: [], limits: {} }, meters: null, ends: null, tally: tally.streams, now });
   const h = homeHtml(D, { now });
   assert.deepEqual([...h.matchAll(/class="hx-row [^"]*" data-ws="([^"]+)"/g)].map(m => m[1]), ['Site', 'Engine', 'rest', 'App'], 'rows in that order');

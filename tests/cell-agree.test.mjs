@@ -10,10 +10,11 @@ import { nodeCell, segOfStages } from '../web/graph/render.js';
 import { stageCell, outcomeSeg as viewSeg } from '../web/views/shared.js';
 import { ticketCell as planCell } from '../web/views/plan.js';
 import { cardModel, ctx as pageCtx, resetCtx } from './helpers/ctx.mjs';
+import { ticketRow } from './helpers/rows.mjs';
 
 const STAGES = ['done', 'running', 'waiting', 'held', 'stopped', 'ready', 'new'];
 const letterOf = html => html.match(/class="c ([a-z])"/)[1];
-const T = (id, stage, extra = {}) => ({ id, stage, title: id, body: '', updated: 1, ...extra });
+const T = (id, stage, extra = {}) => ticketRow(id, undefined, stage, extra);
 
 test('the alphabet and its words cover each other', () => {
   assert.equal(CELLS, 'drapqgxn');

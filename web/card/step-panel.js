@@ -41,7 +41,7 @@ function proofPane(p, pick) {
     + `<span class="lx-desc" data-key="desc"><span class="lc-say">${esc(p.goal)}</span>${p.detail ? `<span class="lx-full">${esc(p.detail)}</span>` : ''}</span>`
     + `${p.notes.length ? `<span class="lx-notes" data-key="notes">${p.notes.map(noteHtml).join('')}</span>` : ''}</span>`;
 }
-const timelinePane = (p, icon) => `${timelineHtml(p.timeline, { node: icon ?? stepMark(p.mark, p.ring), side: checkButtonHtml(p.act, p.can) })}${p.alert ? `<span class="lc-sec">${alertHtml(p.alert)}</span>` : ''}`;
+const timelinePane = (p, icon) => `${timelineHtml(p.timeline, { node: icon ?? stepMark(p.mark, p.ring), side: checkButtonHtml(p.act, p.can), meta: p.mark === 'locked' ? '' : metaHtml(p.meta, p.act) })}${p.alert ? `<span class="lc-sec">${alertHtml(p.alert)}</span>` : ''}`;
 
 // The tab the panel shows: the one chosen, when the step has it, else the step's first.
 export const tabOf = (p, tab) => (p.tabs.some(t => t.id === tab) ? tab : p.first);

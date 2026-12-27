@@ -33,6 +33,11 @@ test('the panel\'s html is the same one second later, on every tab', t => {
   }
 });
 
+test('the timeline says when it was checked, how often and what the check does now, as the Proof tab does', () => {
+  const h = stepPanelHtml({ ...line(), card: { ...line().card, next: { kind: 'running', phase: 'queued' } } }, { tab: 'timeline' });
+  assert.match(h, /lx-meta/); assert.match(h, /Queued/);
+});
+
 test('the ring: golden while a check reads, grey and still while one waits for its turn, none otherwise', () => {
   const l = next => ({ ...line(), card: { ...line().card, next } });
   const cls = h => h.match(/class="oc-fp ([a-z -]+)"/)[1];

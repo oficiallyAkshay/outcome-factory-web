@@ -44,7 +44,11 @@ morph(box, box.dataset.same); await drawProofCharts(box);
 out.again = { same: host.querySelector('svg') === first && box.querySelector('.pc-host') === host };
 morph(box, box.dataset.next); await drawProofCharts(box);
 out.again.redrawn = host.querySelector('svg') !== first && box.querySelector('.pc-host') === host;
+// The chart's JSON changes while a draw waits for the plot library: the newest JSON is the one drawn.
+morph(box, box.dataset.same); const waiting = drawProofCharts(box); morph(box, box.dataset.next); await waiting; await drawProofCharts(box);
+out.race = host.querySelector('svg').getAttribute('aria-label');
 out.again.tip = (host.focus(), host.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true })), host.querySelector('.lx-ct2').textContent);
+host.blur(); out.again.blurred = host.querySelector('.lx-ct2').textContent;
 `;
 const attr = s => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 const fallNext = { ...FORMS.fall, points: [...FORMS.fall.points, pt(26, 9)] };
@@ -92,5 +96,7 @@ test('each form draws its readings; a reading is marked by pointer and arrow key
   assert.match(res.cut.text, /Earlier readings are not shown/);
   assert.match(res.fall.text, /Now/, 'the time axis ends when it is drawn');
   assert.deepEqual([res.again.same, res.again.redrawn], [true, true], 'drawn again only when the JSON changes');
+  assert.match(res.race, /to 9\./, 'a chart that changes while the library loads draws its newest readings');
+  assert.equal(res.again.blurred, '', 'a marked reading says nothing once the chart loses the focus');
   assert.match(res.again.tip, /^9 files left • Dec 26/);
 });

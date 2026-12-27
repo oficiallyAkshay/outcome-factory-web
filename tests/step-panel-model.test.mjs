@@ -147,4 +147,12 @@ test('a wait on tickets counts what the engine waits for, and a check you asked 
 test('one left is said in the singular', () => {
   for (const [measure, want] of [['files left', 'file left'], ['crashes in the log', 'crash in the log'], ['branches left', 'branch left']])
     assert.equal(changed('fall', tp => { tp.proof.measure = measure; tp.checkIns.at(-1).value = 1; }).answer.unit, want);
+  const long = changed('fall', tp => { tp.proof.measure = 'files outside the docs still use the old name'; tp.checkIns.at(-1).value = 1; });
+  assert.equal(long.answer.unit, 'left', 'a measure with its own verb is not half changed');
+  assert.equal(long.chart.unit, 'files outside the docs still use the old name', 'the earlier readings keep the plural');
+});
+
+test('a proof read on another machine starts again: readings from the machine before are history', () => {
+  const p = changed('fall', tp => { tp.edits = [{ by: 'owner', at: T + 3 * D, changes: [{ field: 'readOn', from: null, to: 'another machine' }] }]; });
+  assert.deepEqual(p.chart.points.map(x => x.v), [4]);
 });

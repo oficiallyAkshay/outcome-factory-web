@@ -50,11 +50,12 @@ function formOf(sp, items, itemsCut, baseline) {
 }
 
 // One of them: "files left" is "file left", "crashes in the log" is "crash in the log".
-const one = words => words.replace(/^([a-z]+(?:sh|ch|ss|x))es\b/i, '$1').replace(/^([a-z]+[^s])s\b/i, '$1');
+// A longer measure is a clause with a verb of its own ("files outside the docs still use the old name"): one of those is "left".
+const one = words => (words.split(' ').length > 4 ? 'left' : words).replace(/^([a-z]+(?:sh|ch|ss|x))es\b/i, '$1').replace(/^([a-z]+[^s])s\b/i, '$1');
 
 // The check-ins of the present source: a change of source keeps the earlier ones as history, which read another thing.
 function presentChecks(card) {
-  const cut = (card.edits ?? []).filter(e => (e.changes ?? []).some(x => x.field === 'source')).at(-1)?.at;
+  const cut = (card.edits ?? []).filter(e => (e.changes ?? []).some(x => x.field === 'source' || x.field === 'readOn')).at(-1)?.at;
   const all = card.checkIns ?? [];
   return cut == null ? all : all.filter(x => x.made > cut);
 }
@@ -144,7 +145,7 @@ function chartOf({ sp, card, form, checks, cells, items, itemsCut, baseline, ans
   const cut = cutSince(sp, card, checks);
   return { ...(cut != null ? { cutSince: cut } : {}), form, points, goal: t === 'yes' ? { comparison: '=', number: 1, unit: null } : { comparison: t.comparison, number: t.number, unit: t.unit ?? 'count' },
     // The unit after a value: the engine's own (the chart shortens it), else for a count the words the answer says.
-    unit: t === 'yes' ? '' : t.unit && t.unit !== 'count' ? t.unit : form === 'fall' ? answer.unit : measureWords(sp),
+    unit: t === 'yes' ? '' : t.unit && t.unit !== 'count' ? t.unit : form === 'fall' && !/^of /i.test(measureWords(sp)) ? measureWords(sp) || 'left' : form === 'fall' ? answer.unit : measureWords(sp),
     window: sp.window ?? null, items, itemsCut, baseline };
 }
 

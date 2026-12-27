@@ -97,7 +97,7 @@ function keyed(ev, at, n) {
 // hits: a reading's words and, where it has a place in the picture, that place (a point of the line, a cell).
 function wire(el, hits, box) {
   const plotEl = el.querySelector('.pc-plot'), tip = el.querySelector('.lx-ct2');
-  el.onfocus = el.onkeydown = null; if (!plotEl || !hits.length) return;
+  el.onfocus = el.onblur = el.onkeydown = null; if (!plotEl || !hits.length) return;
   const cells = [...plotEl.querySelectorAll('.lx-days i')], cx = plotEl.querySelector('.lx-cx'), cd = plotEl.querySelector('.lx-cd');
   const xOf = i => { const r = plotEl.getBoundingClientRect(); if (hits[i].x != null) return hits[i].x; const c = cells[i]?.getBoundingClientRect(); return c ? c.left + c.width / 2 - r.left : r.width / 2; };
   let at = hits.findIndex(h => h.key === box._pcAt && box._pcAt != null); if (at < 0) at = null;
@@ -117,12 +117,15 @@ function wire(el, hits, box) {
     const x = ev.clientX - plotEl.getBoundingClientRect().left;
     return hits.reduce((b, _, i) => (Math.abs(xOf(i) - x) < Math.abs(xOf(b) - x) ? i : b), 0);
   };
-  set(null);
+  // A marked reading's words show while the chart is pointed at or holds the focus; after that they go, and focus brings them back.
+  const rest = () => set(el.contains(el.ownerDocument.activeElement) ? null : -1);
+  rest();
   plotEl.onpointermove = ev => set(near(ev));
-  plotEl.onpointerleave = () => set(null);
+  plotEl.onpointerleave = rest;
   plotEl.onclick = ev => set(near(ev), true);
   const newest = hits.findLastIndex(h => !h.future);
   el.onfocus = () => (at == null ? set(newest, true) : set(null));
+  el.onblur = () => set(-1);
   el.onkeydown = ev => { const i = keyed(ev, at, hits.length); if (i == null) return; ev.preventDefault(); ev.stopPropagation(); set(i, true); };
 }
 // A chart is drawn once for its JSON and its width.
@@ -149,8 +152,10 @@ export async function drawProofCharts(root = document) {
   if (!todo.length) return;
   const needs = x => LINES.includes(formOf(x.spec)) && (x.spec.points ?? []).some(valued);
   const P = todo.some(needs) ? await lib().catch(() => null) : null, box = root.closest?.('.oc-lt') ?? root, now = Date.now();
-  for (const { el, spec } of todo) {
-    if (!el.isConnected) continue;
+  for (const { el } of todo) {
+    // Read again: a fuller read can change the chart while the library loads.
+    const spec = pcSpec(el);
+    if (!el.isConnected || !spec) continue;
     try {
       if (P || !needs({ spec })) draw(P, el, spec, now, box);
       else el.innerHTML = noteHtml(spec.points.length ? words(spec, sorted(spec).at(-1)) : 'No reading yet'); // no library: the newest reading in words

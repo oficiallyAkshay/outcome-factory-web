@@ -18,14 +18,15 @@ const dot = k => `<i class="lx-dot${k ? ` ${k}` : ''}"></i>`;
 const stateOf = ls => (ls.length ? cellHtml(ls.some(l => l.state === 'r') ? 'r' : ls.find(l => l.state !== 'd')?.state ?? 'd', { cls: 'lc-sq' }) : dot('none'));
 const NODE = { now: () => dot('wait'), first: () => dot(''), fix: e => stateOf(e.links), work: e => stateOf(e.links) };
 
-// node: the mark of the newest row (the fingerprint); side: what stands at the end of its title (Check now).
-export function timelineHtml(timeline, { node = '', side = '' } = {}) {
+// node: the mark of the newest row (the fingerprint); side: what stands at the end of its title (Check now); meta: its dot line, the
+// Proof tab's own (when it was checked, how often, what the check does now).
+export function timelineHtml(timeline, { node = '', side = '', meta = '' } = {}) {
   const step = e => {
     const now = e.type === 'now';
     const title = now && side ? `<span class="lx-hero"><b>${esc(e.title)}</b>${side}</span>` : `<b>${esc(e.title)}</b>`;
-    const sub = now ? (e.at == null ? '' : `${e.pick ? '' : 'Checked '}${rel(e.at, 'sago')}`) : [e.sub && esc(e.sub), e.type === 'first' && e.at != null && esc(etAt(e.at))].filter(Boolean).join(' • ');
+    const sub = now && meta && !e.pick ? '' : now ? (e.at == null ? '' : `${e.pick ? '' : 'Checked '}${rel(e.at, 'sago')}`) : [e.sub && esc(e.sub), e.type === 'first' && e.at != null && esc(etAt(e.at))].filter(Boolean).join(' • ');
     const body = e.type === 'fix' ? fixes(e.links) : list(e.links);
-    return `<span class="lx-step"><span class="lx-node">${(now && node) || NODE[e.type](e)}</span><span class="lx-body">${title}${sub ? `<span class="lx-sub">${sub}</span>` : ''}${body}</span></span>`;
+    return `<span class="lx-step"><span class="lx-node">${(now && node) || NODE[e.type](e)}</span><span class="lx-body">${title}${now && !e.pick ? meta : ''}${sub ? `<span class="lx-sub">${sub}</span>` : ''}${body}</span></span>`;
   };
   return `<span class="lc-sec lx-tl">${timeline.map(step).join('')}</span>`;
 }

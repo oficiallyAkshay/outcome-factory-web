@@ -29,6 +29,9 @@ async function renewed(r, used) {
 const call = async (url, init) => { const used = token(), r = await doFetch(url, init()); return (await renewed(r, used)) ? doFetch(url, init()) : r; };
 // The demo and the lessons fixture stand in for the engine here, never on globalThis.fetch (M13): they read the fetch in use and give
 // back one that wraps it.
+// A call from a part that builds its own request (the question chat): the token is read when the call is made, so a page whose engine
+// restarted sends the new one, and a 401 reads it again and sends once more.
+export const authedFetch = (url, init = {}) => call(url, () => ({ ...init, headers: auth(init.headers) }));
 export const currentFetch = () => cfg.fetch ?? globalThis.fetch.bind(globalThis);
 export const useFetch = f => { cfg = { ...cfg, fetch: f }; };
 

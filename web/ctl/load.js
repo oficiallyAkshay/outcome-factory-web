@@ -3,6 +3,7 @@
 import { get, optional, allTickets, noteEngine, base, streamUrl, dataGen } from '../core/api.js';
 import { S, invalidate, asleep, pressed } from '../core/store.js';
 import { derive } from '../core/model.js';
+import { send as toApp, TYPES } from '../core/bridge.js';
 import { createLive } from '../core/live.js';
 import { settleRoute } from '../core/router.js';
 import { KEYS, kept, set as keep } from '../core/persist.js';
@@ -175,8 +176,20 @@ const dropLineExtras = l => { if (!l || typeof l !== 'object') return l; const o
 export const withFullText = (tickets, detail) => tickets.map(t => { const d = t.short ? detail[t.id] : null; if (!d || d.error || d.partial) return t; const { short, ...full } = { ...t, ...d }; if (!Array.isArray(full.lines)) return full; return withLineReads([{ ...full, lines: full.lines.map(dropLineExtras) }], { [t.id]: d })[0]; });
 
 // After reads: the short rows read whole replace their rows, and the page works from them at once.
+// The guard's live reading: a short row and the same ticket read whole must agree on what the list shows. When they differ, the light read
+// goes off at once (here, and in the app so the next start keeps it off), and the tickets are read in full again with no reload by hand.
+const SAME = ['stage', 'title', 'parent', 'lane'];
+export const lightMismatch = (tickets, detail) => tickets.find(t => { const d = t.short && detail[t.id]; return d && !d.error && !d.partial && SAME.some(k => k in d && k in t && d[k] !== t[k]); });
+export function lightFault() {
+  if (!S.lightRows) return false;
+  S.lightRows = false; globalThis.ofLight = false; keep(KEYS.light, '0');
+  try { toApp(TYPES.appSet, { key: 'light', value: false }); } catch { /* no app */ }
+  queueMicrotask(() => load());
+  return true;
+}
 export function fillShort() {
   if (!S.tickets?.some(t => t.short && S.detail[t.id])) return false;
+  if (lightMismatch(S.tickets, S.detail)) { lightFault(); return false; }
   const was = S.tickets;
   S.tickets = withFullText(S.tickets, S.detail);
   if (S.tickets.some((t, i) => t !== was[i])) { derive(); return true; }

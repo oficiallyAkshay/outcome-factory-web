@@ -122,5 +122,5 @@ for (const q of words) {
   search[q] = { find: viewModel().hits.map?.(h => h.id ?? h.t?.id ?? h) ?? viewModel().hits, rail: railOrder(vm.outs ?? [], { q, showDone: true, sel: null }) };
 }
 S.gfind = null;
-process.stdout.write(JSON.stringify({ reader, order: hashes, pages, counts, waits, search }) + '\n', () => process.exit(0)); // exit once the pipe holds it all
+process.stdout.write(JSON.stringify({ reader, order: hashes, pages, counts, waits, search, rss: process.resourceUsage().maxRSS * 1024 }) + '\n', () => process.exit(0)); // exit once the pipe holds it all
 }

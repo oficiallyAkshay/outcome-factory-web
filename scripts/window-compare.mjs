@@ -4,6 +4,7 @@
 // difference is named. The result is { checks, mismatches, first }, the shape the engine's trial record takes.
 //
 //   node scripts/window-compare.mjs <copy.json> [--tickets N] [--no-mac]     compare; exit 0 the same, 1 a difference, 2 not run
+//   (add --record to keep the result in the guard's trial record, scripts/window-guard.mjs)
 //   node scripts/window-compare.mjs --capture <engine url> <copy.json>       write a copy of a running engine's board (OF_TOKEN)
 //
 // A copy is the engine's answers at one time: { at, tickets, short, details, questions, runs, lanes, next, stats, config, version,
@@ -97,8 +98,10 @@ export const partsFor = (listBytes, copyBytes, free = freemem(), max = PARTS) =>
   Math.max(1, Math.min(max, Math.floor(Math.min(free - KEEP, BUDGET - copyBytes * HOLD) / Math.max(BASE, listBytes * PER_BYTE))));
 export async function windowShow(file, reader, { tickets = 200, parts = PARTS } = {}) {
   const shows = await Promise.all([...Array(parts).keys()].map(async i => JSON.parse(await run(process.execPath, [join(here, 'window-read.mjs'), file, reader, '--tickets', String(tickets), '--part', `${i}/${parts}`]))));
-  const { order, ...show } = shows[0], all = Object.assign({}, ...shows.map(s => s.pages));
-  return { ...show, pages: Object.fromEntries(order.map(h => [h, all[h]])) };
+  const { order, rss: _r, ...show } = shows[0], all = Object.assign({}, ...shows.map(s => s.pages));
+  const out = { ...show, pages: Object.fromEntries(order.map(h => [h, all[h]])) };
+  Object.defineProperty(out, 'rss', { value: Math.max(...shows.map(x => x.rss ?? 0)) }); // not enumerable: a measure, never compared
+  return out;
 }
 
 // Both readers of one copy, side by side. `mac: false` leaves the menu bar out; the comparison then counts it as not read.
@@ -122,7 +125,8 @@ export async function trial(copyFile, { tickets = 200, mac = true, free = freeme
     const show = async reader => windowShow(files[reader], reader, { tickets, parts });
     const o = await show('full'), n = await show('short');
     const om = tool && await menubarShow(tool, copy, copy.tickets), nm = tool && await menubarShow(tool, copy, copy.short);
-    return compare({ ...o, ...om }, { ...n, ...nm });
+    // The memory of the biggest reader process before (every ticket whole) and after (closed tickets short), in bytes.
+    return { ...compare({ ...o, ...om }, { ...n, ...nm }), memory: { before: o.rss, after: n.rss } };
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
@@ -146,7 +150,9 @@ if (isMain(import.meta.url)) {
     if (a[0] === '--capture') { writeFileSync(a[2], JSON.stringify(await capture(a[1]))); console.log(`copy written: ${a[2]}`); process.exit(0); }
     const t0 = Date.now(), r = await trial(a[0], { tickets: Number(opt('--tickets') ?? 200), mac: !a.includes('--no-mac') });
     console.log(firstLine(r));
-    console.log(JSON.stringify({ checks: r.checks, mismatches: r.mismatches, first: r.first, seconds: Math.round((Date.now() - t0) / 100) / 10 }));
+    const line = { checks: r.checks, mismatches: r.mismatches, first: r.first, memory: r.memory, seconds: Math.round((Date.now() - t0) / 100) / 10 };
+    console.log(JSON.stringify(line));
+    if (a.includes('--record')) { const { windowGuard } = await import('./window-guard.mjs'); console.log(`light record: ${windowGuard().record('light', line).result}`); } // the guard keeps the result; a pass is switched on with `window-guard.mjs switch light`
     process.exit(r.mismatches ? 1 : 0);
   } catch (e) { console.error(`not run: ${e.message}`); process.exit(2); }
 }

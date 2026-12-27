@@ -24,7 +24,10 @@ export function pagesOf(q, api = '') {
     if (!href) return [];
     const obj = p && typeof p === 'object', files = obj && Array.isArray(p.files) ? p.files : [];
     const e = obj ? p.entry : null;
-    const named = typeof e === 'string' ? files.find(f => f?.name === e || f?.hash === e) ?? { name: e } : e && typeof e === 'object' ? e : files.find(f => f?.entry);
+    // files may also be a map of path to stored hash (the live shape): the entry is then the path p.entry names, else index.html.
+    const map = obj && p.files && typeof p.files === 'object' && !Array.isArray(p.files) ? p.files : null;
+    const mapKey = map ? (typeof e === 'string' && e in map ? e : 'index.html' in map ? 'index.html' : null) : null;
+    const named = typeof e === 'string' ? files.find(f => f?.name === e || f?.hash === e) ?? { name: e, ...(mapKey ? { hash: map[mapKey] } : {}) } : e && typeof e === 'object' ? e : files.find(f => f?.entry) ?? (mapKey ? { name: mapKey, hash: map[mapKey] } : null);
     const entry = named ? { name: named.name ? String(named.name) : '', hash: named.hash ? String(named.hash) : '' } : null;
     return [{ href, title: String((obj && p.title) || 'Open page'), entry: entry && (entry.name || entry.hash) ? entry : null }];
   });

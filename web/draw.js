@@ -202,7 +202,7 @@ function drawPage() {
     mountChats(main); // the Chat tab's island: a fresh session in a new box, and one whose box left the page ends
     if (S.r.view === 'outcomes' && S.r.tab === 'plan' && outs && S.r.id) // the Plan tab draws the same graph component as home
       drawGraph(main, vm.planGraph, { scope: `plan:${S.r.id}`, sel: S.r.ticket, onPick: n => call('plan:pick', n), onOpen: n => call('plan:open', n), arrange: arrangeOf(`plan:${S.r.id}`), onArrange: (id, xy) => call('graph:arrange', id, xy), onGroup: groupTo(`plan:${S.r.id}`) });
-    if (!now) graphView();
+    if (!now) { graphView(); mountChats(main); } // the graph's boxes are drawn just above: their chats mount now, not at the next draw
   });
 }
 

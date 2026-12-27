@@ -18,6 +18,7 @@ export const makeState = () => ({
   lanesRaw: undefined, // the lanes route as the engine sent it
   next: [], // what the router starts next, in order
   runs: [], // recent runs
+  cut: false, // the ticket list stopped at its 20,000-row cap: the bar says so
   runsOld: null, // when the last good read of the runs was, while the latest read of them failed; null while they are current
   stats: null, // the stats route: slots, pause, machine, claim-to-done
   meters: null, // the meters route: the engine's machine, null before the first read or with an engine that has none

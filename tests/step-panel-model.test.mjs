@@ -112,7 +112,7 @@ test('the timeline is newest first: now, the fixes, the first check, the work be
 test('an older engine: the same panel from what it sends', () => {
   const p = panel('older');
   assert.deepEqual([p.type, p.chart.form, p.chart.baseline, notes(p)], ['proof', 'fall', null, []]);
-  assert.equal(panel('olderRunning').act.mode, 'running');
+  assert.equal(panel('olderRunning').act.mode, 'queued', 'with no phase a read is not known to be on');
   assert.equal(panel('olderHeld').act.mode, 'held');
   const bad = panel('olderNotMet');
   assert.deepEqual([bad.mark, notes(bad)[0]], ['waiting', 'The due date passed and the target is not met']);

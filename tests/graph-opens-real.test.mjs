@@ -8,7 +8,7 @@ import { graphHtml, graphLoadingHtml } from '../web/views/graph-chrome.js';
 import { allTickets } from '../web/core/api.js';
 import { S } from '../web/core/store.js';
 import { restoreSnapshot } from '../web/ctl/load.js';
-import { makeEnv } from './fe-env.mjs';
+import { makeEnv, engineRoutes } from './fe-env.mjs';
 
 const fakeStore = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), key: i => [...m.keys()][i] ?? null, get length() { return m.size; }, m }; };
 const withStores = fn => { const had = [globalThis.localStorage, globalThis.sessionStorage]; const l = fakeStore(), s = fakeStore(); globalThis.localStorage = l; globalThis.sessionStorage = s; try { return fn(l, s); } finally { isolate(false); globalThis.localStorage = had[0]; globalThis.sessionStorage = had[1]; } };
@@ -102,4 +102,29 @@ test('the zero state shows only after a finished read, with its own line and act
   const c2 = graphHtml(none, { read: true, ws: 'apps', hideDone: true, ownDone: true });
   assert.match(c2, /Hide done is hiding every outcome/);
   assert.doesNotMatch(graphHtml(none, { read: false, hideDone: true, anyDone: true }), /Hide done is hiding|No outcomes/);
+});
+
+test('a start with no saved board reads closed tickets short first, draws, then reads the history in full without moving a card', async () => {
+  const { load } = await import('../web/ctl/load.js');
+  const full = [row('R-1', 'running'), row('R-1a', 'done', { parent: 'R-1' }), row('C-1', 'done')];
+  const short = [full[0], { ...full[1], short: true }, { ...full[2], short: true }];
+  const env = makeEnv({ ...engineRoutes({ tickets: full }), 'GET tickets?limit=500&offset=0&closed=short': short });
+  S.tickets = null; S.lightRows = false;
+  await load();
+  assert.deepEqual(env.calls.filter(c => c.path.includes('tickets?')).map(c => c.path), ['tickets?limit=500&offset=0&closed=short'], 'the first read is the light one');
+  assert.deepEqual(S.tickets.map(t => t.id), ['R-1', 'R-1a', 'C-1'], 'the cards are there');
+  await new Promise(r => setTimeout(r, 30));
+  assert.ok(env.calls.some(c => c.path === 'tickets?limit=500&offset=0'), 'the history is read in full after the draw');
+  assert.equal(S.tickets.some(t => t.short), false, 'every short row is a full row now');
+  assert.deepEqual(S.tickets.map(t => t.id), ['R-1', 'R-1a', 'C-1'], 'same cards in the same order');
+});
+
+test('each start records one draw row, from opening to the first real card, and none from a hidden window', async () => {
+  const { configureTimes, heldRows, clearRows, firstCard, resetFirstCard } = await import('../web/core/times.js');
+  const rafs = []; let hidden = false;
+  const set1 = () => { configureTimes({ now: () => 640, wall: () => 5, hidden: () => hidden, after: () => ({ unref() {} }), raf: f => rafs.push(f) }); clearRows(); resetFirstCard(); };
+  set1(); firstCard({ view: 'graph' }); firstCard({ view: 'graph' }); rafs.splice(0).forEach(f => f());
+  assert.deepEqual(heldRows().map(({ kind, what, ms, ok }) => ({ kind, what, ms, ok })), [{ kind: 'draw', what: 'graph first card', ms: 640, ok: true }], 'one row, however many frames paint a card');
+  hidden = true; set1(); firstCard(); rafs.splice(0).forEach(f => f());
+  assert.deepEqual(heldRows(), []);
 });

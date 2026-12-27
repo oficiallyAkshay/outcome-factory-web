@@ -67,6 +67,9 @@ export function restoreSnapshot() {
 
 // ---- The full read ----------------------------------------------------------------------------------------------------
 let loading = null, loadGen = -1, sig = '', recheckEngine = false, live = null;
+// A start with no saved board reads its closed tickets as short rows (the engine's `closed=short`), so the first cards come from a read
+// a fraction of the size; the closed history is read in full once the graph is drawn (fillHistory), and a short row is the same card.
+let started = false, history_ = false;
 
 // One full read at a time. A caller that arrives while one is running joins it, unless a write happened since that read began: it would
 // show the data from before the write (M14), so the caller gets a read that starts after the write.
@@ -91,10 +94,11 @@ async function run() {
   // A write that lands while these are read makes them older than the engine: they are dropped and read again (a few times at most).
   // A whole held board is the ticket list: its rows are not read again. Every other read (lanes, next, runs, stats, questions) is as before.
   let got, kept;
+  const firstLight = !started && S.tickets === null && !S.lightRows; started = true; // no saved board: the first read is light
   for (let i = 0; ; i++) {
     const g = dataGen();
     kept = holdsWhole();
-    got = await Promise.allSettled([kept ? Promise.resolve([]) : allTickets({ short: S.lightRows }), optional('lanes'), get('next'), get('runs?limit=500'), get('stats'), optional('questions?state=open&limit=1000')]);
+    got = await Promise.allSettled([kept ? Promise.resolve([]) : allTickets({ short: S.lightRows || firstLight }), optional('lanes'), get('next'), get('runs?limit=500'), get('stats'), optional('questions?state=open&limit=1000')]);
     if (kept && !board.whole()) continue; // a gap came while the rest was read: the tickets are read in full
     if (g === dataGen() || i >= WRITE_REREAD_MAX) break;
   }
@@ -136,6 +140,22 @@ async function run() {
   const now = viewModel().key; // the view model's signature: anything that changes what you see
   if (now !== sig) { sig = now; saveSnap(); invalidate(); } else invalidate('bar');
   warmGraph();
+  if (firstLight && !kept && S.tickets?.some(t => t.short)) fillHistory(); // nothing to fill when no closed row came short
+}
+
+// The closed history after a light first read: every ticket in full, put in place of the short rows. The cards stay where they are (a short row
+// has the stage, title, parent and lane a card is placed by), so nothing moves when the rest arrives.
+function fillHistory() {
+  if (history_) return; history_ = true;
+  const t = setTimeout(async () => {
+    try {
+      const seq = board.begin(), rows = await allTickets({ short: false });
+      if (asleep()) return board.gap();
+      S.cut = rows.cut === true; board.full(rows, seq, holding() && (!live || live.connected()));
+      placeRows(rows); fillShort(); derive(); invalidate();
+    } catch { board.gap(); /* the next full read takes the tickets in full */ }
+  }, 0);
+  t.unref?.();
 }
 
 // The graph's first draw is the dearest one: its cards, run order and title text are built cold. Once the board is read, build them

@@ -135,6 +135,17 @@ export function drawn({ view, placeholder = false, failed = false } = {}) {
   });
 }
 
+// ---- The window's opening: from the start of the page to the first real card on the graph -----------------------------------
+// One `draw` row for each start of the window ('graph first card'), recorded the frame after the first real card is on the page. A window
+// that is hidden at that frame gives none: the row is about what a person waited for.
+let opened = false;
+export function firstCard({ view = 'graph' } = {}) {
+  if (opened) return; opened = true;
+  const ms = env.now();
+  env.raf(() => { if (!env.hidden()) record('draw', `${view} first card`, ms, true); });
+}
+export const resetFirstCard = () => { opened = false; }; // a test starts a new window
+
 // ---- Sending ------------------------------------------------------------------------------------------------------
 let sending = false;
 const BATCH_ROWS = 50; // a post holds this many rows at most: small batches, so a long gap never makes one big post

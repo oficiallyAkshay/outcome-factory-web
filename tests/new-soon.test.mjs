@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { soonHtml } from '../web/views/new.js';
 import { soonPrompt } from '../web/model/prompt.js';
 
-test('New outcome says it is under construction and offers two prompts, neither shown', () => {
+test('New outcome offers two prompts, neither shown', () => {
   const html = soonHtml();
-  assert.match(html, /under construction/);
+  assert.doesNotMatch(html, /under construction|still|for now/i, 'no unfinished wording');
   assert.match(html, />Compound outcome<[^]*>Outcome</, 'outcomes sit indented under the compound outcome');
   assert.doesNotMatch(html, /No ticket yet|Done when|Tickets/);
   assert.match(html, /data-act="copyprompt:direct"/);

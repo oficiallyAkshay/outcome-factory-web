@@ -7,8 +7,6 @@
 @media (max-width:1100px) { .gside.rep { width:100% } }
 /* The pane's own width decides the columns: a pane narrowed by a picked outcome reads as one column of full-width blocks. */
 @container (max-width:860px) { .gside.rep .ov { grid-template-columns:minmax(0,1fr) } }
-.gside.rep .ptabs { overflow-x:auto; scrollbar-width:none; flex:none }
-.gside.rep .ptabs a { white-space:nowrap }
 .gside.rep .body > .center { min-height:40vh; align-content:center }
 .gside.rep .rbusy { margin:0; font-size:var(--t4); color:var(--faint) }
 

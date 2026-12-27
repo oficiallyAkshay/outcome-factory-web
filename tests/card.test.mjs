@@ -606,6 +606,17 @@ test('under its title a card says how many lines wait for proof, how many are no
   assert.match(readFileSync(new URL('../web/card.css', import.meta.url), 'utf8'), /\.oc-pw b \{ color:var\(--bad-text\)/, 'the not met count is red');
 });
 
+test('a card with a line that waits for proof shows its lines without a hover, whatever its tickets do', () => {
+  const proof = { target: 'yes' }, line = state => ({ line: 1, text: 'a', state: state === 'met' ? 'met' : 'not met', proof, typedProof: { proof, state, lock: { locked: false, waitsFor: 0 }, checkIns: [] } });
+  const open = (state, ...stages) => {
+    const by = byOf([T('P', null, 'ready', { body: 'Done when\n- a\n', lines: [line(state)] }), ...stages.map((s, i) => T(`K${i}`, 'P', s))]);
+    return / ci[ "]/.test(cardHtml(cardModel(by.P, by)).match(/class="oc[^"]*"/)[0]);
+  };
+  for (const stages of [[], ['ready'], ['waiting'], ['done', 'ready'], ['done']]) assert.equal(open('waiting', ...stages), true, `waiting, tickets: ${stages}`);
+  assert.equal(open('not met', 'ready'), true, 'a proof not met is still in proof');
+  assert.equal(open('met', 'ready'), false, 'every proof met: shut until the hover');
+});
+
 test('a child outcome with no tickets reads Not filed, or is a muted row whose hover names the line it waits on', () => {
   const body = 'Done when\n- **Schema** · the schema is set\n- **Import** · the import runs\n';
   const ts = [T('P', null, 'ready', { body: 'Done when\n- a\n' }),

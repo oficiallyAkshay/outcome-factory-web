@@ -163,7 +163,7 @@ body.no-nums .oc-tk.n { font-size:0 } body.no-nums .oc-tk.n .oc-tip { font-size:
 /* A child row whose own review is running. */
 .oc-kid .kq.rv { height:18px; padding:0 8px; border-radius:9px; display:inline-flex; align-items:center; font-size:12px; color:var(--acc); background:color-mix(in srgb, var(--acc) 10%, var(--surf)); border:1px solid color-mix(in srgb, var(--acc) 45%, transparent) }
 
-/* Done-when lines open on hover, and stay open while the card runs or is in review (the card study's rule). The open
+/* Done-when lines open on hover, and stay open while the card runs, is in review or waits for proof (the card study's rule). The open
    lines sit over what is below, so a card keeps its size and its wires do not move. */
 .oc:not(.run):not(.ci):not(.review) .oc-rows:not(.kids) { display:none }
 .oc:not(.run):not(.ci):not(.review):hover .oc-rows:not(.kids), .oc:not(.run):not(.ci):not(.review):focus-within .oc-rows:not(.kids) { display:grid; position:absolute; left:0; right:0; top:100%; z-index:var(--z-over); background:var(--surf); border:1px solid var(--line2); border-top:0; box-shadow:0 12px 28px var(--shade-450) }

@@ -126,18 +126,50 @@ export function drawn({ view, placeholder = false, failed = false } = {}) {
 // ---- Sending ------------------------------------------------------------------------------------------------------
 let sending = false;
 const BATCH_ROWS = 50; // a post holds this many rows at most: small batches, so a long gap never makes one big post
-// `send(rows)` answers true when the engine took them; only then are they dropped. Rows made while it was away go with the next try.
-// A failed or refused batch is dropped from this try (the rows stay in storage for the next minute); there is no retry loop.
+const KINDS = new Set(['read', 'poll', 'save', 'restart', 'draw']);
+const REFUSED = new Set([400, 413, 422]); // the engine read the batch and said no to its rows: one bad row must never hold the rest back
+// One row as the engine takes it: exactly at, kind, ms, jobs, ok and what. A row an older window kept in its storage (a `ts` for the time,
+// an extra field) is mended; one that cannot be mended is null. The engine refuses a whole batch for one bad row, and a bad row at the head
+// of the storage was refused again every minute, so nothing after it ever landed.
+export function cleanRow(r) {
+  if (!r || typeof r !== 'object') return null;
+  const at = Number.isFinite(r.at) ? r.at : r.ts, ms = Math.round(r.ms), jobs = Math.round(r.jobs ?? 0);
+  if (!Number.isFinite(at) || !Number.isFinite(ms) || ms < 0 || !KINDS.has(r.kind) || typeof r.what !== 'string' || !r.what) return null;
+  return { at, kind: r.kind, ms, jobs: jobs > 0 ? jobs : 0, ok: !!r.ok, what: r.what };
+}
+// What the sending has met, for the page and the next break to show: rows the engine refused, and rows never sent for being malformed.
+const seen = { refused: 0, malformed: 0, last: null };
+export const sendFaults = () => ({ ...seen });
+const answer = a => (a && typeof a === 'object' ? a : { ok: !!a });
+// `send(rows)` answers true, or false, or { ok, status, reason }. A refused batch (400, 413, 422) is split in halves until the refused row stands
+// alone; that row is dropped and counted, the others go. Any other failure (the engine away, a token, a route not there yet) keeps every unsent row.
+async function deliver(batch, send, drop) {
+  const res = answer(await send(batch));
+  if (res.ok) { drop(batch.length); return true; }
+  if (!REFUSED.has(res.status)) return false;
+  if (batch.length === 1) {
+    seen.refused++; seen.last = { status: res.status, reason: res.reason ?? null, what: batch[0].what, kind: batch[0].kind };
+    globalThis.console?.warn?.(`window times: the engine refused one row (HTTP ${res.status}${res.reason ? `: ${res.reason}` : ''}); it was dropped: ${batch[0].kind} ${batch[0].what}`);
+    drop(1); return true;
+  }
+  const mid = batch.length >> 1;
+  return (await deliver(batch.slice(0, mid), send, drop)) && (await deliver(batch.slice(mid), send, drop));
+}
 export async function flushTimes(send) {
   if (sending) return false;
   flushRows();
   if (!load().length) return true;
   sending = true;
   try {
+    const all = load(), mended = all.map(cleanRow).filter(Boolean);
+    if (mended.length !== all.length || all.some((r, i) => r !== all[i] || Object.keys(r).length !== 6)) {
+      seen.malformed += all.length - mended.length;
+      if (all.length !== mended.length) globalThis.console?.warn?.(`window times: ${all.length - mended.length} malformed row(s) dropped before sending`);
+      save(mended);
+    }
+    const drop = n => save(load().slice(n));
     while (load().length) {
-      const batch = load().slice(0, BATCH_ROWS);
-      if (!(await send(batch))) return false;
-      save(load().slice(batch.length));
+      if (!(await deliver(load().slice(0, BATCH_ROWS), send, drop))) return false;
     }
     return true;
   } catch { return false; } finally { sending = false; }

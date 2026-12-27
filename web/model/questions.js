@@ -40,6 +40,7 @@ export function rounds(entries = []) {
   return entries.filter(e => e.kind === 'question').map(q => ({
     round: q.round, at: q.at, text: q.body?.text ?? '', choices: q.body?.choices ?? [], suggestion: q.body?.suggestion ?? null,
     ...(q.body?.page ? { page: q.body.page } : {}),
+    ...(q.body?.preview ? { preview: q.body.preview } : {}),
     answer: entries.find(e => e.kind === 'answer' && e.round === q.round) ?? null,
     ...(q.body?.attachments?.length ? { attachments: q.body.attachments } : {}),
   }));

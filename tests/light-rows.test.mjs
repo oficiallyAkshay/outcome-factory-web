@@ -40,6 +40,11 @@ test('a short row whose read failed stays short; a whole row is untouched', () =
   assert.equal(fillShort(), false); // nothing to redraw
 });
 
+test('a short row read whole keeps the list form of its lines: no reason, parents or lock', () => {
+  const read = { ...full, lines: [{ line: 1, text: 'a', state: 'open', reason: { code: 'not-filed' }, parents: [], locked: true, waitsFor: 0, nextCheck: 5 }] };
+  assert.deepEqual(withFullText([short], { 'T-1': read })[0].lines, [{ line: 1, text: 'a', state: 'open' }]);
+});
+
 // A kid of an outcome: a closed ticket no run works on, with a picture and a pull request in its text.
 const pic = { ...T('T-2', 'O-1', 'done'), body: 'Done.\n![shot](https://example.test/a.png)\nhttps://github.com/acme/web/pull/7', lane: 'main', repo: 'web' };
 const outcome = { ...T('O-1', null, 'done', { intent: 'outcome' }), body: 'Done when\n- [x] It holds\n' };
@@ -105,4 +110,40 @@ test('every short ticket of the outcome in view is read whole, past the first 40
   assert.ok(!S.tickets.some(t => t.short), 'none of the 60 is left short');
   assert.equal(S.tickets.find(t => t.id === 'K-59').explain, 'reason 59');
   assert.equal(S.tickets.find(t => t.id === 'K-59').lines.length, 1);
+});
+
+// The burndown counts a ticket in from its first history entry, so an outcome of more than 40 tickets reads every ticket's history in both windows.
+test('the outcome in view reads the history of every ticket, whole rows too, past the first 40', async () => {
+  const outcome3 = { ...T('O-1', null, 'ready', { intent: 'outcome' }), body: 'Done when\n- [ ] It holds\n' };
+  const kids = Array.from({ length: 60 }, (_, i) => T(`K-${i}`, 'O-1', 'done'));
+  const env = makeEnv(engineRoutes({ details: Object.fromEntries([outcome3, ...kids].map(t => [t.id, t])) }));
+  S.lightRows = false;
+  env.routes['GET tickets?limit=500&offset=0'] = [outcome3, ...kids];
+  await load();
+  env.setRoute({ view: 'outcomes', id: 'O-1' });
+  await loadDetails();
+  for (const k of kids) assert.ok(S.detail[k.id], `${k.id} was read`);
+});
+
+// The strip of an outcome draws the tickets of the outcomes under it too, in plan order (rank, waits), which a short row does not hold.
+test('the outcome in view reads the tickets of the outcomes under it', async () => {
+  const head = { ...T('O-1', null, 'ready', { intent: 'outcome' }), body: 'Done when\n- [ ] It holds\n' };
+  const mid = { ...T('O-2', 'O-1', 'done', { intent: 'outcome' }), body: 'Done when\n- [x] It holds\n' };
+  const kids = Array.from({ length: 3 }, (_, i) => T(`K-${i}`, 'O-2', 'done'));
+  const all = [head, mid, ...kids];
+  const env = makeEnv(engineRoutes({ details: Object.fromEntries(all.map(t => [t.id, t])) }));
+  S.lightRows = false;
+  env.routes['GET tickets?limit=500&offset=0'] = all;
+  await load();
+  env.setRoute({ view: 'outcomes', id: 'O-1' });
+  await loadDetails();
+  for (const k of kids) assert.ok(S.detail[k.id], `${k.id} was read`);
+});
+
+test('a line the list sends with its typed proof takes its reason from the ticket read, whichever came first', async () => {
+  const { withLineReads } = await import('../web/model/tickets.js');
+  const proof = { target: 1 }, row = { ...T('O-1', null, 'open'), lines: [{ line: 1, text: 'a', typedProof: { proof } }] };
+  const read = { id: 'O-1', lines: [{ line: 1, text: 'a', typedProof: { proof }, reason: { code: 'not-filed' } }] };
+  assert.equal(withLineReads([row], { 'O-1': read })[0].lines[0].reason.code, 'not-filed');
+  assert.equal(withLineReads([row], {})[0].lines[0].reason, undefined);
 });

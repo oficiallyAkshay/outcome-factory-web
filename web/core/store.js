@@ -89,7 +89,7 @@ export const makeState = () => ({
   depsOn: kept(KEYS.deps) !== '0', // the proposed waits are shown
   nums: kept(KEYS.cellNums) !== '0', // the cards show their run-order numbers
   meterRemote: kept(KEYS.meterRemote) || '', // the other machine's name in the last read, '' with one machine
-  lightRows: kept(KEYS.light) === '1', // closed tickets are read as short rows; one opened or searched is read in full (ctl/load.js). Off by default
+  lightRows: kept(KEYS.light) === '1' || globalThis.ofLight === true, // the app sets ofLight only while its guard holds a passed trial record; closed tickets are read as short rows; one opened or searched is read in full (ctl/load.js). Off by default
   meterOn: kept(KEYS.meters) !== '0', // the graph shows the machine meters (and reads them)
   snote: null, // the work stream note being typed in the graph header: { id, fresh, text?, err? }
   cnote: null, // the outcome card (graph id) whose note is being typed on a work stream's graph

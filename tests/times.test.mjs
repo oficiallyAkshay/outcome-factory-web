@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { get, post, optional, getText, postFile, configure, sendTimes } from '../web/core/api.js';
-import { configureTimes, heldRows, clearRows, clicked, drawn, LEFT_OUT, leftOut, routeOf } from '../web/core/times.js';
+import { configureTimes, heldRows, clearRows, clicked, drawn, LEFT_OUT, leftOut, routeOf, flushTimes, sendFaults } from '../web/core/times.js';
 import { send, retryNow, closeWindow } from '../web/core/save.js';
 import { scan } from '../scripts/api-routes.mjs';
 
@@ -229,4 +229,57 @@ test('a save that waits for the engine and then lands is timed from the click to
   const saves = heldRows().filter(x => x.kind === 'save');
   assert.deepEqual(saves.map(x => [x.ms, x.ok]), [[1040, true]], 'the whole wait is in the time of the one save row');
   closeWindow(); configureTimes({ jobs: () => 0 });
+});
+
+test('one row the engine refuses never blocks the rows after it: it is found, dropped, counted and logged', async () => {
+  const r = rig();
+  for (let i = 0; i < 7; i++) { clicked(); r.tick(5 + i); drawn({ view: 'home' }); r.frames(); }
+  const bad = heldRows()[3];
+  const warned = []; const warn = console.warn; console.warn = m => warned.push(m);
+  let out;
+  try {
+    out = await flushTimes(async rows => (rows.includes(bad) ? { ok: false, status: 400, reason: 'bad row' } : { ok: true }));
+  } finally { console.warn = warn; }
+  assert.equal(out, true);
+  assert.equal(r.rows().length, 0, 'every good row left the storage');
+  assert.equal(sendFaults().refused, 1);
+  assert.deepEqual(sendFaults().last, { status: 400, reason: 'bad row', what: 'page home', kind: 'draw' });
+  assert.equal(warned.length, 1);
+  assert.match(warned[0], /refused one row/);
+});
+
+test('a refusal that is not about a row (token, route not there, engine away) keeps every row and drops none', async () => {
+  const r = rig();
+  for (let i = 0; i < 3; i++) { clicked(); r.tick(5); drawn({ view: 'home' }); r.frames(); }
+  for (const status of [401, 404, 405, 500]) assert.equal(await flushTimes(async () => ({ ok: false, status })), false);
+  assert.equal(r.rows().length, 3);
+});
+
+test('rows an older window kept (a ts for the time, extra fields, no kind) are mended or dropped before they are sent', async () => {
+  rig();
+  const store = new Map([['of.window-times', JSON.stringify([
+    { ts: 77, kind: 'read', ms: 4, jobs: 1, ok: true, what: 'GET stats', extra: 1 },
+    { kind: 'read', ms: 4, what: 'GET stats' },
+    { at: 8, kind: 'save', ms: 9.4, jobs: 0, ok: false, what: 'POST config' },
+  ])]]);
+  configureTimes({ store: () => ({ getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: k => store.delete(k) }) });
+  const sent = [];
+  assert.equal(await flushTimes(async rows => { sent.push(...rows); return true; }), true);
+  assert.deepEqual(sent, [
+    { at: 77, kind: 'read', ms: 4, jobs: 1, ok: true, what: 'GET stats' },
+    { at: 8, kind: 'save', ms: 9, jobs: 0, ok: false, what: 'POST config' },
+  ]);
+  assert.ok(sendFaults().malformed >= 1);
+});
+
+test('through the real route call a 400 from the engine drops only the refused row', async () => {
+  const r = rig();
+  await get('stats'); await post('config', {}); await get('lanes');
+  configure({ fetch: async (url, init = {}) => {
+    if (!String(url).includes('window-times')) return { ok: true, status: 200, json: async () => ({}) };
+    const rows = JSON.parse(init.body).rows;
+    return rows.some(x => x.what === 'POST config') ? { ok: false, status: 400, json: async () => ({ error: 'what refused' }) } : { ok: true, status: 200, json: async () => ({}) };
+  } });
+  assert.equal(await sendTimes(), true);
+  assert.equal(r.rows().length, 0);
 });

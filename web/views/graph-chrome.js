@@ -11,6 +11,7 @@ import { esc } from '../ui/html.js';
 import { pauseIconBtn } from '../ui/pause.js';
 import { outHref } from './shared.js';
 import { slotBtnsHtml, slotCellsHtml, slotStepHtml } from './slots.js';
+import { button, toolButton } from '../ui/parts.js';
 
 // Turn-on-or-off controls are switches, not buttons that say on or off.
 const sw = (act, on, label) => `<button type="button" class="gsw" role="switch" aria-checked="${!!on}" data-act="${act}"><i aria-hidden="true"></i><span>${label}</span></button>`;
@@ -47,10 +48,10 @@ export const ARRANGE_HINT = 'Drag a card to move it, or along its column to reor
 export function arrangeHtml(arrange) {
   if (!arrange) return '';
   const { scope, on, has, framing } = arrange, s = ` data-scope="${esc(scope)}"`, off = ' disabled tabindex="-1" aria-hidden="true"';
-  const slot = (cls, act, label, dis = false) => `<button type="button" class="tbtn ${cls}${on ? '' : ' slot'}" data-act="${act}"${s}${on ? (dis ? ' disabled' : '') : off}>${label}</button>`;
-  const main = `<button type="button" class="tbtn garr-m${on ? ' on' : ''}" aria-pressed="${!!on}" data-act="garr:${on ? 'off' : 'on'}"${s}>Move cards</button>`;
+  const slot = (cls, act, label, dis = false) => toolButton(`${cls}${on ? '' : ' slot'}`, `data-act="${act}"${s}${on ? (dis ? ' disabled' : '') : off}`, label);
+  const main = toolButton(`garr-m${on ? ' on' : ''}`, `aria-pressed="${!!on}" data-act="garr:${on ? 'off' : 'on'}"${s}`, 'Move cards');
   // Frame: on a work stream's graph, at any time; it frames the selected cards (Cmd+drag selects them).
-  const frame = framing ? `<button type="button" class="tbtn" data-act="gframe:new" title="Frame the selected cards. Cmd+drag a box to select them.">Frame</button>` : '';
+  const frame = framing ? `${toolButton('', `data-act="gframe:new" title="Frame the selected cards. Cmd+drag a box to select them."`, `Frame`)}` : '';
   return `${frame}${main}${slot('garr-r', 'garr:reset', 'Reset layout', !has)}`;
 }
 
@@ -87,13 +88,13 @@ function pickedHtml(pick) {
   if (!pick || pick.kind === 'outcome') return '';
   if (pick.kind === 'portal') {
     return `<b class="gi-t">${esc(pick.title)}</b><p class="f">${esc(pick.key)} · in another workstream</p>
-      <span class="gi-b"><a class="btn sm" href="${makeHash({ view: 'graph', ws: pick.ws, ticket: pick.key })}">Open its workstream <kbd>↩</kbd></a>`
-      + `<a class="btn sm ghost" href="${outHref(pick.key)}">Open outcome</a></span>`;
+      <span class="gi-b">${button('sm', `href="${makeHash({ view: 'graph', ws: pick.ws, ticket: pick.key })}"`, `Open its workstream <kbd>↩</kbd>`, { tag: 'a' })}`
+      + `${button('sm ghost', `href="${outHref(pick.key)}"`, `Open outcome`, { tag: 'a' })}</span>`;
   }
   const title = pick.face?.title ? pick.face.title.charAt(0).toUpperCase() + pick.face.title.slice(1) : pick.title;
   const state = pick.stage === 'live' ? 'Running' : esc(pick.stage === 'held' ? stateWords(pick) : stageWord(pick.stage));
   const waits = pick.face?.waits ? `<ul class="pieces"><li class=""><i></i><span>Waits on ${esc(pick.face.waits.id)} ${esc(pick.face.waits.title)}</span></li></ul>` : '';
-  const open = pick.outcome ? `<span class="gi-b"><a class="btn sm" href="${outHref(pick.outcome, 'tickets', pick.key)}">Open ticket <kbd>↩</kbd></a></span>` : '';
+  const open = pick.outcome ? `<span class="gi-b">${button('sm', `href="${outHref(pick.outcome, 'tickets', pick.key)}"`, `Open ticket <kbd>↩</kbd>`, { tag: 'a' })}</span>` : '';
   return `<b class="gi-t">${esc(title)}</b><p class="f">${esc(pick.key)} · ${state}${pick.where ? ` · in ${esc(pick.where)}` : ''}</p>
       ${waits}
       ${open}`;
@@ -112,7 +113,7 @@ function findBox(search, hits, at = 0) {
 }
 // noun: what the number counts (tickets on an outcome's graph, outcomes on the graph of all), so it never reads as Home's question count.
 const beaconHtml = (n, noun) => (n ? `<button type="button" class="gneed" data-act="gneed"><i aria-hidden="true"></i><span>${n} ${noun}${n === 1 ? ' needs' : 's need'} you</span><kbd>n</kbd></button>` : '');
-const toolBtn = (act, label, key) => `<button type="button" class="tbtn" data-act="${act}"${act === 'gfind' ? ' aria-label="Find a ticket or outcome"' : ''}>${label} <kbd>${key}</kbd></button>`;
+const toolBtn = (act, label, key) => `${toolButton('', `data-act="${act}"${act === 'gfind' ? ' aria-label="Find a ticket or outcome"' : ''}`, `${label} <kbd>${key}</kbd>`)}`;
 
 // Options the caller may pass: sel, deps, msg, sign (the Stop sign mode is on), wsSlots (the open work stream's slots: model/lanes.js streamSlots) and pending (the writes on their way), undo (the last change on the graph, which an Undo takes back), search, hits, findAt (the hit the arrow keys highlight), sheet, ws, wsPause, nums, meters (filter, filters, pieces, runsN, nest are accepted and ignored).
 export function graphHtml(data, { sel, deps = null, msg = null, sign = false, search = null, hits = [], findAt = 0, sheet = '', ws = null, wsPause = null, wsSlots = null, slotsOf = null, pending = {}, tap = null, nums = true, meters = null, hideDone = null, arrange = null, undo = null, msgWhy = null }) {
@@ -140,7 +141,7 @@ export function graphHtml(data, { sel, deps = null, msg = null, sign = false, se
   const st = wsMenu ? streams.find(x => x.id === ws) : null, handles = handlesHtml(st?.ins, 'in', tap) + handlesHtml(st?.outs, 'out', tap);
   const gmsg = msg ? `<span class="gmsg" role="alert" data-why="${esc(msgWhy ?? 'notice')}">${esc(msg)}</span>` : '';
   // The Stop sign tool: on the graph of outcomes only, since a sign goes on an outcome card and never on a ticket card or a line.
-  const signBtn = outsN.length && !data.frames ? `<button type="button" class="tbtn gsign${sign ? ' on' : ''}" data-act="gsign" aria-pressed="${!!sign}">${signSvg()}Stop sign</button>` : '';
+  const signBtn = outsN.length && !data.frames ? toolButton(`gsign${sign ? ' on' : ''}`, `data-act="gsign" aria-pressed="${!!sign}"`, `${signSvg()}Stop sign`) : '';
   const tools = `${signBtn}${toolBtn('gfind', 'Find', '/')}${toolBtn('gfit', 'Fit', '0')}<span class="gz" data-zoom>100%</span>`;
   const bar = `${switches ? `<span class="gsws">${switches}</span>` : ''}<span class="gnav">${sep}${tools}${sep}<span class="garr" data-garr>${arrangeHtml(arrange)}</span></span>`;
   // The meters strip: the page fills it on its own clock (draw.js drawMeters), so a reading never redraws the graph.
@@ -153,8 +154,8 @@ export function graphHtml(data, { sel, deps = null, msg = null, sign = false, se
     <div class="gbody"><div class="gcanvas" id="graph-canvas" data-own aria-label="${label}"></div>
       ${bare ? '' : `<div class="gleft"><div class="gfloat gtools gtitle${wsMenu ? ' ws' : ''}">${wsMenu ? `${wsMenu}${gmsg}` : `<div class="gt-row">${titleHtml}${pauseButton(wsPause)}${slots}${gmsg}</div>`}${handles}</div>${asksN && search == null ? `<div class="gfloat gbeacon">${beaconHtml(asksN, byT ? 'ticket' : 'outcome')}</div>` : ''}</div>
       <div class="gfloat gcam gbar" role="toolbar" aria-label="Graph tools">${bar}${hint}${strip}${findBox(search, hits, findAt)}</div>`}
-      ${bare ? '<div class="gempty center calm" role="status"><h2>No outcomes yet</h2><p>Each outcome you start shows here as a card, with its tickets.</p><a class="btn acc lg" href="#/new">New outcome <kbd>c</kbd></a></div>'
+      ${bare ? `<div class="gempty center calm" role="status"><h2>No outcomes yet</h2><p>Each outcome you start shows here as a card, with its tickets.</p>${button('acc lg', `href="#/new"`, `New outcome <kbd>c</kbd>`, { tag: 'a' })}</div>`
         : data.nodes.length || data.frames?.length ? '' : `<p class="gempty" role="status">${ws ? 'No open outcomes' : 'No outcomes yet'}</p>`}
       ${bare ? findBox(search, hits, findAt) : ''}
-      ${card}${undo ? `<div class="gfloat gundo" role="status"><span>${esc(undo)}</span><button type="button" class="tbtn" data-act="gundo">Undo</button></div>` : ''}</div></div>`;
+      ${card}${undo ? `<div class="gfloat gundo" role="status"><span>${esc(undo)}</span>${toolButton('', `data-act="gundo"`, `Undo`)}</div>` : ''}</div></div>`;
 }

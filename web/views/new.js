@@ -8,6 +8,7 @@ import { goalText, GOAL_KEY } from '../model/voice.js';
 import { micHtml, micNoteHtml, listeningHint } from './dictate.js';
 import { attachHeadHtml, attachToolHtml, dropHtml } from './attach.js';
 import { voiceToolHtml, recordingHtml, recording } from './voice.js';
+import { button } from '../ui/parts.js';
 
 
 const answeredQ = (q, a) => `<div class="nw-qa"><span class="nw-q">${esc(q)}</span><span class="nw-a">${esc(a)}</span></div>`;
@@ -52,7 +53,7 @@ const faultList = faults => (faults?.length ? `<ul class="nw-faults" role="alert
 function proposalCard(f, { manual, busy, msg }) {
   const k = manual ? 'The outcome' : 'Proposed outcome';
   const limits = f.limits?.length ? `<div class="nw-limits">${f.limits.map(l => `<span>${esc(l)}</span>`).join('')}</div>` : '';
-  const more = manual ? '' : `<div class="nw-more"><button type="button" class="btn sm" data-act="say:Ask more questions before the plan"${busy ? ' disabled' : ''}>Ask more questions</button></div>`;
+  const more = manual ? '' : `<div class="nw-more">${button('sm', `data-act="say:Ask more questions before the plan"${busy ? ' disabled' : ''}`, `Ask more questions`)}</div>`;
   return `<form class="nw-prop" autocomplete="off">
       <div class="nw-k">${k}</div>
       <input class="nw-title" name="title" value="${esc(f.title)}" placeholder="Invoices reach customers in their own currency" aria-label="The outcome">
@@ -69,13 +70,13 @@ function sayBox({ ask, last, busy }) {
   const label = ask ? 'What should be true' : 'Message to the planner';
   const off = busy ? 'disabled' : '';
   const input = `<input class="inp" name="text" placeholder="${ph}" aria-label="${label}" ${off} required autofocus>`;
-  const send = `<button class="btn sm${ask ? ' acc' : ''}" ${off}>${ask ? 'Start the intake' : 'Send'} <kbd>↩</kbd></button>`;
+  const send = button(`sm${ask ? ' acc' : ''}`, off, `${ask ? 'Start the intake' : 'Send'} <kbd>↩</kbd>`, { type: null });
   return `<form class="nw-say${ask ? ' first' : ''}" data-act="chat">${input}${send}</form>`;
 }
 function footer(msg, busy) {
   const text = msg ? `<span class="${msg.err ? 'msg-err' : 'msg-ok'}">${esc(msg.text)}</span>` : '';
   const off = busy ? 'disabled' : '';
-  const start = `<button type="button" class="btn acc" data-act="save:start" ${off}>Start <kbd>⌘↩</kbd></button>`;
+  const start = `${button('acc', `data-act="save:start" ${off}`, `Start <kbd>⌘↩</kbd>`)}`;
   return `<footer class="nw-foot"><span class="nw-msg">${text}</span><span class="sp"></span>${start}</footer>`;
 }
 
@@ -94,7 +95,7 @@ export function newHtml(f, { msgs = [], planner = null, busy = false, msg = null
   const ask = !manual && !msgs.length;
   const step = manual ? '' : `<span class="nw-step">${!msgs.length ? 'Describe it' : last ? 'Review the proposal' : `Question ${Math.max(1, qs)}`}</span>`;
   const typing = busy ? '<div class="nw-typing" aria-label="The planner is thinking"><i></i><i></i><i></i></div>' : '';
-  return `<div class="nw"><header class="nw-top"><span class="nw-crumb">New outcome</span>${step}<span class="sp"></span><a class="btn sm" href="#/outcomes">Close <kbd>Esc</kbd></a></header>
+  return `<div class="nw"><header class="nw-top"><span class="nw-crumb">New outcome</span>${step}<span class="sp"></span>${button('sm', `href="#/outcomes"`, `Close <kbd>Esc</kbd>`, { tag: 'a' })}</header>
     <div class="nw-scroll"><div class="nw-col">
       <h1>${esc(intent || (manual ? 'New outcome' : 'What should be true when this is done?'))}</h1>
       ${thread}${typing}
@@ -105,7 +106,7 @@ export function newHtml(f, { msgs = [], planner = null, busy = false, msg = null
 
 // New outcome while the intake is not ready: the screen that stands in for newHtml above. Content on the left, a strip of art
 // on the right. A prompt is read in a window over the page. Below, how to think of an outcome, in a short indented list.
-const item = (act, name) => `<button type="button" class="btn ghost" role="menuitem" data-act="${act}">${name}</button>`;
+const item = (act, name) => `${button('ghost', `role="menuitem" data-act="${act}"`, `${name}`)}`;
 // One split button: the main half copies the prompt, the chevron opens the other ways.
 const split = ({ copied, menu }) => `<div class="soon-split">
         <button type="button" class="soon-way" data-act="copyprompt:direct">${copied ? 'Copied' : 'Copy prompt'}</button>
@@ -127,9 +128,9 @@ const SHAPE = `<section class="soon-think">
 
 const promptWindow = (to, goal, copied) => `<div class="scrim"><button type="button" class="soon-shut" data-act="peekprompt:${to}" aria-label="Close the prompt" tabindex="-1"></button>
       <div class="soon-win" role="dialog" aria-modal="true" aria-label="The prompt">
-        <header><b>${to === 'linear' ? 'Prompt for Linear' : 'Prompt'}</b><button type="button" class="btn sm" data-act="peekprompt:${to}">Close <kbd>Esc</kbd></button></header>
+        <header><b>${to === 'linear' ? 'Prompt for Linear' : 'Prompt'}</b>${button('sm', `data-act="peekprompt:${to}"`, `Close <kbd>Esc</kbd>`)}</header>
         <pre tabindex="0">${esc(soonPrompt(to, goal))}</pre>
-        <footer><button type="button" class="btn acc" data-act="copyprompt:${to}">${copied === to ? 'Copied' : 'Copy prompt'}</button></footer>
+        <footer>${button('acc', `data-act="copyprompt:${to}"`, `${copied === to ? 'Copied' : 'Copy prompt'}`)}</footer>
       </div></div>`;
 
 // The new-goal box: chips, the field, and a footer inside its border with the +
@@ -148,7 +149,7 @@ function goalBox(goal, mic, split, attach, empty) {
 export function soonHtml({ copied = null, peek = null, menu = false, goal = '', empty = false, mic = null, attach = {} } = {}) {
   return `<div class="soon">
     <div class="soon-main">
-      <header class="soon-top"><a class="btn sm" href="#/outcomes">Close <kbd>Esc</kbd></a></header>
+      <header class="soon-top">${button('sm', `href="#/outcomes"`, `Close <kbd>Esc</kbd>`, { tag: 'a' })}</header>
       <div class="soon-body">
         <h1>Still under construction.</h1>
         <p>For now, Claude Code can file it for you.</p>

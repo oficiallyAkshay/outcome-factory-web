@@ -13,6 +13,7 @@ import { outHref } from './shared.js';
 import { micHtml, micNoteHtml, listeningHint } from './dictate.js';
 import { attachHeadHtml, attachToolHtml, dropHtml } from './attach.js';
 import { voiceToolHtml, recordingHtml, recording } from './voice.js';
+import { button } from '../ui/parts.js';
 import { qChatHtml } from './qchat.js';
 export { qChatHtml };
 
@@ -63,8 +64,8 @@ function answeredWhere(x) {
 function answeredHtml(x, open, link, graph = false) {
   const nxt = open[0];
   const nextAttrs = nxt ? (graph ? `href="#" data-act="gq:${esc(nxt.t.id)}"` : `href="${link(nxt.t.id)}"`) : '';
-  const nextBtn = nxt ? `<a class="btn acc" ${nextAttrs}>Next question <kbd>j</kbd></a>` : '';
-  const openBtn = x.outcome && !graph ? `<a class="btn" href="${outHref(x.outcome, 'tickets', x.id)}">Open the ticket</a>` : '';
+  const nextBtn = nxt ? button('acc', `${nextAttrs}`, `Next question <kbd>j</kbd>`, { tag: 'a' }) : '';
+  const openBtn = x.outcome && !graph ? button('', `href="${outHref(x.outcome, 'tickets', x.id)}"`, `Open the ticket`, { tag: 'a' }) : '';
   return `<div class="body" style="gap:var(--s4)"><div class="dq"><div class="id">${esc(x.id)} · ${esc(bareTitle(x.title ?? ''))}</div><h1>${qHead(x.question)}</h1>${qLines(x.question)}</div>
     <div class="goal"><div class="o">${x.elsewhere ? 'Answered elsewhere' : 'You answered'}</div><div><b>${prose(x.text)}</b></div></div>
     <p class="${x.pending ? 'f' : 'msg-ok'}" role="status" style="margin:0">${answeredWhere(x)}</p>
@@ -77,8 +78,8 @@ export function needsHtml(list, { sel, detail, pick, draft = '', sent, note = fa
   const pos = posOf(browse ?? open.map(x => x.t.id), sel); // browse: every open question, in the order Previous and Next walk
   let main;
   if (ans) main = answeredHtml(ans, open, link, !rail);
-  else if (!open.length) main = '<div class="center calm"><h2>Nothing waits for you</h2><p>The factory asks here when a ticket needs your call.</p><a class="btn lg" href="#/home">Back to Home</a></div>';
-  else if (!a) main = `<div class="center calm"><h2>This question is not open</h2><p>${esc(sel ?? '')} has no question that waits for you now.</p><a class="btn lg" href="${link(open[0].t.id)}">Show the oldest open question</a>${sel ? qChatHtml({ t: { id: sel, title: sel } }, { closed: true }) : ''}</div>`;
+  else if (!open.length) main = `<div class="center calm"><h2>Nothing waits for you</h2><p>The factory asks here when a ticket needs your call.</p>${button('lg', `href="#/home"`, `Back to Home`, { tag: 'a' })}</div>`;
+  else if (!a) main = `<div class="center calm"><h2>This question is not open</h2><p>${esc(sel ?? '')} has no question that waits for you now.</p>${button('lg', `href="${link(open[0].t.id)}"`, `Show the oldest open question`, { tag: 'a' })}${sel ? qChatHtml({ t: { id: sel, title: sel } }, { closed: true }) : ''}</div>`;
   else if (!detail[a.t.id]) main = '<div class="body"><div class="skel" style="width:50%;height:20px"></div><div class="skel" style="width:80%"></div></div>';
   else main = decisionHtml(a, { pick, draft, sent, note, d: detail[a.t.id], api, graph: !rail, copied, pos, docs, tab: tabs[a.t.id], attach, mic, preview });
   // The question is drawn alone: no inbox of other questions beside it (Previous and Next walk them).
@@ -299,7 +300,7 @@ function decisionHtml(a, { pick, draft, sent, note = false, d, api, graph = fals
 // Open page: one press opens the question's page in the Mac's default browser (a link out: the app's webview hands it to the system;
 // the page holds no engine token). The question and the typed answer stay as they are.
 export const pageBtnHtml = (q, api = '') => pagesOf(q, api).map(p =>
-  `<a class="btn sm" data-open-page href="${esc(p.href)}" target="_blank" rel="noopener" title="${esc(p.title)}">${p.title === 'Open page' ? 'Open page' : `Open ${esc(p.title)}`} ↗</a>`).join('');
+  button('sm', `data-open-page href="${esc(p.href)}" target="_blank" rel="noopener" title="${esc(p.title)}"`, `${p.title === 'Open page' ? 'Open page' : `Open ${esc(p.title)}`} ↗`, { tag: 'a' })).join('');
 // The preview button: Start preview; while it starts the same button says so; ready shows Open and Stop; a failed start shows its reason in
 // one line, the output behind a press, and Try again. On a phone whose address is out of reach it says to open it on the Mac.
 // busy: what the page itself is doing (S.preview[id]): { busy: 'starting' | 'stopping', err }.
@@ -311,7 +312,7 @@ export function previewHtml(a, { preview = {}, phone = isPhone() } = {}) {
   if (p.away) return `<div class="qpv" data-preview="away"><span class="f">Open this preview on the Mac. Its address cannot be reached from the phone.</span></div>`;
   if (st.busy === 'stopping') return `<div class="qpv" data-preview="stopping">${btn('previewstop', 'Stopping…', 'btn sm', 'disabled')}</div>`;
   if (p.state === 'starting') return `<div class="qpv" data-preview="starting">${btn('previewstart', 'Starting preview…', 'btn sm', 'disabled aria-busy="true"')}</div>`;
-  if (p.state === 'ready') return `<div class="qpv" data-preview="ready"><a class="btn sm" data-open-preview href="${esc(p.href)}" target="_blank" rel="noopener">Open ↗</a>${btn('previewstop', 'Stop', 'btn sm')}</div>`;
+  if (p.state === 'ready') return `<div class="qpv" data-preview="ready">${button('sm', `data-open-preview href="${esc(p.href)}" target="_blank" rel="noopener"`, `Open ↗`, { tag: 'a' })}${btn('previewstop', 'Stop', 'btn sm')}</div>`;
   const why = p.state === 'failed' || st.err ? `<p class="msg-err" role="status">${esc(st.err ?? p.error)}</p>${p.state === 'failed' && p.output ? `<details class="qd"><summary>Show the output</summary><pre class="pvout"><code>${esc(p.output)}</code></pre></details>` : ''}` : '';
   return `<div class="qpv" data-preview="${why ? 'failed' : 'idle'}">${btn('previewstart', why ? 'Try again' : 'Start preview', 'btn sm')}${why}</div>`;
 }

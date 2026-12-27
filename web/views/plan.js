@@ -7,6 +7,7 @@ import { esc } from '../ui/html.js';
 import { cellHtml } from '../ui/cells.js';
 import { swimlanes, forecast } from '../model/plan.js';
 import { arrangeHtml } from './graph-chrome.js';
+import { button } from '../ui/parts.js';
 
 
 // The rail's square cells (.c in app.css): done filled, running outlined with one travelling light, needs you ember, failed red,
@@ -125,7 +126,7 @@ export function planTabHtml(o, { runs = [], now, avg, slots = 2, sheet = '', arr
   const f = forecast(kids, { now, avg, slots, live, runs });
   return `<div class="body pl">
     <section class="pl-g${sheet ? ' with' : ''}"><div class="gbody"><div class="gcanvas plan" id="graph-canvas" data-own aria-label="Tickets of this outcome by what waits on what"></div>
-      <div class="gfloat gcam"><button type="button" class="btn sm ghost" data-act="gfit">Fit <kbd>0</kbd></button>${arrange ? `<span class="garr">${arrangeHtml(arrange)}</span>` : ''}</div></div>${sheet}</section>
+      <div class="gfloat gcam">${button('sm ghost', `data-act="gfit"`, `Fit <kbd>0</kbd>`)}${arrange ? `<span class="garr">${arrangeHtml(arrange)}</span>` : ''}</div></div>${sheet}</section>
     <section class="sec"><div class="lab">When the rest happens <span>forecast from the last 5 tickets' pace</span></div>${forecastHtml(o, f)}</section></div>`;
 }
 

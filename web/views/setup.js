@@ -12,6 +12,7 @@ import { productLabel } from '../model/update.js';
 import { sharedKinds, lastShare } from '../model/sharing.js';
 import { whisperHtml } from './whisper.js';
 import { WORDS } from '../model/push.js';
+import { button, card, chip, rowBox, settingRow, toolButton } from '../ui/parts.js';
 
 // ---- Pieces ---------------------------------------------------------------------------------------------
 const result = (id, msg) => (msg && msg.id === id && msg.text ? `<p class="st-res ${msg.err ? 'err' : 'ok'}" role="${msg.err ? 'alert' : 'status'}"${msg.err ? ` data-why="save_failed_${esc(String(id).replace(/\W/g, '_').toLowerCase())}"` : ''}>${esc(msg.text)}</p>` : '');
@@ -25,33 +26,33 @@ function sw(act, on, label, id, pending, cls = '') {
 function stepper(label, value, actDown, actUp, { id, pending, canDown = true, canUp = true, lo, hi }) {
   const busy = !!pending?.[id];
   return `<div class="st-step" role="group" aria-label="${esc(label)}">
-    <button type="button" class="btn sm" data-act="${esc(actDown)}" aria-label="One fewer slot" ${canDown ? '' : 'disabled'}>−</button>
+    ${button('sm', `data-act="${esc(actDown)}" aria-label="One fewer slot" ${canDown ? '' : 'disabled'}`, `−`)}
     ${countInput(`slotkey:${id}`, value, label, { lo, hi, busy })}
-    <button type="button" class="btn sm" data-act="${esc(actUp)}" aria-label="One more slot" ${canUp ? '' : 'disabled'}>+</button>
+    ${button('sm', `data-act="${esc(actUp)}" aria-label="One more slot" ${canUp ? '' : 'disabled'}`, `+`)}
     ${holdMark(busy)}</div>`;
 }
-const row = (title, hint, control, extra = '') => `<div class="st-row"><div class="st-t"><b>${esc(title)}</b>${hint ? `<span>${hint}</span>` : ''}</div><div class="st-c">${control}</div>${extra}</div>`;
+const row = (title, hint, control, extra = '') => settingRow(title, hint, control, extra);
 const section = (label, body) => `<section class="sec"><div class="lab">${esc(label)}</div>${body}</section>`;
 // Slots as the rail's square cells: a slot in use is the running outline with its travelling light, a free one an empty well.
 const cells = (n, of) => (of > 0 ? `<span class="cells" role="img" aria-label="${esc(`${n} of ${of} in use`)}">${Array.from({ length: Math.min(of, 40) }, (_, i) => cellHtml(i < n ? 'r' : 'n')).join('')}${of > 40 ? `<em>+${of - 40}</em>` : ''}</span>` : ''); // a picture: the Runs page it once opened is dropped
 
 // ---- Name -----------------------------------------------------------------------------------------------
-const nameHtml = name => section('Name', `<div class="st-card">
+const nameHtml = name => section('Name', card('', `
     ${row('Factory name', '',
       `<span class="st-fc"><input class="inp st-name" id="st-name" type="text" maxlength="${NAME_MAX}" value="${esc(name)}" placeholder="Outcome Factory" aria-label="Factory name" autocomplete="off" spellcheck="false"></span>`)}
-  </div>`);
+  `));
 
 // ---- Factory: run or pause ------------------------------------------------------------------------------
 function factoryHtml(view) {
   // Until the config or the stats arrive the state is not known: the switch is off and says so, never a guessed Running.
-  if (view.config == null && view.stats == null) return section('Factory', `<div class="st-card st-factory">
+  if (view.config == null && view.stats == null) return section('Factory', card('st-factory', `
     <div class="st-run">${sw('set:pause', false, 'Factory running', 'pause', { pause: true }, 'lg')}
-      <div class="st-t"><b class="st-word">Reading…</b><span>Reading the factory state from Outcome Factory.</span></div></div></div>`);
+      <div class="st-t"><b class="st-word">Reading…</b><span>Reading the factory state from Outcome Factory.</span></div></div>`));
   const paused = pausedOf(view);
-  return section('Factory', `<div class="st-card st-factory">
+  return section('Factory', card('st-factory', `
     <div class="st-run">${sw('set:pause', !paused, 'Factory running', 'pause', view.pending, 'lg')}
       <div class="st-t"><b class="st-word">${paused ? 'Paused' : 'Running'}</b><span>${paused ? 'Starts no new tickets. Runs already going finish.' : 'Starts tickets as slots come free.'}</span></div>${busyMark('pause', view.pending)}</div>
-    ${result('pause', view.msg)}</div>`);
+    ${result('pause', view.msg)}`));
 }
 
 // ---- Phone alerts: this device's switch. `p` is S.push (ctl/push.js); null until the page has read the engine and the browser.
@@ -59,11 +60,11 @@ function phoneHtml(p) {
   if (!p) return section('This device', '<div class="skel"></div>');
   const [word, hint] = WORDS[p.phase], can = p.phase === 'on' || p.phase === 'off';
   const msg = p.msg?.text ? `<p class="st-res ${p.msg.err ? 'err' : 'ok'}" role="${p.msg.err ? 'alert' : 'status'}"${p.msg.err ? ' data-why="save_failed_push"' : ''}>${esc(p.msg.text)}</p>` : '';
-  const test = p.phase === 'on' ? `<div class="st-row"><div class="st-t"><b>Test alert</b><span>Sends one alert to every saved device${p.count ? `: ${p.count} saved` : ''}.</span></div><div class="st-c"><button type="button" class="btn sm" data-act="push:test"${p.busy ? ' disabled' : ''}>Send a test</button></div></div>` : '';
-  return section('This device', `<div class="st-card st-factory">
+  const test = p.phase === 'on' ? rowBox('', `<div class="st-t"><b>Test alert</b><span>Sends one alert to every saved device${p.count ? `: ${p.count} saved` : ''}.</span></div><div class="st-c">${button('sm', `data-act="push:test"${p.busy ? ' disabled' : ''}`, `Send a test`)}</div>`) : '';
+  return section('This device', card('st-factory', `
     <div class="st-run">${can ? sw(`push:${p.phase === 'on' ? 'off' : 'on'}`, p.phase === 'on', 'Alerts on this device', 'push', { push: p.busy }, 'lg') : ''}
       <div class="st-t"><b class="st-word">${esc(word)}</b><span>${esc(hint)}</span></div>${busyMark('push', { push: p.busy })}</div>
-    ${msg}${test}</div>`);
+    ${msg}${test}`));
 }
 
 // ---- Slots: this machine, the advice, the count ---------------------------------------------------------
@@ -75,11 +76,11 @@ function slotsHtml(view) {
       <div><b>${Number.isFinite(host.load) ? esc(host.load.toFixed(1)) : '–'}</b><span>Load, last minute</span></div></div>` : '';
   const limit = LIMIT_WORD[adv?.limit];
   const advice = Number.isInteger(adv?.slots)
-    ? `<div class="st-adv"><p>Recommended: ${esc(adv.slots)} ${adv.slots === 1 ? 'slot' : 'slots'}${limit ? `, limited by ${limit}` : ''}.</p>${adv.slots !== total ? `<button type="button" class="btn sm acc" data-act="set:slots:advice" ${view.pending?.slots ? 'disabled' : ''}>Use ${esc(adv.slots)}</button>` : ''}</div>`
+    ? `<div class="st-adv"><p>Recommended: ${esc(adv.slots)} ${adv.slots === 1 ? 'slot' : 'slots'}${limit ? `, limited by ${limit}` : ''}.</p>${adv.slots !== total ? `${button('sm acc', `data-act="set:slots:advice" ${view.pending?.slots ? 'disabled' : ''}`, `Use ${esc(adv.slots)}`)}` : ''}</div>`
     : `<p class="st-note">${host ? 'No advice from Outcome Factory yet.' : 'Outcome Factory does not report this machine yet.'}</p>`;
   const count = total == null ? '' : row('Slots', cells(used, total),
     stepper('Slots', total, 'set:slots:-1', 'set:slots:+1', { id: 'slots', pending: view.pending, canDown: total > 1, canUp: total < MAX_SLOTS, lo: 1, hi: MAX_SLOTS }), result('slots', view.msg));
-  return section('Slots', `<div class="st-card st-slots">${figs}${advice}${count}${cellsRowHtml(view)}</div>`);
+  return section('Slots', card('st-slots', `${figs}${advice}${count}${cellsRowHtml(view)}`));
 }
 
 // ---- Cells: this Mac's count and the other machine's, set through PUT /api/config/slots; Railway's through PUT /api/cells/limits --
@@ -91,7 +92,7 @@ function slotsHtml(view) {
 const CELL_WHERE = { local: 'on this Mac', remote: 'on the other machine', burst: 'on Railway' };
 function cellStep(which, label, n, c, busy) {
   const [lo, hi] = cellRange(which, c), where = CELL_WHERE[which];
-  const btn = (by, sign, words, ok) => `<button type="button" class="btn sm" data-act="set:cells:${which}:${by}" aria-label="${words}" ${ok ? '' : 'disabled'}>${sign}</button>`;
+  const btn = (by, sign, words, ok) => `${button('sm', `data-act="set:cells:${which}:${by}" aria-label="${words}" ${ok ? '' : 'disabled'}`, `${sign}`)}`;
   return `<span class="st-cstep"><span class="st-clab" aria-hidden="true">${esc(label)}</span><span class="st-step" role="group" aria-label="${esc(label)}">
     ${btn('-1', '−', `One fewer cell ${where}`, n > lo)}
     ${countInput(`cellkey:${which}`, n, label, { lo, hi, busy })}
@@ -118,11 +119,11 @@ function streamsHtml(view) {
   // Each stream's slots: the same control as on its graph, one number in both places (ctl/lanes.js slotsWrite).
   // Every row is a subgrid of the card's columns (setup.css .st-ws): name, field, cells, count, − and +, so they line up on all rows.
   const rows = d.lanes.map((l, i) => { const step = slotStepHtml(streamSlots(view.laneCfg, l.id, view.stats), view.pending), name = wsName(l.id); return l.catchAll
-    ? `<div class="st-row st-wrow st-wall"><div class="st-t"><b>${esc(name)}</b><span>Every ${d.key === 'team' ? 'team' : 'repository'} no other work stream takes.</span></div>${step}</div>`
-    : `<div class="st-row st-wrow"><div class="st-t"><b>${esc(name)}</b></div><input class="inp st-in" data-lane="lane:${i}:values" value="${esc(l.values)}" placeholder="Separate with commas" aria-label="${esc(`${kind} of ${name}`)}" autocomplete="off" spellcheck="false">${step}</div>`; }).join('');
-  const save = dirty || clash || (view.msg?.id === 'lanes') ? `<div class="st-row st-wsave">${clash ? `<p class="st-res err" role="alert" data-why="streams_clash">${esc(clash)}</p>` : result('lanes', view.msg) || '<span></span>'}
-    <div class="st-c"><button type="button" class="btn sm acc" data-act="lanes:save" ${dirty && !clash && !busy ? '' : 'disabled'}${busy ? ' aria-busy="true"' : ''}>${busy ? 'Saving…' : 'Save'}</button>${busyMark('lanes', view.pending)}</div></div>` : '';
-  return section(kind, `<div class="st-wsq"><div class="st-card st-ws">${rows}${save}</div></div>`);
+    ? rowBox('st-wrow st-wall', `<div class="st-t"><b>${esc(name)}</b><span>Every ${d.key === 'team' ? 'team' : 'repository'} no other work stream takes.</span></div>${step}`)
+    : rowBox('st-wrow', `<div class="st-t"><b>${esc(name)}</b></div><input class="inp st-in" data-lane="lane:${i}:values" value="${esc(l.values)}" placeholder="Separate with commas" aria-label="${esc(`${kind} of ${name}`)}" autocomplete="off" spellcheck="false">${step}`); }).join('');
+  const save = dirty || clash || (view.msg?.id === 'lanes') ? rowBox('st-wsave', `${clash ? `<p class="st-res err" role="alert" data-why="streams_clash">${esc(clash)}</p>` : result('lanes', view.msg) || '<span></span>'}
+    <div class="st-c">${button('sm acc', `data-act="lanes:save" ${dirty && !clash && !busy ? '' : 'disabled'}${busy ? ' aria-busy="true"' : ''}`, `${busy ? 'Saving…' : 'Save'}`)}${busyMark('lanes', view.pending)}</div>`) : '';
+  return section(kind, `<div class="st-wsq">${card('st-ws', `${rows}${save}`)}</div>`);
 }
 
 // ---- Statuses: what each tracker status means, and where a write moves a ticket ---------------------------
@@ -130,39 +131,39 @@ function streamsHtml(view) {
 // statuses fit comes first, as a question with no pick made: Outcome Factory moves nothing there until the owner picks.
 const TRACKER = { linear: 'Linear', 'github-issues': 'GitHub Issues' };
 const chips = (label, opts, cur, act, busy) => `<div class="st-chips" role="group" aria-label="${esc(label)}">${opts.map(([k, word, hint]) =>
-  `<button type="button" class="chip" aria-pressed="${k === cur}" data-act="${esc(act)}:${esc(k)}"${hint ? ` title="${esc(hint)}"` : ''}${busy ? ' disabled' : ''}>${esc(word)}</button>`).join('')}</div>`;
+  chip(`aria-pressed="${k === cur}" data-act="${esc(act)}:${esc(k)}"${hint ? ` title="${esc(hint)}"` : ''}${busy ? ' disabled' : ''}`, esc(word))).join('')}</div>`;
 function statusesHtml(view) {
   const v = view.statuses;
   if (v === undefined) return section('Statuses', '<div class="skel"></div>');
   if (v === null) return section('Statuses', '<p class="zero">This Outcome Factory cannot show its tracker statuses yet.</p>');
-  if (v.error) return section('Statuses', `<div class="st-card"><div class="st-row"><p class="st-res err" role="alert" data-why="statuses_load_failed">Could not load the statuses: ${esc(String(v.error).replace(/[.\s]+$/, ''))}.</p><div class="st-c"><button type="button" class="btn sm" data-act="stat:load">Try again</button></div></div></div>`);
+  if (v.error) return section('Statuses', card('', rowBox('', `<p class="st-res err" role="alert" data-why="statuses_load_failed">Could not load the statuses: ${esc(String(v.error).replace(/[.\s]+$/, ''))}.</p><div class="st-c">${button('sm', `data-act="stat:load"`, `Try again`)}</div>`)));
   const d = view.sdraft ?? statusDraft(v), busy = !!view.pending?.statuses, name = TRACKER[v.tracker] ?? v.tracker;
   const teams = new Set(v.statuses.map(s => s.team).filter(Boolean)).size > 1;
-  const asks = statusAsks(d, v).map(a => `<div class="st-row st-ask"><div class="st-t"><b>${esc(WRITES.find(([k]) => k === a.stage)?.[1] ?? a.stage)}: which status?</b>
+  const asks = statusAsks(d, v).map(a => rowBox('st-ask', `<div class="st-t"><b>${esc(WRITES.find(([k]) => k === a.stage)?.[1] ?? a.stage)}: which status?</b>
       <span>${esc(`"${a.status}" fits ${a.fits.join(' and ')}. Outcome Factory moves no ticket there until you pick one.`)}</span></div>
-    <div class="st-c">${chips(`Status for ${a.stage}`, a.fits.map(f => [f, f]), null, `stat:out:${a.stage}`, busy)}</div></div>`).join('');
+    <div class="st-c">${chips(`Status for ${a.stage}`, a.fits.map(f => [f, f]), null, `stat:out:${a.stage}`, busy)}</div>`)).join('');
   const rows = v.statuses.map(s => {
     const cur = d.in[s.name], changed = cur !== s.default;
     const where = [s.type && `${name} category: ${s.type}`, teams && s.team && `team ${s.team}`].filter(Boolean).join(' · ');
     const note = cur == null ? '<span class="st-lbl warn">Not mapped. Its tickets are held.</span>' : changed ? `<span class="st-lbl">Default: ${esc(MEANS.find(([k]) => k === s.default)?.[1] ?? 'not mapped')}</span>` : '';
-    return `<div class="st-row"><div class="st-t"><b>${esc(s.name)}</b>${where || note ? `<span>${esc(where)}${where && note ? ' · ' : ''}${note}</span>` : ''}</div>
-      <div class="st-c">${chips(`${s.name} means`, MEANS, cur, `stat:in:${s.name}`, busy)}${changed && s.default != null ? `<button type="button" class="btn sm ghost" data-act="stat:reset:${esc(s.name)}"${busy ? ' disabled' : ''}>Reset</button>` : ''}</div></div>`;
+    return rowBox('', `<div class="st-t"><b>${esc(s.name)}</b>${where || note ? `<span>${esc(where)}${where && note ? ' · ' : ''}${note}</span>` : ''}</div>
+      <div class="st-c">${chips(`${s.name} means`, MEANS, cur, `stat:in:${s.name}`, busy)}${changed && s.default != null ? `${button('sm ghost', `data-act="stat:reset:${esc(s.name)}"${busy ? ' disabled' : ''}`, `Reset`)}` : ''}</div>`);
   }).join('');
   const names = [...new Set(v.statuses.map(s => s.name))];
   const writes = v.writes.map(w => {
     const cur = d.out[w.stage], label = WRITES.find(([k]) => k === w.stage)?.[1] ?? w.stage;
     const opts = [...new Set([...names, ...(cur ? [cur] : [])])];
     const sub = statusMissing(d, w) ? `<span class="st-lbl warn">${esc(`${name} has no "${cur}". Nothing is written.`)}</span>` : cur !== (w.default ?? null) ? `<span>Default: ${esc(w.default ?? 'nothing')}</span>` : '';
-    return `<div class="st-row"><div class="st-t"><b>${esc(label)}</b>${sub}</div><div class="st-c">
+    return rowBox('', `<div class="st-t"><b>${esc(label)}</b>${sub}</div><div class="st-c">
       <select class="inp st-in" data-act="stat:out:${esc(w.stage)}" aria-label="${esc(`${label}: status`)}"${busy ? ' disabled' : ''}>
-        <option value=""${cur == null ? ' selected' : ''}>Nothing</option>${opts.map(o => `<option value="${esc(o)}"${o === cur ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></div></div>`;
+        <option value=""${cur == null ? ' selected' : ''}>Nothing</option>${opts.map(o => `<option value="${esc(o)}"${o === cur ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></div>`);
   }).join('');
   const dirty = statusDirty(d, v);
-  const save = dirty || view.msg?.id === 'statuses' ? `<div class="st-row st-wsave">${result('statuses', view.msg) || '<span></span>'}
-    <div class="st-c">${dirty ? `<button type="button" class="btn sm" data-act="stat:undo"${busy ? ' disabled' : ''}>Undo changes</button>` : ''}<button type="button" class="btn sm acc" data-act="stat:save" ${dirty && !busy ? '' : 'disabled'}${busy ? ' aria-busy="true"' : ''}>${busy ? 'Saving…' : 'Save'}</button>${busyMark('statuses', view.pending)}</div></div>` : '';
-  return (asks ? section('Needs you', `<div class="st-card st-asks">${asks}</div>`) : '')
-    + section(`${name} statuses`, `<div class="st-card st-stat">${rows}</div>`)
-    + section('Where Outcome Factory moves a ticket', `<div class="st-card st-stat">${writes}${save}</div>`);
+  const save = dirty || view.msg?.id === 'statuses' ? rowBox('st-wsave', `${result('statuses', view.msg) || '<span></span>'}
+    <div class="st-c">${dirty ? `${button('sm', `data-act="stat:undo"${busy ? ' disabled' : ''}`, `Undo changes`)}` : ''}${button('sm acc', `data-act="stat:save" ${dirty && !busy ? '' : 'disabled'}${busy ? ' aria-busy="true"' : ''}`, `${busy ? 'Saving…' : 'Save'}`)}${busyMark('statuses', view.pending)}</div>`) : '';
+  return (asks ? section('Needs you', card('st-asks', `${asks}`)) : '')
+    + section(`${name} statuses`, card('st-stat', `${rows}`))
+    + section('Where Outcome Factory moves a ticket', card('st-stat', `${writes}${save}`));
 }
 
 // ---- Tools by role --------------------------------------------------------------------------------------
@@ -175,7 +176,7 @@ const logo = t => t.logo || LOGOS[t.id] ? `<img class="tlogo" src="${esc(t.logo 
 function pickerHtml(r, busy) {
   const pick = r.tools.find(t => t.id === r.chosen);
   if (!r.tools.length) return '<span class="f">None available</span>';
-  return `<details class="tpick"${busy ? ' aria-busy="true"' : ''}><summary class="tbtn" aria-label="${esc(r.name ?? r.role)}: ${esc(pick?.name ?? 'Choose')}">${pick ? `${logo(pick)}<span>${esc(pick.name ?? pick.id)}</span>` : '<span class="f">Choose</span>'}${icon('chevron-down', 14)}</summary>
+  return `<details class="tpick"${busy ? ' aria-busy="true"' : ''}>${toolButton('', `aria-label="${esc(r.name ?? r.role)}: ${esc(pick?.name ?? 'Choose')}"`, `${pick ? `${logo(pick)}<span>${esc(pick.name ?? pick.id)}</span>` : '<span class="f">Choose</span>'}${icon('chevron-down', 14)}`, { tag: 'summary' })}
     <div class="tmenu" role="menu">${r.tools.map(t => `<button type="button" role="menuitemradio" aria-checked="${t.id === r.chosen}" data-act="set:role:${esc(r.role)}:${esc(t.id)}"${busy ? ' disabled' : ''}>${logo(t)}<span class="tn">${esc(t.name ?? t.id)}</span>${t.recommended ? '<span class="trec">Recommended</span>' : ''}${t.installed === false ? '<span class="f">Not installed</span>' : ''}</button>`).join('')}</div></details>`;
 }
 function roleHtml(r, { pending, msg }) {
@@ -187,7 +188,7 @@ function toolsHtml(view) {
   if (view.roles === undefined) return section('Tools', '<div class="skel"></div>');
   const rs = rolesView(view.roles, view.integrations);
   if (!rs.length) return section('Tools', '<p class="zero">Outcome Factory does not list tools by role yet.</p>');
-  return section('Tools', `<div class="st-card st-tools">${rs.map(r => roleHtml(r, view)).join('')}</div>`);
+  return section('Tools', card('st-tools', `${rs.map(r => roleHtml(r, view)).join('')}`));
 }
 
 // ---- The page -------------------------------------------------------------------------------------------
@@ -209,11 +210,11 @@ function permRows(perms, pending) {
       const label = p.state === 'ok' ? 'Allowed' : p.state === 'denied' ? 'Blocked · Open settings' : p.id === 'keychain' ? 'Check' : 'Allow';
       const ico = p.state === 'ok' ? icon('check', 14) : p.state === 'denied' ? '<i class="st-dot" aria-hidden="true"></i>' : '';
       ctl = p.state === 'ok' || !p.action
-        ? `<button type="button" class="btn sm st-pbtn done" disabled>${ico}${esc(label)}</button>`
-        : `<button type="button" class="btn sm st-pbtn${p.state === 'denied' ? ' bad' : ''}" data-act="app:op:${esc(p.action.op)}:${esc(p.id)}" aria-label="${esc(p.action.label)}"${busy ? ' disabled aria-busy="true"' : ''}>${ico}${esc(label)}</button>`;
+        ? `${button('sm st-pbtn done', `disabled`, `${ico}${esc(label)}`)}`
+        : button(`sm st-pbtn${p.state === 'denied' ? ' bad' : ''}`, `data-act="app:op:${esc(p.action.op)}:${esc(p.id)}" aria-label="${esc(p.action.label)}"${busy ? ' disabled aria-busy="true"' : ''}`, `${ico}${esc(label)}`);
     }
     const note = p.state === 'denied' || (p.state === 'todo' && p.id === 'login') ? `<span class="st-pnote">${esc(p.line)}</span>` : '';
-    return `<div class="st-row"><div class="st-t"><b>${esc(p.name)}</b><span>${esc(p.why)}</span>${note}</div><div class="st-c">${ctl}</div></div>`;
+    return rowBox('', `<div class="st-t"><b>${esc(p.name)}</b><span>${esc(p.why)}</span>${note}</div><div class="st-c">${ctl}</div>`);
   }).join('');
 }
 
@@ -230,29 +231,29 @@ function sharingHtml(A, view, toggle, row) {
     : `<div class="us-last"><div class="us-lh"><b>Your last share</b><span>${esc(last.at)}</span></div>
       <ul class="us-read">${kinds.map(k => last.lines[k.id] ? `<li><span class="us-ico sm">${shareIcon(k.id)}</span>${esc(last.lines[k.id])}</li>` : '').join('')}</ul>
       <button type="button" class="us-exact" data-act="app:exact" aria-expanded="${open}">${shareIcon(open ? 'down' : 'right', 14)}<span>${open ? 'Hide the exact data' : 'See the exact data'}</span></button>
-      ${open ? `<div class="us-raw"><div class="us-rh"><span>Exactly as it left this Mac</span><button type="button" class="btn sm ghost" data-act="app:copy">Copy</button></div><pre class="us-bytes">${esc(A.lastSent)}</pre></div>` : ''}</div>`;
-  return section('Usage sharing', `<div class="st-card">
+      ${open ? `<div class="us-raw"><div class="us-rh"><span>Exactly as it left this Mac</span>${button('sm ghost', `data-act="app:copy"`, `Copy`)}</div><pre class="us-bytes">${esc(A.lastSent)}</pre></div>` : ''}</div>`;
+  return section('Usage sharing', card('', `
     ${row('Help improve Outcome Factory', 'Share a few anonymous numbers about how the app runs.', toggle)}
-    <div class="us-body">${what}${lastHtml}</div></div>`);
+    <div class="us-body">${what}${lastHtml}</div>`));
 }
 
 function appPages(view) {
   const A = view.app; if (!A) return null;
-  const row = (title, sub, ctl) => `<div class="st-row"><div class="st-t"><b>${esc(title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</div><div class="st-c">${ctl}</div></div>`;
+  const row = (title, sub, ctl) => settingRow(title, sub && esc(sub), ctl);
   const tog = (key, on, label) => sw(`app:set:${key}`, on, label, `app:${key}`, view.pending);
-  const btn = (op, label) => `<button type="button" class="btn sm" data-act="app:op:${esc(op)}">${esc(label)}</button>`;
-  const card = rows => `<div class="st-card">${rows}</div>`;
+  const btn = (op, label) => `${button('sm', `data-act="app:op:${esc(op)}"`, `${esc(label)}`)}`;
+  const plain = rows => card('', rows);
   return {
-    app: section('Running', card(`
+    app: section('Running', plain(`
       ${row('Keep Outcome Factory running', 'The app starts it, and starts it again if it stops.', tog('startEngine', A.startEngine, 'Keep Outcome Factory running'))}
       ${row('Setup guide', 'Walks through Linear, repositories and the first outcome again.', btn('guide', 'Open'))}`)),
-    notifications: section('Notify me when', card((A.notes ?? []).map(n => row(n.label, '', tog(`notify.${n.key}`, n.on, n.label))).join(''))),
-    permissions: section('macOS', card(permRows(A.perms ?? [], view.pending) || '<p class="st-note">Checking.</p>')),
-    privacy: section('Updates', card(row('Install updates automatically', `${esc(productLabel(A.version))}. Checks every 5 minutes and installs updates on its own. Running work keeps going. Turned off, the app shows each update before it installs.`, `${tog('updates', A.updates, 'Install updates automatically')}${btn('checkUpdates', 'Check now')}`)
+    notifications: section('Notify me when', plain((A.notes ?? []).map(n => row(n.label, '', tog(`notify.${n.key}`, n.on, n.label))).join(''))),
+    permissions: section('macOS', plain(permRows(A.perms ?? [], view.pending) || '<p class="st-note">Checking.</p>')),
+    privacy: section('Updates', plain(row('Install updates automatically', `${esc(productLabel(A.version))}. Checks every 5 minutes and installs updates on its own. Running work keeps going. Turned off, the app shows each update before it installs.`, `${tog('updates', A.updates, 'Install updates automatically')}${btn('checkUpdates', 'Check now')}`)
       + row('Restart to update without asking', 'The app restarts as soon as an update is in place, then shows What\'s new. Turned off, it asks first.', tog('autoRestart', A.autoRestart, 'Restart to update without asking'))))
       + sharingHtml(A, view, tog('metrics', A.metrics, 'Help improve Outcome Factory'), row),
     voice: A.whisper ? whisperHtml(A.whisper, view.whisperSetup ?? null) : null, // an app built without Whisper has no Voice page
-    advanced: section('How the app starts Outcome Factory', card(`
+    advanced: section('How the app starts Outcome Factory', plain(`
       ${row('Port', '', `<input class="inp st-in" data-app-key="port" inputmode="numeric" value="${esc(A.port)}" aria-label="Port">`)}
       ${row('Start command', 'Empty: the engine inside the app.', `<input class="inp st-in" data-app-key="engineCommand" value="${esc(A.engineCommand ?? '')}" placeholder="Built in" aria-label="Start command">`)}
       ${row('Run in folder', '', `<input class="inp st-in" data-app-key="engineFolder" value="${esc(A.engineFolder ?? '')}" aria-label="Run in folder">`)}`)),
@@ -270,11 +271,11 @@ function accentHtml(cur) {
       <div class="sp-row"><span>Beta-chat is public</span><b class="sp-q">1 Q</b></div></div>
     <div class="sp-ask"><div class="sp-qt">Which README top should Beta use?</div>
       <div class="sp-op on"><i></i>The short one, with the install line first</div><div class="sp-op"><i></i>The long one, with the diagram</div>
-      <div class="sp-btns"><button type="button" class="btn sm" tabindex="-1">Add note</button><button type="button" class="btn sm acc" tabindex="-1">Submit</button></div></div>
+      <div class="sp-btns">${button('sm', `tabindex="-1"`, `Add note`)}${button('sm acc', `tabindex="-1"`, `Submit`)}</div></div>
     <div class="sp-misc"><span class="st-sw" role="presentation" aria-checked="true"><i></i></span><span class="sp-focus">Focused field</span><span class="sp-dot"></span><span class="st-badge">Recommended</span></div></div>`;
-  return section('Accent colour', `<div class="st-card st-accent"><div class="st-row"><div class="st-t"><b>Accent</b><span>Questions, your picks, focus and switches use it. Red stays for what failed.</span></div>
-    <div class="st-c st-accs">${sw}${custom}${c !== ACCENT ? `<button type="button" class="btn sm ghost" data-act="accent:${ACCENT}">Reset</button>` : ''}</div></div>
-    <div class="st-row">${preview}</div></div>`);
+  return section('Accent colour', card('st-accent', `${rowBox('', `<div class="st-t"><b>Accent</b><span>Questions, your picks, focus and switches use it. Red stays for what failed.</span></div>
+    <div class="st-c st-accs">${sw}${custom}${c !== ACCENT ? `${button('sm ghost', `data-act="accent:${ACCENT}"`, `Reset`)}` : ''}</div>`)}
+    ${rowBox('', preview)}`));
 }
 
 const NAV = [

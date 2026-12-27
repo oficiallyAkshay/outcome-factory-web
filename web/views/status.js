@@ -50,7 +50,7 @@ export function missingHtml(missing) {
   const list = [...(missing ?? [])].filter(k => k !== 'version' && k !== 'meters' && k !== 'notes').map(k => `/api/${k}`); // an engine without the version route gets the too-old view instead; one without meters shows none, one without notes shows no What's new
   if (!list.length) return '';
   const word = list.length === 1 ? `${esc(list[0])} missing` : `${list.length} routes missing`;
-  return `<span class="pill bad" role="status" title="${esc(list.join(', '))}"><i></i>${word}</span>`;
+  return pill('bad', `role="status" title="${esc(list.join(', '))}"`, word);
 }
 
 // ---- Whole-page states ------------------------------------------------------------------------------------
@@ -59,6 +59,7 @@ export function missingHtml(missing) {
 // update window's (busy pulses the key). The mark is always whole: only the amber key's opacity moves, and reduced motion keeps it still.
 export { markSvg } from '../ui/mark.js';
 import { markSvg } from '../ui/mark.js';
+import { button, pill } from '../ui/parts.js';
 
 // A view whose route the engine does not have (a 404): the engine is older than the page. Say so, never an empty view.
 // engine is GET /api/version, or null for an engine older than that route.
@@ -73,7 +74,7 @@ export const pausedHtml = ({ error = '' } = {}) => {
   const mark = markSvg('dmark');
   const head = `<h2>${code ? 'Outcome Factory hit an error' : 'Outcome Factory is not answering'}</h2>`;
   const why = code ? `It answered with error ${code}. It tries again every 5 seconds.` : 'It tries again every 5 seconds.';
-  return `<div class="center paused down" role="alert">${mark}${head}<p>${why}</p>${reason ? `<p class="f">It said: ${esc(reason)}</p>` : ''}<button type="button" class="btn acc lg" data-act="retry">Try again <kbd>r</kbd></button>${!code && error ? `<p class="f">${esc(error)}</p>` : ''}</div>`;
+  return `<div class="center paused down" role="alert">${mark}${head}<p>${why}</p>${reason ? `<p class="f">It said: ${esc(reason)}</p>` : ''}${button('acc lg', `data-act="retry"`, `Try again <kbd>r</kbd>`)}${!code && error ? `<p class="f">${esc(error)}</p>` : ''}</div>`;
 };
 export const loadingHtml = () => '<div class="body" aria-busy="true"><div class="skel" style="width:40%;height:22px"></div>'
   + '<div class="skel" style="width:70%"></div><div class="skel" style="width:60%"></div></div>';
@@ -81,4 +82,4 @@ export const loadingHtml = () => '<div class="body" aria-busy="true"><div class=
 export const paneLoadingHtml = () => '<div class="body" aria-busy="true" style="gap:var(--s3)"><div class="skel" style="width:60px;height:10px"></div><div class="skel" style="width:52%;height:24px"></div>'
   + '<div class="skel" style="width:140px"></div><div style="display:flex;gap:var(--s4);margin:var(--s3) 0 var(--s4)">' + [70, 80, 40, 60, 60].map(w => `<div class="skel" style="width:${w}px"></div>`).join('') + '</div>'
   + '<div class="skel" style="width:90%"></div><div class="skel" style="width:70%;margin-bottom:var(--s4)"></div>' + [1, 2, 3].map(() => '<div class="skel" style="height:44px;border-radius:var(--r)"></div>').join('') + '</div>';
-export const noOutcomesHtml = () => '<div class="center"><h2>No outcomes yet</h2><a class="btn acc" href="#/new">New outcome <kbd>c</kbd></a></div>';
+export const noOutcomesHtml = () => `<div class="center"><h2>No outcomes yet</h2>${button('acc', `href="#/new"`, `New outcome <kbd>c</kbd>`, { tag: 'a' })}</div>`;

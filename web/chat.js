@@ -3,6 +3,7 @@
 // is a new agent session. The engine answers POST /api/outcomes/:id/chat in the AI SDK's UI message stream format.
 import { base, token, currentFetch } from './core/api.js';
 import { uiMessages, failedOf, questionFetch } from './qchat-wire.js';
+import { button } from './ui/parts.js';
 
 export const chatRoute = id => ({ method: 'POST', path: `/api/outcomes/${encodeURIComponent(id)}/chat` });
 // A question's chat (views/question.js): one for the whole question, kept by the engine, so it reads the same on the Needs page, in the graph's
@@ -91,7 +92,7 @@ export function mountChats(root, { doc = globalThis.document, importChat = load,
       say('');
       if (failed) {
         // The history ends in a message whose reply failed: say so, and send it again from here (the chat's own Try again only knows a failure of this visit).
-        status.innerHTML = '<div class="qchat-fail" role="alert"><span>The reply failed.</span><button type="button" class="btn" data-qchat-retry>Send again</button></div>';
+        status.innerHTML = `<div class="qchat-fail" role="alert"><span>The reply failed.</span>${button('', 'data-qchat-retry', 'Send again')}</div>`;
         const btn = status.querySelector('button');
         btn.addEventListener('click', async ev => {
           ev.target.disabled = true;
@@ -120,7 +121,7 @@ export function mountChats(root, { doc = globalThis.document, importChat = load,
           clearTimeout(timer);
           if (e.dead) return;
           e.loading = false;
-          say('<div class="qchat-fail" role="alert"><span>The earlier messages did not load. You can still ask.</span><button type="button" class="btn" data-qchat-retry data-qchat-reread>Read again</button></div>');
+          say(`<div class="qchat-fail" role="alert"><span>The earlier messages did not load. You can still ask.</span>${button('', 'data-qchat-retry data-qchat-reread', 'Read again')}</div>`);
           status.querySelector('[data-qchat-reread]').addEventListener('click', () => read());
         }
       };

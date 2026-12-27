@@ -1,18 +1,21 @@
-// The proof editor in the line card, pure:
-// the head, the stage track with Prove "editing", then one field a part of the proof, each picked from the engine's fixed list:
+// The proof editor in the step panel, pure:
+// the head, the tabs with Proof "Editing", then one field a part of the proof, each picked from the engine's fixed list:
 // Target (Yes, or a comparison, a number and a unit), Time window (none, or a count, a unit and its reason), Trigger (a clock, daily,
 // weekly or every so often, or one of the engine's events): how often the proof is checked. The source and question the planner wrote,
 // and where it is read, stay read only behind a fold: nobody edits them. The engine's named fault shows under the field it names. A target or window that the draft makes looser says it is the owner's own edit.
 // proofFormHtml(l, ed, now): l is the line of the card model, ed the edit (ctl/proof.js: { draft, was, faults, msg, sending, others }).
 import { esc } from '../ui/html.js';
-import { markHtml } from '../ui/marks.js';
 import { COMPARISONS, UNITS, SPANS, DAYS, EVENTS, SOURCES, proofFrom, loosens } from '../model/proof-edit.js';
-import { trackHtml, targetOf, spanOf } from './view.js';
+import { panelModel } from '../model/step-panel.js';
+import { headHtml, tabsHtml } from './step-head.js';
 
 const CMP = { '=': '=', '!=': '≠', '<': '<', '<=': '≤', '>': '>', '>=': '≥' };
+const inUnit = (n, u) => (u === 'percent' ? `${n}%` : u === 'dollars' ? `$${n}` : u === 'count' || !u ? `${n}` : `${n} ${n === 1 ? u.replace(/s$/, '') : u}`);
+const targetOf = t => (t === 'yes' ? 'Yes' : `${CMP[t.comparison] ?? t.comparison} ${inUnit(t.number, t.unit)}`);
+const spanOf = w => inUnit(w.count, w.unit);
 const UNIT = { count: 'count', percent: 'percent', seconds: 'seconds', minutes: 'minutes', hours: 'hours', days: 'days', bytes: 'bytes', dollars: 'dollars' };
 export const EVENT_WORD = { 'ticket-done': 'A ticket is done', 'pr-merged': 'A pull request merges', 'ci-finished': 'CI finishes', 'release-published': 'A release is published',
-  'run-ended': 'A run ends', 'report-landed': 'A report lands', 'proof-met': 'Another line\'s proof is met' };
+  'run-ended': 'A run ends', 'report-landed': 'A report lands', 'proof-met': 'Another step\'s proof is met' };
 export const SOURCE_WORD = { 'pull-request': 'Pull request', 'ci-check': 'CI check', 'github-query': 'GitHub search', 'web-page': 'Web page', file: 'File', command: 'Command',
   'board-query': 'Board query', metric: 'Metric', 'judged-text': 'Judged text' };
 const SUB_WORD = { repo: 'Repository', owner: 'Owner', number: 'Number', workflow: 'Workflow', branch: 'Branch', query: 'Query', url: 'Address', read: 'Value at',
@@ -56,7 +59,7 @@ function trigger(ed, d) {
   let rest;
   if (d.trig === 'event') {
     rest = row(sel(ed, 'trigger', 'event', 'event', d.event, EVENTS.map(e => [e, EVENT_WORD[e]]), 'Event', ' pe-grow'));
-    if (d.event === 'proof-met') rest += row(sel(ed, 'trigger', 'line', 'line', d.line, [['', 'Pick a line'], ...(ed.others ?? []).map(o => [o.key, o.text])], 'The line it waits for', ' pe-grow'));
+    if (d.event === 'proof-met') rest += row(sel(ed, 'trigger', 'line', 'line', d.line, [['', 'Pick a step'], ...(ed.others ?? []).map(o => [o.key, o.text])], 'The step it waits for', ' pe-grow'));
   } else {
     const kind = seg('clock', d.clock, [['daily', 'Daily'], ['weekly', 'Weekly'], ['every', 'Every']], 'Clock');
     const time = inp(ed, 'trigger', 'at', 'at', d.at, 'Time, Eastern', ' pe-t', 'time');
@@ -71,12 +74,13 @@ export function sourceFoldHtml(ed) {
   const s = ed.was?.source ?? {}, spec = SOURCES[s.type], keys = spec ? [...(spec.scope ?? []).filter(k => k in s), ...spec.fields] : Object.keys(s).filter(k => k !== 'type');
   const ro = (label, v, mono) => `<span class="pe-sr"><span class="pe-sl">${esc(label)}</span><span class="pe-ro${mono ? ' mono' : ''}">${esc(v == null || v === '' ? '—' : String(v))}</span></span>`;
   const rows = [ro('Type', SOURCE_WORD[s.type] ?? s.type), ...keys.map(k => ro(SUB_WORD[k] ?? cap(k), s[k], MONO.has(k))), ro('Read on', ed.was?.readOn === 'anywhere' || ed.was?.readOn == null ? 'Anywhere' : ed.was.readOn, false)];
-  return `<span class="pe-fld${ed.faults?.source?.length || ed.faults?.readOn?.length ? ' bad' : ''}" data-fld="source"><details class="lc-more pe-src fold" data-k="pe-src"><summary>Source and question</summary><span class="pe-sub">${rows.join('')}</span></details>${faultHtml(ed, 'source')}${faultHtml(ed, 'readOn')}</span>`;
+  return `<span class="pe-fld${ed.faults?.source?.length || ed.faults?.readOn?.length ? ' bad' : ''}" data-fld="source"><details class="lc-more pe-src fold" data-k="pe-src" data-keep-open><summary>Source and question</summary><span class="pe-sub">${rows.join('')}</span></details>${faultHtml(ed, 'source')}${faultHtml(ed, 'readOn')}</span>`;
 }
 export function proofFormHtml(l, ed, now) {
   const d = ed.draft, own = ownWords(ed, now);
-  const head = `<span class="lc-h">${markHtml(l)}<span><b>${esc(l.text)}</b></span></span>`;
+  const p = panelModel({ ...l, card: { ...l.card, spec: ed.was } });
+  const head = headHtml(p) + tabsHtml({ tabs: p.tabs.map(t => (t.id === 'proof' ? { ...t, sub: 'Editing' } : t)), selected: 'proof', disabled: true });
   const msg = ed.faults?.save?.length || ed.msg ? `<span class="pe-fault" role="alert">${esc(ed.msg ?? cap(ed.faults.save.map(x => x.reason).join('; ')))}</span>` : '';
-  return `${head}${trackHtml(l, ed.was, now, true)}<span class="lc-sec"><span class="pe-form">${target(ed, d, own.target)}${windowFld(ed, d, own.window)}${trigger(ed, d)}${sourceFoldHtml(ed)}</span></span>`
+  return `${head}<span class="lc-sec"><span class="pe-form">${target(ed, d, own.target)}${windowFld(ed, d, own.window)}${trigger(ed, d)}${sourceFoldHtml(ed)}</span></span>`
     + `<span class="pe-foot">${msg}<button type="button" class="btn sm ghost" data-act="pedit:cancel">Cancel</button><button type="button" class="btn sm acc" data-act="pedit:save"${ed.sending ? ' disabled' : ''}>${ed.sending ? 'Saving…' : 'Save'}</button></span>`;
 }

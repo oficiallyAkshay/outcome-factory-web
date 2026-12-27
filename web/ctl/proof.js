@@ -8,7 +8,7 @@ import { S, invalidate, afterDraw } from '../core/store.js';
 import { post } from '../core/api.js';
 import { register, on } from '../core/dispatch.js';
 import { derive } from '../core/model.js';
-import { useLineEditor, refreshLineCard, lineBox, keepLineCard } from '../card/hover.js';
+import { useLineEditor, useDetailReader, refreshLineCard, lineBox, keepLineCard } from '../card/hover.js';
 import { draftOf, proofFrom, faultsOf } from '../model/proof-edit.js';
 import { proofFormHtml, ownWords } from '../card/proof-form.js';
 import { plain } from '../model/outcomes.js';
@@ -95,7 +95,7 @@ const OLD_ENGINE = 'This engine cannot check a proof on demand yet.';
 export async function checkNow(of, n, wait = CHECK_WAIT_MS) {
   const k = `${of}:${n}`;
   if (!of || !Number.isInteger(n) || S.pcheck[k]?.busy) return false;
-  S.pcheck[k] = { busy: true }; refreshLineCard();
+  S.pcheck[k] = { busy: true, since: Date.now() }; refreshLineCard();
   let timer;
   try {
     const late = new Promise((_, no) => { timer = setTimeout(() => no(new Error('the engine did not answer')), wait); });
@@ -118,6 +118,7 @@ register('pcheck', ({ e, el }) => {
   return checkNow(box?.dataset.of, +box?.dataset.n);
 });
 
+useDetailReader(ids => freshen(ids).then(changed => { if (changed) { refreshLineCard(); afterDraw(refreshLineCard); } }, () => {}));
 useLineEditor({ at: () => (S.pedit ? { of: S.pedit.of, n: S.pedit.n } : null), html: l => proofFormHtml(l, S.pedit, Date.now()), end: () => { S.pedit = null; } });
 register('pedit', ({ e, args, el, data }) => {
   e.preventDefault();

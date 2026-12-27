@@ -1,7 +1,7 @@
 // Times in markup, one place. A relative time or a live duration never reaches markup as text: a view writes rel(at, mode), an empty
 // <span data-since data-mode>, and the page's one ticker fills it (core/mount.js fillTimes). So a view draws the same HTML at any clock
 // (docs/architecture/front-end.md, rule 1). The text functions (ago, dur, when ...) are pure and live in model/words.js: the clock is an argument.
-import { ago, dur, counter, dayLabel, when, doneAbout, greeting } from '../model/words.js';
+import { ago, dur, counter, dayLabel, when, doneAbout, greeting, short } from '../model/words.js';
 import { esc } from './html.js';
 
 // What each data-mode says. since is a moment (ms), except for mode "eta", where it is the time left.
@@ -13,6 +13,9 @@ export const MODES = {
   when: (since, now) => when(since, now),
   sum: (since, now, el) => dur(Number(el?.dataset?.base ?? 0) + Number(el?.dataset?.n ?? 0) * now - since), // a total over runs still going: base + the sum of (now - start)
   eta: (since, now) => doneAbout(now + since, now),
+  sago: (since, now) => `${short(now - since)} ago`, // the step panel: 32m ago
+  sfor: (since, now) => short(now - since), // the step panel: queued or checking for 41s
+  soon: (since, now) => (since > now ? `Next in ${short(since - now)}` : 'Due now'), // the step panel: its next check
   greet: (_since, now) => greeting(now),
   age: (since, now) => `Updated ${dur(Math.max(0, now - since))} ago`, // Home: how old the figures are, counting
   next: (since, now) => (since > now ? `next in about ${dur(since - now)}` : 'next is late'), // Home: the time to the next update; past it, the source is late

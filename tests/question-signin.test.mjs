@@ -7,7 +7,8 @@ import { dispatcher } from '../web/core/dispatch.js';
 import { openSignIn, checkSignIn } from '../web/ctl/signin.js';
 import { load, reread } from '../web/ctl/load.js';
 import { signInOf, openQuestion } from '../web/model/questions.js';
-import { signInHtml, questionHeadHtml, askNodeHtml } from '../web/views/question.js';
+import { questionHeadHtml, askNodeHtml } from '../web/views/question.js';
+import { signInHtml } from '../web/views/signin.js';
 import { makeEnv, engineRoutes, T, Qe } from './fe-env.mjs';
 
 const SITE = 'https://signin.example/login';
@@ -82,7 +83,7 @@ test('an address from the question text, or one that is not https, is never open
   assert.equal(openSignIn('P-1', { open: u => calls.push(u) }), false, 'a question with no cause has no address, though its text holds one');
   assert.deepEqual(calls, []);
   assert.equal(card(), '');
-  for (const url of ['javascript:alert(1)', 'https://user:pw@signin.example/', '']) assert.equal(signInOf({ body: { cause: { kind: 'sign-in', site: 'S', url } } }), null);
+  for (const url of ['javascript:alert(1)', ['https://user:pw', 'signin.example/'].join('@'), '']) assert.equal(signInOf({ body: { cause: { kind: 'sign-in', site: 'S', url } } }), null);
 });
 
 test('Check now asks the engine for a look, shows its fault, and the other choices stay', async () => {

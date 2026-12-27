@@ -1,4 +1,4 @@
-// The sign-in card of a question (views/question.js signInHtml): Open <site> and Check now.
+// The sign-in card of a question (views/signin.js signInHtml): Open <site> and Check now.
 // Open <site> opens the sign-in address the engine's settings gave (body.cause.url, https only: model/questions.js signInOf), never an
 // address from the question's text, in the owner's own Chrome: inside the app the Mac app is asked by name (bridge message chrome); in a
 // browser the link opens as any link does. Check now asks the engine to look again (POST tickets/{id}/signin-look); the card closes by itself.

@@ -74,7 +74,7 @@ export function graphData(outs = [], { filter = 'open', hideDone = false, show =
     const running = new Set(outs.flatMap(x => (x.live ?? []).map(l => l.t.id))), cx = { ...(ctx ?? noCtx()), live: running };
     const named = (b, via) => { const t = lookup(b); return { id: b, title: t ? cap(plain(t.title ?? b)) : null, stage: t ? cellOf(t, cx) : null, ...(via ? { via } : {}) }; };
     const holds = k => (k.stage === 'ready' || k.stage === 'new') && !live.has(k.id) ? openWaits(k, lookup, named) : [];
-    const nodes = o.kids.map(k => ({ id: k.id, kind: 'ticket', key: k.id, outcome: o.id, fy: forYou(k, ctx), title: plain(k.title ?? k.id), stage: live.has(k.id) ? 'live' : k.stage, why: k.stage === 'held' ? k.why ?? null : null, reading: k.stage === 'waiting' && !!cx.reading?.has(k.id), col: stageCol(k), repo: k.repo ?? null, lane: k.lane ?? null, job: k.job ?? null, roles: k.roles ?? null,
+    const nodes = o.kids.map(k => ({ id: k.id, kind: 'ticket', key: k.id, outcome: o.id, fy: forYou(k, ctx), title: plain(k.title ?? k.id), stage: live.has(k.id) ? 'live' : k.stage, why: k.stage === 'held' ? k.why ?? null : null, now: k.now ?? null, reading: k.stage === 'waiting' && !!cx.reading?.has(k.id), col: stageCol(k), repo: k.repo ?? null, lane: k.lane ?? null, job: k.job ?? null, roles: k.roles ?? null,
       face: ticketFace(k, { byId, run: live.get(k.id), now }), holds: holds(k) }));
     const have = new Set(nodes.map(n => n.id)), links = [];
     for (const k of o.kids) for (const b of k.blockers ?? []) {

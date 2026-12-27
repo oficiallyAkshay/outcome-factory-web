@@ -15,6 +15,7 @@ const css = readFileSync(join(web, 'app.css'), 'utf8');
 const rule = sel => (css.match(new RegExp(`(?:^|\\n)\\s*${sel.replace(/[.\[\]]/g, '\\$&')}\\s*\\{([^}]*)\\}`)) ?? [])[1] ?? '';
 
 test('the base tab strip never wraps a label and scrolls sideways when tabs do not fit', () => {
+  assert.match(rule('.ptabs'), /flex:\s*none|flex-shrink:\s*0/, 'the strip keeps its full height in the pane column');
   assert.match(rule('.ptabs a'), /white-space:\s*nowrap/, 'a tab label stays on one line');
   assert.match(rule('.ptabs'), /overflow-x:\s*auto/, 'a strip that is too narrow scrolls');
   assert.match(rule('.ptabs a'), /flex:\s*none/, 'a tab never shrinks below its label');
@@ -26,7 +27,9 @@ const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascrip
 const READ = `(() => {
   const nav = document.querySelector('.gside .ptabs'); if (!nav) return null;
   const tabs = [...nav.querySelectorAll('a')].map(a => ({ t: a.textContent.trim(), h: Math.round(a.getBoundingClientRect().height), lh: parseFloat(getComputedStyle(a).lineHeight) || 0 }));
-  return { tabs, needs: tabs.some(x => x.t.startsWith('Needs you')), scroll: nav.scrollWidth > nav.clientWidth };
+  const cs = getComputedStyle(nav), pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+  const hits = [...nav.querySelectorAll('a')].map(a => { a.scrollIntoView({ inline: 'center', block: 'nearest' }); const r = a.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === a; });
+  return { tabs, hits, strip: nav.getBoundingClientRect().height, pad, needs: tabs.some(x => x.t.startsWith('Needs you')), scroll: nav.scrollWidth > nav.clientWidth };
 })()`;
 
 test('at a 400 px pane no tab label spans two lines', { skip: !chrome && 'no Chrome here', timeout: 120000 }, async () => {
@@ -57,6 +60,11 @@ test('at a 400 px pane no tab label spans two lines', { skip: !chrome && 'no Chr
     await new Promise(r => setTimeout(r, 500));
     const r = await evalIn(READ);
     assert.ok(r, 'the pane draws its tab strip');
+    assert.ok(r.needs, 'a Needs you tab with its count is present');
+    assert.ok(r.tabs.length >= 5, `all tabs are drawn (${r.tabs.length})`);
+    const tall = Math.max(...r.tabs.map(x => x.h));
+    assert.ok(r.strip >= r.pad + tall, `the strip is as tall as its padding plus a tab (${r.strip} px)`);
+    r.hits.forEach((ok, i) => assert.ok(ok, `a click at the centre of tab "${r.tabs[i].t}" lands on it`));
     for (const t of r.tabs) assert.ok(t.h < t.lh * 1.8, `tab "${t.t}" stays on one line (${t.h} px high)`);
   } finally { proc.kill(); srv.close(); try { rmSync(prof, { recursive: true, force: true, maxRetries: 5 }); } catch { /* temp */ } }
 });

@@ -1970,6 +1970,8 @@ enum UpdateText {
 
   /// A failed automatic update is retried every 5 minutes with the same cause: report and show it once for each cause.
   static func shouldReportFailure(_ why: String, last: String?) -> Bool { why != last }
+  /// True while the feed still names the build whose install failed: it is not downloaded again until a newer build is out.
+  static func skipsFailedBuild(_ build: String, failed: String?) -> Bool { failed == build }
 
   struct Seen: Equatable { var note: String?, store: String? }
 

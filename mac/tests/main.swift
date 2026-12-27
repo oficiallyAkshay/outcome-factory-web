@@ -789,6 +789,7 @@ do {
   check(UpdateText.shouldReportFailure("The download failed.", last: nil), "the first failure is reported")
   check(!UpdateText.shouldReportFailure("The download failed.", last: "The download failed."), "the same failure again is not")
   check(UpdateText.shouldReportFailure("The update feed is not readable.", last: "The download failed."), "another cause is")
+  check(UpdateText.skipsFailedBuild("7", failed: "7") && !UpdateText.skipsFailedBuild("8", failed: "7") && !UpdateText.skipsFailedBuild("7", failed: nil), "a failed build is skipped until a newer one is out")
 }
 
 // ---- A downloaded front end must be signed by the key built into the app ----

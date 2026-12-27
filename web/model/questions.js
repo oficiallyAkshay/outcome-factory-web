@@ -31,7 +31,7 @@ export function previewOf(q, { phone = false, busy = null } = {}) {
   try { const u = new URL(String(p.url ?? '')); if (/^https?:$/.test(u.protocol)) { href = u.href; host = u.hostname; } } catch { /* no address yet */ }
   const state = ['starting', 'ready', 'failed'].includes(p.state) ? p.state : 'idle';
   const word = busy === 'starting' && state !== 'ready' ? 'starting' : state === 'ready' && !href ? 'starting' : state;
-  const away = phone && (p.local === true || (href && LOOP.test(host)));
+  const away = phone && (p['local'] === true || (href && LOOP.test(host)));
   return { state: word, href, away: !!away, busy, error: String(p.error ?? '').split('\n')[0].trim().slice(0, 200) || 'The preview did not start.', output: String(p.output ?? '').trim().slice(-4000) };
 }
 
@@ -40,6 +40,7 @@ export function rounds(entries = []) {
   return entries.filter(e => e.kind === 'question').map(q => ({
     round: q.round, at: q.at, text: q.body?.text ?? '', choices: q.body?.choices ?? [], suggestion: q.body?.suggestion ?? null,
     ...(q.body?.page ? { page: q.body.page } : {}),
+    ...(q.body?.preview ? { preview: q.body.preview } : {}),
     answer: entries.find(e => e.kind === 'answer' && e.round === q.round) ?? null,
     ...(q.body?.attachments?.length ? { attachments: q.body.attachments } : {}),
   }));

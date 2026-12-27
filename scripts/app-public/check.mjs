@@ -8,8 +8,9 @@
 //   { "at": "<ISO time>", "ownerSettings": { "<key>": "<value>" } }   (path: --saved, else env OF_CONFIG_SAVED)
 // works [<group>]: how many items of the group have no evidence yet (no group: all). Groups: workflows (one item for each
 //   file of .github/workflows), jobs (the page release, the app release, both alert jobs, the traffic count) fork (a pull
-//   request from a fork starts no job that can read a secret) and install (the download answers with no sign-in, the app opens
-//   with no security warning, the first screen shows). The private evidence file (--evidence, else env OF_WORKS_EVIDENCE):
+//   request from a fork starts no job that can read a secret), install (the download answers with no sign-in, the app opens
+//   with no security warning, the first screen shows) and old-app (the oldest app still in use took the page update and
+//   the app update, and the old repository name reaches the new one). The private evidence file (--evidence, else env OF_WORKS_EVIDENCE):
 //   { "items": { "<item>": { "link": "<run, log or settings link>", "at": "<ISO time>" } } }. An item counts as seen only with a
 //   link and a time after the switch to the protected release environment. It prints 999, never 0, when the file or the
 //   workflow folder could not be read, or when its own planted missing item was not counted.
@@ -25,6 +26,7 @@ const MAX_AGE_MS = 60 * 60 * 1000;
 export const SWITCH_AT = '2026-12-25T04:56:31Z';
 export const INSTALL = ['install:download', 'install:open', 'install:first-screen'];
 export const JOBS = ['job:page-release', 'job:app-release', 'job:page-alert', 'job:app-alert', 'job:traffic-count'];
+export const OLD_APP = ['old-app:page-update', 'old-app:app-update', 'old-app:redirect'];
 const here = dirname(fileURLToPath(import.meta.url));
 let nonce = 0;
 
@@ -79,7 +81,7 @@ export async function config({ saved, tree = join(here, '../..'), now = Date.now
 // The items of every group, from the workflow files of the tree.
 export function items(tree = join(here, '../..')) {
   const files = readdirSync(join(tree, '.github/workflows')).filter(f => /\.ya?ml$/.test(f));
-  return { workflows: files.map(f => 'workflow:' + f.replace(/\.ya?ml$/, '')), jobs: JOBS, fork: ['fork:no-secret-no-deploy'], install: INSTALL };
+  return { workflows: files.map(f => 'workflow:' + f.replace(/\.ya?ml$/, '')), jobs: JOBS, fork: ['fork:no-secret-no-deploy'], install: INSTALL, 'old-app': OLD_APP };
 }
 
 export function works({ group, evidence, tree, now = Date.now() } = {}) {

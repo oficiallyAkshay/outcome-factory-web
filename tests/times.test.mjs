@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { get, post, optional, getText, postFile, configure, sendTimes } from '../web/core/api.js';
-import { configureTimes, heldRows, clearRows, clicked, drawn, LEFT_OUT, leftOut, routeOf } from '../web/core/times.js';
+import { configureTimes, heldRows, clearRows, clicked, drawn, LEFT_OUT, leftOut, routeOf, flushTimes, sendFaults } from '../web/core/times.js';
+import { send, retryNow, closeWindow } from '../web/core/save.js';
 import { scan } from '../scripts/api-routes.mjs';
 
 // A clock the test moves, a store that is a map, a fetch that answers after the clock has moved by `took`.
@@ -168,4 +169,117 @@ test('a save carries the jobs running when it was made; a refused or failed save
   await assert.rejects(post('jobs', {}));
   assert.deepEqual(heldRows().map(x => [x.kind, x.ok, x.jobs, Object.keys(x).sort().join()]), [
     ['save', true, 4, 'at,jobs,kind,ms,ok,what'], ['save', false, 0, 'at,jobs,kind,ms,ok,what'], ['restart', false, 0, 'at,jobs,kind,ms,ok,what']]);
+});
+
+test('a burst of reads never pushes a save out of the rows the window holds', async () => {
+  const r = rig();
+  await post('config', { paused: true });
+  for (let i = 0; i < 700; i++) await get(`stats?n=${i}`);
+  const rows = r.rows();
+  assert.ok(rows.length <= 500, 'the window keeps at most 500 rows');
+  assert.equal(rows.filter(x => x.kind === 'save').length, 1, 'the save is still held');
+});
+
+test('in the Mac app a window the page calls hidden still times its saves and clicks; asleep does not', async () => {
+  const { hiddenNow } = await import('../web/core/times.js');
+  assert.equal(hiddenNow({ app: true, sleeping: false, visibility: 'hidden' }), false);
+  assert.equal(hiddenNow({ app: true, sleeping: true, visibility: 'visible' }), true);
+  assert.equal(hiddenNow({ app: false, sleeping: false, visibility: 'hidden' }), true);
+});
+
+test('a window whose storage refuses every write still sends its save and draw rows', async () => {
+  const sent = []; let t = 1000;
+  configureTimes({ now: () => t, wall: () => 5, hidden: () => false, jobs: () => 4, after: () => ({ unref() {} }), raf: f => f(), store: () => ({ getItem: () => null, setItem() { throw new Error('full'); }, removeItem() {} }) });
+  clearRows();
+  configure({ base: '', token: '', fetch: async (url, init = {}) => {
+    const path = String(url).replace(/^.*?\/api\//, '');
+    if (path.startsWith('window-times')) { sent.push(...JSON.parse(init.body).rows); return { ok: true, status: 200, json: async () => ({}) }; }
+    t += 30; return { ok: path !== 'tickets/T-1/note', status: path !== 'tickets/T-1/note' ? 200 : 409, json: async () => ({ error: 'no' }) };
+  } });
+  await post('tickets/T-1/answer', { a: 1 });
+  await post('tickets/T-1/note', { a: 1 }).catch(() => {});
+  clicked(); t += 20; drawn({ view: 'home' });
+  assert.equal(await sendTimes(), true);
+  assert.deepEqual(sent.map(({ kind, what, ok, jobs }) => ({ kind, what, ok, jobs })), [
+    { kind: 'save', what: 'POST tickets/{id}/answer', ok: true, jobs: 4 },
+    { kind: 'save', what: 'POST tickets/{id}/note', ok: false, jobs: 4 },
+    { kind: 'draw', what: 'page home', ok: true, jobs: 4 }]);
+  clearRows();
+});
+
+test('a save made while the window was awake is timed even when the window falls asleep before the engine confirms it', async () => {
+  const r = rig({ took: { config: 40 } });
+  configureTimes({ jobs: () => 4 });
+  const slow = post('config', { paused: true });
+  r.hide(true); // the window hides while the save is on its way
+  await slow;
+  const read = get('stats'); await read;
+  assert.deepEqual(heldRows().map(x => [x.kind, x.ok, x.jobs, x.ms]), [['save', true, 4, 40]], 'the save is kept; a read ended while hidden is not');
+  configureTimes({ jobs: () => 0 });
+});
+
+test('a save that waits for the engine and then lands is timed from the click to the confirmation, once as a save', async () => {
+  const r = rig();
+  let n = 0;
+  configure({ base: '', token: '', fetch: async () => { n++; if (n === 1) { r.tick(100); throw new TypeError('refused'); } r.tick(40); return { ok: true, status: 200, json: async () => ({}) }; } });
+  const p = send('config', { paused: true }, 'POST');
+  await new Promise(res => setTimeout(res, 5)); // the first try failed: the save waits
+  r.tick(900); retryNow();
+  await p;
+  const saves = heldRows().filter(x => x.kind === 'save');
+  assert.deepEqual(saves.map(x => [x.ms, x.ok]), [[1040, true]], 'the whole wait is in the time of the one save row');
+  closeWindow(); configureTimes({ jobs: () => 0 });
+});
+
+test('one row the engine refuses never blocks the rows after it: it is found, dropped, counted and logged', async () => {
+  const r = rig();
+  for (let i = 0; i < 7; i++) { clicked(); r.tick(5 + i); drawn({ view: 'home' }); r.frames(); }
+  const bad = heldRows()[3];
+  const warned = []; const warn = console.warn; console.warn = m => warned.push(m);
+  let out;
+  try {
+    out = await flushTimes(async rows => (rows.includes(bad) ? { ok: false, status: 400, reason: 'bad row' } : { ok: true }));
+  } finally { console.warn = warn; }
+  assert.equal(out, true);
+  assert.equal(r.rows().length, 0, 'every good row left the storage');
+  assert.equal(sendFaults().refused, 1);
+  assert.deepEqual(sendFaults().last, { status: 400, reason: 'bad row', what: 'page home', kind: 'draw' });
+  assert.equal(warned.length, 1);
+  assert.match(warned[0], /refused one row/);
+});
+
+test('a refusal that is not about a row (token, route not there, engine away) keeps every row and drops none', async () => {
+  const r = rig();
+  for (let i = 0; i < 3; i++) { clicked(); r.tick(5); drawn({ view: 'home' }); r.frames(); }
+  for (const status of [401, 404, 405, 500]) assert.equal(await flushTimes(async () => ({ ok: false, status })), false);
+  assert.equal(r.rows().length, 3);
+});
+
+test('rows an older window kept (a ts for the time, extra fields, no kind) are mended or dropped before they are sent', async () => {
+  rig();
+  const store = new Map([['of.window-times', JSON.stringify([
+    { ts: 77, kind: 'read', ms: 4, jobs: 1, ok: true, what: 'GET stats', extra: 1 },
+    { kind: 'read', ms: 4, what: 'GET stats' },
+    { at: 8, kind: 'save', ms: 9.4, jobs: 0, ok: false, what: 'POST config' },
+  ])]]);
+  configureTimes({ store: () => ({ getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: k => store.delete(k) }) });
+  const sent = [];
+  assert.equal(await flushTimes(async rows => { sent.push(...rows); return true; }), true);
+  assert.deepEqual(sent, [
+    { at: 77, kind: 'read', ms: 4, jobs: 1, ok: true, what: 'GET stats' },
+    { at: 8, kind: 'save', ms: 9, jobs: 0, ok: false, what: 'POST config' },
+  ]);
+  assert.ok(sendFaults().malformed >= 1);
+});
+
+test('through the real route call a 400 from the engine drops only the refused row', async () => {
+  const r = rig();
+  await get('stats'); await post('config', {}); await get('lanes');
+  configure({ fetch: async (url, init = {}) => {
+    if (!String(url).includes('window-times')) return { ok: true, status: 200, json: async () => ({}) };
+    const rows = JSON.parse(init.body).rows;
+    return rows.some(x => x.what === 'POST config') ? { ok: false, status: 400, json: async () => ({ error: 'what refused' }) } : { ok: true, status: 200, json: async () => ({}) };
+  } });
+  assert.equal(await sendTimes(), true);
+  assert.equal(r.rows().length, 0);
 });

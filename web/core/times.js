@@ -6,7 +6,16 @@
 import { TIMES_SEND_MS, TIMES_READ_LIMIT_MS, TIMES_STOPPED_MS, TIMES_AWAY_MS, TIMES_CLICK_STALE_MS, TIMES_CLICK_IDLE_MS } from './timing.js';
 import { KEYS, local, kept, set, remove } from './persist.js';
 
-const KEEP_ROWS = 500; // the window keeps this many unsent rows; the oldest go first
+const KEEP_ROWS = 500; // the window keeps this many unsent rows
+// Over the limit, reads and polls go first (the oldest first): a page change makes hundreds of reads, and they must never push out the
+// few saves and clicks between two sends. Only when no read is left does the oldest row of any kind go.
+const trim = rows => {
+  let over = rows.length - KEEP_ROWS;
+  if (over <= 0) return rows;
+  const out = [];
+  for (const r of rows) { if (over > 0 && (r.kind === 'read' || r.kind === 'poll')) over--; else out.push(r); }
+  return over > 0 ? out.slice(over) : out;
+};
 
 // The routes of the window that are NOT timed, in one list: they are slow by nature (a planner or chat answer, an install, a sign-in, a read that
 // must ask GitHub or another service) and would only fill the count. `METHOD path`, a * is one path part, a query is ignored.
@@ -26,48 +35,55 @@ export const leftOut = (method, path) => OUT.some(o => o.m === method && o.re.te
 // The route as the row names it: ids as {id}.
 export const routeOf = (method, path) => `${method} ${clean(path).replace(/^(tickets|outcomes|lessons|lanes|streams|reports|roles|integrations)\/(?!order$)[^/]+/, '$1/{id}/').replace(/\/\/+/g, '/').replace(/\/$/, '').replace(/\/lines\/[^/]+/, '/lines/{id}').replace(/\/layout\/[^/]+\/[^/]+$/, '/layout/{id}/{id}')}`;
 
+// Hidden means asleep. In the Mac app the page's own visibility says 'hidden' for a window the app draws offscreen, which dropped every save and click
+// row; there the app's own word (ctl/sleep.js, `asleep`) is the one that counts. A browser tab has only its visibility.
+export const hiddenNow = ({ app, sleeping, visibility }) => (app ? !!sleeping : visibility === 'hidden');
+const isHidden = () => hiddenNow({ app: !!globalThis.webkit?.messageHandlers?.of, sleeping: env.asleep(), visibility: globalThis.document?.visibilityState });
 const realTimeout = globalThis.setTimeout.bind(globalThis); // kept at load: a page or a test that swaps the clock's timers never sees this one
-let env = { jobs: () => 0, version: () => 0, now: () => globalThis.performance?.now?.() ?? Date.now(), wall: () => new Date().getTime(), store: () => local(), hidden: () => globalThis.document?.visibilityState === 'hidden', raf: f => (globalThis.requestAnimationFrame ?? (g => setTimeout(g, 16)))(f), after: (f, ms) => realTimeout(f, ms) };
+let env = { asleep: () => false, jobs: () => 0, version: () => 0, now: () => globalThis.performance?.now?.() ?? Date.now(), wall: () => new Date().getTime(), store: () => local(), hidden: () => isHidden(), raf: f => (globalThis.requestAnimationFrame ?? (g => setTimeout(g, 16)))(f), after: (f, ms) => realTimeout(f, ms) };
 export const configureTimes = (o = {}) => { env = { ...env, ...o }; };
 // The rows are parsed from the store once and written back in one write for a burst of calls: a page change makes hundreds of reads,
 // and parsing and writing the whole list for each of them was most of the time a click took on a big board.
-let last = null, pendingRows = null, flushing = false; // last: { raw, rows } as the store holds them; pendingRows: rows not yet written
+let last = null, pendingRows = null, flushing = false, memoryRows = null; // memoryRows: the rows kept here when the store refuses them // last: { raw, rows } as the store holds them; pendingRows: rows not yet written
 const load = () => {
   if (pendingRows) return pendingRows;
   const raw = kept(KEYS.windowTimes, env.store());
+  if (memoryRows && raw === null) return memoryRows;
   if (last && last.raw === raw) return last.rows;
   let r = []; try { r = JSON.parse(raw ?? 'null'); } catch { /* a broken value is no rows */ }
   r = Array.isArray(r) ? r : [];
   last = { raw, rows: r };
   return r;
 };
-const save = rows => { // storage full or off: the rows of this minute are lost, the page is not
-  const kept_ = rows.slice(-KEEP_ROWS), raw = JSON.stringify(kept_);
-  if (set(KEYS.windowTimes, raw, env.store())) last = { raw, rows: kept_ };
+const save = rows => { // storage full or off: the rows stay in the window's memory until sent, the page is never hurt
+  const kept_ = trim(rows), raw = JSON.stringify(kept_);
+  if (set(KEYS.windowTimes, raw, env.store())) { last = { raw, rows: kept_ }; memoryRows = null; } else memoryRows = kept_.length ? kept_ : null;
 };
 const flushRows = () => { flushing = false; const rows = pendingRows; pendingRows = null; if (rows) save(rows); };
 export const heldRows = () => { flushRows(); return load(); };
-export const clearRows = () => { pendingRows = null; last = null; remove(KEYS.windowTimes, env.store()); };
+export const clearRows = () => { pendingRows = null; last = null; memoryRows = null; remove(KEYS.windowTimes, env.store()); };
 
+export const now = () => env.now();
 const jobsNow = () => { try { const n = Math.round(env.jobs()); return n > 0 ? n : 0; } catch { return 0; } }; // a count that cannot be read is 0: timing never throws into a click
 export function record(kind, what, ms, ok, jobs = jobsNow()) {
   if (!Number.isFinite(ms)) return;
   const at = env.wall();
-  pendingRows = [...load(), { at, kind, ms: Math.round(ms), jobs, ok: !!ok, what }].slice(-KEEP_ROWS);
+  pendingRows = trim([...load(), { at, kind, ms: Math.round(ms), jobs, ok: !!ok, what }]);
   if (!flushing) { flushing = true; env.after(flushRows, 250)?.unref?.(); }
 }
 
 // ---- A read or a save: from the ask to the full answer ------------------------------------------------------------
 const pending = new Set(); // (a read the page stopped by a page change aborts its fetch: AbortError below)
 // Start timing one call. `done(outcome)` ends it: { ok } or { error } (a thrown error, with `status` when the engine answered). Returns done.
-export function timeCall(method, path, { poll = false } = {}) {
+export function timeCall(method, path, { poll = false, since } = {}) {
   if (leftOut(method, path)) return () => {};
-  const route = routeOf(method, path), t0 = env.now(), hidden0 = env.hidden(), jobs0 = jobsNow();
+  // `since`: a save sent again after the engine was away keeps the time of the click, so its row is the whole wait to the confirmation
+  const route = routeOf(method, path), t0 = since ?? env.now(), hidden0 = env.hidden(), jobs0 = jobsNow();
   const c = { settled: false, t0 };
   const kindOf = (away) => (method === 'GET' ? (poll ? 'poll' : 'read') : away ? 'restart' : 'save');
   const finish = (ok, away, ms = env.now() - t0) => {
     if (c.settled) return; c.settled = true; pending.delete(c); clearTimeout(c.timer);
-    if (!hidden0 && !env.hidden()) record(kindOf(away), route, ms, ok, jobs0); // a time taken while the window is hidden is never sent
+    if (!hidden0 && (method !== 'GET' || !env.hidden())) record(kindOf(away), route, ms, ok, jobs0); // a time taken while the window is hidden is never sent; a save made awake still counts when the window falls asleep before the engine confirms it
   };
   c.stop = () => { if (env.now() - t0 >= TIMES_STOPPED_MS) finish(false, false); else { c.settled = true; pending.delete(c); clearTimeout(c.timer); } };
   c.timer = env.after(() => finish(false, false, TIMES_READ_LIMIT_MS), TIMES_READ_LIMIT_MS); c.timer?.unref?.();
@@ -110,18 +126,50 @@ export function drawn({ view, placeholder = false, failed = false } = {}) {
 // ---- Sending ------------------------------------------------------------------------------------------------------
 let sending = false;
 const BATCH_ROWS = 50; // a post holds this many rows at most: small batches, so a long gap never makes one big post
-// `send(rows)` answers true when the engine took them; only then are they dropped. Rows made while it was away go with the next try.
-// A failed or refused batch is dropped from this try (the rows stay in storage for the next minute); there is no retry loop.
+const KINDS = new Set(['read', 'poll', 'save', 'restart', 'draw']);
+const REFUSED = new Set([400, 413, 422]); // the engine read the batch and said no to its rows: one bad row must never hold the rest back
+// One row as the engine takes it: exactly at, kind, ms, jobs, ok and what. A row an older window kept in its storage (a `ts` for the time,
+// an extra field) is mended; one that cannot be mended is null. The engine refuses a whole batch for one bad row, and a bad row at the head
+// of the storage was refused again every minute, so nothing after it ever landed.
+export function cleanRow(r) {
+  if (!r || typeof r !== 'object') return null;
+  const at = Number.isFinite(r.at) ? r.at : r.ts, ms = Math.round(r.ms), jobs = Math.round(r.jobs ?? 0);
+  if (!Number.isFinite(at) || !Number.isFinite(ms) || ms < 0 || !KINDS.has(r.kind) || typeof r.what !== 'string' || !r.what) return null;
+  return { at, kind: r.kind, ms, jobs: jobs > 0 ? jobs : 0, ok: !!r.ok, what: r.what };
+}
+// What the sending has met, for the page and the next break to show: rows the engine refused, and rows never sent for being malformed.
+const seen = { refused: 0, malformed: 0, last: null };
+export const sendFaults = () => ({ ...seen });
+const answer = a => (a && typeof a === 'object' ? a : { ok: !!a });
+// `send(rows)` answers true, or false, or { ok, status, reason }. A refused batch (400, 413, 422) is split in halves until the refused row stands
+// alone; that row is dropped and counted, the others go. Any other failure (the engine away, a token, a route not there yet) keeps every unsent row.
+async function deliver(batch, send, drop) {
+  const res = answer(await send(batch));
+  if (res.ok) { drop(batch.length); return true; }
+  if (!REFUSED.has(res.status)) return false;
+  if (batch.length === 1) {
+    seen.refused++; seen.last = { status: res.status, reason: res.reason ?? null, what: batch[0].what, kind: batch[0].kind };
+    globalThis.console?.warn?.(`window times: the engine refused one row (HTTP ${res.status}${res.reason ? `: ${res.reason}` : ''}); it was dropped: ${batch[0].kind} ${batch[0].what}`);
+    drop(1); return true;
+  }
+  const mid = batch.length >> 1;
+  return (await deliver(batch.slice(0, mid), send, drop)) && (await deliver(batch.slice(mid), send, drop));
+}
 export async function flushTimes(send) {
   if (sending) return false;
   flushRows();
   if (!load().length) return true;
   sending = true;
   try {
+    const all = load(), mended = all.map(cleanRow).filter(Boolean);
+    if (mended.length !== all.length || all.some((r, i) => r !== all[i] || Object.keys(r).length !== 6)) {
+      seen.malformed += all.length - mended.length;
+      if (all.length !== mended.length) globalThis.console?.warn?.(`window times: ${all.length - mended.length} malformed row(s) dropped before sending`);
+      save(mended);
+    }
+    const drop = n => save(load().slice(n));
     while (load().length) {
-      const batch = load().slice(0, BATCH_ROWS);
-      if (!(await send(batch))) return false;
-      save(load().slice(batch.length));
+      if (!(await deliver(load().slice(0, BATCH_ROWS), send, drop))) return false;
     }
     return true;
   } catch { return false; } finally { sending = false; }

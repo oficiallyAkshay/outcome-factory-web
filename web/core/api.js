@@ -58,7 +58,7 @@ let gen = 0;
 export const dataGen = () => gen;
 export const bumpData = () => { gen++; };
 // `key`: the save's one idempotency-key, the same each time the save is sent again (core/save.js); the engine stores a key once.
-export const post = (path, body, method = 'POST', { key } = {}) => timed(method, path, () => write(path, body, method, key));
+export const post = (path, body, method = 'POST', { key, since } = {}) => timed(method, path, () => write(path, body, method, key), { since });
 async function write(path, body, method, key) {
   gen++;
   try {
@@ -76,8 +76,15 @@ export async function report(path, body) {
 }
 
 // The timing rows go to the engine in one write; the engine answering is the only thing that drops them from the window's storage.
-export const sendTimes = () => flushTimes(rows => report('window-times', { rows }));
-export const startSendingTimes = () => startTimes(rows => report('window-times', { rows }));
+// A refused batch is told apart from an engine that is away: its status and reason go to the sender, which drops only the refused row.
+async function postRows(rows) {
+  try {
+    const r = await call(`${base()}/api/window-times`, () => ({ method: 'POST', headers: auth({ 'content-type': 'application/json' }), body: JSON.stringify({ rows }) }));
+    return r.ok ? { ok: true } : { ok: false, status: r.status, reason: await errorReason(r) };
+  } catch { return { ok: false }; }
+}
+export const sendTimes = () => flushTimes(postRows);
+export const startSendingTimes = () => startTimes(postRows);
 
 // A file's own bytes (an attachment), its type in the header, the name in the path's query. A File or Blob goes as its bytes in an
 // ArrayBuffer: the Mac app's page loads through its own scheme handler, and WebKit gives that handler no body for a Blob (the engine got 0 bytes).

@@ -1,0 +1,55 @@
+# Records every screen and a fixed list of clicks and keys at three sizes (scripts/front-end-check.mjs) and counts the differences
+# against the recording made first, before the front-end changes of this outcome. Free runner, no secret.
+# The recording is the release "front-end-baseline" of this repository (model.json). With none, this run makes it. Run by hand
+# with "rebaseline" to record the page again after a change that was meant to look different.
+# The result (result.json: the count and the model) and the pictures are kept as artifacts of the run, never in the repository.
+# `node scripts/front-end-check.mjs fetch` brings the newest result to the Mac, `same` reads it.
+name: front-end
+on:
+  push:
+    branches: [main]
+    paths: ['web/**', 'scripts/front-end-check.mjs', '.github/workflows/front-end.yml']
+  workflow_dispatch:
+    inputs:
+      rebaseline: { description: 'Record the page again as the new baseline', type: boolean, default: false }
+concurrency: { group: front-end, cancel-in-progress: false }
+permissions: { contents: write }
+jobs:
+  record:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Get the baseline
+        id: base
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REBASELINE: ${{ inputs.rebaseline }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/base"
+          if [ "$REBASELINE" != "true" ] && gh release download front-end-baseline -p model.json -D "$RUNNER_TEMP/base" 2>/dev/null; then
+            echo "have=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "have=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Record
+        env:
+          CHROME_BIN: /usr/bin/google-chrome
+          HAVE: ${{ steps.base.outputs.have }}
+        run: |
+          if [ "$HAVE" = "true" ]; then base="--baseline $RUNNER_TEMP/base/model.json"; else base=""; fi
+          node scripts/front-end-check.mjs record "$RUNNER_TEMP/out" $base 2>&1 | tee "$RUNNER_TEMP/record.log"
+      - name: Keep the baseline
+        if: steps.base.outputs.have != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view front-end-baseline >/dev/null 2>&1 || gh release create front-end-baseline --prerelease --target "$GITHUB_SHA" --title "Front-end baseline" --notes "The page as recorded first: scripts/front-end-check.mjs compares every later run with model.json."
+          gh release upload front-end-baseline "$RUNNER_TEMP/out/model.json" --clobber
+      - uses: actions/upload-artifact@v4
+        with: { name: front-end-result, path: '${{ runner.temp }}/out/result.json', retention-days: 30 }
+      - uses: actions/upload-artifact@v4
+        with: { name: front-end-pictures, path: '${{ runner.temp }}/out/pictures', retention-days: 30 }

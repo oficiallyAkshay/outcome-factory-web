@@ -115,7 +115,7 @@ test('a slot change shows at once and goes back with the reason if the engine re
   assert.equal(seen[0], 4, 'the new count shows before the engine answers');
   assert.equal(H.slotErr?.startsWith('Could not change the slots'), true, 'the refusal is named');
   assert.match(H.slotErr, /12 slots/, 'with the engine\'s reason');
-  assert.equal(withSlots({ local: [null], limits: {} }, 'local', 5).heat.slots.local.settings, 5);
+  assert.equal(withSlots({ 'local': [null], limits: {} }, 'local', 5).heat.slots['local'].settings, 5);
   void env;
 });
 

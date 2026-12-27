@@ -4,8 +4,9 @@
 // Inside the macOS app (window.webkit.messageHandlers.of), the page reports its bar layout so the app can drag the window from it.
 import { inApp } from './core/bridge.js';
 import { pruneSeen } from './core/persist.js';
-import { S, onDraw, holdWhilePressed, version } from './core/store.js';
+import { S, onDraw, holdWhilePressed, version, asleep, invalidate } from './core/store.js';
 import { draw } from './draw.js';
+import { graphState } from './graph/camera.js';
 import { install } from './core/dispatch.js';
 import { restore, onRoute, settleRoute, routeListener } from './core/router.js';
 import { base, startSendingTimes } from './core/api.js';
@@ -57,6 +58,10 @@ attachZoom(document);
 wireCards();
 loadDeps();
 startClocks();
+{ // the page font swaps in late and changes how text wraps (ready can come before the swap, so loadingdone is the sign): every card and box is measured again once it is there, and a graph opens its first view again, since it was placed under tools that were a line taller in the fallback font
+  const again = () => { for (const st of graphState.scopes.values()) st.view = null; invalidate(); };
+  globalThis.document?.fonts?.ready?.then(again); globalThis.document?.fonts?.addEventListener?.('loadingdone', again);
+}
 
 // In the macOS app ⌘N is the menu key for a new outcome; in a browser it opens a window, so the page shows c.
 (async () => {
@@ -64,6 +69,7 @@ startClocks();
   // Sample lessons stand in through the api layer, and only for a demo, samples or ?fixture=lessons: a plain page asks the engine alone,
   // so an engine without the lessons route is told so (api.missing) and never answered with made-up rows.
   if (params.has('demo') || params.has('samples') || params.has('fixture')) (await import('./fixtures/lessons.js')).installLessonsFixture(base(), { fallback: params.get('fixture') !== 'lessons' });
+  configureTimes({ asleep, version, jobs: () => (S.runs ?? []).filter(r => r.state === 'running').length }); // the app's own word for a hidden window, and the jobs running when a click or save is made, which ride on its timing row (core/times.js)
   if (!params.has('demo')) startSendingTimes(); // the timing rows go to the engine about once a minute, from the first moment: a slow first read never holds them (core/times.js)
   restore(); // a reload keeps the page you were on
   routed();
@@ -72,7 +78,6 @@ startClocks();
   settleRoute(); // the redirects that need the outcomes (an outcome to open, the oldest question), once they are read
   startLive(params);
   startMeters();
-  configureTimes({ version, jobs: () => (S.runs ?? []).filter(r => r.state === 'running').length }); // the jobs running when a click is made ride on its timing row
   if (touring) startTour(params.get('tour')); // after the first read, so the sample is there
   else whatsNewBoot(); // What's new once after an update: it needs the engine's version from the first read
 })();

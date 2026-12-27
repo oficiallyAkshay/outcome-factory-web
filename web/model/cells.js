@@ -41,7 +41,7 @@ export const stateWords = (t, ctx) => (t?.stage === 'held' && t.why ? t.why[0].t
 // The head word of a cell's hover: a g cell whose reason is no merge or check says only Waiting.
 export const headWord = (c, why = null) => (c === 'g' && !onMerge(why) ? 'Waiting' : cellWord(c));
 
-// The letters of a list of tickets, sorted done first (order d r p q g x n).
+// The letters of a list of tickets, sorted done first (order d r a p q g x n).
 export const segOf = (tickets, ctx = {}) => (tickets ?? []).map(t => cellOf(t, ctx)).sort((a, b) => CELLS.indexOf(a) - CELLS.indexOf(b)).join('');
 
 // "For you": a ticket meant for the owner, or one whose findings come to him first. Pure, shared by the card, the graph and the Tickets tab

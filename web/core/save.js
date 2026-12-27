@@ -6,6 +6,7 @@
 //   engine answers (a timer, the browser coming online, or the window opening: resumeSaves).
 import { S, invalidate } from './store.js';
 import { post } from './api.js';
+import { now } from './times.js';
 import { KEYS, getJson, setJson } from './persist.js';
 import { SAVE_RETRY_MS } from './timing.js';
 
@@ -41,9 +42,10 @@ export function send(path, body, method = 'PUT', { id } = {}) {
   const e = { id: id ?? same.get(sig) ?? newKey(), path, body, method };
   same.set(sig, e.id);
   const run = async () => {
+    let tried = 0, since = now(); // the first try's start: a try after the engine was away is timed from it (core/times.js)
     for (;;) {
       try {
-        const r = await post(path, body, method, { key: e.id });
+        const r = await post(path, body, method, { key: e.id, since: tried++ ? since : undefined });
         return r;
       } catch (err) {
         if (!away(err)) throw err;

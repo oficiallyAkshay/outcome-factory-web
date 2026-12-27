@@ -313,6 +313,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     AppFaults.watch(config.userContentController, handler: self) // the page's uncaught errors and alerts
     // The page asks the app to save a file (a question's report): a web view downloads nothing by itself.
     config.userContentController.addUserScript(WKUserScript(source: "window.ofSaves = true", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    // The light read (closed tickets as short rows) is on only while the guard holds a passed trial record (scripts/window-guard.mjs).
+    if Settings.shortClosed { config.userContentController.addUserScript(WKUserScript(source: "window.ofLight = true", injectionTime: .atDocumentStart, forMainFrameOnly: true)) }
     // The + menu of the answer and goal boxes can grab a screen region (Grab in core.swift).
     config.userContentController.addUserScript(WKUserScript(source: "window.ofGrabs = true", injectionTime: .atDocumentStart, forMainFrameOnly: true))
     // The page shows the mic in the answer and new-goal boxes: the app turns speech into text on this Mac (dictate.swift).
@@ -536,7 +538,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
       let to = dir.appendingPathComponent(SaveName.free(name) { FileManager.default.fileExists(atPath: dir.appendingPathComponent($0).path) })
       try Data(text.utf8).write(to: to, options: .withoutOverwriting)
       NSWorkspace.shared.activateFileViewerSelecting([to])
-    } catch { AppFaults.shared.report("shown", .swift(#fileID, #line, #function, type: "AppDelegate")); NSAlert(error: error).runModal() }
+    } catch { AppFaults.shared.report("shown", .swift(#fileID, #line, #function, type: "AppDelegate")); Notice.show(NSAlert(error: error)) }
   }
 
   /// The system's crosshair grab of a screen region; the PNG goes back to the page's box (Grab in core.swift), and Esc sends nothing.
@@ -547,7 +549,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
       let png = try? Data(contentsOf: file); try? FileManager.default.removeItem(at: file)
       DispatchQueue.main.async { self?.web.evaluateJavaScript("window.of?.grabbed(\(Grab.payload(key: key, png: png, at: Date())))"); NSApp.activate(ignoringOtherApps: true) }
     }
-    do { try p.run() } catch { AppFaults.shared.report("shown", .swift(#fileID, #line, #function, type: "AppDelegate")); NSAlert(error: error).runModal() }
+    do { try p.run() } catch { AppFaults.shared.report("shown", .swift(#fileID, #line, #function, type: "AppDelegate")); Notice.show(NSAlert(error: error)) }
   }
 
   /// Test mode (off unless OF_TEST_GRAB is set, see Grab.testRegion): once, a fixed region of the page goes the real grab's way.
@@ -792,7 +794,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     } }
   }
   func appSet(_ key: String, _ value: Any?) {
-    let bools = ["startEngine": "startEngine", "updates": "updates.enabled", "autoRestart": "update.autoRestart"] as [String: String]
+    let bools = ["startEngine": "startEngine", "updates": "updates.enabled", "autoRestart": "update.autoRestart", "light": "window.shortClosed"] as [String: String]
     if key.hasPrefix("notify."), let on = value as? Bool { Settings.d.set(on, forKey: key) }
     else if key == "updates", let on = value as? Bool { Settings.setUpdates(on) }
     else if key == "metrics", let on = value as? Bool { Usage.setMetrics(on) }

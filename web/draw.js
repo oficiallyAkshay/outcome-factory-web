@@ -169,7 +169,7 @@ function drawPage() {
   setCls(main, S.r.view === 'outcomes' ? 'main' : 'full');
   let html = null; // what the view says, written once below, only when it differs from the last write
   if (S.r.view === 'outcomes') html = outcomesHtml(vm);
-  else if (S.r.view === 'ticket') html = vm.loaded ? ticketPageHtml(vm.detail[S.r.ticket], { id: S.r.ticket, t: vm.byId[S.r.ticket], now: vm.now, ctx: vm.sheetCtx, note: S.note, why: vm.why[S.r.ticket], redo: S.redo ?? {}, ci: vm.ci?.[S.r.ticket] ?? null, api: base(), docs: S.docs, play: S.play, render: paneOn(globalThis.location?.search) ? paneHtml : sheetHtml }) : loadingHtml();
+  else if (S.r.view === 'ticket') html = vm.loaded ? ticketPageHtml(vm.detail[S.r.ticket], { id: S.r.ticket, t: vm.byId[S.r.ticket], now: vm.now, ctx: vm.sheetCtx, note: S.note, why: vm.why[S.r.ticket], redo: S.redo ?? {}, ci: vm.ci?.[S.r.ticket] ?? null, api: base(), docs: S.docs, play: S.play, preview: S.preview, render: paneOn(globalThis.location?.search) ? paneHtml : sheetHtml }) : loadingHtml();
   else if (S.r.view === 'needs') html = !vm.loaded ? loadingHtml() : needsHtml(vm.asks, { sel: S.r.ticket, detail: vm.detail, pick: pickOf(S.r.ticket), draft: S.draft[S.r.ticket] ?? '', note: !!S.noteOpen[S.r.ticket], sent: S.sent?.id === S.r.ticket ? S.sent : null, answered: vm.answered, api: base(), now: vm.now, copied: S.copied, browse: vm.openIds, docs: S.docs, allPics: S.allPics, attach: attachView(), mic: micFor('p-ans'), preview: S.preview });
   else if (S.r.view === 'home') html = homePage(vm);
   else if (S.r.view === 'graph') html = outs ? graphHtml(vm.graph, graphOpts(vm)) + graphSideHtml(vm) : loadingHtml();
@@ -210,7 +210,7 @@ function drawPage() {
 // is open the side one is left out, so the page has one of each form.
 export function sheetFor(id, wide = false, vm = viewModel()) {
   if (!id || (S.tmodal && !wide)) return '';
-  return (paneOn(globalThis.location?.search) ? paneHtml : sheetHtml)(vm.detail[id], { now: vm.now, wide, ctx: vm.sheetCtx, note: S.note, why: vm.why[id], redo: S.redo ?? {}, ci: vm.ci?.[id] ?? null, api: base(), docs: S.docs, play: S.play });
+  return (paneOn(globalThis.location?.search) ? paneHtml : sheetHtml)(vm.detail[id], { now: vm.now, wide, ctx: vm.sheetCtx, note: S.note, why: vm.why[id], redo: S.redo ?? {}, ci: vm.ci?.[id] ?? null, api: base(), docs: S.docs, play: S.play, preview: S.preview });
 }
 const railOpts = vm => ({ q: S.railQ ?? '', showDone: !!S.railDone, tab: S.r.tab ?? 'overview', app: !!native, byOut: vm.outById, ctx: vm.ctx });
 function outcomesHtml(vm) {
@@ -219,7 +219,7 @@ function outcomesHtml(vm) {
   if (!outs.length) return `<nav class="rail">${railHtml(outs, null, railOpts(vm))}</nav><section class="pane">${noOutcomesHtml()}</section>`;
   const o = vm.outById[S.r.id];
   if (!o) return `<nav class="rail">${railHtml(outs, null, railOpts(vm))}</nav><section class="pane"><div class="center"><h2>No outcome ${esc(S.r.id ?? '')}</h2></div></section>`;
-  return `<nav class="rail" aria-label="Outcomes">${railHtml(outs, o.id, railOpts(vm))}</nav><section class="pane">${headHtml(o, S.r.tab, vm.runsOf(o).length, { now: vm.now, byOut: vm.outById })}${outcomeBody(o, S.r.tab, S.r.ticket, vm)}</section>`;
+  return `<nav class="rail" aria-label="Outcomes">${railHtml(outs, o.id, railOpts(vm))}</nav><section class="pane">${headHtml(o, S.r.tab, vm.runsOf(o).length, { now: vm.now, byOut: vm.outById, ctx: vm.ctx })}${outcomeBody(o, S.r.tab, S.r.ticket, vm)}</section>`;
 }
 // The graph's outcome pane: the pane for the outcome picked on the graph, on the right, without Plan.
 export function graphSideHtml(vm = viewModel()) {
@@ -231,7 +231,7 @@ export function graphSideHtml(vm = viewModel()) {
   if (finished(o) && !(S.gtab === 'needs' && vm.paneAsks(o).some(a => a.t.id === S.gq))) return reportPaneHtml(o, S.reports[o.id], S.gtab);
   const tab = ['overview', 'needs', 'tickets', 'activity', 'chat'].includes(S.gtab) ? S.gtab : 'overview';
   const asking = tab === 'needs' && vm.paneAsks(o).length > 0; // a question shows: the pane opens wide, on its own width
-  return `<aside class="gside pane${asking ? ' q' : ''}" aria-label="Outcome ${esc(o.id)}">${headHtml(o, tab, vm.runsOf(o).length, { side: true, now: vm.now, byOut: vm.outById })}${outcomeBody(o, tab, null, vm, true)}</aside>`;
+  return `<aside class="gside pane${asking ? ' q' : ''}" aria-label="Outcome ${esc(o.id)}">${headHtml(o, tab, vm.runsOf(o).length, { side: true, now: vm.now, byOut: vm.outById, ctx: vm.ctx })}${outcomeBody(o, tab, null, vm, true)}</aside>`;
 }
 // A single ticket picked on the graph (a card's cell, a pane's row): its own pane, so no click there ends in nothing.
 function graphTicketHtml(id, vm) {

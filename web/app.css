@@ -520,3 +520,5 @@ html.rz-drag .gside { animation:none }
 .tabs [role=tab] { display:inline-flex; align-items:center; height:var(--h-btn); padding:var(--s1) var(--s3); border:0; border-radius:var(--r-sm); background:none; color:var(--muted); font:inherit; font-weight:var(--w-med); cursor:pointer; white-space:nowrap } .tabs [role=tab]:hover { color:var(--text); background:var(--hover) } .tabs [role=tab][aria-selected=true] { background:var(--lift-70); color:var(--text) } .tabs [role=tab]:focus-visible { outline:2px solid var(--text); outline-offset:1px }
 .dq.rnd.past { border-top:0; padding:0; gap:var(--s2); font-size:inherit } .dq.rnd.past .qopts { margin-top:var(--s3) } .qscroll [data-rounds] { padding-bottom:var(--s6) }
 .plist.ro .op.many { grid-template-columns:minmax(0,1fr) } .plist.ro .op.many .rec { color:var(--acc) }
+/* the question page reads at a width a line can be followed at: text and option cards stop at 960 px, left-aligned */
+.dec.norail .pane > .body > *, .dec.norail .qopts { max-width:960px }

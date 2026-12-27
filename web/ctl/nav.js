@@ -47,6 +47,7 @@ export function applyRoute() {
   const sameSel = r.id === S.r.id && r.view === S.r.view && (r.view !== 'needs' || r.ticket === S.r.ticket); // on Needs you a new question is a new pick
   if ((S.garr.on || S.garr.undo.length) && (r.view !== S.r.view || r.id !== S.r.id || r.ws !== S.r.ws)) S.garr = { scope: null, on: false, undo: [] }; // Move cards belongs to the level it was turned on for
   const toGraph = r.view === 'graph' && S.r.view !== 'graph';
+  if (r.view !== 'needs' && ['home', 'graph', 'learning'].includes(r.view)) S.needsFrom = r.view;
   S.r = r; if (r.view === 'graph') keepWs(r.ws); // the workstream a bare graph address opens next time
   if (toGraph) readMeters(); // the strip does not wait for the next tick
   if (r.view === 'graph') ensureLayout(r.ws); // a work stream's graph reads its layout from the engine, once

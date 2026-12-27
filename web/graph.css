@@ -681,3 +681,10 @@
 .micnote .lnk { color:var(--acc); text-decoration:none; font-weight:var(--w-med) }
 /* The question's preview: its button row under the id; a failed start puts its reason and the output under the buttons. */
 .qpv { margin-bottom:var(--s3); display:flex; flex-wrap:wrap; align-items:center; gap:var(--s2); margin-top:var(--s3) } .qpv .msg-err, .qpv .qd { flex-basis:100%; margin:0 } .qpv .pvout { max-height:160px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere }
+
+/* The question box keeps one even inset on every side; its rows are spaced by distance, the tabs and the chat button included. */
+.qnode .qscroll { gap:var(--s4) }
+.qnode .rtabs { margin-bottom:0 }
+.qnode .qans { padding:var(--s4) 0 0 }
+.qnode .qchat-open { margin:0 var(--s4) var(--s4) }
+.qnode .qscroll [data-rounds] { padding-bottom:0 }

@@ -85,7 +85,7 @@ function timeline(D, now) {
     const a = Math.max(0, day(k - 1, 22)), b = Math.min(span, day(k, 7)); if (b > a && seen <= 60) nights.push([a, b]);
   }
   // The end of the furthest bar: a line down the page, its time on the axis in place of any tick too near it.
-  const last = D.hours > 0 ? D.hours : null, axisPx = Math.max(200, ctx.width <= 760 ? ctx.width - 232 : Math.min(ctx.width, 1600) - 520), clear = ticks.filter(([h]) => last == null || Math.abs(h - last) > seen * Math.max(.13, 150 / axisPx)); // 150 px: half the end label and half the widest tick beside it
+  const last = D.hours > 0 ? D.hours : null, axisPx = Math.max(200, ctx.width <= 760 ? ctx.width - 232 : Math.min(ctx.width, 1600) - 520), clear = ticks.filter(([h]) => h / seen * axisPx > 100 && (last == null || Math.abs(h - last) > seen * Math.max(.13, 150 / axisPx))); // 150 px: half the end label and half the widest tick beside it; 100 px from Now: its 25 px label, half the widest tick and a gap
   const pos = (x, y) => `left:${pct(x)};width:calc(${pct(y - x)} - 2px)`, idx = id => streams.findIndex(s => s.id === id);
   const Q = icon('message-circle-question-mark', 14), wide = h => h / seen > .075, len = h => (h < 47.5 ? `${dur(h)}` : `${Math.round(h / 24)} days`);
   const when = h => new Date(now + h * H).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric' });

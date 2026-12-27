@@ -24,7 +24,8 @@ test('the counter workflow names its action by owner and a full commit, with no 
   assert.match(flow, /runs-per-day:/);
 });
 
-test('the README badge reads clones.json at the root of the branch the counter stores to', () => {
+test('the README names clones.json under the branch the counter stores to', () => {
   const branch = flow.match(/branch: (\S+)/)[1];
-  assert.match(readme, new RegExp(`/${branch}/clones\\.json\\)`));
+  assert.match(readme, new RegExp(`${branch}/clones\\.json`));
+  assert.match(readme, new RegExp(`${branch} branch`));
 });

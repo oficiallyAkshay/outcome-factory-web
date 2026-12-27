@@ -35,9 +35,10 @@ test('the chat part is the same in both places and does not change with a new ro
 
 test('a message sent on one page reads the same on the other and after a new round: the box loads the engine\'s history', async () => {
   configure({ base: 'http://engine', token: 'made-up' });
+  const engine = [{ id: 'u0', from: 'owner', text: 'What does Two cost?', status: 'sent' }, { id: 'a0', from: 'agent', text: 'It costs one run.' }];
   const said = [{ id: 'u0', role: 'user', parts: [{ type: 'text', text: 'What does Two cost?' }] }, { id: 'a0', role: 'assistant', parts: [{ type: 'text', text: 'It costs one run.' }] }];
   const calls = [], mounts = [];
-  const fetchFn = async url => { calls.push(String(url)); return { ok: true, json: async () => ({ messages: said }) }; };
+  const fetchFn = async url => { calls.push(String(url)); return { ok: true, json: async () => ({ messages: engine }) }; };
   configure({ base: 'http://engine', token: 'made-up', fetch: fetchFn });
   const importChat = async () => ({ mountChat: (el, props) => { mounts.push(props); return () => {}; } });
   for (const html of [page(ask()), box(ask()), page(ask(2, 'A new round?'))]) {
@@ -111,4 +112,12 @@ test('the chat bundle shows the replying, failed (send again) and closed (read o
 test('a chat message goes to the chat route only: nothing here touches the answer, the draft or the question', () => {
   const chat = readFileSync(new URL('../web/chat.js', import.meta.url), 'utf8');
   assert.doesNotMatch(chat, /S\.draft|submitAnswer|\/answer/);
+});
+
+test('an address for a ticket that holds no open question says so and leads to one that does, never an empty page', () => {
+  const html = needsHtml([ask()], { sel: 'OF-99', detail, pick: [] });
+  assert.match(html, /This question is not open/);
+  assert.match(html, /OF-99 has no question/);
+  assert.match(html, /href="#\/needs\/OF-7"/);
+  assert.match(html, /data-chat="OF-99"[^>]* data-readonly/, 'a closed question\'s chat stays there to read');
 });

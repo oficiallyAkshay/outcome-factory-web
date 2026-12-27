@@ -20,3 +20,13 @@
 .c > .trace rect { x:1px; y:1px; width:calc(100% - 2px); height:calc(100% - 2px); rx:calc(var(--r-cell) - 1px); fill:none; stroke:var(--cell-light, var(--acc)); stroke-width:2px; stroke-dasharray:25 75; animation:lap 2s linear infinite }
 @keyframes lap { to { stroke-dashoffset:-100 } }
 @media (prefers-reduced-motion:reduce) { .c > .trace rect { animation:none } .c.a > .trace { display:none } }
+
+/* A running cell's holder mark (model/cells.js holderOf): the logo of who holds the work, in the cell's one accent colour, inside the light. GitHub reuses the merge mark. A glyph is a simple one-colour shape so it reads at the smallest cell. */
+:root { --hold-of:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8.5'/%3E%3Ccircle cx='12' cy='12' r='2.2' fill='black'/%3E%3C/svg%3E"); --hold-claude:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4'/%3E%3C/svg%3E"); --hold-codex:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z'/%3E%3Cpath d='M12 8.5v7M8.5 10.3l7 3.4' /%3E%3C/svg%3E"); --hold-gemini:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2.5c.8 5.2 4.3 8.7 9.5 9.5-5.2.8-8.7 4.3-9.5 9.5-.8-5.2-4.3-8.7-9.5-9.5 5.2-.8 8.7-4.3 9.5-9.5z' fill='black'/%3E%3C/svg%3E"); --hold-spillproof:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5c3.6 4.3 6 7.3 6 10.4a6 6 0 0 1-12 0c0-3.1 2.4-6.1 6-10.4z'/%3E%3C/svg%3E"); }
+.c.r.h-of { --cell-after:""; --cell-mark:var(--acc); --cell-glyph:var(--hold-of) }
+.c.r.h-claude { --cell-after:""; --cell-mark:var(--acc); --cell-glyph:var(--hold-claude) }
+.c.r.h-codex { --cell-after:""; --cell-mark:var(--acc); --cell-glyph:var(--hold-codex) }
+.c.r.h-gemini { --cell-after:""; --cell-mark:var(--acc); --cell-glyph:var(--hold-gemini) }
+.c.r.h-spillproof { --cell-after:""; --cell-mark:var(--acc); --cell-glyph:var(--hold-spillproof) }
+.c.r.h-github { --cell-after:""; --cell-mark:var(--acc); --cell-glyph:var(--gh-mark) }
+.c.r[class*=" h-"]::after { width:58% ; height:58% }

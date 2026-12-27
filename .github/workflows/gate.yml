@@ -4,6 +4,7 @@ on:
     branches: [main]
   pull_request:
     types: [opened, synchronize, reopened, edited] # edited: a description that gains its kind is checked again
+permissions: { contents: read }
 concurrency:
   group: gate-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: true
@@ -12,13 +13,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version: 22 }
-      # Spillproof, the leak guard of every public repository: one step in this required job, never a job of its own. It
-      # screens only the commits a pull request or push adds, by its general rules, and takes no private list, hash or secret.
-      - uses: oficiallyAkshay/spillproof@0d75456e6d075f2447c77567db00dee024f2349d # v0.3.1
+      # Spillproof, the leak guard, runs in the repo-checks job (.github/workflows/repo-checks.yml).
       - run: node scripts/leak-scan.mjs
       # Keys: gitleaks, a pinned release checked against its published checksum.
       - run: |
@@ -26,10 +25,10 @@ jobs:
           curl -fsSL -o "$RUNNER_TEMP/gl.tgz" "https://github.com/gitleaks/gitleaks/releases/download/v$v/gitleaks_${v}_linux_x64.tar.gz"
           echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/gl.tgz" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/gl.tgz" -C "$RUNNER_TEMP" gitleaks
-          "$RUNNER_TEMP/gitleaks" dir . --redact --no-banner
+          "$RUNNER_TEMP/gitleaks" dir . --config .github/gitleaks.toml --redact --no-banner
       # The engine's note rules (its scripts/pr-kind.mjs, plain-note.mjs and note-check.mjs), for tests/note-gate.test.mjs
       # and the note check below.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: ${{ vars.PAGE_RELEASE_REPO || format('{0}/outcome-factory', github.repository_owner) }}
           path: engine
@@ -41,8 +40,8 @@ jobs:
       # The check is the base's: a pull request cannot weaken the rule it is judged by (and the one that adds it is not judged).
       - name: Note checks before tests
         if: github.event_name == 'pull_request'
-        uses: actions/checkout@v4
-        with: { ref: '${{ github.event.pull_request.base.sha }}', path: base }
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false, ref: '${{ github.event.pull_request.base.sha }}', path: base }
       - if: github.event_name == 'pull_request'
         run: if [ -f base/scripts/pr-kind.mjs ]; then node base/scripts/pr-kind.mjs; else echo "the base has no kind check yet"; fi
         env:

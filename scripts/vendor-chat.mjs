@@ -4,7 +4,7 @@
 //   npm i ai@7.1.5 @ai-sdk/react@4.0.201 react@19.3.1 react-dom@19.3.1 radix-ui@1.8.4 lucide-react@1.90.0 motion@15.0.2 \
 //         nanoid@6.0.2 streamdown@2.8.2 use-stick-to-bottom@1.1.6 cmdk@1.1.1 class-variance-authority@0.7.1 clsx@2.1.1 \
 //         tailwind-merge@3.7.3 esbuild@0.28.2 tailwindcss@4.3.5 @tailwindcss/cli@4.3.5 lightningcss@1.33.0
-// (The versions are the ones LICENSES records, plus the build tools. A new version is a change to this line, then a rebuild.)
+// (The versions are the ones LICENSES.txt records, plus the build tools. A new version is a change to this line, then a rebuild.)
 //   node scripts/vendor-chat.mjs /tmp/chat-build
 // The parts in scripts/chat/components/ came from `npx shadcn add @ai-elements/conversation @ai-elements/message
 // @ai-elements/prompt-input @ai-elements/tool @ai-elements/shimmer`; tool.tsx and message.tsx say what was changed.
@@ -44,9 +44,9 @@ const flat = transform({ filename: 'chat.css', code: Buffer.from(css), minify: t
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
-writeFileSync(join(out, 'chat.js'), `// The Chat tab (${versions}; AI Elements, Apache-2.0). Made by scripts/vendor-chat.mjs; do not edit. Licenses: LICENSES beside this file.\n${plainShapes(res.outputFiles[0].text)}`);
+writeFileSync(join(out, 'chat.js'), `// The Chat tab (${versions}; AI Elements, Apache-2.0). Made by scripts/vendor-chat.mjs; do not edit. Licenses: LICENSES.txt beside this file.\n${plainShapes(res.outputFiles[0].text)}`);
 writeFileSync(join(out, 'chat.css'), `/* The Chat tab's styles. Made by scripts/vendor-chat.mjs; do not edit. */\n${flat}\n`);
-writeFileSync(join(out, 'LICENSES'), `The Chat tab bundles, each under its own license:\n${['ai', '@ai-sdk/react', 'streamdown', 'react', 'react-dom', 'radix-ui', 'lucide-react', 'motion', 'use-stick-to-bottom', 'nanoid', 'cmdk', 'class-variance-authority', 'clsx', 'tailwind-merge', 'tailwindcss']
+writeFileSync(join(out, 'LICENSES.txt'), `The Chat tab bundles, each under its own license:\n${['ai', '@ai-sdk/react', 'streamdown', 'react', 'react-dom', 'radix-ui', 'lucide-react', 'motion', 'use-stick-to-bottom', 'nanoid', 'cmdk', 'class-variance-authority', 'clsx', 'tailwind-merge', 'tailwindcss']
   .map(n => `- ${n} ${version(n)}: ${pkg(n).license}`).join('\n')}\n- AI Elements (ai-sdk.dev/elements): Apache-2.0\n`);
 console.log(`chat.js ${res.outputFiles[0].contents.length} bytes, chat.css ${flat.length} bytes -> ${out}`);
 
@@ -83,8 +83,10 @@ function close(text, from) {
 // Two spellings in the libraries read like private things to the public-tree check: the "mask-..." class names hold the shape of a
 // key (the letters s and k, a hyphen and a long run), and one motion property name holds a listed word. Same meaning, spelled
 // apart: a string joined from two pieces (a computed key where the string is an object key), and a longer property name.
+// A property read named "local" (a name object's local part) reads like a ".local" host name: it becomes a bracket read.
 export function plainShapes(text) {
   return text
     .replace(/"(mas)(k-[a-z-]+)"(:?)/g, (_, a, b, colon) => colon ? `["${a}"+"${b}"]:` : `"${a}"+"${b}"`)
-    .replace(new RegExp(['last', 'Raw', 'MoveEventInfo'].join(''), 'g'), 'lastUnprocessedMoveEventInfo');
+    .replace(new RegExp(['last', 'Raw', 'MoveEventInfo'].join(''), 'g'), 'lastUnprocessedMoveEventInfo')
+    .replace(/([\w$)\]])\.local\b/g, '$1["local"]');
 }

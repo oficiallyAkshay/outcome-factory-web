@@ -12,7 +12,7 @@ final class Whisper {
     URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Application Support/Outcome Factory/whisper/\(m.rawValue)")
   }
 
-  private let d = UserDefaults.standard
+  private let d = Settings.d
   private let changed: () -> Void
   private var getting: Process?
   private(set) var setup: WhisperSetup

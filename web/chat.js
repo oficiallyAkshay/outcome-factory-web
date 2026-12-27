@@ -3,6 +3,7 @@
 // is a new agent session. The engine answers POST /api/outcomes/:id/chat in the AI SDK's UI message stream format.
 import { base, token, currentFetch } from './core/api.js';
 import { uiMessages, failedOf, questionFetch } from './qchat-wire.js';
+import { button } from './ui/parts.js';
 
 export const chatRoute = id => ({ method: 'POST', path: `/api/outcomes/${encodeURIComponent(id)}/chat` });
 // A question's chat (views/question.js): one for the whole question, kept by the engine, so it reads the same on the Needs page, in the graph's
@@ -58,7 +59,7 @@ export function mountChats(root, { doc = globalThis.document, importChat = load 
         host.textContent = '';
         const inner = doc.createElement('div'); bar = doc.createElement('div');
         bar.className = 'qchat-fail'; bar.setAttribute('role', 'alert');
-        bar.innerHTML = '<span>The reply failed.</span><button type="button" class="btn" data-qchat-retry>Send again</button>';
+        bar.innerHTML = `<span>The reply failed.</span>${button('', 'data-qchat-retry', 'Send again')}`;
         host.append(inner, bar);
         bar.querySelector('button').addEventListener('click', async ev => {
           ev.target.disabled = true;

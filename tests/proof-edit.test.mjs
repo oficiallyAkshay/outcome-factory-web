@@ -18,7 +18,8 @@ const { freshen, forgetFresh } = await import('../web/ctl/fresh.js');
 const { openEdit, setField, saveEdit, endEdit } = await import('../web/ctl/proof.js');
 const { draftOf, proofFrom, faultsOf, loosens, SOURCES } = await import('../web/model/proof-edit.js');
 const { proofFormHtml } = await import('../web/card/proof-form.js');
-const { lineCardHtml } = await import('../web/card/view.js');
+const { stepPanelHtml } = await import('../web/card/step-panel.js');
+const { notes, answer, text } = await import('./helpers/panel.mjs');
 const { cardModel } = await import('./helpers/ctx.mjs');
 
 const LIVE = JSON.parse(readFileSync(new URL('./fixtures/proof-edit-live.json', import.meta.url), 'utf8'));
@@ -90,11 +91,12 @@ test('a save goes through the engine\'s edit route as the owner, and the card sh
   assert.deepEqual(put[0].body, { proof: LIVE.saved.body.proof, by: 'owner' });
   // At once, before the ticket is read again: the line is met, the stage track says it, and the edit is in the history.
   assert.equal(S.pedit, null);
-  const l = lineNow(), h = lineCardHtml(l, NOW);
+  const l = lineNow(), h = stepPanelHtml(l);
   assert.equal(l.proof, 'met');
   assert.match(h, /^<span class="lc-h"><span class="oc-fp fp-ok" role="img" aria-label="Met with proof">/);
-  assert.match(h, /class="lc-sg past sel"[^>]*><b>Prove<\/b>met Dec \d+<\/button>/);
-  assert.match(h, /Goal:<\/span> <b class="lc-big">&lt; 3 seconds/);
+  assert.match(h, /aria-labelledby="lc-tab-proof"/);
+  assert.ok(notes(h).some(n => /^Met Dec \d+/.test(n)), notes(h).join('|'));
+  assert.match(text(h), /Goal: under 3 s/);
   await settle();
   assert.equal(env.sent('GET', /^tickets\/G$/).length, reads + 1, 'the ticket is read again after the save');
   assert.equal(lineNow().proof, 'met', 'the read keeps it met');
@@ -134,21 +136,21 @@ test('the card lists the proof\'s edit history, newest first: who, when in Easte
   const rec = { ...LIVE.ticket.lines[0], typedProof: { ...LIVE.ticket.lines[0].typedProof, edits: [...old.reverse(), live[0], agent, reason] } };
   const o = { id: 'G', parent: null, stage: 'ready', title: 'G', updated: 1, body: '## Done when\n- Checkout opens in under 2 seconds\n', lines: [rec] };
   S.tickets = [o, build]; derive();
-  const h = lineCardHtml(lineNow(), NOW);
-  // A change too long for a line says what changed; the two values open under it.
-  const rows = h.split('<span class="lc-ed">').slice(1).map(x => {
-    const who = x.match(/<span class="lc-who"><b>([^<]+)<\/b> · ([^<]+?)(<span class="lc-own">[^<]+<\/span>)?<\/span>/);
-    const changes = [...x.matchAll(/<span class="lc-ch">([^<]+)<\/span>|<summary>([^<]+)<\/summary><span>([^<]+)<\/span>|<summary><span>([^<]+)<\/span><\/summary>/g)].map(c => c[1] ?? c[4] ?? `${c[2]}: ${c[3]}`);
-    return [who[1], who[2], !!who[3], changes];
+  const h = stepPanelHtml(lineNow());
+  // Newest first; the first three stand open under the one closed line, the rest behind one more fold.
+  const rows = h.split('<span class="lx-ed">').slice(1).map(x => {
+    const [who, when] = text(x.match(/<span class="lx-when2">([^<]+)<\/span>/)[1]).split(' • ');
+    const changes = [...x.matchAll(/<span class="lx-ech(?: lx-src)?">(.*?)<\/span>(?=<span class="lx-ech|<\/span>|<details)/g)].map(c => text(c[1].replace(/<span class="lx-loose">/g, '<span>')));
+    return [who, when, /lx-loose/.test(x), changes.join(' | ')];
   });
-  assert.deepEqual(rows, [
-    ['You', 'Dec 19, 11:00 AM', false, ['Why 3 days: three days hold a full weekend']],
-    ['proof-why', 'Dec 19, 10:00 AM', false, ['Source the web page status.example.com · p95_seconds → the web page status.example.com · p99_seconds']],
-    ['You', 'Dec 18, 10:00 AM', true, ['Target &lt; 2 seconds → &lt; 3 seconds', 'Window 7 days → 3 days']],
+  assert.deepEqual(rows.map(r => r.slice(0, 3)), [
+    ['You', 'Dec 19, 11:00 AM', false], ['Proof why', 'Dec 19, 10:00 AM', false], ['You', 'Dec 18, 10:00 AM', true], ['You', 'Dec 17, 10:00 AM', false], ['You', 'Dec 16, 10:00 AM', false],
   ]);
-  assert.match(h, /<span class="lc-nx">2 earlier edits<\/span>/, 'past three, the rest are counted');
-  assert.match(h, /<details class="lc-hist" data-k="edits"><summary><span class="lc-k">Edits<\/span> <span class="lc-n">5<\/span>/, 'folded, with its count');
-  assert.match(h, /<b>Edits<\/b>|<span class="lc-k">Edits<\/span>/);
+  assert.equal(rows[0][3], 'Why 3 days three days hold a full weekend');
+  assert.equal(rows[1][3], 'Reads p99_seconds');
+  assert.match(rows[2][3], /^Goal is now under 3 seconds Was under 2 seconds Looser \| Counts over 3 days Was 7 days Looser$/);
+  assert.match(h, /<summary>2 earlier edits</, 'past three, the rest are counted');
+  assert.match(h, /<details class="lx-edits" data-k="edits" data-keep-open><summary><span>Edits 5<\/span><span class="lx-last">Last Dec 19, 11:00 AM/, 'folded, with its count');
 });
 
 test('the editor edits only the target, the window and the trigger; the source and Read on stay read only behind a fold', () => {

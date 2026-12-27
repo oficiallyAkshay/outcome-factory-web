@@ -176,77 +176,36 @@ body.no-nums .oc-tk.n { font-size:0 } body.no-nums .oc-tk.n .oc-tip { font-size:
 .oc-row .tks { max-width:none; flex-wrap:nowrap } /* never capped to a share of the row: the cells decide the column, the line text takes the rest */
 .oc-none { font-size:12px; color:var(--faint); white-space:nowrap; font-style:italic }
 .oc-row.wait .lb, .oc-kid.wait .kt { color:var(--faint) } .oc-row > .oc-tip, .oc-kid > .oc-tip { display:none } /* a waiting line is muted; its tip is drawn beside the card (card/hover.js) */
-/* A Done-when line's card (card/view.js lineTip), in the page's one tip box beside the outcome card: the head, then one section a part,
-   each under a thin rule. The box takes the pointer and scrolls inside when a list is long. */
+/* The step panel (card/step-panel.js), in the page's one tip box beside the outcome card: the head, the tabs, one section a part,
+   each under a thin rule. The box takes the pointer and scrolls inside when a list is long. Its own look is step-panel.css. */
 .oc-tk-tip.oc-lt { width:360px; padding:0; gap:0; font-size:12px; line-height:1.45; color:var(--dim); overflow-wrap:anywhere; pointer-events:auto; box-shadow:0 10px 28px var(--shade-550) }
 .oc-lt > span { display:block }
 .oc-lt .lc-h { display:grid; grid-template-columns:18px minmax(0,1fr); gap:10px; align-items:start; padding:12px 14px 10px }
 .oc-lt .lc-h b { display:block; font-size:13px; font-weight:560; color:var(--text); line-height:1.35 }
-.oc-lt .lc-st { display:block; margin-top:2px; color:var(--muted) }
 .oc-lt .lc-sec { display:grid; gap:4px; border-top:1px solid var(--line2); padding:9px 14px }
-.oc-lt .lc-k { font-size:12px; color:var(--faint); letter-spacing:.02em; text-transform:uppercase }
-/* The stage track (the proof study, option C): Build, Prove, Met; the stage now is lifted on an accent rule, red when not met. */
-/* The three stages are a read-only line of progress: no boxes or underline, which read as tabs to click. */
-.oc-lt .lc-trk { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); column-gap:6px; border-top:1px solid var(--line2); padding:6px 8px }
+.oc-lt .lc-trk { display:grid; column-gap:6px; border-top:1px solid var(--line2); padding:6px 8px }
 .oc-lt .lc-sg { all:unset; box-sizing:border-box; display:grid; align-content:start; gap:1px; padding:4px 6px; border-radius:6px; cursor:pointer; color:var(--faint); font-size:12px; min-width:0; overflow-wrap:anywhere } .oc-lt .lc-sg b { font-size:12px; color:var(--faint); font-weight:520 }
-.oc-lt .lc-sg b::before { content:""; display:inline-block; width:6px; height:6px; margin-right:5px; border-radius:50%; box-shadow:inset 0 0 0 1px var(--line3); vertical-align:1px }
-.oc-lt .lc-sg.past b::before { background:var(--done); box-shadow:none }
-.oc-lt .lc-sg.bad b { color:var(--bad-text) } .oc-lt .lc-sg.bad b::before { background:var(--bad); box-shadow:none }
-.oc-lt .lc-sg.sel { color:var(--muted); box-shadow:inset 0 -2px 0 var(--acc) } .oc-lt .lc-sg.sel b { color:var(--text) } .oc-lt .lc-sg.sel:not(.past, .bad) b::before { background:var(--acc); box-shadow:none }
 .oc-lt .lc-sg:hover:not(:disabled) { background:var(--lift-50); color:var(--text) } .oc-lt .lc-sg:focus-visible { outline:2px solid var(--acc); outline-offset:-2px }
 .oc-lt .lc-sg:disabled { cursor:default }
 .oc-lt .lc-pane { display:block }
-.oc-lt .lc-say { font-size:14px; line-height:1.45; color:var(--text) } .oc-lt .lc-now { gap:6px } .oc-lt .lc-full > summary { color:var(--faint); font-size:12px } .oc-lt .lc-full > span { color:var(--muted) }
-.oc-lt .lc-big { font-size:22px; font-weight:560; color:var(--text); font-variant-numeric:tabular-nums } .oc-lt .lc-big.ok { color:var(--done) } .oc-lt .lc-big.no { color:var(--bad-text) }
-.oc-lt .lc-gw { font-size:13px; font-weight:400; color:var(--muted) } .oc-lt .lc-what { color:var(--muted) }
 /* Clipped text that opens: two lines and More; open, all of it and Less. A fold shows its summary only. */
 .oc-lt .lc-more > summary { list-style:none; cursor:pointer; overflow-wrap:anywhere } .oc-lt .lc-more > summary::-webkit-details-marker { display:none }
-.oc-lt .lc-more > summary > span { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden } .oc-lt .lc-more[open] > summary > span { display:block }
 .oc-lt .lc-more > summary::after { content:'More'; display:block; font-size:12px; color:var(--acc) } .oc-lt .lc-more[open] > summary::after { content:'Less' }
 .oc-lt .lc-more.fold > summary::after { display:inline; margin-left:6px; content:'Show' } .oc-lt .lc-more.fold[open] > summary::after { content:'Hide' }
-.oc-lt .lc-hist > summary { cursor:pointer; list-style:none; display:flex; align-items:center; gap:6px } .oc-lt .lc-hist > summary::-webkit-details-marker { display:none }
-.oc-lt .lc-hist > summary::after { content:'Show'; margin-left:auto; font-size:12px; color:var(--acc) } .oc-lt .lc-hist[open] > summary::after { content:'Hide' }
-.oc-lt .lc-hist[open] > summary { margin-bottom:6px } .oc-lt .lc-n { color:var(--faint); font-size:12px } .oc-lt .lc-hist[open] > summary .lc-own { display:none }
-.oc-lt .lc-nx { color:var(--muted) } .oc-lt .lc-nx b { color:var(--text); font-weight:520 }
-.oc-lt .lc-lock { display:flex; align-items:center; gap:8px; color:var(--faint) } .oc-lt .lc-lock b { color:var(--text); font-weight:520 }
-/* The check-ins: seven cells a row at most, oldest on the left; filled when it meets, red when it misses, hatched when skipped, outlined red when unread. */
-.oc-lt .lc-c em:empty { display:none } .oc-lt .lc-c { align-content:start }
-.oc-lt .lc-cells.one { grid-template-columns:1fr } .oc-lt .lc-of { justify-self:end; font-size:12px; color:var(--faint) }
-.oc-lt .lc-c.due i { color:var(--muted); font-weight:400; font-size:12px; white-space:nowrap; padding:0; box-shadow:none; border:1px dashed var(--line3) } .oc-lt .lc-c.due em { color:var(--muted) }
-.oc-lt .lc-graph { display:grid; gap:3px; margin-top:4px } .oc-lt .lc-plot { position:relative; height:64px; margin:14px 4px 0; border-bottom:1px solid var(--line2) }
-.oc-lt .lc-plot svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible } .oc-lt .lc-plot :is(polyline, line) { fill:none; vector-effect:non-scaling-stroke }
-.oc-lt .lc-plot polyline { stroke:var(--done); stroke-width:1.5 } .oc-lt .lc-plot .lim { stroke:var(--acc); stroke-width:1; stroke-dasharray:4 3 }
-.oc-lt .lc-pt { position:absolute; width:7px; height:7px; margin:-3.5px; border-radius:50%; background:var(--done) } .oc-lt .lc-pt.no { background:var(--bad) } .oc-lt .lc-pt.manual { box-shadow:inset 0 0 0 1.5px var(--done); background:transparent }
-.oc-lt .lc-pt em { position:absolute; bottom:9px; left:50%; transform:translateX(-50%); font-style:normal; font-size:12px; color:var(--text); white-space:nowrap; font-variant-numeric:tabular-nums } .oc-lt .lc-pt em.l { left:auto; right:0; transform:none } .oc-lt .lc-pt em.r { left:0; transform:none } .oc-lt .lc-pt.no em { color:var(--bad-text) }
-.oc-lt .lc-lim { position:absolute; right:0; margin-top:2px; font-size:12px; color:var(--acc); white-space:nowrap }
-.oc-lt .lc-axis { display:flex; justify-content:space-between; gap:8px; font-size:12px; color:var(--faint); white-space:nowrap }
-.oc-lt .lc-cells { margin-top:4px; display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:3px }
-.oc-lt .lc-c:last-child em { justify-self:end } .oc-lt .lc-c:first-child em { justify-self:start } .oc-lt .lc-c { display:grid; gap:3px; justify-items:center; font-size:12px; color:var(--faint); min-width:0 } .oc-lt .lc-c em { font-style:normal; min-height:1.2em; white-space:nowrap }
-.oc-lt .lc-c i { width:100%; height:22px; padding:0 2px; box-sizing:border-box; border-radius:3px; box-shadow:inset 0 0 0 1px var(--line3); display:grid; place-items:center; font-style:normal; font-size:12px; font-weight:560; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden }
-.oc-lt .lc-c.ok i { background:var(--done); box-shadow:none; color:var(--done-ink) }
-.oc-lt .lc-c.no i { background:var(--bad); box-shadow:none; color:var(--acc-ink) }
-.oc-lt .lc-c:is(.skip, .un) i { font-size:12px; font-weight:400 }
-.oc-lt .lc-c.skip i { box-shadow:inset 0 0 0 1px var(--line2); color:var(--faint); background:repeating-linear-gradient(135deg, transparent 0 4px, var(--lift-50) 4px 6px) }
-.oc-lt .lc-c.un i { box-shadow:inset 0 0 0 1px var(--line3); color:var(--muted) }
-.oc-lt .lc-notes { display:grid; gap:2px; font-size:12px; color:var(--muted) } .oc-lt .lc-notes b { color:var(--text); font-weight:520 }
-.oc-lt .lc-kv { grid-template-columns:72px minmax(0,1fr); gap:3px 10px; align-content:start } .oc-lt .lc-dl { color:var(--faint) }
+.oc-lt .lc-nx { color:var(--muted) }
+.oc-lt .lc-dl { color:var(--faint); font-size:12px }
 .oc-lt .lc-deps { display:grid; gap:3px } .oc-lt .lc-deps > span { display:flex; align-items:center; gap:8px; min-width:0 }
 .oc-lt .lc-deps :is(.oc-ring, .oc-met, .oc-fp) { flex:none; transform:scale(.8) }
 .oc-lt .lc-tks { display:grid; gap:4px } .oc-lt .lc-tks > .lc-tk { display:grid; padding:2px 4px; margin:0 -4px; border-radius:6px; text-decoration:none; cursor:pointer; grid-template-columns:18px 72px minmax(0,1fr); gap:8px; align-items:center; color:var(--muted) }
 .oc-lt .lc-tk:hover { background:var(--lift-50) } .oc-lt .lc-tk:hover .lc-id { text-decoration:underline } .oc-lt .lc-tk:focus-visible { outline:2px solid var(--acc); outline-offset:0 }
 .oc-lt .lc-id { color:var(--text); font-variant-numeric:tabular-nums } .oc-lt .lc-sq { width:var(--cell); height:var(--cell) }
-/* A proof line's head holds its Edit; the edit history lists who, when and each change, newest first. */
-.oc-lt .lc-h:has(> .lc-edit) { grid-template-columns:18px minmax(0,1fr) auto }
-.oc-lt .lc-chk { display:flex; align-items:center; gap:8px; font-size:12px } .oc-lt .lc-chk .btn { height:var(--h-sm); padding:0 8px; font-size:12px; font-weight:400 }
-.oc-lt .lc-edit { height:22px; padding:0 7px; gap:4px; font-size:12px; color:var(--dim); font-weight:400 }
-.oc-lt .lc-eds { display:grid; gap:6px } .oc-lt .lc-ed { display:grid; gap:1px; color:var(--muted) }
-.oc-lt .lc-who { display:flex; flex-wrap:wrap; align-items:center; gap:0 6px; color:var(--faint) } .oc-lt .lc-who b { color:var(--text); font-weight:520 }
-.oc-lt :is(.lc-own, .pe-own) { display:inline-flex; align-items:center; gap:5px; font-size:12px; color:var(--acc); text-transform:none; letter-spacing:0; white-space:nowrap }
-.oc-lt :is(.lc-own, .pe-own)::before { content:""; width:6px; height:6px; border-radius:50%; background:var(--acc) } .oc-lt .pe-own[hidden] { display:none }
+/* The proof editor says when a draft loosens the proof. */
+.oc-lt .pe-own { display:inline-flex; align-items:center; gap:5px; font-size:12px; color:var(--acc); text-transform:none; letter-spacing:0; white-space:nowrap }
+.oc-lt .pe-own::before { content:""; width:6px; height:6px; border-radius:50%; background:var(--acc) } .oc-lt .pe-own[hidden] { display:none }
 /* The editor (the proof study, option C, its edit state): one field a part of the proof, its engine fault under it in red. */
 .oc-tk-tip.oc-lt.editing { width:400px }
 .oc-lt .pe-form { display:grid; gap:11px }
-.oc-lt .pe-fld { display:grid; gap:5px } .oc-lt .pe-l { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12px; color:var(--faint); letter-spacing:.02em; text-transform:uppercase }
+.oc-lt .pe-fld { display:grid; gap:5px } .oc-lt .pe-l { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12px; color:var(--faint) }
 .oc-lt .pe-row { display:flex; gap:6px; align-items:center; flex-wrap:wrap }
 .oc-lt :is(.pe-in, .pe-sel) { width:auto; height:28px; font-size:12px; padding:0 8px; min-width:0 } .oc-lt .pe-sel { padding-right:4px }
 .oc-lt .pe-n { width:56px; text-align:right } .oc-lt .pe-t { width:116px } .oc-lt .pe-why, .oc-lt .pe-sr .pe-in { width:100% } .oc-lt .pe-grow { flex:1 }
@@ -321,14 +280,4 @@ body.no-nums .oc-tk.n { font-size:0 } body.no-nums .oc-tk.n .oc-tip { font-size:
 .oc-tk.wait.blk-lit { box-shadow:0 0 0 1.5px var(--text) }
 .oc-tip .wts, .ptip .wts { display:grid; gap:var(--s0) }
 .oc-tip .wt, .ptip .wt { font-size:12px; color:var(--muted); line-height:1.4 } :is(.oc-tip, .ptip) .wt b { color:var(--text); font-weight:500 } :is(.oc-tip, .ptip) .wt i { font-style:normal; color:var(--faint) }
-.oc-lt .lc-pf { display:grid; gap:2px } .oc-lt .lc-pr { color:var(--muted); font-size:12.5px }
 
-/* The proof chart (card/proof-chart.js): the library draws it over the markup a page without it shows. The reading line has a fixed
-   height inside the card, so pointing at a reading never moves or closes the card. */
-.oc-lt .lc-pc { display:grid; gap:0; padding:0 6px 2px; margin:0 -6px -2px; border-radius:6px; outline:none } .oc-lt .lc-pc:focus-visible { box-shadow:0 0 0 2px var(--acc) }
-.oc-lt .lc-pc .pc-draw, .oc-lt .lc-pc .pc-read { display:none } .oc-lt .lc-pc.pc-on .pc-draw { display:block; position:relative; cursor:crosshair } .oc-lt .lc-pc.pc-on .pc-read { display:block }
-.oc-lt .lc-pc.pc-on .lc-plot, .oc-lt .lc-pc.pc-on .lc-cells, .oc-lt .lc-pc.pc-on .lc-of { display:none } .oc-lt .lc-pc.pc-on .lc-graph { margin-top:0 }
-.oc-lt .pc-draw svg { display:block; max-width:100% } .oc-lt .pc-note { display:block; color:var(--faint); font-size:12px }
-.oc-lt .pc-read { height:13px; line-height:13px; margin:8px 0; padding-top:0; box-sizing:content-box; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:var(--faint); font-size:12px; font-variant-numeric:tabular-nums }
-.oc-lt .pc-read.on { color:var(--text) }
-.oc-lt .pc-sel { fill:none; stroke:var(--text); stroke-width:1.5; pointer-events:none } .oc-lt .pc-sel line { stroke:var(--line3); stroke-width:1 } .oc-lt .pc-sel rect { fill:var(--lift-50) }

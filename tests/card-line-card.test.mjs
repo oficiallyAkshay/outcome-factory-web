@@ -1,14 +1,17 @@
-// The line card: hovering or focusing a Done-when line opens one card beside the outcome card. A line with a typed proof shows its
-// head, the stage track (Build, Prove, Met), then its stage now: locked, the line's tickets and what it proves after them; waiting, met
-// or not met, the target with its window and trigger, and the check-ins as cells with the reason of each skipped or unread one.
-// Every case reads the engine's live shape (tests/fixtures/typed-proof-live.json: typedView of GET /api/tickets/:id).
+// The step panel: hovering or focusing a Done-when line opens one card beside the outcome card: the head, the tabs Work, Proof and
+// Timeline, the chosen tab, and the edits last. A step with a typed proof opens on Proof (on Work while locked); Proof says the answer,
+// when it was checked, the chart, the goal and the quiet notes. Every case reads the engine's live shape
+// (tests/fixtures/typed-proof-live.json: typedView of GET /api/tickets/:id).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { makeDom } from './helpers/dom.mjs';
 import { outcomes } from '../web/model/outcomes.js';
-import { cardHtml, lineCardHtml } from '../web/card/view.js';
+import { cardHtml } from '../web/card/view.js';
+import { stepPanelHtml } from '../web/card/step-panel.js';
+import { chartHtml } from '../web/card/proof-chart.js';
 import { cardModel } from './helpers/ctx.mjs';
+import { tabs, selected, answer, chart, values, notes, count, mark, text } from './helpers/panel.mjs';
 
 const LIVE = JSON.parse(readFileSync(new URL('./fixtures/typed-proof-live.json', import.meta.url), 'utf8'));
 const T = (id, parent, stage, extra = {}) => ({ id, parent, stage, title: id, body: '', updated: 1, ...extra });
@@ -23,15 +26,10 @@ function card(line2, tickets = [['done', 'AST-2', 'Load images when seen']]) {
   const body = `Done when\n${recs.map(r => `- ${r.text}`).join('\n')}\n`;
   const ts = [T('P', null, 'ready', { body, lines: recs }), T('AST-1', 'P', 'done', { line: 1, title: 'Load images when seen' }), ...tickets.map(([stage, id, title]) => T(id, 'P', stage, { line: 2, title }))];
   const by = Object.fromEntries(outcomes(ts).map(o => [o.id, o])), m = cardModel(by.P, by);
-  return { m, line: n => { const l = m.lines.find(x => x.text === recs[n - 1].text); return { l, h: lineCardHtml(l, NOW) }; } };
+  return { m, line: n => { const l = m.lines.find(x => x.text === recs[n - 1].text); return { l, h: stepPanelHtml(l) }; } };
 }
-// The two tabs as [classes (sel is "on"), name, words]; a press changes which one shows.
-const track = h => [...h.matchAll(/<button type="button" role="tab" class="lc-sg([a-z ]*)"[^>]*><b>([^<]+)<\/b>([^<]*)<\/button>/g)].map(x => [x[1].trim().split(' ').filter(Boolean).map(c => (c === 'sel' ? 'on' : c)).join(' '), x[2], x[3]]);
-const cells = h => [...h.matchAll(/<span class="lc-c ([a-z]+)"><i>([^<]*)<\/i><em>([^<]*)<\/em><\/span>/g)].map(x => [x[1], x[2], x[3]]);
-// A measured number over a window is a chart, not cells: its points as [ok or no, value].
-const points = h => [...h.matchAll(/<span class="lc-pt( no)?(?: manual)?" style="[^"]*" title="([^"]*?) · /g)].map(x => [x[1] ? 'no' : 'ok', x[2]]);
-const notes = h => [...h.matchAll(/<span class="(skip|un)"(?: data-at="\d+")?><b>([^<]+)<\/b> · <span class="lc-val">([^<]+)<\/span><\/span>/g)].map(x => [x[1], x[2], x[3]]);
-const mark = h => h.match(/^<span class="lc-h"><span class="oc-fp ([a-z-]+)" role="img" aria-label="([^"]+)">/)?.slice(1);
+const on = (l, tab, more = {}) => stepPanelHtml(l, { tab, ...more });
+const links = h => [...h.matchAll(/<a class="lc-tk" href="#\/ticket\/([^"]+)"[^>]*>/g)].map(x => x[1]);
 
 test('the model takes the four states and the check-ins from the typed proof, and the old states are gone', () => {
   for (const [k, want] of [['locked', 'locked'], ['waiting', 'waiting'], ['met', 'met'], ['notMet', 'not met']]) {
@@ -46,128 +44,124 @@ test('the model takes the four states and the check-ins from the typed proof, an
   assert.equal(list.proof, 'waiting');
   const wt = card(rec({ ...LIVE.waiting, lock: { locked: false, waitsFor: 2 } }), [['ready', 'AST-2', 'a'], ['running', 'AST-3', 'b']]).line(2);
   assert.equal(wt.l.proof, 'waiting');
-  assert.match(wt.h, /\d+ of \d+ passes|held for|1 passing check/, 'its running count shows');
+  assert.ok(notes(wt.h).includes('Must hold for 7 days'), 'what it still has to keep shows');
   const mt = card(rec({ ...LIVE.met, lock: { locked: false, waitsFor: 2 } }), [['ready', 'AST-2', 'a'], ['running', 'AST-3', 'b']]).line(2);
-  assert.match(mt.h, /waits for 2 tickets/, 'a met proof with 2 open tickets says it waits for 2 tickets');
+  assert.ok(notes(mt.h).includes('Waits for 2 tickets'), 'a met proof with 2 open tickets says it waits for 2 tickets');
   assert.equal(card({ text: TEXT, state: 'open', proof: LIVE.waiting.proof }).line(2).l.proof, 'waiting', 'its tickets done: waiting');
   assert.equal(card({ text: TEXT, state: 'open', proof: LIVE.waiting.proof, typedProof: { ...LIVE.waiting, state: 'late' } }).line(2).l.proof, 'waiting', 'a state the engine no longer sends reads as waiting');
-  const src = ['web/model/card.js', 'web/model/outcomes.js', 'web/ui/marks.js', 'web/card/view.js'].map(f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')).join('\n');
+  const src = ['web/model/card.js', 'web/model/outcomes.js', 'web/ui/marks.js', 'web/card/view.js', 'web/card/step-panel.js'].map(f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')).join('\n');
   assert.doesNotMatch(src, /'needs proof'|'checking'|'late'|'failed or late'|fp-chk|pstate|\.samples\b/, 'no old proof state is left in the card or its model');
 });
 
-test('locked: the card opens on Build with the tickets as links; Prove holds "waits for N tickets" and what it proves after them', () => {
+test('locked: the panel opens on Work with the tickets as links; Proof says what it waits for and what it proves after them', () => {
   const { l } = card(rec(LIVE.locked), [['done', 'AST-2', 'Load images when seen'], ['running', 'AST-3', 'Cache the cart call'], ['ready', 'AST-4', 'Drop the old script']]).line(2);
-  const h = lineCardHtml(l, NOW), p = lineCardHtml(l, NOW, null, 'prove');
+  const h = stepPanelHtml(l), p = on(l, 'proof');
   assert.deepEqual(mark(h), ['fp-lock', 'Proof locked']);
-  assert.deepEqual(track(h), [['on', 'Build', '1 of 3 done'], ['', 'Prove', 'waits for 2 tickets']]);
-  assert.deepEqual([...h.matchAll(/<a class="lc-tk" href="#\/ticket\/([^"]+)"[^>]*>[\s\S]*?<span class="lc-id">([^<]+)<\/span>/g)].map(x => [x[1], x[2]]), [['AST-2', 'AST-2'], ['AST-3', 'AST-3'], ['AST-4', 'AST-4']], 'each ticket is a link to it');
-  assert.doesNotMatch(h, /Then prove|lc-lock/, 'what it proves is on the Prove tab only');
-  assert.match(p, /<span class="lc-lock"><svg[^>]*>[\s\S]*?<\/svg><span>Then prove: <b>&lt; 2 seconds<\/b> for 7 days<\/span>/);
-  assert.deepEqual(track(p), [['', 'Build', '1 of 3 done'], ['on', 'Prove', 'waits for 2 tickets']]);
-  assert.doesNotMatch(p + h, /Check-ins|Next check|lc-c /, 'no check-in and no next check while locked');
-  assert.doesNotMatch(p, /lc-tks/, 'the tickets show once, on Build');
+  assert.deepEqual(tabs(h).map(t => t.slice(0, 3)), [['work', true, '1 of 3 done'], ['proof', false, 'Locked'], ['timeline', false, 'No check yet']]);
+  assert.deepEqual(links(h), ['AST-2', 'AST-3', 'AST-4'], 'each ticket is a link to it');
+  assert.doesNotMatch(h, /lx-proof/, 'what it proves is on the Proof tab only');
+  assert.equal(answer(p), 'Locked waits for 2 tickets');
+  assert.match(text(p), /Goal: under 2 s|under 2 seconds/);
+  assert.ok(notes(p).includes('Must hold for 7 days'));
+  assert.equal(selected(p), 'proof');
+  assert.doesNotMatch(p + h, /data-pc|Next in|pcheck:run/, 'no check-in, no next check and no Check now while locked');
+  assert.doesNotMatch(p, /lc-tks/, 'the tickets show once, on Work');
 });
 
-test('Build shows the tickets at every stage; the card opens on Prove unless the proof is locked; no Met tab is left', () => {
-  for (const [k, stage] of [['waiting', 'prove'], ['met', 'prove'], ['notMet', 'prove']]) {
+test('Work shows the tickets at every stage; the panel opens on Proof unless the proof is locked; there is no Met tab', () => {
+  for (const k of ['waiting', 'met', 'notMet']) {
     const { l } = card(rec(LIVE[k]), [['done', 'AST-2', 'Load images when seen'], ['ready', 'AST-3', 'Cache the cart call']]).line(2);
-    const h = lineCardHtml(l, NOW), b = lineCardHtml(l, NOW, null, 'build');
-    assert.match(h, new RegExp(`aria-labelledby="lc-tab-${stage}"`), `${k} opens on ${stage}`);
+    const h = stepPanelHtml(l), w = on(l, 'work');
+    assert.match(h, /aria-labelledby="lc-tab-proof"/, `${k} opens on Proof`);
     assert.doesNotMatch(h, /lc-tks/);
-    assert.equal([...b.matchAll(/<a class="lc-tk" /g)].length, 2, `${k}: Build lists its tickets, each a link`);
-    assert.doesNotMatch(b, /lc-big|lc-c |Next check/, `${k}: Build holds no proof`);
-    assert.deepEqual(track(h).map(t => t[1]), ['Build', 'Prove']);
-    assert.doesNotMatch(h + b, /Met<\/b>|>Met</, 'no Met tab');
-    assert.match(b, /<button type="button" role="tab" class="lc-sg[^"]*" id="lc-tab-build"[^>]*aria-selected="true"/);
+    assert.equal(links(w).length, 2, `${k}: Work lists its tickets, each a link`);
+    assert.doesNotMatch(w, /lx-big|data-pc|Next in/, `${k}: Work holds no proof`);
+    assert.deepEqual(tabs(h).map(t => t[0]), ['work', 'proof', 'timeline']);
+    assert.match(w, /<button type="button" role="tab" class="lc-sg[^"]*" id="lc-tab-work"[^>]*aria-selected="true"/);
   }
   const { l } = card(rec(LIVE.waiting), []).line(2);
-  assert.match(lineCardHtml(l, NOW, null, 'build'), /No tickets yet/);
+  assert.match(on(l, 'work'), /No tickets yet/);
 });
 
-test('waiting: the target, its window and trigger once, the check-ins as a chart, a skipped and an unread one with their reasons', () => {
+test('waiting: the answer, how often once, the chart, the goal, and a skipped and an unread check with their reasons', () => {
   const { h } = card(rec(LIVE.waiting)).line(2);
   assert.deepEqual(mark(h), ['fp-wait', 'Waiting for proof']);
-  assert.deepEqual(track(h), [['past', 'Build', '1 of 1 done'], ['on', 'Prove', '4 of 8 passes']], 'held since the Dec 14 check-in: a skipped or unread one never breaks the run');
-  assert.match(h, /<span class="lc-say"><span class="lc-gw">Goal:<\/span> <b class="lc-big">&lt; 2 seconds<\/b>, checked 8 times<\/span>/, 'the goal, never the status');
-  assert.doesNotMatch(h, /status\.example\.com|daily at|Why 7 days/, 'where and when it is read stays out');
-  assert.deepEqual(points(h), [['ok', '1.7 s'], ['ok', '1.8 s'], ['ok', '1.6 s'], ['ok', '1.9 s']], 'oldest on the left; a skipped or unread one has no point');
-  assert.match(h, /<span class="lc-lim"[^>]*>limit 2 s<\/span>/, 'the limit is drawn and named');
-  assert.deepEqual(notes(h), [['un', 'Unread 2d ago', 'the status page answered 503'], ['skip', 'Skipped 3d ago', 'the stream was paused']], 'each reason, the newest first');
-  assert.doesNotMatch(h, /next in 23h/, 'the next check is not told a second time under the chart');
-  assert.equal((h.match(/Next check at Dec 20, 9:00 AM/g) ?? []).length, 1, 'the next check stands once, in the facts, in Eastern');
-  assert.equal((h.match(/7 days/g) ?? []).length, 1, 'the window shows once, in the proof facts: Must hold for 7 days');
-  assert.doesNotMatch(h, /lc-st|Waiting for proof ·|Tickets/, 'no state phrase and no ticket list: the track says both');
+  assert.equal(tabs(h)[0][2], '1 of 1 done');
+  assert.match(answer(h), /^1\.9 s • Limit 2 s$/);
+  assert.equal(chart(h).form, 'limit');
+  assert.deepEqual(chart(h).goal, { comparison: '<', number: 2, unit: 'seconds' }, 'the limit is drawn');
+  assert.deepEqual(values(h), [1.7, 1.8, 1.6, 1.9], 'oldest on the left; a skipped or unread one has no value');
+  assert.deepEqual(chart(h).points.filter(p => p.v == null).map(p => [p.kind, p.reason]), [['skipped', 'the stream was paused'], ['unread', 'the status page answered 503']], 'each reason is in the chart');
+  assert.doesNotMatch(text(h), /status\.example\.com|Why 7 days|covers one full week/, 'where it is read stays out');
+  assert.equal(count(h, /Daily at 9:00 AM/), 1, 'how often stands once, in Eastern');
+  assert.equal(count(h, /data-mode="soon"/), 1, 'the next check stands once');
+  assert.equal(count(text(h), /7 days/), 1, 'the window shows once');
 });
 
-test('met: the Met stage holds the day, the points are all in, and no next check', () => {
+test('met: the day it was met, the readings are all in, and no next check and no Check now', () => {
   const { h } = card(rec(LIVE.met)).line(2);
   assert.deepEqual(mark(h), ['fp-ok', 'Met with proof']);
-  assert.deepEqual(track(h), [['past', 'Build', '1 of 1 done'], ['past on', 'Prove', 'met Dec 19']]);
-  assert.equal(points(h).length, 4);
-  assert.doesNotMatch(h, /Next check/);
+  assert.ok(notes(h).some(n => /^Met Dec \d+, 9:00 AM$/.test(n)), notes(h).join('|'));
+  assert.equal(values(h).length, 4);
+  assert.doesNotMatch(h, /Next in|data-mode="soon"|pcheck:run/);
 });
 
-test('not met: the Prove stage is red, the miss is a red point with its value', () => {
+test('a proof the engine calls not met reads as waiting with a note, and the miss keeps its value and is marked failed', () => {
   const { h } = card(rec(LIVE.notMet)).line(2);
-  assert.deepEqual(mark(h), ['fp-bad', 'Proof not met']);
-  assert.deepEqual(track(h), [['past', 'Build', '1 of 1 done'], ['bad on', 'Prove', 'not met']]);
-  assert.match(h, /Goal:<\/span> <b class="lc-big">&lt; 2 seconds/);
-  assert.ok(points(h).some(p => p[0] === 'no' && p[1] === '2.4 s'), 'the miss keeps its point');
+  assert.equal(notes(h)[0], 'The due date passed and the target is not met');
+  assert.ok(chart(h).points.some(p => p.v === 2.4 && p.kind === 'miss' && !p.ok), 'the miss keeps its point');
 });
 
 test('a yes target, an event trigger, a machine and no check-in yet read in words', () => {
   const proof = { target: 'yes', window: null, trigger: { type: 'event', event: 'pr-merged' }, source: { type: 'command', command: 'npm run probe', read: 'ok' }, readOn: 'mini' };
-  const { h } = card(rec({ ...LIVE.waiting, proof, checkIns: [] })).line(2);
-  assert.doesNotMatch(h, /lc-big|npm run probe/, 'a yes goal has no number, and the source stays out');
-  assert.deepEqual(track(h)[1], ['on', 'Prove', '1 passing check']);
-  assert.match(h, /lc-c due/, 'empty cells show the shape before any check');
-  assert.equal(cells(h).length, 1, 'one pass meets it: one cell');
-  assert.match(h, /lc-cells one/, 'a lone cell fills the row');
-  assert.doesNotMatch(h, />Check-ins</, 'no heading over the cells');
+  const { h } = card(rec({ ...LIVE.waiting, proof, checkIns: [], next: { kind: 'event', event: 'pr-merged' } })).line(2);
+  assert.equal(answer(h), 'Not checked yet');
+  assert.match(h, /When a pull request merges/);
+  assert.equal(chart(h), null, 'no reading, no picture');
+  assert.doesNotMatch(h, /npm run probe/, 'the source stays out');
   const yes = card(rec({ ...LIVE.met, proof, checkIns: [{ kind: 'value', value: true, made: d(18), counts: true }, { kind: 'value', value: false, made: d(17), counts: true }] })).line(2).h;
-  assert.deepEqual(cells(yes).map(c => c.slice(0, 2)), [['ok', 'yes'], ['no', 'no']]);
+  assert.deepEqual([chart(yes).form, chart(yes).points.map(p => p.ok)], ['yesno', [true, false]]);
 });
 
-test('long text shows once, clipped, and opens on request; a short name stands in for it when the engine sends one', () => {
+test('long text shows once and whole: nothing is cut or folded away', () => {
   const what = 'The read job stores a reading at every age and each view shows it as sketched, with a floor note where a figure is withheld.';
   const l = card(rec(LIVE.waiting)).line(2).l;
   l.card.what = what;
-  const h = lineCardHtml(l, NOW);
+  const h = stepPanelHtml(l);
   assert.equal(h.split(what).length, 2, 'the sentence is there once');
-  assert.match(h, /<details class="lc-more lc-what" data-k="what"><summary><span>/);
-  l.card.spec = { ...l.card.spec, measure: 'views show the readings' };
-  assert.match(lineCardHtml(l, NOW), /Goal:<\/span> <b class="lc-big">&lt; 2 seconds<\/b> views show the readings, checked 8 times<\/span><details class="lc-more lc-full fold"[^>]*><summary>Full check<\/summary>/);
+  assert.ok(h.includes(`<span class="lc-say">${what}</span>`), 'as it stands, with no fold over it');
+  l.card.spec = { ...l.card.spec, measure: 'for views to show the readings' };
+  assert.match(stepPanelHtml(l), /<span class="lx-full">Goal: under 2 s for views to show the readings\.<\/span>/);
 });
 
-test('a count to reach reads 2/3 in each cell, and a very long window draws four rows and counts the rest', () => {
+test('a count to reach reads 2 of 3, and a very long streak draws a bounded row and counts the rest', () => {
   const proof = { ...LIVE.waiting.proof, target: { comparison: '>=', number: 3, unit: 'count' }, window: { count: 30, unit: 'days', reason: 'a month' } };
   const { h } = card(rec({ ...LIVE.waiting, proof, checkIns: [{ kind: 'value', value: 2, made: d(19), counts: true }] })).line(2);
-  assert.deepEqual(cells(h)[0].slice(0, 2), ['no', '2']);
-  assert.match(h, /<span class="lc-of">out of 3<\/span>/, 'the denominator once');
-  assert.equal(cells(h).filter(c => c[0] === 'due').length, 28);
-  assert.equal(cells(h).at(-1)[1], '+4');
+  assert.equal(answer(h), '2 of 3');
+  assert.equal(count(text(h), /of 3\b/), 1, 'the denominator once, in the answer, never in each mark');
+  assert.match(text(h), /Goal: at least 3\./);
+  const long = chartHtml({ ...chart(h), form: 'streak', goal: { comparison: '>=', number: 80, unit: 'count' }, items: [{ name: 'a', ok: true }] });
+  assert.equal(count(long, /class="none"/), 34);
+  assert.match(long, /45 more to go/);
 });
 
 test('bytes read in MB, a unit the measure repeats is left out, and a zero goal reads as the good state', () => {
-  const goal = h => h.match(/<span class="lc-say">(.*?)<\/span>(?=<)/)[1].replace(/<[^>]+>/g, '');
-  const draw = (target, measure, value, window = LIVE.waiting.proof.window) => card(rec({ ...LIVE.waiting, proof: { ...LIVE.waiting.proof, target, measure, window }, checkIns: [{ kind: 'value', value, made: d(19), counts: true }] })).line(2).h;
+  const draw = (target, measure, value) => card(rec({ ...LIVE.waiting, proof: { ...LIVE.waiting.proof, target, measure }, checkIns: [{ kind: 'value', value, made: d(19), counts: true }] })).line(2).h;
+  const goal = h => text(h.match(/<span class="(?:lc-say|lx-full)">(Goal.*?)<\/span>/)[1]);
   const mem = draw({ comparison: '<=', number: 157286400, unit: 'bytes' }, 'of memory held', 125829120);
-  assert.match(goal(mem), /^Goal: ≤ 150 MB of memory held,/);
-  assert.deepEqual(points(mem), [['ok', '120 MB']]);
-  assert.match(goal(draw({ comparison: '<=', number: 5, unit: 'minutes' }, 'minutes for the longest spell to end', 1.9171)), /^Goal: ≤ 5 minutes for the longest spell to end,/);
-  assert.match(goal(draw({ comparison: '>=', number: 54, unit: 'count' }, 'of 60 supplier rows are right', 23)), /^Goal: at least 54 of 60 supplier rows are right,/);
-  assert.match(goal(draw({ comparison: '>=', number: 90, unit: 'percent' }, 'of duties are right', 44)), /^Goal: at least 90% of duties are right,/);
-  assert.match(goal(draw({ comparison: '>=', number: 100, unit: 'percent' }, 'of cards carry a label', 40)), /^Goal: 100% of cards carry a label,/);
+  assert.equal(goal(mem), 'Goal: at most 150 MB of memory held.');
+  assert.match(answer(mem), /^120 MB • Limit 150 MB$/);
+  assert.equal(goal(draw({ comparison: '<=', number: 5, unit: 'minutes' }, 'minutes for the longest spell to end', 1.9171)), 'Goal: at most 5 min for the longest spell to end.');
+  assert.equal(goal(draw({ comparison: '>=', number: 54, unit: 'count' }, 'of 60 supplier rows are right', 23)), 'Goal: at least 54 of 60 supplier rows are right.');
+  assert.equal(goal(draw({ comparison: '>=', number: 90, unit: 'percent' }, 'of duties are right', 44)), 'Goal: at least 90% of duties are right.');
+  assert.equal(goal(draw({ comparison: '>=', number: 100, unit: 'percent' }, 'of cards carry a label', 40)), 'Goal: 100% of cards carry a label.');
   const zero = { comparison: '=', number: 0, unit: 'count' };
   const no = draw(zero, 'items wrongly removed', 0);
-  assert.match(goal(no), /^Goal: No items wrongly removed,/);
-  assert.deepEqual(cells(no)[0].slice(0, 2), ['ok', 'none']);
+  assert.equal(goal(no), 'Goal: no items wrongly removed.');
+  assert.equal(answer(no), '0 items wrongly removed');
   const all = draw(zero, 'of planted items survive', 2);
-  assert.match(goal(all), /^Goal: 100% of planted items survive,/);
-  assert.deepEqual(cells(all)[0].slice(0, 2), ['no', '2 bad']);
-  // The hover words of a passed zero say what was read, not a bare number.
-  const say = h => JSON.parse(h.match(/data-pc="([^"]*)"/)[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')).pts.map(x => x.say);
-  assert.match(say(no)[0], /^0 found · .* Eastern · passed$/);
+  assert.equal(goal(all), 'Goal: 100% of planted items survive.');
+  assert.equal(answer(all), '2 bad');
 });
 
 test('the card head says how many lines wait for proof and how many are not met', () => {
@@ -175,13 +169,14 @@ test('the card head says how many lines wait for proof and how many are not met'
   assert.match(cardHtml(html), /<div class="oc-pw">1 of 2 lines waits for proof · <b>1 not met<\/b> · next check Dec 20, 9:00 AM<\/div>/);
 });
 
-test('a line with no proof has no track, and says it needs none', () => {
+test('a step with no proof has no Proof tab, and says it needs none', () => {
   const { h } = card(rec(LIVE.waiting)).line(1);
-  assert.doesNotMatch(h, /lc-trk|Check-ins|lc-big/);
-  assert.match(h, /<span class="lc-nx">Needs no proof: met when its tickets merge\.<\/span>/);
-  assert.match(h, /<span class="lc-st">1 of 1 tickets done<\/span>/);
-  assert.match(h, /<span class="lc-dl">Unlocks<\/span><span class="lc-deps"><span><span class="oc-fp fp-wait"[^>]*>[\s\S]*?<\/span><span>Checkout opens in under 2 seconds<\/span>/, 'the line it unlocks, with its mark');
-  assert.ok(h.indexOf('Needs no proof') < h.indexOf('Unlocks') && h.indexOf('Unlocks') < h.indexOf('Tickets'), 'head, sentence, Unlocks, Tickets');
+  assert.deepEqual(tabs(h).map(t => t[0]), ['work', 'timeline']);
+  assert.doesNotMatch(h, /data-pc|pedit|pcheck/);
+  assert.match(h, /Needs no proof: met when its tickets merge\./);
+  assert.equal(answer(h), '1 of 1 tickets done');
+  assert.match(h, /<span class="lc-dl">Unlocks<\/span><span class="lc-deps"><span><span class="oc-fp fp-wait"[^>]*>[\s\S]*?<\/span><span>Checkout opens in under 2 seconds<\/span>/, 'the step it unlocks, with its mark');
+  assert.ok(h.indexOf('Needs no proof') < h.indexOf('lc-tks') && h.indexOf('lc-tks') < h.indexOf('Unlocks'), 'head, sentence, tickets, Unlocks');
 });
 
 test('keyboard focus on a line opens its card beside the outcome card, Esc closes it, and so does focus leaving', async () => {
@@ -205,7 +200,7 @@ test('keyboard focus on a line opens its card beside the outcome card, Esc close
   const proofRow = rows.find(r => r.textContent.includes('Checkout'));
   ev(proofRow, 'focusin');
   assert.ok(tip(), 'focus opens the line card');
-  assert.match(tip().innerHTML, /<b>Checkout opens in under 2 seconds<\/b>[\s\S]*<b>Build<\/b>[\s\S]*<b>Prove<\/b>[\s\S]*lc-graph/);
+  assert.match(tip().innerHTML, /<b>Checkout opens in under 2 seconds<\/b>[\s\S]*<b>Work<\/b>[\s\S]*<b>Proof<\/b>[\s\S]*<b>Timeline<\/b>[\s\S]*data-pc/);
   assert.equal(tip().getAttribute('role'), 'tooltip');
   assert.deepEqual(heard, ['line-card'], 'a proof line\'s card tells a waiting walkthrough step');
   ev(proofRow, 'keydown', { key: 'Escape' });
@@ -216,7 +211,7 @@ test('keyboard focus on a line opens its card beside the outcome card, Esc close
   assert.deepEqual(heard, ['line-card'], 'a line with no proof does not count');
   ev(plain, 'focusout', { relatedTarget: null });
   assert.equal(tip(), null, 'focus leaving the line closes it');
-  // The card's controls by keyboard (design review of Check now): Tab from a proof line goes into its card (Edit, then Check now);
+  // The panel's controls by keyboard (design review of Check now): Tab from a proof line goes into its panel (the tab, then Edit);
   // Shift+Tab from its first control goes back to the line; Tab from its last goes on past the line. The card stays while focus is in
   // it, keeps the focus when it is drawn again, and closes when focus leaves it, taking its Check now refusal with it.
   const { S } = await import('../web/core/store.js');
@@ -231,35 +226,40 @@ test('keyboard focus on a line opens its card beside the outcome card, Esc close
   const key = (el, k, shiftKey = false) => { const e = new dom.window.Event('keydown', { bubbles: true, cancelable: true }); Object.assign(e, { key: k, shiftKey }); el.dispatchEvent(e); return e; };
   const active = () => dom.document.activeElement;
   proofRow.focus();
-  assert.deepEqual([...tip().querySelectorAll('button')].map(b => b.dataset.act ?? b.dataset.tab), ['pedit:open', 'build', 'prove', 'pcheck:run']);
-  assert.ok(key(proofRow, 'Tab').defaultPrevented, 'Tab from the line is taken into its card');
-  assert.equal(active().dataset.act, 'pedit:open', 'the card\'s first control has the focus');
+  assert.deepEqual([...tip().querySelectorAll('button')].map(b => b.dataset.act ?? b.dataset.tab), ['work', 'proof', 'pedit:open', 'timeline', 'pcheck:run']);
+  assert.ok(key(proofRow, 'Tab').defaultPrevented, 'Tab from the line is taken into its panel');
+  assert.equal(active().dataset.tab, 'proof', 'the chosen tab has the focus');
   assert.ok(tip(), 'the card stays while focus is in it');
   assert.ok(key(active(), 'Tab', true).defaultPrevented);
   assert.ok(active() === proofRow, 'Shift+Tab from the first control goes back to the line');
   assert.ok(tip(), 'and the card stays');
-  // Build and Prove: the card opened on Prove; a press shows Build, the choice stays through the card's live redraws, the arrow keys
-  // move between the tabs, and closing the card forgets the choice.
-  assert.equal(tip().querySelector('[aria-selected="true"]').dataset.tab, 'prove', 'a waiting proof opens on Prove');
-  ev(tip().querySelector('[data-tab="build"]'), 'click');
-  assert.equal(tip().querySelector('[aria-selected="true"]').dataset.tab, 'build', 'a press shows Build');
+  // Three tabs: the panel opened on Proof; a press shows Work, the choice stays through the card's live redraws, the arrow keys, Home
+  // and End move between the tabs, and closing the card forgets the choice.
+  const chosen = () => tip().querySelector('[aria-selected="true"]').dataset.tab;
+  ev(tip().querySelector('[data-tab="proof"]'), 'click');
+  assert.equal(chosen(), 'proof', 'a waiting proof opens on Proof');
+  ev(tip().querySelector('[data-tab="work"]'), 'click');
+  assert.equal(chosen(), 'work', 'a press shows Work');
   assert.match(tip().innerHTML, /<a class="lc-tk"/);
-  assert.equal(active().dataset.tab, 'build', 'the focus stays on the tab');
+  assert.equal(active().dataset.tab, 'work', 'the focus stays on the tab');
   refreshLineCard();
-  assert.equal(tip().querySelector('[aria-selected="true"]').dataset.tab, 'build', 'a live redraw keeps the chosen tab');
-  assert.ok(key(active(), 'ArrowRight').defaultPrevented);
-  assert.equal(tip().querySelector('[aria-selected="true"]').dataset.tab, 'prove', 'the arrow key moves to Prove');
-  assert.ok(key(active(), 'ArrowLeft').defaultPrevented);
-  assert.equal(tip().querySelector('[aria-selected="true"]').dataset.tab, 'build', 'and back to Build');
+  assert.equal(chosen(), 'work', 'a live redraw keeps the chosen tab');
+  for (const [k, want] of [['ArrowRight', 'proof'], ['ArrowRight', 'timeline'], ['ArrowRight', 'work'], ['ArrowLeft', 'timeline'], ['Home', 'work'], ['End', 'timeline']]) {
+    assert.ok(key(active(), k).defaultPrevented, k);
+    assert.equal(chosen(), want, k);
+    assert.equal(active().dataset.tab, want, `${k}: the focus goes with it`);
+  }
   key(active(), 'Escape'); assert.equal(tip(), null);
   proofRow.focus(); ev(proofRow, 'focusin');
-  assert.equal(tip().querySelector('[aria-selected="true"]').dataset.tab, 'prove', 'a card opened again starts on the stage now');
+  assert.equal(chosen(), 'proof', 'a card opened again starts on its first tab');
   tip().querySelector('[data-act="pcheck:run"]').focus();
   S.pcheck['P:2'] = { busy: true }; refreshLineCard();
-  assert.ok(active() === tip(), 'Checking… (disabled) hands the focus to the card');
+  assert.ok(active() === tip(), 'a check on its way (disabled) hands the focus to the card');
   S.pcheck['P:2'] = { msg: 'Could not check: the engine is paused.' }; refreshLineCard();
-  assert.match(tip().innerHTML, /<span class="lc-nx" role="alert">Could not check: the engine is paused\.<\/span>/);
+  assert.match(tip().innerHTML, /<span class="lx-alert" role="alert" data-key="alert">Could not check: the engine is paused\.<\/span>/);
   assert.equal(active().dataset.act, 'pcheck:run', 'the check answered, the focus is back on its button');
+  const inBox = [...tip().querySelectorAll(TAB)].filter(x => x.getAttribute('tabindex') !== '-1');
+  inBox.at(-1).focus();
   assert.ok(key(active(), 'Tab').defaultPrevented);
   assert.ok(active() === after, 'Tab from the card\'s last control goes on past the line, over its hidden links');
   assert.equal(tip(), null, 'focus leaving the card closes it');
@@ -301,23 +301,22 @@ test('after a source change no check-in of the earlier source is drawn, and a ma
   const edits = [{ by: 'owner', at: d(18), changes: [{ field: 'source', from: { type: 'file', path: 'a.txt', read: 'n' }, to: proof.source }] }];
   const old = { kind: 'value', value: 1, made: d(17), counts: false }, oldManual = { kind: 'value', value: 1, made: d(17) + 60_000, counts: false, manual: true };
   const none = card(rec({ ...LIVE.waiting, proof, checkIns: [old, oldManual], edits })).line(2).h;
-  assert.equal(cells(none).filter(c => c[0] !== 'due').length, 0, 'no cell of the earlier source');
-  assert.match(none, /lc-c due/, 'the next check shows, as for a new proof');
+  assert.equal(chart(none), null, 'no reading of the earlier source');
+  assert.equal(answer(none), 'Not checked yet');
   const manual = { kind: 'value', value: 2, made: d(19), counts: false, manual: true };
   const h = card(rec({ ...LIVE.waiting, proof, checkIns: [old, manual], edits })).line(2).h;
-  assert.deepEqual(cells(h).filter(c => c[0] !== 'due').map(c => c[1]), ['2'], 'only the manual check of the present source');
+  assert.deepEqual(chart(h).points.map(p => [p.v, p.manual]), [[2, true]], 'only the manual check of the present source');
 });
 
-test('every fact the card showed before is still on it once: the goal, the window, the passes, the next check, the reasons, the tickets, Needs and Unlocks', () => {
+test('every fact shows once: the goal, the window, how often, the next check, the reasons, the tickets, Needs and the edits', () => {
   const { l } = card(rec(LIVE.waiting), [['done', 'AST-2', 'Load images when seen'], ['ready', 'AST-3', 'Cache the cart call']]).line(2);
-  const prove = lineCardHtml(l, NOW, null, 'prove'), build = lineCardHtml(l, NOW, null, 'build'), once = (h, re, what) => assert.equal((h.match(re) ?? []).length, 1, what);
-  once(prove, /Goal:<\/span>/, 'the goal'); once(prove, /Must hold for 7 days|7 days/, 'the window');
-  once(prove, /\d+ of 8 passes/, 'the passes so far (on the Prove tab)'); once(prove, /Next check at Dec 20, 9:00 AM/, 'the next check');
-  once(prove, /the status page answered 503/, 'the unread reason'); once(prove, /the stream was paused/, 'the skipped reason');
-  assert.match(prove, /data-pc="[^"]*limit/, 'the limit and every reading are in the chart'); assert.match(prove, /Check now/, 'Check now');
-  assert.match(prove, /<span class="lc-dl">Needs<\/span>/); once(build, /<span class="lc-dl">Needs<\/span>/, 'Needs');
-  for (const id of ['AST-2', 'AST-3']) { once(build, new RegExp(`<span class="lc-id">${id}</span>`), `${id} on Build`); assert.doesNotMatch(prove, new RegExp(`lc-id">${id}`), `${id} not on Prove`); }
-  assert.doesNotMatch(build, /Goal:|lc-pc|Check now/, 'Build holds no proof');
-  const met = lineCardHtml(card(rec(LIVE.met)).line(2).l, NOW, null, 'prove');
-  once(met, /met Dec 19/, 'met, with its day, only on the Prove tab'); assert.doesNotMatch(met, /Next check|>Met</);
+  const proof = on(l, 'proof'), work = on(l, 'work'), once = (h, re, what) => assert.equal(count(h, re), 1, what);
+  once(proof, /class="lc-say"/, 'the goal'); once(proof, /Must hold for 7 days/, 'the window');
+  once(proof, /Daily at 9:00 AM/, 'how often'); once(proof, /data-mode="soon"/, 'the next check');
+  once(proof, /the status page answered 503/, 'the unread reason'); once(proof, /the stream was paused/, 'the skipped reason');
+  once(proof, /data-act="pcheck:run"/, 'Check now');
+  once(work, /<span class="lc-dl">Needs<\/span>/, 'Needs');
+  assert.doesNotMatch(proof, /lc-dl|lc-tks/);
+  for (const id of ['AST-2', 'AST-3']) { once(work, new RegExp(`<span class="lc-id">${id}</span>`), `${id} on Work`); assert.doesNotMatch(proof, new RegExp(`lc-id">${id}`), `${id} not on Proof`); }
+  assert.doesNotMatch(work, /lc-say|data-pc|pcheck/, 'Work holds no proof');
 });

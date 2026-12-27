@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 384" width="640" height="384" role="img" aria-label="A step panel with tabs for Work, Proof and Timeline, a large answer, the time of the last check and a chart falling to the goal">
+<title>A step panel with tabs for Work, Proof and Timeline, a large answer, the time of the last check and a chart falling to the goal</title>
+<defs><pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="rgba(255,255,255,.08)"/></pattern><linearGradient id="fade" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#D0D6E0" stop-opacity=".16"/><stop offset="1" stop-color="#D0D6E0" stop-opacity="0"/></linearGradient></defs>
+<rect width="640" height="384" fill="#0D1117"/><rect width="640" height="384" fill="url(#dots)"/>
+<g font-family="Inter, -apple-system, Segoe UI, sans-serif">
+<rect x="120" y="20" width="400" height="384" rx="10" fill="#141516" stroke="#34343A"/>
+<g transform="translate(140 34)" fill="none" stroke="#A4A9B2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></g>
+<text x="176" y="52" font-size="16" font-weight="600" fill="#F7F8F8">No broken links remain</text>
+<line x1="120" y1="68" x2="520" y2="68" stroke="#34343A"/>
+<g font-size="14" fill="#A4A9B2">
+<text x="140" y="88">Work</text><text x="140" y="106">6 of 7 done</text>
+<text x="268" y="88" font-weight="600" fill="#F7F8F8">Proof</text><text x="268" y="106">4 left</text>
+<text x="396" y="88">Timeline</text><text x="396" y="106">Since Monday</text>
+</g>
+<line x1="120" y1="116" x2="520" y2="116" stroke="#34343A"/>
+<rect x="268" y="115" width="96" height="2" fill="#E0A458"/>
+<text x="140" y="148" font-size="14" fill="#D0D6E0"><tspan font-size="26" font-weight="600" fill="#F7F8F8">4</tspan> links left</text>
+<g fill="none" stroke="#A4A9B2" stroke-width="1.7" stroke-linecap="round"><path d="M496.6 141.6A7 7 0 1 1 494.8 134"/></g>
+<path d="M498.5 130.5v7h-7z" fill="#A4A9B2"/>
+<text x="140" y="170" font-size="14" fill="#A4A9B2">Checked 32m ago • Every 60m • Next in 28m</text>
+<path d="M140 196C158 196 166 188 184 188C202 188 210 194 228 196C252 200 264 220 288 224C312 228 324 228 348 232C372 236 388 250 412 252C436 254 450 254 480 256L480 272L140 272Z" fill="url(#fade)"/>
+<line x1="140" y1="272.5" x2="480" y2="272.5" stroke="#62666D"/>
+<text x="500" y="277" font-size="14" text-anchor="end" fill="#A4A9B2">0</text>
+<path d="M140 196C158 196 166 188 184 188C202 188 210 194 228 196" fill="none" stroke="#E0835F" stroke-width="2" stroke-linecap="round"/>
+<path d="M228 196C252 200 264 220 288 224C312 228 324 228 348 232C372 236 388 250 412 252C436 254 450 254 480 256" fill="none" stroke="#D0D6E0" stroke-width="2" stroke-linecap="round"/>
+<circle cx="480" cy="256" r="4" fill="#F7F8F8"/>
+<text x="140" y="302" font-size="14" fill="#F7F8F8">No page on the site has a broken link.</text>
+<text x="140" y="324" font-size="14" fill="#A4A9B2">Counts the links that give no page.</text>
+<line x1="120" y1="340" x2="520" y2="340" stroke="#34343A"/>
+<text x="140" y="363" font-size="14" fill="#8A8F98">Edits 2 • Last Monday, 9:00 AM</text>
+</g>
+</svg>

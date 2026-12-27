@@ -268,3 +268,41 @@ for (const [where, draw] of Object.entries(SURFACES)) {
     reset();
   });
 }
+
+test('the pane is shown in the browser\'s top layer, so the graph canvas transform cannot move it off the screen', () => {
+  const { document } = makeDom(`<main>${box(ask())}</main>`);
+  const pane = document.querySelector('[data-qchat-pane]'), btn = document.querySelector('[data-qchat-open]');
+  assert.equal(pane.getAttribute('popover'), 'manual', 'a manual popover: nothing outside it closes it');
+  const calls = []; let up = false; const matches = pane.matches.bind(pane);
+  pane.showPopover = () => { up = true; calls.push('show'); }; pane.hidePopover = () => { up = false; calls.push('hide'); };
+  pane.matches = sel => (sel === ':popover-open' ? up : matches(sel));
+  mountChats(document.querySelector('main'), { doc: document, importChat: async () => ({ mountChat: () => () => {} }) });
+  assert.deepEqual(calls, [], 'a closed pane is not shown');
+  btn.dispatchEvent(new document.defaultView.MouseEvent('click', { bubbles: true }));
+  assert.deepEqual(calls, ['show']);
+  document.querySelector('[data-qchat-close]').dispatchEvent(new document.defaultView.MouseEvent('click', { bubbles: true }));
+  assert.deepEqual(calls, ['show', 'hide'], 'close hides it');
+  const css = readFileSync(new URL('../web/chat.css', import.meta.url), 'utf8');
+  assert.match(css, /\.qchat\[popover\]:not\(:popover-open\)\s*\{\s*display:none/, 'a pane not shown stays hidden');
+  assert.match(css, /\.qchat\[popover\]:popover-open\s*\{[^}]*display:flex/, 'a shown pane is a column');
+  assert.match(css, /\.qchat\s*\{[^}]*margin:0/, 'the popover\'s centring margin is off');
+});
+
+test('after an engine restart the open chat reads the new token and sends again, it does not keep the old one', async () => {
+  const { document } = makeDom('<head><meta name="of-token" content="old"></head><main></main>');
+  const prev = globalThis.document; globalThis.document = document;
+  const seen = [];
+  const engine = async (url, init = {}) => {
+    const auth = init.headers?.authorization ?? init.headers?.Authorization;
+    seen.push(`${init.method ?? 'GET'} ${String(url).replace('http://engine', '')} ${auth}`);
+    if (String(url).endsWith('/')) return new Response('<head><meta name="of-token" content="new"></head>', { status: 200 });
+    return auth === 'Bearer new' ? new Response(JSON.stringify({ messages: [] }), { status: 200 }) : new Response('{"error":"token missing or wrong"}', { status: 401 });
+  };
+  try {
+    configure({ base: '', token: 'old', fetch: engine });
+    const { chatFetch } = await import('../web/chat.js');
+    const r = await chatFetch('/api/questions/OF-7/chat', { method: 'GET', headers: { authorization: 'Bearer old' } });
+    assert.equal(r.status, 200, `the call is made again with the new token (${seen.join(' | ')})`);
+    assert.ok(seen.at(-1).endsWith('Bearer new'));
+  } finally { globalThis.document = prev; configure({ base: undefined, fetch: undefined, token: undefined }); }
+});

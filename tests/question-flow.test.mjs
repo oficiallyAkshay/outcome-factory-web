@@ -8,8 +8,8 @@ import { outcomes } from '../web/model/outcomes.js';
 import { asks, splitWaits, askShown, closeKey, withOpenQuestions, openQuestion } from '../web/model/questions.js';
 import { cardModel, ctx, resetCtx } from './helpers/ctx.mjs';
 import { needsHtml } from '../web/views/question.js';
+import { ticketRow as T } from './helpers/rows.mjs';
 
-const T = (id, parent, stage, extra = {}) => ({ id, parent, stage, title: id, body: '', updated: 1, ...extra });
 const Qe = (round, body = {}) => ({ kind: 'question', round, at: round, body: { text: 'Which?', choices: [{ label: 'Yes' }, { label: 'No' }], ...body } });
 const by = ts => Object.fromEntries(outcomes(ts, { now: 5 }).map(o => [o.id, o]));
 

@@ -12,9 +12,9 @@ import { stepPanelHtml } from '../web/card/step-panel.js';
 import { chartHtml } from '../web/card/proof-chart.js';
 import { cardModel } from './helpers/ctx.mjs';
 import { tabs, selected, answer, chart, values, notes, count, mark, text } from './helpers/panel.mjs';
+import { ticketRow as T } from './helpers/rows.mjs';
 
 const LIVE = JSON.parse(readFileSync(new URL('./fixtures/typed-proof-live.json', import.meta.url), 'utf8'));
-const T = (id, parent, stage, extra = {}) => ({ id, parent, stage, title: id, body: '', updated: 1, ...extra });
 const d = n => Date.UTC(2026, 11, n, 14, 0), NOW = d(19) + 3_600_000; // 9:00 AM Eastern on Dec n
 const TEXT = 'Checkout opens in under 2 seconds';
 // A line record as GET /api/tickets/:id sends it: the engine's line, its lock, its next check and its typedProof.

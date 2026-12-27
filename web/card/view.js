@@ -9,6 +9,7 @@ import { plural } from '../model/words.js';
 import { shareIcon, signSvg } from '../ui/icons.js';
 import { loosens } from '../model/proof-edit.js';
 import { factsHtml } from './proof-facts.js';
+import { newest } from './newest.js';
 import { urgentMarkHtml } from '../ui/urgent-mark.js';
 
 // What a cell's hover says last: the next thing you can do, or what the ticket waits on.
@@ -200,9 +201,7 @@ function proveWords(l, sp) {
 // The newest counted check-in that meets the target; the Met day is its day, else the day a review marked the line met.
 const metBy = (sp, c) => counted(c).filter(x => x.kind === 'value' && meets(sp.target, x.value)).at(-1);
 const metDay = (sp, c) => { const at = metBy(sp, c)?.made ?? c.metAt; return at != null ? etDay(at) : '–'; };
-// Two tabs, Build and Prove. The card opens on the stage now (Build while the proof is locked, else Prove); a press or the arrow keys
-// change it (card/hover.js). While the proof is edited, Prove is the tab shown. The Prove tab says met (with its day) or not met, and
-// nothing else on the card repeats it.
+// Two tabs, Build and Prove: the card opens on the stage now, a press or the arrow keys change it (card/hover.js), and Prove says met or not met once.
 export const stageNow = (l, editing = false) => (editing || l.proof !== 'locked' ? 'prove' : 'build');
 const proveSub = (l, sp, editing) => (editing ? 'editing' : l.proof === 'met' && metDay(sp, l.card) !== '–' ? `met ${metDay(sp, l.card)}${metBy(sp, l.card) ? '' : `, ${l.card.checkIns ? 'by a review' : 'proved'}`}${l.card.waitsFor > 0 ? `, waits for ${plural(l.card.waitsFor, 'ticket')}` : ''}` : proveWords(l, sp));
 export function trackHtml(l, sp, now, editing = false, tab = stageNow(l, editing)) {
@@ -241,15 +240,6 @@ function chartHtml(sp, xs, now, wait, since = null) {
   const label = `${plural(shown.length, 'check')} against ${targetOf(t)}${last ? `, newest ${valueWord(sp, last.value)}` : ''}`;
   return `<span class="lc-graph"><span class="lc-plot" role="img" aria-label="${esc(label)}"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line class="lim" x1="0" x2="100" y1="${n(py(t.number))}" y2="${n(py(t.number))}"/>${shown.length > 1 ? `<polyline points="${line}"/>` : ''}</svg>${dots}<span class="lc-lim" style="top:${n(py(t.number))}%">${esc(`limit ${inUnit(t.number, t.unit, true)}`)}</span></span><span class="lc-axis"><span>${shown.length ? esc(age(shown[0].made, now)) : ''}</span><span></span><span>${wait !== '' && (since ?? start) != null ? esc(`ends ${end - now > MS.days ? etDay(end) : etTime(end)}`) : ''}</span></span></span>`;
 }
-// The newest `n` check-ins, oldest first. A manual one (Check now) answers a press and never counts, so at most MANUAL of them take a
-// cell while a counted one waits for it: many presses never push the newest counted check-ins out of view.
-const MANUAL = 3, uncounted = x => !counts(x);
-function newest(all, n) {
-  const man = all.filter(uncounted).length, keep = [];
-  let m = Math.min(man, Math.max(MANUAL, n - (all.length - man))), c = n - m;
-  for (let i = all.length - 1; i >= 0 && (m || c); i--) { const x = all[i]; if (uncounted(x) ? m > 0 : c > 0) { keep.unshift(x); if (uncounted(x)) m--; else c--; } }
-  return keep;
-}
 function checkInsHtml(l, sp, now) {
   const next = nextOfLine(l, now), timed = /^(in |due|running)/.test(next);
   if (!l.card.checkIns) return next ? `<span class="lc-nx">Next check ${next}</span>` : '';
@@ -269,15 +259,8 @@ function checkInsHtml(l, sp, now) {
   const body = `${graph}${cells ? `<span class="lc-cells${one ? ' one' : ''}">${cells}</span>` : ''}${outOf}`;
   return `${pcHtml(sp, body, charted(sp) ? all : xs, need, now, timed && l.proof !== 'met', since, wait, hold)}${notes ? `<span class="lc-notes">${notes}</span>` : ''}${next && !timed ? `<span class="lc-nx">Next check ${next}</span>` : ''}`;
 }
-// What the page draws a reading with (card/proof-chart.js): one form for each kind of goal, named here so the page needs no proof
-// rules. The readings keep their own words (value, time in Eastern, result, reason), so a hover or an arrow key only picks one.
-// The cells or the hand drawn chart inside stay as the markup a page without the library shows, and a screen reader reads.
+// The form of chart for each kind of goal (card/proof-chart.js draws it); the readings keep their own words, and the cells inside stay as the fallback.
 const formOf = sp => (charted(sp) ? 'line' : toReach(sp.target) ? 'count' : sp.target === 'yes' ? 'yesno' : 'passes');
-const windowEnd = (sp, xs, now, since) => {
-  let start = null;
-  for (const x of xs.filter(x => x.kind === 'value' && typeof x.value === 'number' && counts(x))) start = meets(sp.target, x.value) ? start ?? x.made : null;
-  return (since ?? start ?? now) + sp.window.count * (MS[sp.window.unit] ?? 0);
-};
 // The reading line says what was read: a zero that must not happen says "0 found", the rest its value as the cells say it.
 const sayWord = (sp, v) => (typeof v === 'number' && isZero(sp.target) && !ofAll(sp) ? `${v} found` : valueWord(sp, v));
 function pcHtml(sp, body, xs, need, now, pending, cut, wait, hold = cut) {

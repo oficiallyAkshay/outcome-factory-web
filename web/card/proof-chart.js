@@ -49,7 +49,8 @@ function marks(P, spec, c, narrow = false) {
     P.ruleY([spec.goal], { stroke: c.acc, strokeDasharray: '4 3', strokeWidth: 1.5 }), P.text([spec.goal], { frameAnchor: 'right', y: spec.goal, dy: -7, text: () => `goal ${spec.limit}`, fill: c.acc, fontSize: 11, textAnchor: 'end' }),
     ...floorMark(P, floor, () => spec.floor, c), P.text(rows.filter(r => r.v != null), { x: 'i', y: 'v', text: 'word', dy: -7, fill: c.text, fontSize: 11, stroke: c.bg, strokeWidth: 4, paintOrder: 'stroke' })];
   const glyph = d => (d.kind === 'skip' ? '◇' : d.kind === 'un' ? '?' : d.kind === 'no' ? '✕' : narrow && d.word.length > 2 ? '✓' : d.word); // in a narrow cell a long word gives way to a mark; the reading line has the word
-  return [...base, P.rect(rows, { x: 'i', y1: 0, y2: 1, fill: d => (d.kind === 'ok' ? c.pass : d.kind === 'no' ? c.bad : 'none'), stroke: d => (d.kind === 'skip' ? c.text : d.kind === 'un' ? c.muted : 'none'), strokeDasharray: d => (d.kind === 'un' ? '2 2' : null), strokeWidth: 1.5, insetLeft: 1, insetRight: 1, rx: 3 }),
+  return [...base, P.rect(rows, { x: 'i', y1: 0, y2: 1, fill: d => (d.kind === 'ok' ? c.pass : d.kind === 'no' ? c.bad : 'none'),
+    stroke: d => (d.kind === 'skip' ? c.text : d.kind === 'un' ? c.muted : 'none'), strokeDasharray: d => (d.kind === 'un' ? '2 2' : null), strokeWidth: 1.5, insetLeft: 1, insetRight: 1, rx: 3 }),
     P.text(rows, { x: 'i', y: 0.5, text: glyph, fill: ink, fontSize: d => (d.kind === 'ok' ? 11 : 14), fontWeight: d => (d.kind === 'un' ? 700 : 400) }),
     missWord(P, rows.filter(r => r.kind === 'no'), c, { x: 'i', y: 1 })];
 }

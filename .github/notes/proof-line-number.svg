@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="270" viewBox="0 0 480 270" role="img" aria-label="A proof card with its line number above the title">
+<rect width="480" height="270" fill="#faf8f4"/>
+<rect x="90" y="50" width="300" height="170" rx="10" fill="#fff" stroke="#bbb"/>
+<circle cx="118" cy="86" r="9" fill="none" stroke="#999" stroke-width="2"/>
+<text x="140" y="82" font-family="sans-serif" font-size="12" font-weight="600" fill="#d98a00">Proof 9</text>
+<text x="140" y="102" font-family="sans-serif" font-size="14" font-weight="600" fill="#222">Checkout opens fast</text>
+<rect x="110" y="130" width="120" height="10" rx="5" fill="#ddd"/>
+<rect x="110" y="152" width="200" height="10" rx="5" fill="#ddd"/>
+<rect x="110" y="174" width="160" height="10" rx="5" fill="#ddd"/>
+</svg>

@@ -6,7 +6,7 @@
 import { S, asleep, setAsleep } from '../core/store.js';
 import { uploading } from './attach.js';
 import { load, heldGap } from './load.js';
-import { post, readCount } from '../core/api.js';
+import { authedFetch, base, get } from '../core/api.js';
 
 const RECHECK_MS = 1000; // while hidden and busy: how often the page looks whether the work has ended
 let hidden = false, recheck = null, mark = null;
@@ -14,8 +14,8 @@ let hidden = false, recheck = null, mark = null;
 // What a return must find as it was left: the page, its place, the open boxes and every typed draft.
 const place = () => JSON.stringify([S.r, S.draft, S.noteOpen]);
 // One reading for each hide and show, sent to the engine's sleep trial: ok only when no read left the window while hidden and the page, place and draft are the same.
-export const reading = m => ({ ok: readCount() === m.reads && place() === m.place, reads: readCount() - m.reads, same: place() === m.place });
-const report = r => { try { Promise.resolve(post('trials/sleep/readings', r)).catch(() => {}); } catch { /* the reading is lost, the window goes on */ } };
+export const reading = m => ({ ok: get.reads === m.reads && place() === m.place, reads: get.reads - m.reads, same: place() === m.place });
+const report = r => { try { Promise.resolve(authedFetch(`${base()}/api/trials/sleep/readings`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(r) })).catch(() => {}); } catch { /* the reading is lost, the window goes on */ } };
 
 // Work that must not stop: a voice note or dictation, an upload, an answer, a note or a new outcome on its way.
 export const busy = () => !!(S.voice || S.dict?.state === 'on' || uploading() || S.sending || S.busy || S.note?.state === 'busy' || S.redo?.state === 'busy');
@@ -34,7 +34,7 @@ export function setHidden(h, { read = load, timers = globalThis } = {}) {
   }
   if (asleep()) return null;
   if (busy()) { recheck = timers.setTimeout(() => setHidden(hidden, { read, timers }), RECHECK_MS); return null; }
-  mark = { reads: readCount(), place: place() };
+  mark = { reads: get.reads, place: place() };
   setAsleep(true);
   return null;
 }

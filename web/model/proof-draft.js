@@ -1,5 +1,5 @@
 // The draft of an edit (flat, what the controls hold), the proof it makes, and the words for a proof. Pure.
-import { MIN, H, D, SPAN_MS, nextEt, etOffset, DAYS, SOURCES } from './proof-preview.js';
+import { etOffset, DAYS, SOURCES } from './proof-preview.js';
 
 // The kinds of goal he picks first. `family` = the unit family a kind uses; presets fill the controls (they stay editable).
 export const FAMILY = { yes: [], count: ['count'], percent: ['percent'], time: ['seconds', 'minutes', 'hours', 'days'], size: ['bytes'], money: ['dollars'] };
@@ -75,7 +75,6 @@ export function rhythm(g) {
 }
 export const sourceLine = s => `${SOURCE_WORD[s.type] ?? s.type}${s.select ? ` \u2022 ${s.select}` : ''}`;
 // The value as the panel says it.
-export const valueWord = (p, v) => (p.target === 'yes' ? (v === true || v >= 1 ? 'Yes' : 'No') : amount(v, p.target.unit));
 
 // ---- time ----
 const Z = { timeZone: 'America/New_York' };
@@ -84,4 +83,3 @@ export const etTime = t => new Date(t).toLocaleTimeString('en-US', { ...Z, hour:
 export const etAt = t => `${etDay(t)}, ${etTime(t)}`;
 export const len = ms => { const s = Math.max(0, Math.round(ms / 1000)), m = Math.round(s / 60); return s < 60 ? `${s}s` : m <= 90 ? `${m}m` : m < 2880 ? `${Math.round(m / 60)}h` : `${Math.round(m / 1440)}d`; };
 export const SOURCE_FIELDS = type => { const s = SOURCES[type]; return s ? [...(s.scope ? [s.scope[0]] : []), ...s.fields, ...(s.select ? ['select'] : [])] : []; };
-export { MIN, H, D, SPAN_MS, nextEt };

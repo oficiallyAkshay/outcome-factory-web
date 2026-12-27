@@ -165,8 +165,13 @@ export function installDemo({ mix = false } = {}) {
   entry('OF-71', 'finding', { text: 'Old drawings with no palette are all from the first week. They open with the default palette.' }, ago(13 * HOUR));
   entry('OF-21', 'note', { text: 'Reproduced 12 bug reports so far today.' }, ago(30 * MIN));
 
-  // OF-46: two rounds of questions
-  entry('OF-46', 'question', { text: 'Should the game pause when the tab loses focus?', choices: ['Always', 'Only on phones', 'Never'], suggestion: 'B' }, ago(9 * HOUR), 1);
+  // OF-46: two rounds of questions; round 1 has drawn options, round 2 only words
+  const pauseMock = (c) => `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180"><rect width="240" height="180" fill="#ece9e4"/><rect x="60" y="50" width="30" height="80" rx="4" fill="${c}"/><rect x="150" y="50" width="30" height="80" rx="4" fill="${c}"/></svg>`)}`;
+  entry('OF-46', 'question', { text: 'Should the game pause when the tab loses focus?', choices: [
+    { key: 'A', label: 'Always', detail: 'Pause on every blur.', image: pauseMock('#f08a3c') },
+    { key: 'B', label: 'Only on phones', detail: 'Pause on small screens only.', image: pauseMock('#3b3a38') },
+    { key: 'C', label: 'Never', detail: 'Keep running.', image: pauseMock('#b9b4ab') },
+  ], suggestion: 'B' }, ago(9 * HOUR), 1);
   entry('OF-46', 'answer', { text: 'Only on phones.' }, ago(8 * HOUR), 1, 'ui');
   entry('OF-46', 'question', {
     text: 'Where should the high scores live?',

@@ -212,7 +212,7 @@ test('the answer footer sits on the bottom edge of the Needs page and the Outcom
   const rules = sheets();
   await page('#/needs/P-1');
   const needs = footerHolds(rules, '.dec > .pane');
-  assert.equal(needs.body.el.parentElement.parentElement.className, 'dec');
+  assert.equal(needs.body.el.parentElement.parentElement.className, 'dec norail');
   assert.equal(styleOf(rules, $$('.dec'))['grid-template-rows'], 'minmax(0,1fr)');
   await page('#/outcomes/P/needs/P-1');
   footerHolds(rules, '.dec > .pane');

@@ -1,0 +1,56 @@
+// A running cell draws the mark of who holds the work (now.holder, now.agent) and names it on hover, on the rail, the graph and the card.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { holderOf, cellOf } from '../web/model/cells.js';
+import { stageCell } from '../web/views/shared.js';
+import { graphCardHtml } from '../web/graph/render.js';
+import { cardModel } from '../web/model/card.js';
+import { cardHtml } from '../web/card/view.js';
+import { outcomes } from '../web/model/outcomes.js';
+import { graphData } from '../web/model/graph-data.js';
+
+const T = (id, parent, stage, extra = {}) => ({ id, parent, stage, title: id, body: '', updated: 1, ...extra });
+const CASES = [
+  [{ holder: 'outcome-factory' }, 'of', 'Outcome Factory'],
+  [{ holder: 'agent', agent: 'claude' }, 'claude', 'Claude'],
+  [{ holder: 'agent', agent: 'codex' }, 'codex', 'ChatGPT (Codex)'],
+  [{ holder: 'agent', agent: 'gemini' }, 'gemini', 'Gemini'],
+  [{ holder: 'github' }, 'github', 'GitHub'],
+  [{ holder: 'spillproof' }, 'spillproof', 'Spillproof'],
+];
+
+for (const [now, key, word] of CASES) {
+  test(`${word} holds a running ticket: its mark and hover show on the rail, the graph and the card`, () => {
+    const ts = [T('P', null, 'running', { body: 'Done when\n- a\n' }), T('a', 'P', 'running', { line: 1, now: { label: 'Build', ...now } })];
+    const runs = [{ id: 'a#1', ticket: 'a', job: 'build', lane: 'a', state: 'running', started: 1000, ended: null, owner: 'c:1' }];
+    const outs = outcomes(ts, { now: 1e6, runs }), by = Object.fromEntries(outs.map(o => [o.id, o]));
+    assert.match(stageCell(ts[1], true), new RegExp(`class="c r h-${key}"[^>]*title="Running: ${word.replace(/[()]/g, '\\$&')}"`), 'rail');
+    const g = graphData(outs, { focus: 'P', now: 1e6, ctx: { asking: null, reading: new Map(), paused: false } });
+    const node = g.nodes.find(n => n.key === 'a' && n.kind === 'ticket');
+    assert.match(graphCardHtml(node), new RegExp(`class="c r h-${key}"[^>]*title="Running: `), 'graph');
+    const card = cardHtml(cardModel(by.P, by), 1e6);
+    assert.match(card, new RegExp(`class="c r h-${key}[ "]`), 'card cell');
+    assert.ok(card.includes(`Running</b>`) === false && card.includes(`: ${word}</b>`), 'card hover names the holder');
+  });
+}
+
+test('no holder, an owner holder, or an agent with no logo draws no mark', () => {
+  for (const now of [undefined, {}, { holder: 'owner' }, { holder: 'agent', agent: 'unknown-tool' }]) {
+    assert.equal(holderOf({ now }, 'r'), null);
+    assert.doesNotMatch(stageCell(T('a', 'P', 'running', { now }), true), / h-/);
+  }
+  assert.equal(holderOf({ now: { holder: 'github' } }, 'p'), null, 'only a running cell takes a holder mark');
+});
+
+test('a held ticket that waits on another ticket takes the plain waiting look, never the GitHub mark', () => {
+  for (const why of ['waits for the schema ticket to finish', 'waits for a stop sign', 'waits for 09:00']) {
+    assert.equal(cellOf({ id: 'a', stage: 'held', why }), 'p');
+  }
+  assert.equal(cellOf({ id: 'a', stage: 'held', why: 'waits for checks on pull request 4' }), 'g');
+});
+
+test('every holder has a mark in the stylesheet', () => {
+  const css = readFileSync(new URL('../web/cells.css', import.meta.url), 'utf8');
+  for (const [, key] of CASES) assert.match(css, new RegExp(`\\.c\\.r\\.h-${key} \\{`));
+});

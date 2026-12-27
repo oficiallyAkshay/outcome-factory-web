@@ -2,12 +2,7 @@
 
 Engine from main on a copy of the board data (own database, own port, no tracker). Real reply agent. Screens at 1440x1000.
 
-| File | State |
-|---|---|
-| 1-closed-with-button.png | Open question with the chat closed and its button |
-| 2-pane-open-history.png | Pane open with the history |
-| 3-failed-reply-send-again.png | A reply that failed, with Try again (a stored picture was hidden to force it) |
-| 4-closed-read-only.png | Closed question: the chat reads, takes no message |
+Screens (not kept in the repository, the gate refuses pictures here): chat closed with its button, pane open with history, failed reply with send again, closed question read only.
 
 What the run found:
 

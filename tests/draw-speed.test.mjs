@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { natural } from '../web/model/text.js';
 import { num } from '../web/model/plan.js';
 import { plain, outcomes, planOrder } from '../web/model/outcomes.js';
-import { needsHtml, INBOX_ROWS } from '../web/views/question.js';
+import { needsHtml } from '../web/views/question.js';
 import { graphData } from '../web/model/graph-data.js';
 
 const tk = (id, extra = {}) => ({ id, title: `Ticket ${id}`, body: '', stage: 'ready', parent: null, blockers: [], rank: 50, updated: 1e12, job: 'build', ...extra });
@@ -32,14 +32,9 @@ test('a frame that moves none of an outcome\'s inputs takes its card from the la
   assert.notEqual(c.card, a.card, 'a new question changes the card, so it is built again');
 });
 
-test('the questions rail draws a bounded number of rows and always the open one', () => {
-  const list = Array.from({ length: INBOX_ROWS * 3 }, (_, i) => ({ t: tk(`OF-${i + 1}`, { stage: 'waiting' }), q: { round: 1, at: 1, text: 'Which?', choices: [] }, o: null }));
-  const rows = html => (html.match(/class="[^"]*\binbox-card\b|data-ask=|href="#\/needs\/OF-\d+"/g) ?? []).length;
-  const opts = { sel: 'OF-1', detail: {}, answered: [], now: 1e12 };
-  const small = needsHtml(list.slice(0, INBOX_ROWS), opts), big = needsHtml(list, opts);
-  assert.ok(rows(big) <= rows(small) + 1, 'a long list draws no more rows than the limit');
-  assert.match(big, /200 more, oldest first/);
-  assert.doesNotMatch(small, /more, oldest first/, 'a short list is drawn whole');
-  const far = needsHtml(list, { ...opts, sel: `OF-${INBOX_ROWS * 3}` });
-  assert.match(far, new RegExp(`OF-${INBOX_ROWS * 3}\\b`), 'the open question is always a row');
+test('the question page draws no inbox rail of other questions', () => {
+  const list = [1, 2, 3].map(i => ({ t: tk(`OF-${i}`, { stage: 'waiting' }), q: { round: 1, at: 1, text: 'Which?', choices: [] }, o: null }));
+  const html = needsHtml(list, { sel: 'OF-1', detail: {}, answered: [], now: 1e12 });
+  assert.doesNotMatch(html, /class="rail inbox"|data-ask="OF-[23]"/, 'no card of another question');
+  assert.match(html, /class="dec norail"/);
 });

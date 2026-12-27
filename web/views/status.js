@@ -39,7 +39,8 @@ export function tabsHtml(view, needs, saved = {}, from = null) {
 // On Settings the tab bar holds only the way back and the title.
 export const settingsBarHtml = back => `<a class="vback" href="${esc(back)}" aria-label="Back">${icon('chevron-left')}<span>Back</span></a><h1 class="vtitle">Settings</h1>`;
 // The live pill's inner content (the bar owns the pill element and its tone class).
-export function liveHtml(state, lastOk, error = null, runsOld = null) {
+export function liveHtml(state, lastOk, error = null, runsOld = null, cut = false) {
+  if (state !== 'offline' && !runsOld && cut) return '<i></i>Showing the first 20,000 tickets · the list is cut'; // the read stopped at its cap
   if (state !== 'offline' && runsOld) return `<i></i>Running work is old · data from ${rel(runsOld, 'ago')}`; // the read of the runs failed: the last runs stay drawn
   const word = esc(liveLine(state, null, state === 'offline' ? errorCode(error) : null).word);
   return `<i></i>${word}${state === 'offline' && lastOk ? ` · data from ${rel(lastOk, 'ago')}` : ''}`;

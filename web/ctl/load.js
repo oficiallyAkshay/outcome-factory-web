@@ -8,7 +8,7 @@ import { createLive } from '../core/live.js';
 import { settleRoute } from '../core/router.js';
 import { KEYS, kept, set as keep } from '../core/persist.js';
 import { START_TIMEOUT_MS, RUNNING_DRAW_MS, METRICS_TTL_MS, METERS_MS, METERS_LATE_MS } from '../core/timing.js';
-import { history, machineNames } from '../model/meters.js';
+import { history, machineNames } from '../model/meters.js'; import { slimDetail } from './slim.js';
 import { asCancelled, withLineReads } from '../model/tickets.js';
 import { finished } from '../model/report.js';
 import { splitWaits, withOpenQuestions, openQuestion } from '../model/questions.js';
@@ -232,9 +232,8 @@ export const ticketOf = id => { if (!S.tickets) return undefined; if (indexFor !
 export const rowKey = id => { const t = ticketOf(id); return t ? JSON.stringify([t.stage, t.updated, t.title, t.parent, t.rank, t.blockers, t.lane]) : null; };
 // Does this ticket's detail need reading? It has none, the last read failed or was only a question row, its row changed since, or the
 // engine's open question for it is not the one the detail holds.
-function stale(id) {
-  const d = S.detail[id];
-  if (!d || d.error || d.partial || S.detailAt[id] !== rowKey(id)) return true;
+function stale(id, whole = null) {
+  const d = S.detail[id]; if (!d || d.error || d.partial || S.detailAt[id] !== rowKey(id) || (d.slim && whole?.has(id))) return true;
   const row = S.qrows?.find(q => q.ticket === id);
   return !!row && openQuestion(d.entries ?? [])?.round !== row.round;
 }
@@ -278,11 +277,12 @@ export async function loadDetails() {
   if (r.ticket) want.add(r.ticket);
   // A closed outcome sent as a short row (a root, or any ticket with tickets under it) is read whole, so its card keeps its Done-when lines
   // and their met count. Each is read once and none is left out: a cap here made the count differ from the full window.
-  const heads = new Set(S.tickets.map(t => t.parent).filter(Boolean));
-  for (const t of S.tickets) if (t.short && (t.intent === 'outcome' || !t.parent || heads.has(t.id))) want.add(t.id);
+  const heads = new Set(S.tickets.map(t => t.parent).filter(Boolean)), whole = new Set(want), shut = [];
+  for (const t of S.tickets) if (t.short && (t.intent === 'outcome' || !t.parent || heads.has(t.id))) { if (!whole.has(t.id) && (t.stage === 'done' || t.stage === 'cancelled')) shut.push(t.id); want.add(t.id); }
   // Only a ticket whose row changed (or that has no read yet) is read; the ticket on screen is read every time. A long list is read a few at a time.
-  const reads = [...want].filter(id => id === r.ticket || stale(id));
+  const reads = [...want].filter(id => id === r.ticket || stale(id, whole));
   for (let i = 0; i < reads.length; i += SHORT_BATCH) await Promise.all(reads.slice(i, i + SHORT_BATCH).map(readDetail));
+  for (const id of shut) if (S.detail[id] && id !== r.ticket) S.detail[id] = slimDetail(S.detail[id]);
   fillShort();
   pruneDetail(want);
   // Its pull request and checks, read from GitHub through the engine: the ticket in view, and the tickets waiting on a merge or a check.

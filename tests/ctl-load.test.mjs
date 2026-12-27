@@ -307,10 +307,10 @@ test('only the read of the runs fails: the running review stays on the outcome, 
   assert.equal(S.runs.length, 0);
 });
 
-test('demo mode asks for no local deps file', async () => {
-  const { loadDeps } = await import('../web/ctl/load.js');
+test('the page makes no request for the local deps file', async () => {
   const seen = [], real = globalThis.fetch;
   globalThis.fetch = u => { seen.push(String(u)); return Promise.resolve({ ok: false }); };
-  try { await loadDeps(new URLSearchParams('demo')); await loadDeps(new URLSearchParams('')); } finally { globalThis.fetch = real; }
-  assert.deepEqual(seen, ['local/deps.json'], 'only the non-demo call requests it');
+  try { await import('../web/ctl/load.js'); } finally { globalThis.fetch = real; }
+  const src = (await import('node:fs')).readFileSync(new URL('../web/ctl/load.js', import.meta.url), 'utf8');
+  assert.ok(!/deps\.json/.test(src) && !seen.length);
 });

@@ -1,7 +1,7 @@
 # Structure audit of the page and the Mac app
 
 One row for each source file, one result for each of the four topics: structure, dead code, copies and oversized. "clean" means the audit found nothing.
-Made by `node scripts/structure-audit.mjs record` then `table`; `node scripts/front-end-check.mjs audit` prints how many file-and-topic results hold a finding (999 when it cannot read the saved result, when it is over an hour old, or when a planted bad case is missed).
+Made by `node scripts/structure-audit.mjs record` then `table`; `node scripts/front-end-check.mjs audit` (it records first when no file is named) prints how many file-and-topic results hold a finding (999 when it cannot read the saved result, when it is over an hour old, or when a planted bad case is missed).
 A CSS class is dead when no other file names it; a JS export is dead when only its definition names it; a Swift type or function is dead when it is named once.
 
 | file | lines | structure | dead code | copies | oversized |

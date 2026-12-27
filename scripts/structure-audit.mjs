@@ -58,7 +58,12 @@ function windows(text) {
 
 // files: { path: text }, extra: { path: text } (tests and scripts, read only to see what uses a name).
 // Returns { files: { path: { lines, bytes, structure, dead, copies, oversized } }, findings: [{ file, topic, detail }] }.
-export function audit(files, extra = {}) {
+// refusals: [{ file, topic, reason }], a finding the repository lists as settled by a written reason. A listed finding with a reason
+// is counted as settled (kept on the file as `refused`, not as a finding); one with no reason (empty, or under MIN_REASON characters) still counts.
+export const MIN_REASON = 20;
+export const hasReason = x => typeof x?.reason === 'string' && x.reason.trim().length >= MIN_REASON;
+export function audit(files, extra = {}, refusals = []) {
+  const refused = new Map(refusals.filter(x => x && hasReason(x) && TOPICS.includes(x.topic)).map(x => [`${x.file}|${x.topic}`, x.reason.trim()]));
   const all = { ...extra, ...files };
   const bag = new Map(Object.entries(all).map(([p, t]) => [p, words(t)]));
   const dyn = new Set(Object.values(all).flatMap(t => [...t.matchAll(/([\w-]+-)\$\{/g)].map(m => m[1]))); // class names built at run time: p2-${state}
@@ -83,6 +88,8 @@ export function audit(files, extra = {}) {
     const mine = wins.get(path), dup = new Map();
     for (const k of mine.keys()) for (const o of owners.get(k)) if (o !== path) dup.set(o, (dup.get(o) ?? 0) + 1);
     for (const [o, n] of [...dup].sort((a, b) => b[1] - a[1]).slice(0, 3)) r.copies.push(`${n} repeated ${WINDOW}-line runs with ${o}`);
+    r.refused = {};
+    for (const t of TOPICS) if (r[t].length && refused.has(`${path}|${t}`)) { r.refused[t] = refused.get(`${path}|${t}`); r[t] = []; }
     res.files[path] = r;
     for (const t of TOPICS) if (r[t].length) res.findings.push({ file: path, topic: t, detail: r[t].slice(0, 5).join('; ') + (r[t].length > 5 ? ` (+${r[t].length - 5})` : '') });
   }
@@ -91,6 +98,7 @@ export function audit(files, extra = {}) {
 
 // The audit's own planted bad cases: a file over its limit, an export nothing uses, a copied run of lines and a file of too many
 // declarations. Each must be found, and the clean file beside them must not be.
+const has0 = (r, f, t) => r.files[f]?.[t]?.length > 0;
 export function plantsCaught(run = audit) {
   const body = n => Array.from({ length: n }, (_, i) => `export const planted${n}x${i} = value => value.map(item => item + ${i}) // a line long enough`).join('\n');
   const run6 = Array.from({ length: 8 }, (_, i) => `const copiedLine${i} = compute(argument${i}, another${i}, third${i}); // copied`).join('\n');
@@ -103,6 +111,10 @@ export function plantsCaught(run = audit) {
     'web/many.js': body(MAX_DECLS + 5).replace(/^export /gm, '') + '\n',
   };
   const r = run(files), has = (f, t) => r.files[f]?.[t]?.length > 0;
+  // A listed refusal with a reason settles its finding; the same listing with no reason leaves it counted.
+  const withWhy = run(files, {}, [{ file: 'web/big.js', topic: 'oversized', reason: 'a planted reason that is long enough' }]);
+  const noWhy = run(files, {}, [{ file: 'web/big.js', topic: 'oversized', reason: '' }, { file: 'web/dead.js', topic: 'dead' }]);
+  if (has0(withWhy, 'web/big.js', 'oversized') || !has0(noWhy, 'web/big.js', 'oversized') || !has0(noWhy, 'web/dead.js', 'dead')) return false;
   return has('web/big.js', 'oversized') && has('web/dead.js', 'dead') && has('web/copy-a.js', 'copies') && has('web/many.js', 'structure')
     && TOPICS.every(t => !has('web/clean.js', t)) && !has('web/user.js', 'dead');
 }
@@ -124,11 +136,13 @@ export function count(resultText, { now = Date.now(), plants = plantsCaught } = 
 // ---- reading the repository ----
 const tracked = () => execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 26 }).split('\n').filter(Boolean);
 const read = p => readFileSync(root + p, 'utf8');
+export const REFUSALS = 'docs/audit/refusals.json';
+export function readRefusals() { try { const x = JSON.parse(read(REFUSALS)); return Array.isArray(x) ? x : []; } catch { return []; } }
 export function auditRepo() {
   const names = tracked(), files = {}, extra = {};
   for (const p of names.filter(isSource)) files[p] = read(p);
   for (const p of names.filter(p => /\.(mjs|js|swift|html|sh|yml|md|json)$/.test(p) && !isSource(p) && !/(^|\/)vendor\//.test(p))) { try { extra[p] = read(p); } catch { /* not readable: leaves nothing using the name */ } }
-  return audit(files, extra);
+  return audit(files, extra, readRefusals());
 }
 
 export const table = res => ['| file | lines | structure | dead code | copies | oversized |', '|---|---|---|---|---|---|',

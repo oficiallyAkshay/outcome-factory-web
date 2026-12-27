@@ -7,7 +7,7 @@
 <rect x="88" y="78" width="104" height="34" rx="6" fill="#2a2c30"/><text x="106" y="100">Round 1</text>
 <rect x="204" y="78" width="104" height="34" rx="6" fill="#2a2c30"/><text x="222" y="100">Round 2</text>
 <rect x="320" y="78" width="132" height="34" rx="6" fill="#E0A458"/><text x="336" y="100" fill="#141516">Round 3 Open</text>
-<rect x="88" y="136" width="464" height="48" rx="8" fill="#E0A458" fill-opacity=".22"/>
+<rect x="88" y="136" width="464" height="48" rx="8" fill="#2a2c30"/>
 <rect x="112" y="156" width="200" height="8" rx="4" fill="#E0A458"/>
 <rect x="88" y="196" width="464" height="48" rx="8" fill="#2a2c30"/>
 <rect x="112" y="216" width="160" height="8" rx="4" fill="#454850"/>

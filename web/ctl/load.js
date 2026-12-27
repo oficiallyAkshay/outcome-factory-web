@@ -115,7 +115,7 @@ async function run() {
   await loadDetails();
   S.detail = withOpenQuestions(S.detail, S.qrows);
   derive(); // again: a waiting ticket's entries say whether it asks you or waits on a check
-  if (S.r.view === 'ticket' || (S.r.view === 'graph' && !S.r.ws)) settleRoute(); // and a graph address gets its workstream // a ticket page of an outcome that now exists opens on the outcome
+  if (S.r.view === 'ticket' || S.r.view === 'needs' || (S.r.view === 'graph' && !S.r.ws)) settleRoute(); // and a graph address gets its workstream // a ticket page of an outcome that now exists opens on the outcome
   const now = viewModel().key; // the view model's signature: anything that changes what you see
   if (now !== sig) { sig = now; saveSnap(); invalidate(); } else invalidate('bar');
   warmGraph();

@@ -45,33 +45,6 @@ const go = async (env, hash, gtab) => { env.loc.hash = hash; applyRoute(); if (g
 const clickEv = (el, extra = {}) => ({ target: { closest: sel => (sel === '[data-act]' ? el : null), ...extra }, preventDefault() {}, stopPropagation() {} });
 const form = (act, data, text = '') => ({ dataset: { act, ...data }, text: { value: text } });
 
-test('the Needs page answers its ticket and goes on to the next question', async () => {
-  const env = engine();
-  await go(env, '#/needs/P-1');
-  S.pick['P-1'] = 'A';
-  await submitAnswer('P-1', '', { where: 'page' });
-  assert.deepEqual(env.sent('POST', /answer/).map(c => [c.path, c.body]), [['tickets/P-1/answer', { round: 1, choice: 'Yes', text: '' }]]);
-  assert.equal(env.loc.hash, '#/needs/P-2', 'the next question');
-  assert.equal(S.r.ticket, 'P-2');
-  assert.equal(S.answered[0].id, 'P-1'); assert.equal(S.answered[0].outcome, 'P');
-  assert.equal(S.sent, null); assert.equal(S.draft['P-1'], '');
-  assert.ok(S.reading.has('P-1'), 'the card says Reading your answer');
-});
-
-test('on the last question the Needs page stays and draws; an outcome\'s Needs tab goes on to the next one', async () => {
-  const env = engine();
-  await go(env, '#/needs/P-2');
-  S.pick['P-2'] = 'B';
-  await submitAnswer('P-2', '', { where: 'page' });
-  assert.equal(env.loc.hash, '#/needs/P-1', 'P-1 is still open, so it is next');
-  const env2 = await fresh();
-  await go(env2, '#/outcomes/P/needs');
-  S.pick['P-1'] = 'A';
-  await submitAnswer('P-1', '', { where: 'page' });
-  assert.equal(env2.loc.hash, '#/outcomes/P/needs/P-2', 'the tab stays on the outcome, on the next question');
-  assert.equal(S.r.ticket, 'P-2');
-});
-
 test('the next question is the one after the answered one, not the first', () => {
   const list = ['a', 'b', 'c', 'd'].map(id => ({ t: { id } }));
   S.answered = [];
@@ -133,41 +106,6 @@ function laggingEngine() {
   return { env, shots };
 }
 const rawOrBlank = html => /bold body|Raw heading|\*\*|class="skel"|Nothing waits for you/.test(html);
-
-test('in the graph pane an answer never shows the raw ticket text or a blank; after the last one the pane closes', async () => {
-  await wait(30);
-  const { env, shots } = laggingEngine();
-  await go(env, '#/graph/P', 'needs');
-  S.r = { view: 'graph', id: null, tab: null, ticket: 'P' }; env.loc.hash = '#/graph/~/P';
-  S.gq = 'P-1'; S.pick['P-1'] = 'A';
-  shots.length = 0;
-  await submitAnswer('P-1', '', { where: 'page' });
-  assert.ok(shots.length > 1, 'the page was drawn during the send');
-  for (const h of shots) { assert.ok(!rawOrBlank(h), h); assert.match(h, /Ship P-1\?|Ship P-2\?/); assert.match(h, /report/, 'the document stays'); }
-  assert.match(graphSideHtml(), /Ship P-2\?/, 'the next question, whole');
-  S.pick['P-2'] = 'A'; shots.length = 0;
-  await submitAnswer('P-2', '', { where: 'page' });
-  for (const h of shots) assert.ok(!rawOrBlank(h) && /Ship P-2\?/.test(h), h);
-  assert.equal(S.r.ticket, null, 'the last answer closes the pane');
-  assert.equal(graphSideHtml(), '');
-});
-
-test('on the Needs page an answer never shows the raw ticket text; after the last one the page goes Home', async () => {
-  await wait(30);
-  const { env, shots } = laggingEngine();
-  await go(env, '#/needs/P-1');
-  S.pick['P-1'] = 'A'; shots.length = 0;
-  await submitAnswer('P-1', '', { where: 'page' });
-  for (const h of shots) assert.ok(!rawOrBlank(h) && /Ship P-[12]\?/.test(h), h);
-  assert.equal(S.r.ticket, 'P-2');
-  S.pick['P-2'] = 'A'; shots.length = 0;
-  await submitAnswer('P-2', '', { where: 'page' });
-  for (const h of shots) assert.ok(!rawOrBlank(h) && /Ship P-2\?/.test(h), h);
-  assert.equal(S.r.view, 'home', 'no empty Needs you screen is left');
-  // the answered one, opened again from the list, reads as the question did: never its raw text
-  const h = needsHtml(viewModel().asks, { sel: 'P-1', detail: viewModel().detail, answered: viewModel().answered });
-  assert.ok(!rawOrBlank(h) && /You answered/.test(h), h);
-});
 
 test('a failed send keeps the question drawn and the typed answer, and says so', async () => {
   await wait(30);

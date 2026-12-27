@@ -16,11 +16,18 @@ import { readCells } from '../slot-cells.js';
 // The one place S.r is assigned. Called when the address changes (hashchange, popstate, go, replace) and at start.
 // The Outcomes page is gone: its addresses open the same outcome's pane on the graph. Only the tour still
 // shows that page (S.outcomesPage). Returns the graph address, or null.
+// A question never opens a pane over the graph: its Needs address opens the question box beside the card that holds it.
 function paneAddress(r) {
+  if (r.view === 'needs' && r.ticket) {
+    const host = S.outs && viewModel().asks.find(a => a.t.id === r.ticket)?.outcome?.id;
+    if (!host) return null;
+    S.gq = r.ticket; S.gshut = null; S.askOnly = host; S.gtab = 'overview';
+    return makeHash({ view: 'graph', id: null, ticket: host });
+  }
   if (r.view !== 'outcomes' || S.outcomesPage) return null;
   if (!r.id) return '#/graph';
-  S.gtab = r.tab === 'plan' ? 'overview' : r.tab;
-  if (r.tab === 'needs' && r.ticket) { S.gq = r.ticket; S.gshut = r.id; S.askOnly = null; }
+  S.gtab = r.tab === 'plan' || r.tab === 'needs' ? 'overview' : r.tab;
+  if (r.tab === 'needs') { S.gq = r.ticket ?? null; S.gshut = null; S.askOnly = r.id; }
   return makeHash({ view: 'graph', id: null, ticket: r.tab === 'tickets' && r.ticket ? r.ticket : r.id });
 }
 

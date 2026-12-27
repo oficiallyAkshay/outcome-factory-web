@@ -183,6 +183,17 @@ export function installDemo({ mix = false } = {}) {
     ],
     suggestion: 'A',
   }, ago(3 * HOUR), 2);
+  entry('OF-46', 'answer', { text: 'On the device only' }, ago(2 * HOUR), 2, 'ui');
+  entry('OF-46', 'question', {
+    text: 'How many scores should the device keep?',
+    body: 'Scores stay in the browser, so each one takes a little space. A short list loads fast; a long one lets a player see a whole week of play.',
+    choices: [
+      { key: 'A', label: 'The best 10', detail: 'A short list that loads at once.', pros: ['Smallest storage', 'Easy to read'], cons: ['Old good runs drop off'] },
+      { key: 'B', label: 'The best 50', detail: 'A longer list with a scroll.', pros: ['Shows a week of play'], cons: ['Needs a scroll', 'About 4 KB of storage'] },
+      { key: 'C', label: 'Only the top score', detail: 'One number on the start screen.', pros: ['Nothing to build'], cons: ['No history to look back on'] },
+    ],
+    suggestion: 'A',
+  }, ago(1 * HOUR), 3);
 
   // OF-62: a design choice with test results and pictures
   const mock = (hero) => {

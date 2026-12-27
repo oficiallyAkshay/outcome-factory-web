@@ -44,7 +44,8 @@ test('the address becomes the route with every redirect settled before anything 
   assert.equal(env.loc.hash, '#/outcomes/Q/tickets/Q-1');
   assert.deepEqual([S.r.view, S.r.id, S.r.tab, S.r.ticket], ['outcomes', 'Q', 'tickets', 'Q-1']);
   env.loc.hash = '#/needs'; applyRoute();
-  assert.equal(env.loc.hash, '#/needs/P-1', 'the oldest question');
+  assert.equal(env.loc.hash, '#/graph/~/P', 'the oldest question opens in its box on the graph, never a page over it');
+  assert.equal(S.gq, 'P-1'); assert.equal(S.askOnly, 'P');
   env.loc.hash = '#/ticket/LOOSE'; applyRoute();
   assert.equal(S.r.view, 'ticket');
   assert.equal(env.hist.pushed.length, 0, 'a redirect swaps the entry; Back does not return to the address that redirected');
@@ -152,7 +153,8 @@ test('shortcuts go to the tabs and lists; typing in a field takes no shortcut', 
   const env = await page('#/outcomes/P');
   key('2'); assert.equal(env.loc.hash, '#/graph');
   key('3'); assert.equal(env.loc.hash, '#/learning');
-  key('q'); assert.equal(env.loc.hash, '#/needs/P-1');
+  key('q'); assert.equal(env.loc.hash, '#/graph/~/P'); assert.equal(S.gq, 'P-1');
+  env.loc.hash = '#/learning'; applyRoute();
   key('c'); assert.equal(S.r.view, 'new');
   const typing = { closest: sel => (/input/.test(sel) ? {} : null) };
   key('l', { target: target(typing) });

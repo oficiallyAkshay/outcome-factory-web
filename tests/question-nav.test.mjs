@@ -62,36 +62,6 @@ test('previous and next are in the footer of every question view when more than 
   for (const h of [askNodeHtml(list[0], { pos: { n: 1, of: 1 } }), needsHtml([list[0]], { sel: 'A-1', detail })]) assert.doesNotMatch(h, /gstep/);
 });
 
-test('the graph pane walks every open question by button and by j and k, across outcomes, and writes nothing', async () => {
-  const env = await page('#/graph');
-  askInPane('P', 'P-1'); paint(env);
-  assert.equal(shown('.gside'), 'P-1'); assert.equal(count('.gside'), '1 of 3');
-  click(env, btn('.gside', 1));
-  assert.equal(shown('.gside'), 'P-2');
-  press(env, 'j');
-  assert.equal(shown('.gside'), 'Q-1', 'the next question is of another outcome: the pane follows it');
-  assert.equal(S.r.ticket, 'Q'); assert.equal(count('.gside'), '3 of 3');
-  press(env, 'k');
-  assert.equal(shown('.gside'), 'P-2');
-  assert.equal(wrote(env).length, 0, 'browsing never answers, skips or dismisses');
-  assert.deepEqual([S.answered.length, Object.keys(S.gclosed).length], [0, 0]);
-});
-
-test('a pick and a note not sent stay on their question while you browse', async () => {
-  const env = await page('#/needs/P-1');
-  click(env, $$('.dec form .op[data-act="pick:B"]'));
-  const field = $$('.dec form textarea');
-  field.value = 'my words'; field.dispatchEvent(new dom.window.Event('input', { bubbles: true })); paint(env);
-  click(env, btn('.dec', 1));
-  assert.equal(shown('.dec'), 'P-2');
-  assert.equal($$('.dec form textarea').value, '', 'the note does not follow to the next question');
-  press(env, 'k');
-  assert.equal(shown('.dec'), 'P-1');
-  assert.equal($$('.dec form textarea').value, 'my words');
-  assert.match($$('.dec form .op.pick').getAttribute('data-act'), /pick:B/);
-  assert.equal(wrote(env).length, 0);
-});
-
 test('the Outcomes tab walks on into the next outcome', async () => {
   const env = await page('#/outcomes/P/needs/P-2');
   press(env, 'j');
@@ -135,13 +105,6 @@ test('a card\'s question badge counts and steps through that card\'s questions o
   assert.equal(viewModel().overlay.id, 'P-1');
   assert.equal(wrote(env).length, 0);
 });
-test('opened from Needs you, the count still covers every open question', async () => {
-  const env = await page('#/needs/P-1');
-  assert.equal(count('.dec'), '1 of 3');
-  click(env, btn('.dec', 1)); click(env, btn('.dec', 1));
-  assert.equal(shown('.dec'), 'Q-1'); assert.equal(count('.dec'), '3 of 3');
-});
-
 // ---- The footer sits on the bottom edge of its pane --------------------------------------------------------------------
 // The test DOM has no layout, so this walks the style chain that makes the layout: every box from the pane to the footer fills the
 // height and none scrolls by itself. The footer came back up each time one link of that chain was missing (sticky alone only holds a
@@ -195,18 +158,6 @@ function footerHolds(rules, scroller) {
   assert.equal(c.body.s['padding-bottom'], '0', 'nothing under the footer');
   return c;
 }
-
-test('the answer footer sits on the bottom edge of the graph pane at every content height', async () => {
-  const rules = sheets(), env = await page('#/graph');
-  askInPane('P', 'P-1'); paint(env);
-  assert.match(graphSideHtml(), /class="qans"/);
-  const c = footerHolds(rules, '.gside');
-  for (const { el, s } of [c.body, ...c.above]) assert.ok(!scrolls(s), `no box inside the pane scrolls by itself: ${el.className}`);
-  const [pane, dec, onds] = c.above.map(x => x.s);
-  assert.equal(pane.height, '100%');
-  assert.equal(dec.display, 'block');
-  assert.equal(onds.flex, '1 0 auto'); assert.equal(onds['grid-template-rows'], '1fr');
-});
 
 test('the answer footer sits on the bottom edge of the Needs page and the Outcomes tab', async () => {
   const rules = sheets();

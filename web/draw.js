@@ -229,7 +229,7 @@ export function graphSideHtml(vm = viewModel()) {
   if (S.askOnly === o.id) return ''; // opened from a question badge: the question shows beside the card alone
   // A finished outcome shows its done report, except on the question you opened from it.
   if (finished(o) && !(S.gtab === 'needs' && vm.paneAsks(o).some(a => a.t.id === S.gq))) return reportPaneHtml(o, S.reports[o.id], S.gtab);
-  const tab = ['overview', 'needs', 'tickets', 'activity', 'chat'].includes(S.gtab) ? S.gtab : 'overview';
+  const tab = ['overview', 'tickets', 'activity', 'chat'].includes(S.gtab) ? S.gtab : 'overview'; // no Needs tab: a question opens in its box
   const asking = tab === 'needs' && vm.paneAsks(o).length > 0; // a question shows: the pane opens wide, on its own width
   return `<aside class="gside pane${asking ? ' q' : ''}" aria-label="Outcome ${esc(o.id)}">${headHtml(o, tab, vm.runsOf(o).length, { side: true, now: vm.now, byOut: vm.outById, ctx: vm.ctx })}${outcomeBody(o, tab, null, vm, true)}</aside>`;
 }

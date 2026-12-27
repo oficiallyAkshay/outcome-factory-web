@@ -39,7 +39,7 @@ test('the demo marks no route missing: an unknown ticket link and the reads ever
     for (const p of ['lanes', 'cells', 'questions?state=open&limit=1000', 'lessons', 'config', 'integrations', 'roles', 'tickets/NOPE-1/why', 'tickets/NOPE-1/ci']) await optional(p);
     for (const t of ts) { await optional(`tickets/${t.id}/why`); await optional(`tickets/${t.id}/ci`); }
     assert.deepEqual([...missing], []);
-    assert.ok((await get('questions?state=open&limit=1000')).some(q => q.ticket === 'OF-46' && q.round === 2), 'the demo lists its open questions');
+    assert.ok((await get('questions?state=open&limit=1000')).some(q => q.ticket === 'OF-46' && q.round === 3), 'the demo lists its open questions');
   } finally { useFetch(before); }
 });
 

@@ -81,7 +81,7 @@ export function go(patch) {
 // Settle the address against what is loaded now (a redirect needs the outcomes): when it changes, write it and tell the listener.
 export function settleRoute() {
   const cur = parseCurrent(), r = resolveRoute(cur, routeModel());
-  if (makeHash(r) === makeHash(cur)) return false;
+  if (makeHash(r) === makeHash(cur)) { if (cur.view === 'needs' && cur.ticket) handler(); return false; } // an old Needs address opens its question in the graph's box once the questions are read
   hist()?.replaceState(null, '', makeHash(r));
   handler();
   return true;

@@ -194,16 +194,7 @@ function showOnPage(id) {
   const host = outcomeOf(id);
   return go(host ? { view: 'outcomes', id: host, tab: 'needs', ticket: id } : { view: 'needs', id: null, ticket: id });
 }
-function showInPane(id) {
-  S.gq = id; S.gtab = 'needs'; S.askOnly = null;
-  const vm = viewModel(), cur = vm.outById[S.r.ticket];
-  if (cur && vm.paneAsks(cur).some(a => a.t.id === id)) return invalidate();
-  const n = nodeOf(id), host = n && vm.outById[n.key] ? n.key : outcomeOf(id);
-  if (!host) return go({ view: 'needs', id: null, ticket: id });
-  S.gshut = host; // the pane shows it: no second copy in a box beside the card
-  replace({ ticket: host });
-  if (n) afterPaint(() => flyTo(n.id));
-}
+function showInPane(id) { showInBox(id); } // there is no pane over the graph: the question shows in its box
 function showInBox(id) {
   S.gq = id;
   if (viewModel().overlay?.line.some(a => a.t.id === id)) return invalidate(); // the same card holds it
@@ -254,7 +245,7 @@ export function onCardLink(e) {
   go({ view: 'graph', ws: a.dataset.ws ?? S.r.ws ?? null, id: null, ticket: id }); // data-ws: a row of another work stream's list opens in that stream
 }
 export function askInPane(outcome, id) {
-  S.askOnly = null; S.gtab = 'needs'; S.gq = id; S.gshut = outcome;
+  S.askOnly = outcome; S.gq = id; S.gshut = null; S.gclosed = {};
   if (S.r.ticket === outcome) return invalidate();
   go({ view: 'graph', ws: S.r.ws ?? null, id: null, ticket: outcome });
 }
@@ -487,16 +478,7 @@ register('gfit', () => fitAll());
 register('gneed', () => flyNeeds());
 register('gfind', () => openFind());
 register('gfly', ({ arg }) => findTo(arg));
-register('gq', ({ e, arg }) => { e.preventDefault(); S.gtab = 'needs'; S.gq = arg; invalidate(); }); // a question link in the graph's pane switches the pane in place, the graph stays behind
-register('gfull', ({ e, arg: id }) => { // Full page, in the graph: the graph's own question pane opens wide over the graph with this question, never another tab
-  e.preventDefault();
-  // The outcome that holds the question: the one already open only when it does, else the one the question belongs to.
-  const vm = viewModel(), here_ = vm.outs?.find(x => x.id === S.r.ticket);
-  const o = here_ && vm.paneAsks(here_).some(a => a.t.id === id) ? here_ : vm.outById?.[outcomeOf(id)];
-  S.askOnly = null; S.gtab = 'needs'; S.gq = id; S.gshut = S.r.ticket;
-  if (o && o.id !== S.r.ticket) return replace({ ticket: o.id });
-  invalidate();
-});
+register('gq', ({ e, arg }) => { e.preventDefault(); showInBox(arg); }); // a question link in the graph's pane switches the pane in place, the graph stays behind
 register('gcopy', ({ el }) => { // the button says Copied for a moment (S.copied, drawn by the view)
   const t = el.closest('.qcmd')?.querySelector('code')?.textContent ?? ''; navigator.clipboard?.writeText(t);
   S.copied = t; invalidate();

@@ -38,8 +38,10 @@ export async function bootBig(board = bigBoard(), { frozen = false } = {}) {
   Object.assign(loc, { href: 'http://engine.test/', hash: '', search: '', origin: 'http://engine.test', hostname: 'engine.test' });
   const errors = [], realST = globalThis.setTimeout, realSI = globalThis.setInterval, saved = { error: console.error, warn: console.warn, fetch: globalThis.fetch };
   console.error = (...a) => errors.push(a.join(' ')); console.warn = (...a) => errors.push(a.join(' '));
-  globalThis.setTimeout = (...a) => { const t = realST(...a); t.unref?.(); return t; };
-  globalThis.setInterval = (...a) => { const t = realSI(...a); t.unref?.(); return t; };
+  let stopped = false; // a page timer still armed when the page stops does nothing: its document is gone
+  const quiet = f => (...a) => (stopped ? undefined : f(...a));
+  globalThis.setTimeout = (f, ...a) => { const t = realST(quiet(f), ...a); t.unref?.(); return t; };
+  globalThis.setInterval = (f, ...a) => { const t = realSI(quiet(f), ...a); t.unref?.(); return t; };
   const history = { length: 1, pushState(_s, _t, h) { loc.hash = h; }, replaceState(_s, _t, h) { loc.hash = h; }, back() {} };
   let held = []; // answers held while the engine is frozen: release() sends them
   const fetchFake = async url => {
@@ -61,5 +63,5 @@ export async function bootBig(board = bigBoard(), { frozen = false } = {}) {
     return performance.now() - t0;
   };
   const release = () => { frozen = false; const h = held; held = []; h.forEach(f => f()); };
-  return { dom, go, release, freeze: () => { frozen = true; }, html: () => main().innerHTML, errors, stop() { console.error = saved.error; console.warn = saved.warn; globalThis.setTimeout = realST; globalThis.setInterval = realSI; restore(); restoreGlobals(); } };
+  return { dom, go, release, freeze: () => { frozen = true; }, html: () => main().innerHTML, errors, stop() { stopped = true; console.error = saved.error; console.warn = saved.warn; globalThis.setTimeout = realST; globalThis.setInterval = realSI; restore(); restoreGlobals(); } };
 }

@@ -88,3 +88,11 @@ test('"Waits on a check" is written in one file under web/, the one table of sta
   }
   assert.deepEqual(hits, ['model/cells.js']);
 });
+
+test('a stored value of another kind than the fallback reads as the fallback', () => {
+  const s = fake();
+  for (const raw of ['"text"', '7', '[1,2]', 'true']) { s.setItem('o', raw); assert.deepEqual(getJson('o', { a: 1 }, s), { a: 1 }, raw); }
+  for (const raw of ['{"a":1}', '"text"', '7']) { s.setItem('l', raw); assert.deepEqual(getJson('l', [], s), [], raw); }
+  s.setItem('o', '{"b":2}'); assert.deepEqual(getJson('o', {}, s), { b: 2 });
+  s.setItem('l', '[3]'); assert.deepEqual(getJson('l', [], s), [3]);
+});

@@ -53,7 +53,7 @@ export function signPick(n) {
 // Resume also lifts the factory-wide pause; Pause sets each workstream off. A workstream that fails does not stop the others,
 // and the message names the ones that did not change (SM5).
 const keepStopped = ids => { setJson(KEYS.pauseAll, ids); }; // no storage: Resume all resumes every one
-const stopped = () => { const v = getJson(KEYS.pauseAll); return Array.isArray(v) ? v : []; };
+const stopped = () => getJson(KEYS.pauseAll, []);
 export async function pauseAll(how) { // how: 'pause' | 'resume'
   const mode = how === 'pause' ? 'off' : 'live', all = S.laneCfg?.lanes ?? [], failed = [];
   // Resume all brings back only what Pause all stopped: a workstream paused on its own stays paused. With no record, it resumes every one.

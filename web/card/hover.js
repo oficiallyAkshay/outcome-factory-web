@@ -150,7 +150,15 @@ function cellTips() {
   };
   // The tick shuts a card nothing holds, but not inside a pause the pointer is given: on its way from the line to the card (to Check
   // now) it crosses the gap between them, and resting on the next line it waits for the switch. Those timers end the pause themselves.
-  const fill = () => { if (!box || pinned()) return; if (!held()) { if (!shut && !rest) hide(); return; } const c = box.dataset.n ? lineCard(box.dataset.of, lineOf(box.dataset.of, +box.dataset.n)) : content(src); if (c) { const h = box.offsetHeight; draw(box, c.html, c.edit); if (box.offsetHeight !== h) keepIn(); placePreview(box); } };
+  const fill = () => {
+    if (!box || pinned()) return;
+    if (!held()) { if (!shut && !rest) hide(); return; }
+    const c = box.dataset.n ? lineCard(box.dataset.of, lineOf(box.dataset.of, +box.dataset.n)) : content(src); if (!c) return;
+    const was = box.offsetHeight;
+    draw(box, c.html, c.edit);
+    if (box.offsetHeight !== was) keepIn();
+    placePreview(box);
+  };
   // Kept inside the window. A panel taller than the window scrolls (.tall); any other never does.
   const tall = () => { box.classList.remove('tall'); box.classList.toggle('tall', box.offsetHeight > innerHeight - 16); };
   const keepIn = () => { const at = box.scrollTop; tall(); box.scrollTop = at; box.style.top = `${Math.max(8, Math.min(parseFloat(box.style.top) || 8, innerHeight - box.offsetHeight - 8))}px`; };

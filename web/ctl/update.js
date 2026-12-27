@@ -8,6 +8,7 @@
 import { S, invalidate } from '../core/store.js';
 import { register } from '../core/dispatch.js';
 import { optional } from '../core/api.js';
+import { noteUpdate } from '../core/away.js';
 import { send, TYPES } from '../core/bridge.js';
 import { focusAfterDraw } from '../core/mount.js';
 import { readUpdate, updateNotes } from '../model/update.js';
@@ -36,6 +37,7 @@ export function showUpdate(state) {
   const hidden = runs(u.phase) && !!S.upd?.hidden && runs(S.upd.phase) && !(u.phase === 'restarting' && u.seconds <= LAST_MINUTE);
   const fresh = !S.upd || S.upd.hidden || S.upd.phase !== u.phase;
   S.upd = { ...u, hidden };
+  noteUpdate(runs(u.phase)); // an engine that goes away now went for the update (core/away.js)
   if (NOTE_PHASES.has(u.phase)) readNotes(u);
   invalidate('bar');
   if (fresh && !hidden && !S.wn) focusAfterDraw(() => globalThis.document?.querySelector('[data-upd-main]'));

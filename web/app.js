@@ -9,7 +9,7 @@ import { draw } from './draw.js';
 import { graphState } from './graph/camera.js';
 import { install } from './core/dispatch.js';
 import { restore, onRoute, settleRoute, routeListener } from './core/router.js';
-import { base, startSendingTimes } from './core/api.js';
+import { base, startSendingTimes, configure } from './core/api.js';
 import { configureTimes, moved } from './core/times.js';
 import { resumeSaves } from './core/save.js';
 import { savedAccent } from './core/model.js';
@@ -71,6 +71,7 @@ startClocks();
   // so an engine without the lessons route is told so (api.missing) and never answered with made-up rows.
   if (params.has('demo') || params.has('samples') || params.has('fixture')) (await import('./fixtures/lessons.js')).installLessonsFixture(base(), { fallback: params.get('fixture') !== 'lessons' });
   configureTimes({ asleep, version, jobs: () => (S.runs ?? []).filter(r => r.state === 'running').length }); // the app's own word for a hidden window, and the jobs running when a click or save is made, which ride on its timing row (core/times.js)
+  if (!params.has('demo')) configure({ retryReads: true }); // a read the engine refused is asked again (core/api.js)
   if (!params.has('demo')) startSendingTimes(); // the timing rows go to the engine about once a minute, from the first moment: a slow first read never holds them (core/times.js)
   restore(); // a reload keeps the page you were on
   routed();

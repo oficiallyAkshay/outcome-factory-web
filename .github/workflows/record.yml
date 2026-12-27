@@ -14,9 +14,10 @@ on:
         description: The number of a merged pull request to record again, with the time of now
         required: true
 concurrency: { group: record, cancel-in-progress: false }
-permissions: { contents: write, pull-requests: read } # write: only for the media step at the end
+permissions: { contents: read }
 jobs:
   record:
+    permissions: { contents: write, pull-requests: read } # write: only for the media step at the end
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: release

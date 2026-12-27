@@ -21,7 +21,7 @@ for (const end of ${JSON.stringify(ENDS)}) for (let k = 0; k < 48; k++) { // now
   root.innerHTML = homeHtml(D, { now: ${NOW} + k * 1800000, width: ${width} });
   const track = root.querySelector('.hx-axis .hx-track'), t = box(track), ls = [...track.querySelectorAll('i, strong')].filter(e => box(e).width);
   for (const e of ls) { const b = box(e); if (b.left < t.left - 0.5 || b.right > t.right + 0.5) out.push(end + '+' + k + ': "' + e.textContent + '" is cut by the track'); }
-  for (let i = 0; i < ls.length; i++) for (let j = i + 1; j < ls.length; j++) { const a = box(ls[i]), b = box(ls[j]); if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0 ) out.push(end + '+' + k + ': "' + ls[i].textContent + '" overlaps "' + ls[j].textContent + '"'); }
+  for (let i = 0; i < ls.length; i++) for (let j = i + 1; j < ls.length; j++) { const a = box(ls[i]), b = box(ls[j]); if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0 ) out.push(end + '+' + k + ': "' + ls[i].textContent + '" overlaps "' + ls[j].textContent + '" (track ' + Math.round(t.width) + ' px, at ' + Math.round(a.left - t.left) + ' and ' + Math.round(b.left - t.left) + ' px, widths ' + Math.round(a.width) + ' and ' + Math.round(b.width) + ')'); }
 }
 parent.document.getElementById('out').textContent = JSON.stringify(out);
 </script></body></html>`;

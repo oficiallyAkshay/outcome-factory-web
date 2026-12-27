@@ -6,7 +6,7 @@ const re = s => new RegExp(`^(?:${s})$`);
 export const PARTS = [
   // ---- chrome ----
   { id: 'window-bar', kind: 'bar', name: 'Window bar', pic: '.tb', owns: re('tb|tb-title|in-app|sp|tb-slots|tb-cells(-[a-z])?|tb-cells-pop|tb-cell|app|full|dec|center|vbar|rail-new|norail|zoom|zcap|drag|saved') },
-  { id: 'tabs', kind: 'tab', name: 'Top tabs', pic: '.tabs a', owns: re('tabs|k|kind') },
+  { id: 'tabs', kind: 'tab', name: 'Top tabs', pic: '.tabs a', owns: re('tabs|rtabs|k|kind') },
   { id: 'view-head', kind: 'bar', name: 'View header', pic: '.vhead', owns: re('vhead|lacts|vback|vtitle|vh|ghead|gtitle|gleft') },
   { id: 'machine-menu', kind: 'menu', name: 'Machine menu', pic: '.mm', owns: re('mm|mm-btn|mm-menu|mm-ver|kx|kh|kr|ks|kg|kgs|keysd|kd') },
   { id: 'pill', kind: 'badge', name: 'Status pill', pic: '.pill', owns: re('pill|warn|neutral') },
@@ -21,7 +21,7 @@ export const PARTS = [
   // ---- text and marks ----
   { id: 'text-marks', kind: 'text', name: 'Text marks', pic: '.m', owns: re('id|m|f|need|bad|ok|dim|dn|faint|lab|sub|h|b|t|n|d|e|w|x|s|mono|mc-note|nt|mk|rnd|why|quote|exp|val|met|tick|due|past|nil|level|lev|left|more|line|end|up|bent|moved|was|hold|held|free|ink|cool|hot|hatch|has|with|to|of|all|one|two|three|out|in|dw-dt|dw-f|dw-b|dw-t|dw-s|dw-x|dw|dwl|dw-b|done|good|idle|err|fin|r|a|c|g|p|q|o|l|u|v|y|z|k|rn|rt|rd|ro|rec|rr|rv|rq|ra|rch|rrow|rl') },
   { id: 'icon', kind: 'icon', name: 'Icon', pic: '.ico', owns: re('ico|mk|ofmark|blk|key|dmark|sign-oct|oc-sign|sign|signs|ring|signed|gsign|gsignz|hx-sign|hx-idea|sw|st-sw|wssw|gsw|gsws|wsdd|ws|wsn|wsr|wnm|wset|wscells|hstate|wslist|wslots|tlogo|tl|tmono|tmenu|trec|port|ghost|wring|wr|br|blk-lit') },
-  { id: 'cell', kind: 'cell', name: 'Cell (one ticket)', pic: '.hx-cells .c', owns: re('c|cells|trace|rv|asked|d|r|a|p|q|g|x|n|tb-cell|ug-cell|ug-cells|lcells|st-cells|hx-cells|wscells|lc-cells|lc-c|lc-sq|lc-tks|oc-tk|oc-ring|oc-met|oc-fp|fp-lock|fp-ok|fp-bad|tks|kdone|chk|st-cstep|st-clab|slnum|slin|slstep|slwhy|st-slots|slots|slot|lpool') },
+  { id: 'cell', kind: 'cell', name: 'Cell (one ticket)', pic: '.hx-cells .c', owns: re('c|cells|trace|rv|asked|d|r|a|p|q|g|x|n|tb-cell|ug-cell|ug-cells|lcells|st-cells|hx-cells|wscells|lc-cells|lc-c|lc-sq|lc-tks|oc-tk|oc-ring|oc-met|oc-fp|fp-lock|fp-ok|fp-bad|tks|kdone|chk|st-cstep|st-clab|slnum|slin|slstep|slwhy|st-slots|slots|slot|lpool|pc-draw|pc-note|pc-on|pc-read|pc-sel') },
   { id: 'cell-bar', kind: 'cell', name: 'Row of cells', pic: '.cells', owns: re('cells|tb-cells-g|ug-meter|runs|zero|skel|pv|pi|po|pt|pt-row|pt-t|qpv|pvout') },
   { id: 'running-light', kind: 'cell', name: 'Running light', pic: '.trace', owns: re('trace|oc-revring|rev|review|running|run|lit|focusing|focus|hot|sel|msel|gselbox|selecting|grouping|arranging|panning|linking|moving|signing|roomopen|still|enter|fly|pinned-x|ghost|working') },
   // ---- cards and rows ----
@@ -43,7 +43,7 @@ export const PARTS = [
   { id: 'whats-new', kind: 'overlay', name: 'What is new', pic: '.wn-page', owns: re('wn-[a-z]+|wn|wn-corner|wn-thumb|wn-pic|wn-cw|wn-x|wn-of|wn-ring|wn-coach|wn-ctxt|wn-cver') },
   { id: 'urgent', kind: 'badge', name: 'Urgent mark and lane', pic: '.ug-lane', owns: re('ug-[a-z]+|ug-bolt|ug-id|ug-urgent|ug-mk|ug-host|ug-pop|ug-run|ug-hot|ug-wait|ug-fx|hrow|use|res|ug-r|ug-f|ug-o|ug-j|ug-s|ug-t|ug-sp|ug-nm|ug-hd|ug-eta|ug-n|ug-meter|ug-cells|ug-cell') },
   { id: 'update', kind: 'overlay', name: 'Update window', pic: '.upd', owns: re('upd[a-z-]*|upd-[a-z]+|mm-ver|busy') },
-  { id: 'chat', kind: 'panel', name: 'Chat', pic: '.chat', owns: re('chat|of-chat|chat-wait|msg|me|saved') },
+  { id: 'chat', kind: 'panel', name: 'Chat', pic: '.chat', owns: re('chat|of-chat|chat-wait|msg|me|saved|qchat(-[a-z]+)?') },
   { id: 'paused', kind: 'screen', name: 'Paused and empty screens', pic: '.paused', owns: re('paused|down|empty|center|calm|inbox|hd|dmark|zero|gempty|us-empty|wn-none|f') },
   { id: 'resize', kind: 'layout', name: 'Resize edge', pic: '.rz-hot', owns: re('rz-edge|rz-drag|rz-hot|panning|nosheet|sr') },
 ];

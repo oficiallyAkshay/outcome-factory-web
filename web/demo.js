@@ -165,8 +165,13 @@ export function installDemo({ mix = false } = {}) {
   entry('OF-71', 'finding', { text: 'Old drawings with no palette are all from the first week. They open with the default palette.' }, ago(13 * HOUR));
   entry('OF-21', 'note', { text: 'Reproduced 12 bug reports so far today.' }, ago(30 * MIN));
 
-  // OF-46: two rounds of questions
-  entry('OF-46', 'question', { text: 'Should the game pause when the tab loses focus?', choices: ['Always', 'Only on phones', 'Never'], suggestion: 'B' }, ago(9 * HOUR), 1);
+  // OF-46: two rounds of questions; round 1 has drawn options, round 2 only words
+  const pauseMock = (c) => `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180"><rect width="240" height="180" fill="#ece9e4"/><rect x="60" y="50" width="30" height="80" rx="4" fill="${c}"/><rect x="150" y="50" width="30" height="80" rx="4" fill="${c}"/></svg>`)}`;
+  entry('OF-46', 'question', { text: 'Should the game pause when the tab loses focus?', choices: [
+    { key: 'A', label: 'Always', detail: 'Pause on every blur.', image: pauseMock('#f08a3c') },
+    { key: 'B', label: 'Only on phones', detail: 'Pause on small screens only.', image: pauseMock('#3b3a38') },
+    { key: 'C', label: 'Never', detail: 'Keep running.', image: pauseMock('#b9b4ab') },
+  ], suggestion: 'B' }, ago(9 * HOUR), 1);
   entry('OF-46', 'answer', { text: 'Only on phones.' }, ago(8 * HOUR), 1, 'ui');
   entry('OF-46', 'question', {
     text: 'Where should the high scores live?',
@@ -539,6 +544,27 @@ export function installDemo({ mix = false } = {}) {
     return new Response(stream, { headers: { 'content-type': 'text/event-stream', 'x-vercel-ai-ui-message-stream': 'v1' } });
   };
 
+  // A question's chat: one per ticket, kept for the whole question (every round), answered by a read-only agent that changes nothing, as the
+  // engine's does. It reads the open question; it cannot answer it, add an option or change a document.
+  const qchats = new Map(); // ticket -> [UI message]
+  const qchatOf = (id) => qchats.get(id) ?? qchats.set(id, []).get(id);
+  const qchat = (id, req) => {
+    const list = qchatOf(id), last = (req.messages ?? []).filter((m) => m.role === 'user').at(-1);
+    const text = (last?.parts ?? []).filter((p) => p.type === 'text').map((p) => p.text).join(' ');
+    const q = (entries.get(id) ?? []).filter((e) => e.kind === 'question').at(-1);
+    const reply = `${q ? `The question is: ${String(q.body?.text ?? '').slice(0, 200)}` : 'No question is open for this ticket.'} I only read. I cannot answer it, add an option or change its document. Write your answer in the answer field.`;
+    list.push({ id: `u${list.length}`, role: 'user', parts: [{ type: 'text', text }] }, { id: `a${list.length}`, role: 'assistant', parts: [{ type: 'text', text: reply }] });
+    const chunks = [{ type: 'start', messageId: `q${list.length}` }, { type: 'start-step' }, { type: 'text-start', id: 't1' }, { type: 'text-delta', id: 't1', delta: reply }, { type: 'text-end', id: 't1' }, { type: 'finish-step' }, { type: 'finish' }];
+    const enc = new TextEncoder();
+    const stream = new ReadableStream({ async pull(ctl) {
+      const c = chunks.shift();
+      if (!c) { ctl.enqueue(enc.encode('data: [DONE]\n\n')); ctl.close(); return; }
+      await new Promise((r) => setTimeout(r, 120));
+      ctl.enqueue(enc.encode(`data: ${JSON.stringify(c)}\n\n`));
+    } });
+    return new Response(stream, { headers: { 'content-type': 'text/event-stream', 'x-vercel-ai-ui-message-stream': 'v1' } });
+  };
+
   // A work stream graph's layout (cards, frames, notes), kept for this page only, as the engine keeps it.
   const layouts = new Map();
   const layoutOf = (ws) => layouts.get(ws) ?? layouts.set(ws, { cards: {}, frames: {}, notes: {} }).get(ws);
@@ -546,6 +572,7 @@ export function installDemo({ mix = false } = {}) {
     const method = String(init.method ?? 'GET').toUpperCase();
     const parts = url.pathname.replace(/^\/api\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
     const [a, b, c] = parts;
+    if (a === 'questions' && b && c === 'chat' && method === 'GET') return json({ messages: qchatOf(b) });
     if (a === 'streams' && b && c === 'layout') {
       const [, , , kind, item] = parts, l = layoutOf(b);
       if (!kind && method === 'GET') return json({ stream: b, ...l });
@@ -636,6 +663,7 @@ export function installDemo({ mix = false } = {}) {
         return json({ added: true });
       }
       if (a === 'planner' && !b) return json(planner(body));
+      if (a === 'questions' && b && c === 'chat') return tickets.get(b) ? qchat(b, body) : json({ error: 'no ticket' }, 404);
       if (a === 'outcomes' && b && c === 'chat') { const o = tickets.get(b); return o ? chat(o, body) : json({ error: 'no outcome' }, 404); }
       if (a === 'roles' && b) { // POST /api/roles/:role { tool }
         const r = roleDefs.find((x) => x.role === b);

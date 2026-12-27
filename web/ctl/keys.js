@@ -40,6 +40,7 @@ function shownAsk() {
 // The answer form Command+Enter sends: the one the focus is in, else the one of the question shown (box, pane or page).
 const ANSWER_FORMS = 'form[data-act="answer"], form[data-act="ganswer"]';
 function answerForm(target) {
+  if (closest(target, '.qchat')) return null; // a key typed in the chat never sends the answer
   const at = closest(target, ANSWER_FORMS) ? null : shownAsk();
   return closest(target, ANSWER_FORMS) ?? (at && [...document.querySelectorAll(ANSWER_FORMS)].find(f => f.dataset.id === at.id)) ?? null;
 }

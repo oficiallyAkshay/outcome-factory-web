@@ -93,7 +93,7 @@ test('a save goes through the engine\'s edit route as the owner, and the card sh
   const l = lineNow(), h = lineCardHtml(l, NOW);
   assert.equal(l.proof, 'met');
   assert.match(h, /^<span class="lc-h"><span class="oc-fp fp-ok" role="img" aria-label="Met with proof">/);
-  assert.match(h, /<span class="lc-sg past"><b>Prove<\/b>4 of 4 passes<\/span><span class="lc-sg on"><b>Met<\/b>Dec \d+<\/span>/);
+  assert.match(h, /class="lc-sg past sel"[^>]*><b>Prove<\/b>met Dec \d+<\/button>/);
   assert.match(h, /Goal:<\/span> <b class="lc-big">&lt; 3 seconds/);
   await settle();
   assert.equal(env.sent('GET', /^tickets\/G$/).length, reads + 1, 'the ticket is read again after the save');

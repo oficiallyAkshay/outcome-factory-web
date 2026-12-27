@@ -44,7 +44,7 @@ const code = f => readFileSync(new URL(f, webDir), 'utf8').replace(/\/\*[\s\S]*?
 const rendersHtml = src => /`[^`]*<(?:[a-z]|\$\{)[^`]*`/.test(src);
 const CLOCK = /Date\.now\(|new Date\(\)|performance\.now/, GLOBAL = /\bwindow\.|\bdocument\.|localStorage|sessionStorage/;
 // Not pure views: they draw into the page or are the demo. graph/render.js builds the canvas with `document`, so it may use that.
-const DRIVERS = new Set(['card/hover.js', 'draw.js', 'demo.js']);
+const DRIVERS = new Set(['card/hover.js', 'card/proof-chart.js', 'draw.js', 'demo.js']); // proof-chart.js draws the card's charts into the page
 const MAY_USE_DOCUMENT = new Set(['graph/render.js']);
 const renderers = () => jsFiles('').filter(f => rendersHtml(code(f)) && !DRIVERS.has(f));
 

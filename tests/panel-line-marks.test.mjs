@@ -77,7 +77,8 @@ test('hovering or focusing a panel line opens the card\'s own line card', async 
   ev(row, 'mouseover');
   assert.ok(tip(), 'hover opens the line card');
   const want = dom.document.createElement('div'); want.innerHTML = lineCardHtml(m.lines.find(l => l.text === 'Picks match'), Date.now());
-  same(tip().innerHTML, want.innerHTML, 'the card\'s own line card');
+  const noNow = h => h.replace(/&quot;now&quot;:\d+/g, 'now'); // the chart data carries the time it was drawn at
+  same(noNow(tip().innerHTML), noNow(want.innerHTML), 'the card\'s own line card');
   ev(dom.document.getElementById('root'), 'mouseleave');
   const root = [...dom.document.querySelectorAll('summary[data-line]')].find(r => r.textContent.includes('Root line'));
   ev(root, 'focusin');

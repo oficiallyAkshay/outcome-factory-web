@@ -1,4 +1,4 @@
-// The line card's stage track (Build, Prove, Met) keeps a gap between its columns. In a narrow line
+// The line card's stage track (Build, Prove) keeps a gap between its columns. In a narrow line
 // card a locked proof's "waits for 1 ticket" filled its column to the edge and touched the Met column's dash ("ticket–"). Drawn in
 // headless Chrome with every style the page loads: each stage's words end before the next stage starts. Skips with no Chrome.
 import test from 'node:test';
@@ -15,7 +15,7 @@ const chrome = [process.env.CHROME_BIN, '/Applications/Google Chrome.app/Content
   .find(p => p && existsSync(p));
 const css = readFileSync(join(repo, 'web/index.html'), 'utf8').match(/<link rel="stylesheet" href="[^"]+">/g).map(l => l.replace('href="', 'href="/web/')).join('');
 // The track as card/view.js trackHtml draws a locked line with one open ticket of four.
-const track = '<span class="lc-trk"><span class="lc-sg past"><b>Build</b>3 of 4 done</span><span class="lc-sg on"><b>Prove</b>waits for 1 ticket</span><span class="lc-sg"><b>Met</b>–</span></span>';
+const track = '<span class="lc-trk"><button type="button" role="tab" class="lc-sg past"><b>Build</b>3 of 4 done</button><button type="button" role="tab" class="lc-sg sel"><b>Prove</b>waits for 1 ticket</button></span>';
 const page = width => `<!DOCTYPE html><html><head><meta charset="utf-8">${css}</head><body><div class="oc-tip oc-tk-tip oc-lt" style="position:static;width:${width}px;box-sizing:border-box">${track}</div>
 <div id="out">pending</div><script>
 const ends = [...document.querySelectorAll('.lc-sg')].map(s => { const r = document.createRange(); r.selectNodeContents(s); const b = [...r.getClientRects()]; return { left: Math.min(...b.map(x => x.left)), right: Math.max(...b.map(x => x.right)) }; });
@@ -44,7 +44,7 @@ const drawn = async width => {
 for (const width of [300, 360]) {
   test(`each stage's words end before the next stage starts in a ${width} px line card`, { skip: !chrome && 'no Chrome' }, async () => {
     const gaps = await drawn(width);
-    assert.equal(gaps.length, 2);
+    assert.equal(gaps.length, 1);
     for (const g of gaps) assert.ok(g >= 8, `a gap of at least 8 px between stages, got ${gaps.map(x => x.toFixed(1)).join(', ')}`);
   });
 }

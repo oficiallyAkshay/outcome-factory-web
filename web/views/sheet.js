@@ -132,7 +132,7 @@ function roundHtml(r, { d, now, redo, live, api, docs, rs = [], preview = {} }) 
     : redo.round === r.round ? changeForm(r, redo, said, live) : answerLine(r, said, now);
   return `<div class="rnd ${r.answer ? 'ans' : 'open'}">${tag}${pg}${pv}<p class="rq">${prose(r.text)}</p>
       ${docsHtml({ body: r }, api, docs, { history: rs, earlier: false })}
-      ${opts.length ? choiceCardsHtml(r.choices, r.answer?.body) : ''}
+      ${opts.length ? choiceCardsHtml(r.choices, r.answer?.body, { q: { body: r }, api }) : ''}
       ${reply}</div>`;
 }
 // The voice notes sent to this ticket, each with its transcript, to play back from the engine's copy (views/voice.js).

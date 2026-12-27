@@ -76,9 +76,11 @@ function draw(box, html) {
   for (const d of box.querySelectorAll('details[data-k]')) if (open.has(d.dataset.k)) d.setAttribute('open', '');
   if (had !== null) { const el = had ? box.querySelector(`[data-act="${had}"]:not([disabled])`) : null; if (el) { el.focus(); delete box.dataset.back; } else { if (had) box.dataset.back = had; box.tabIndex = -1; box.focus(); } }
   drawing = false;
+  // A proof's charts are drawn by the library, loaded the first time a card holds one; the marked reading is kept by the box.
+  if (box.querySelector('[data-pc]')) import('./proof-chart.js').then(m => m.drawProofCharts(box));
 }
 // What Tab stops at: the line card is a child of the body, so Tab from its line (and from its last control) is led by hand.
-const TABBABLE = 'button:not([disabled]), a[href], summary, input:not([disabled]), select, textarea, [tabindex="0"]';
+const TABBABLE = 'button:not([disabled]):not([tabindex="-1"]), a[href], summary, input:not([disabled]), select, textarea, [tabindex="0"]';
 // A control the page holds but does not show (a closed panel's button) is no Tab stop.
 const shown = el => !el.checkVisibility || el.checkVisibility({ visibilityProperty: true });
 let editor = { at: () => null, html: () => '', end: () => {} };
@@ -108,7 +110,9 @@ function cellTips() {
   const lineCard = (of, l) => {
     if (!l?.card) return null;
     const at = editor.at(), edit = !!at && at.of === of && at.n === l.n;
-    return { html: edit ? editor.html(l) : lineCardHtml(l, Date.now(), S.pcheck?.[`${of}:${l.n}`]), lt: true, of, n: l.n, edit };
+    // The tab chosen on this card stays through its live redraws until the card closes (the box holds it).
+    const tab = box?.dataset.n === String(l.n) && box.dataset.of === of ? box.dataset.tab : undefined;
+    return { html: edit ? editor.html(l) : lineCardHtml(l, Date.now(), S.pcheck?.[`${of}:${l.n}`], tab), lt: true, of, n: l.n, edit };
   };
   const lineOf = (of, n) => { const m = models().get(of); return m?.lines?.find(x => x.n === n) ?? m?.byN?.[n - 1]; };
   // What the box holds for an element: a Done-when line's card, built from its outcome's card model (the row's place among the
@@ -180,6 +184,14 @@ function cellTips() {
   }, { capture: true });
   // Esc shuts the line card first; while it edits, Esc drops the edit and the card shows the proof again.
   on('keydown', e => { if (e.key !== 'Escape' || !box?.classList.contains('oc-lt')) return; e.stopPropagation(); if (pinned()) { editor.end(); refresh(); } else hide(); }, { capture: true });
+  // Build and Prove: a press, or the arrow keys on the tab, change the card's tab; the box keeps the choice until it closes.
+  const pick = (tab, focus) => { if (!box || pinned() || !tab) return; box.dataset.tab = tab; refresh(); if (focus) box.querySelector(`[data-tab="${tab}"]`)?.focus(); };
+  on('click', e => { const b = e.target.closest?.('[data-tab]'); if (b && box?.contains(b)) pick(b.dataset.tab, true); });
+  on('keydown', e => {
+    const b = e.target.closest?.('[data-tab]'); if (!b || !box?.contains(b)) return;
+    const to = e.key === 'ArrowRight' || e.key === 'End' ? 'prove' : e.key === 'ArrowLeft' || e.key === 'Home' ? 'build' : null;
+    if (to) { e.preventDefault(); e.stopPropagation(); pick(to, true); }
+  }, { capture: true });
   on('mouseleave', () => { if (!pinned() && !kept()) hide(); });
   on('pointerdown', e => { if (kept() && !box.contains(e.target)) hide(); }); on('wheel', e => { if (!box?.contains(e.target) && !pinned()) hide(); });
   return { fill, hide, refresh, keep: () => box?.classList.add('kept'), box: () => box };

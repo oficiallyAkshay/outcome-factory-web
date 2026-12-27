@@ -266,15 +266,16 @@ test('the pane: Start with the oldest is an in-place switch to the Needs you tab
   // The in-place switch is tested in ctl-graph.test.mjs.
 });
 
-test('the pane shows the question alone, without the Oldest first inbox; the Outcomes tab and the Needs page keep it', async () => {
+test('the pane shows the question alone, and neither the Outcomes tab nor the Needs page draws an inbox rail', async () => {
   const { needsHtml } = await import('../web/views/question.js');
   const q = { kind: 'question', round: 1, body: { text: 'Which?', choices: ['Yes', 'No'] } }, t = { id: 'X-1', title: 'a ticket', stage: 'waiting' };
   const args = { sel: 'X-1', detail: { 'X-1': { entries: [q] } } };
   const alone = needsHtml([{ t, q, at: 1, outcome: null }], { ...args, rail: false });
   assert.doesNotMatch(alone, /class="rail inbox"|Oldest first/);
   assert.match(alone, /class="dec norail"[\s\S]*Which\?/);
-  assert.match(needsHtml([{ t, q, at: 1, outcome: null }], args), /<nav class="rail inbox"[\s\S]*Oldest first/);
-  assert.match(readFileSync(new URL('../web/app.css', import.meta.url), 'utf8'), /\.onds \.dec\.norail \{ grid-template-columns:minmax\(0,1fr\) \}/);
+  const page = needsHtml([{ t, q, at: 1, outcome: null }], args);
+  assert.doesNotMatch(page, /class="rail inbox"|Oldest first/);
+  assert.match(page, /class="dec norail"[\s\S]*Which\?/);
 });
 
 test('the pane that shows a question opens at 80 percent on a width of its own, listed first in the resizable panes', async () => {

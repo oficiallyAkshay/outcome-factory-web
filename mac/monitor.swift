@@ -209,7 +209,11 @@ final class MenuTimes {
       req.httpBody = try? JSONSerialization.data(withJSONObject: ["rows": batch])
       req.engineAuth()
       var took = false
-      if let (_, res) = try? await URLSession.shared.data(for: req), let code = (res as? HTTPURLResponse)?.statusCode, (200..<300).contains(code) { took = true }
+      if let (_, res) = try? await URLSession.shared.data(for: req), let code = (res as? HTTPURLResponse)?.statusCode {
+        if (200..<300).contains(code) { took = true }
+        // The engine read the batch and refused its rows (400, 413, 422): sent again it is refused again, so the batch is dropped and the refusal is logged
+        else if [400, 413, 422].contains(code) { took = true; NSLog("menu times: the engine refused %d rows (HTTP %d); dropped", batch.count, code) }
+      }
       self.finish(took, batch.count)
     }
   }

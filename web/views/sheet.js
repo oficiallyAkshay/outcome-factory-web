@@ -10,7 +10,7 @@ import { makeHash } from '../model/route.js';
 import { esc, prose } from '../ui/html.js';
 import { unlink } from '../model/text.js';
 import { rel, runDur } from '../ui/time.js';
-import { choiceCardsHtml, docsHtml, pageBtnHtml } from './question.js';
+import { choiceCardsHtml, docsHtml, pageBtnHtml, previewHtml } from './question.js';
 import { storedNotes } from '../model/voice.js';
 import { storedNoteHtml } from './voice.js';
 
@@ -121,14 +121,15 @@ function answerLine(r, said, now) {
   const when = r.answer.at ? `, ${rel(r.answer.at, 'ago')}` : '';
   return `<div class="ra"><span class="m">You${when}:</span> “${prose(said)}” <button type="button" class="lnk sm" data-act="redo:round:${r.round}">Change</button></div>`;
 }
-function roundHtml(r, { d, now, redo, live, api, docs, rs = [] }) {
+function roundHtml(r, { d, now, redo, live, api, docs, rs = [], preview = {} }) {
   const opts = (r.choices ?? []).map(c => (typeof c === 'string' ? c : c?.label)).filter(Boolean);
   const said = r.answer?.body?.text ?? '';
   const tag = `<span class="k ${r.answer ? '' : 'need'}">Round ${r.round}${r.at ? ` · ${rel(r.at, 'ago')}` : ''}${r.answer ? '' : ' · Open'}</span>`;
   const pg = pageBtnHtml({ body: r }, api);
+  const pv = r.answer ? '' : previewHtml({ t: { id: d.id }, q: { body: r } }, { preview }); // the controls act on the open question
   const reply = !r.answer ? `<a class="btn acc sm" style="justify-self:start" href="${makeHash({ view: 'needs', ticket: d.id })}">Answer</a>`
     : redo.round === r.round ? changeForm(r, redo, said, live) : answerLine(r, said, now);
-  return `<div class="rnd ${r.answer ? 'ans' : 'open'}">${tag}${pg}<p class="rq">${prose(r.text)}</p>
+  return `<div class="rnd ${r.answer ? 'ans' : 'open'}">${tag}${pg}${pv}<p class="rq">${prose(r.text)}</p>
       ${docsHtml({ body: r }, api, docs, { history: rs, earlier: false })}
       ${opts.length ? choiceCardsHtml(r.choices, r.answer?.body) : ''}
       ${reply}</div>`;
@@ -167,14 +168,14 @@ export function historyHtml(hist, now) {
 export const briefHtml = (brief, wide) => (brief ? `<details class="brief" ${wide ? 'open' : ''}><summary>The brief</summary><div>${esc(brief)}</div></details>` : '');
 
 const SKELETON = '<div class="skel" style="width:40%"></div><div class="skel" style="width:80%;height:18px"></div><div class="skel"></div>';
-export function sheetHtml(d, { now, ctx, note = {}, why, inList = false, wide = false, redo = {}, ci = null, api = '', docs = {}, play = null }) {
+export function sheetHtml(d, { now, ctx, note = {}, why, inList = false, wide = false, redo = {}, ci = null, api = '', docs = {}, play = null, preview = {} }) {
   const cls = `sheet${wide ? ' wide' : ''}`;
   if (!d) return `<aside class="${cls}" aria-busy="true">${SKELETON}</aside>`;
   if (d.error) return `<aside class="${cls}"><p class="empty">${esc(d.error)}</p><button type="button" class="btn sm" data-act="reopen">Try again</button></aside>`;
   const rs = rounds(d.entries ?? []);
   const live = (d.runs ?? []).some(r => r.ended == null && ['running', 'cancelling'].includes(r.state));
   const head = headHtml(d, wide), facts = factsHtml(d, { now, ctx, ci });
-  const ask = whyHtml(d, why ?? whyNot(d, d.entries ?? [], ctx), rs), qa = qaHtml(rs, { d, now, redo, live, api, docs, rs }) + voiceHtml(d.entries, play);
+  const ask = whyHtml(d, why ?? whyNot(d, d.entries ?? [], ctx), rs), qa = qaHtml(rs, { d, now, redo, live, api, docs, rs, preview }) + voiceHtml(d.entries, play);
   const redoForm = redoFormHtml(redo, live), noteForm = d.stage === 'cancelled' || d.stage === 'done' ? '' : noteFormHtml(d, note); // no next run reads a note
   const hist = historyHtml(history(d.entries ?? []).slice(0, wide ? 30 : 8), now), runs = runsHtml(d, now, wide), brief = briefHtml(plainBody(d.body), wide);
   const label = `aria-label="Ticket ${esc(d.id)}"`;
@@ -190,10 +191,10 @@ export const ticketModalHtml = sheet => `<div class="tmodal" role="dialog" aria-
 
 // A ticket that belongs to no outcome (repository upkeep, one-off fixes): its sheet on a page of its own,
 // with a way back to where the link was.
-export function ticketPageHtml(d, { id, t, now, ctx, note, why, redo, ci, api, docs, play = null, render = sheetHtml }) {
+export function ticketPageHtml(d, { id, t, now, ctx, note, why, redo, ci, api, docs, play = null, preview, render = sheetHtml }) {
   const head = t ? `<span class="f">${esc(id)} · ${esc(stageWord(t.stage))}${t.repo ? ` · ${esc(t.repo)}` : ''}</span>` : `<span class="f">${esc(id)}</span>`;
   const none = `<div class="center"><h2>No ticket ${esc(id)}</h2><p>Outcome Factory has no ticket with this ID.</p><a class="btn sm" href="#/outcomes">Outcomes</a></div>`;
   const parent = d?.parent ?? t?.parent, up = parent ? `<a href="#/ticket/${esc(parent)}">${esc(parent)}</a>` : '<span>No outcome</span>';
   return `<div class="solo"><nav class="crumb"><button type="button" class="btn sm ghost" data-act="back">← Back</button>${up}<span>›</span><b>${esc(id)}</b></nav>${head}
-    ${t || d ? render(d, { now, ctx, note, why, redo, ci, api, docs, play }) : none}</div>`;
+    ${t || d ? render(d, { now, ctx, note, why, redo, ci, api, docs, play, preview }) : none}</div>`;
 }

@@ -14,8 +14,9 @@ import { graphCardHtml, segOfStages } from '../web/graph/render.js';
 import { outcomeMarks, stageCell } from '../web/views/shared.js';
 import { railHtml } from '../web/views/rail.js';
 import { headHtml, ticketsHtml } from '../web/views/outcome.js';
+import { ticketRow } from './helpers/rows.mjs';
 
-const T = (id, stage, extra = {}) => ({ id, stage, title: id, body: '', updated: 1, ...extra });
+const T = (id, stage, extra = {}) => ticketRow(id, undefined, stage, extra);
 const reading = new Map([['A', { at: 1 }]]);
 const ctx = { asking: new Set(['Q']), reading, paused: false };
 const ts = [T('P', 'ready', { body: 'Done when\n- one\n' }), T('A', 'waiting', { parent: 'P', line: 1, explain: 'waits for checks on pull request 12' }), T('G', 'held', { parent: 'P', line: 1, why: 'waits for checks on pull request 12' }), T('Q', 'waiting', { parent: 'P', line: 1 })];

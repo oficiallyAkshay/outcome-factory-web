@@ -6,9 +6,10 @@ import { readFileSync } from 'node:fs';
 import { makeDom } from './helpers/dom.mjs';
 import { counts } from '../web/core/vm.js';
 import { snapshotGlobals } from './helpers/globals.mjs';
+import { boardRow } from './helpers/rows.mjs';
 
 const NOW = Date.now(), H = 36e5;
-const tk = (id, extra = {}) => ({ id, title: `Ticket ${id}`, body: '', stage: 'ready', parent: null, blockers: [], rank: 50, updated: NOW - H, job: 'build', repo: 'web', lane: 'main', ...extra });
+const tk = (id, extra = {}) => boardRow(id, { updated: NOW - H, ...extra });
 const tickets = [
   tk('OF-1', { title: 'Ship the habit tracker', stage: 'running', job: 'outcome', body: 'Done when\n- [x] It opens fast\n- [ ] A widget shows today\n' }),
   tk('OF-2', { parent: 'OF-1', stage: 'done', title: 'Habit list' }),

@@ -8,8 +8,9 @@ import { cardModel } from '../web/model/card.js';
 import { noCtx } from '../web/model/cells.js';
 import { slotWait } from '../web/model/lanes.js';
 import { cardHtml } from '../web/card/view.js';
+import { ticketRow } from './helpers/rows.mjs';
 
-const T = (id, parent, stage, extra = {}) => ({ id, parent, stage, title: id, body: '', updated: 1, lane: 'main', ...extra });
+const T = (id, parent, stage, extra = {}) => ticketRow(id, parent, stage, { lane: 'main', ...extra });
 // P-1 runs; P-2 is marked in progress on the tracker with no job (its pull request conflicted and it waits to build again).
 const ts = [T('P', null, 'ready', { body: 'Done when\n- one\n' }), T('P-1', 'P', 'running', { line: 1 }), T('P-2', 'P', 'running', { line: 1 })];
 const by = Object.fromEntries(outcomes(ts, { runs: [{ ticket: 'P-1', state: 'running' }] }).map(o => [o.id, o]));

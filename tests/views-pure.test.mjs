@@ -15,10 +15,11 @@ import { outcomeSeg, stageCell } from '../web/views/shared.js';
 import { cells } from '../web/ui/cells.js';
 import { isMoving, asksOf, deepKids } from '../web/model/tree.js';
 import { outcomes } from '../web/model/outcomes.js';
+import { ticketRow } from './helpers/rows.mjs';
 
 
 const now = Date.UTC(2026, 5, 15, 12), H = 36e5;
-const T = (id, stage, more = {}) => ({ id, stage, title: `Ticket ${id} about alpha beta shipping`, rank: 0, updated: now - H, blockers: [], job: 'build', ...more });
+const T = (id, stage, more = {}) => ticketRow(id, undefined, stage, { title: `Ticket ${id} about alpha beta shipping`, rank: 0, updated: now - H, blockers: [], job: 'build', ...more });
 const body = '## Goal\nShip the alpha beta thing.\n\n## Done when\n- alpha beta shipping works (ABC-3)\n- **Label** · second gamma delta line (now 4)\n';
 const tickets = [
   T('P', 'ready', { body }), T('ABC-3', 'done', { parent: 'P', repo: 'r1' }), T('ABC-4', 'waiting', { parent: 'P', repo: 'r2', blockers: ['ABC-5'] }),

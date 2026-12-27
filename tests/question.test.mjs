@@ -255,7 +255,6 @@ test('a tickets-table cell never carries the class of the New outcome page, whos
 // ---- the graph's outcome pane shows a question in place, wide, without the inbox rail ----
 test('the pane: Start with the oldest is an in-place switch to the Needs you tab on that question, never a link to the Outcomes tab', async () => {
   const { overviewHtml } = await import('../web/views/outcome.js'), { outcomes } = await import('../web/model/outcomes.js');
-  const T = (id, parent, stage, extra = {}) => ({ id, parent, stage, title: id, body: '', updated: 1, ...extra });
   const outs = outcomes([T('P', null, 'ready', { body: 'Done when\n- a\n' }), T('k2', 'P', 'waiting')], { now: 5, runs: [] }), o = outs.find(x => x.id === 'P');
   const byOut = Object.fromEntries(outs.map(x => [x.id, x]));
   try {

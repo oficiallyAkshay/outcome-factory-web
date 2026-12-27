@@ -5,6 +5,7 @@ import { laneDraft, laneEdit, lanesSave, lanesDirty, lanesMsg, laneClash } from 
 import { setupHtml } from '../web/views/setup.js';
 import { graphData } from '../web/model/graph-data.js';
 import { outcomes } from '../web/model/outcomes.js';
+import { ticketRow } from './helpers/rows.mjs';
 
 const cfg = { key: 'repo', lanes: [
   { id: 'A', values: ['api', 'web'], slots: 2, used: 1 },
@@ -51,7 +52,7 @@ test('each lane is laid out as its own graph, and the rows stack as tall as thei
 });
 
 test('a blocker on an outcome ticket draws a wire to the outcome that waits', () => {
-  const t = (id, more = {}) => ({ id, title: id, stage: 'ready', rank: 0, updated: 1, blockers: [], job: 'build', ...more });
+  const t = (id, more = {}) => ticketRow(id, undefined, 'ready', { rank: 0, blockers: [], job: 'build', ...more });
   const outs = outcomes([
     t('XYZ-1', { job: 'outcome' }), t('XYZ-2', { parent: 'XYZ-1' }),
     t('XYZ-3', { job: 'outcome', blockers: ['XYZ-1'] }), t('XYZ-4', { parent: 'XYZ-3' }),
@@ -64,7 +65,7 @@ test('an engine without the lane routes keeps today\'s graph', () => {
   assert.deepEqual(normalizeLanes(null), { legacy: [], cfg: null });
   const old = [{ id: 'main', max: 3 }];
   assert.deepEqual(normalizeLanes(old), { legacy: old, cfg: null }, 'the old list of job lanes is not a lane model');
-  const t = (id, more = {}) => ({ id, title: id, stage: 'ready', rank: 0, updated: 1, blockers: [], job: 'build', ...more });
+  const t = (id, more = {}) => ticketRow(id, undefined, 'ready', { rank: 0, blockers: [], job: 'build', ...more });
   const outs = outcomes([t('XYZ-1', { job: 'outcome' }), t('XYZ-2', { parent: 'XYZ-1', lane: 'A' })], { now: 2 });
   assert.equal(graphData(outs, { filter: 'all' }).lanes, undefined, 'no lane model: no lane rows');
   const g = graphData(outs, { filter: 'all', lanes: normalizeLanes({ key: 'repo', lanes: cfg.lanes, pools: [] }).cfg });

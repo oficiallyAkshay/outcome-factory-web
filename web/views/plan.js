@@ -1,7 +1,7 @@
 // The plan page's markup: pure functions from data to HTML. The clock comes in as options.now. The data functions are in ./plan-model.js.
 import { dur, plural, clock, weekdayDay, DAY } from '../model/words.js';
 import { makeHash } from '../model/route.js';
-import { cellOf, STAGE_WORD } from '../model/cells.js';
+import { cellOf, holderOf, STAGE_WORD } from '../model/cells.js';
 import { rel } from '../ui/time.js';
 import { esc } from '../ui/html.js';
 import { cellHtml } from '../ui/cells.js';
@@ -11,7 +11,7 @@ import { arrangeHtml } from './graph-chrome.js';
 
 // The rail's square cells (.c in app.css): done filled, running outlined with one travelling light, needs you ember, failed red,
 // not started an empty well. A ticket the tracker marks in progress with no engine run is the outline without the light.
-export const ticketCell = (t, live = new Set()) => cellHtml(cellOf(t ?? {}, { live }));
+export const ticketCell = (t, live = new Set()) => { const c = cellOf(t ?? {}, { live }); return cellHtml(c, { holder: holderOf(t, c) }); };
 
 // ---- Drawing ---------------------------------------------------------------------------------------------
 

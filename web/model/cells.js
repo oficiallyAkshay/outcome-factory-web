@@ -52,6 +52,19 @@ export function heldCell(why = null, ci = null) {
 // The words of a ticket's state, the same on every surface (card, rail, graph, plan, ticket row): a held ticket says the engine's reason,
 // capital first; every other ticket says its cell's word.
 export const stateWords = (t, ctx) => (t?.stage === 'held' && t.why ? t.why[0].toUpperCase() + t.why.slice(1) : cellWord(cellOf(t, ctx)));
+// Who holds a running ticket's work right now, from `now.holder` (and `now.agent` for an agent step), as the mark its cell draws. The engine says
+// the holder: Outcome Factory (its own steps), an agent (Claude, ChatGPT (Codex) or Gemini, by the agent in use), GitHub or Spillproof. The owner's
+// question is the blue cell and has no mark. No holder (an older engine) or an agent with no logo on hand: no mark, the running cell as it was.
+export const HOLDER_WORD = { of: 'Outcome Factory', claude: 'Claude', codex: 'ChatGPT (Codex)', gemini: 'Gemini', github: 'GitHub', spillproof: 'Spillproof' };
+const HOLDER_KEY = { 'outcome-factory': 'of', engine: 'of', github: 'github', spillproof: 'spillproof' };
+const AGENT_KEY = { claude: 'claude', codex: 'codex', chatgpt: 'codex', openai: 'codex', gemini: 'gemini' };
+export function holderOf(t, c) {
+  const n = t?.now;
+  if (c !== 'r' || !n?.holder) return null;
+  const h = String(n.holder).toLowerCase();
+  const key = h === 'agent' ? AGENT_KEY[String(n.agent ?? '').toLowerCase()] : HOLDER_KEY[h] ?? AGENT_KEY[h];
+  return key ? { key, word: HOLDER_WORD[key] } : null;
+}
 // The head word of a cell's hover: a still waiting cell that has the engine's reason says only Waiting; the reason follows it.
 export const headWord = (c, why = null) => (c === 'p' && why ? 'Waiting' : cellWord(c));
 

@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { isMain } from './is-main.mjs';
 
 const APP = new URL('../web/app.css', import.meta.url), UI = new URL('../mac/onboarding/appui.css', import.meta.url);
-const uncomment = s => s.replace(/\/\*[\s\S]*?\*\//g, '');
+const uncomment = s => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@import[^;]*;/g, ''); // comments and @import lines hold no tokens
 // Each custom property of a block, in order, split on the semicolons outside brackets.
 const decls = body => {
   const out = []; let depth = 0, cur = '';

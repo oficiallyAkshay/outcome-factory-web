@@ -2,7 +2,7 @@
 import Cocoa
 
 enum Settings {
-  static let d = UserDefaults.standard
+  static let d = CleanData.defaults ?? UserDefaults.standard
   static func register() {
     var defaults: [String: Any] = [
       "port": Int(ProcessInfo.processInfo.environment["OF_PORT"] ?? "") ?? 7420,

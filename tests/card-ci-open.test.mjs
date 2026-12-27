@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { cardModel } from '../web/model/card.js';
 import { cardHtml } from '../web/card/view.js';
 
-const out = stage => ({ id: 'A-1', title: 'a', head: { id: 'A-1', stage: 'ready' }, kids: [{ id: 'A-2', stage, line: 1 }], lines: [{ text: 'x', met: false }], live: [] });
+const out = stage => ({ id: 'A-1', title: 'a', head: { id: 'A-1', stage: 'ready' }, kids: [{ id: 'A-2', stage, line: 1, why: 'waits for checks on pull request 12', explain: 'waits for checks on pull request 12' }], lines: [{ text: 'x', met: false }], live: [] });
 const html = (stage, ctx) => cardHtml(cardModel(out(stage), {}, ctx ? { ctx } : {}));
 const ctx = (o = {}) => ({ asking: new Set(), reading: new Map(), paused: false, ...o });
 const cls = h => h.match(/^<div class="(oc[^"]*)"/)[1].split(' ');

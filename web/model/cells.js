@@ -23,23 +23,23 @@ export function cellOf(t, { live = null, asking = null, reading = null } = {}) {
     case 'running': return live && !live.has(t.id) ? 'p' : 'r';
     case 'stopped': return t.intent === 'cancelled' ? 'n' : 'x';
     case 'held': return heldCell(t.why);
-    case 'waiting': return reading?.has(t.id) ? 'a' : !asking || asking.has(t.id) ? 'q' : 'g'; // an answer being read: look B
+    case 'waiting': return reading?.has(t.id) ? 'a' : !asking || asking.has(t.id) ? 'q' : heldCell(t.why ?? t.explain); // an answer being read: look B
     default: return 'n';
   }
 }
 
 // A held ticket's `why` is the engine's own reason it waits (`explain` of GET /api/tickets/:id; model/questions.js splitWaits puts it on
-// the ticket). Only a wait on a merge or a check names a pull request, and only it, or a wait whose reason is not read yet, takes the
-// merge look g. A wait after a failure takes the failed look x; a fault the engine waits out and tries again takes the waiting look p
-//.
-const MERGE_WAIT = /\bpull request \d+\b/i, FAILED = /^(waits after a failure|waits too long for its turn)\b/i, RETRY = /^(waits out a fault|runs its step again after a fault|waits for its turn)\b/i;
-export const onMerge = why => !why || MERGE_WAIT.test(why);
-export const heldCell = (why = null) => (FAILED.test(why ?? '') ? 'x' : RETRY.test(why ?? '') ? 'p' : 'g');
+// the ticket). Only a wait whose reason names a pull request (its checks queued or running, or its merge under way) is work going on at
+// GitHub, and only it takes the GitHub look g with the turning light. A wait after a failure or a cancel takes the failed look x. Every
+// other wait (a free machine, a time, a retry, a live check after the merge) and a reason not read yet takes the still waiting look p.
+const MERGE_WAIT = /\bpull request \d+\b/i, FAILED = /^(waits after a failure|waits too long for its turn)\b/i;
+export const onMerge = why => !!why && MERGE_WAIT.test(why);
+export const heldCell = (why = null) => (FAILED.test(why ?? '') ? 'x' : onMerge(why) ? 'g' : 'p');
 // The words of a ticket's state, the same on every surface (card, rail, graph, plan, ticket row): a held ticket says the engine's reason,
 // capital first; every other ticket says its cell's word.
 export const stateWords = (t, ctx) => (t?.stage === 'held' && t.why ? t.why[0].toUpperCase() + t.why.slice(1) : cellWord(cellOf(t, ctx)));
-// The head word of a cell's hover: a g cell whose reason is no merge or check says only Waiting.
-export const headWord = (c, why = null) => (c === 'g' && !onMerge(why) ? 'Waiting' : cellWord(c));
+// The head word of a cell's hover: a still waiting cell that has the engine's reason says only Waiting; the reason follows it.
+export const headWord = (c, why = null) => (c === 'p' && why ? 'Waiting' : cellWord(c));
 
 // The letters of a list of tickets, sorted done first (order d r a p q g x n).
 export const segOf = (tickets, ctx = {}) => (tickets ?? []).map(t => cellOf(t, ctx)).sort((a, b) => CELLS.indexOf(a) - CELLS.indexOf(b)).join('');

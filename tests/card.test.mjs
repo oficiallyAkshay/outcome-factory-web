@@ -167,7 +167,7 @@ test('a done card opens its lines on hover, every line met', () => {
 });
 
 test('only a ticket held by one of your open questions is an amber cell with a question mark; one that waits on a merge is not', () => {
-  const ts = [T('P', null, 'running', { body: 'Done when\n- one\n' }), T('q', 'P', 'waiting', { line: 1 }), T('m', 'P', 'waiting', { line: 1 })];
+  const ts = [T('P', null, 'running', { body: 'Done when\n- one\n' }), T('q', 'P', 'waiting', { line: 1 }), T('m', 'P', 'waiting', { line: 1, explain: 'waits for checks on pull request 12' })];
   ctx.asking = new Set(['q']);
   try {
     const by = Object.fromEntries(outcomes(ts, { now: 5 }).map(o => [o.id, o]));
@@ -286,7 +286,7 @@ const byOf = (ts, now = 5) => Object.fromEntries(outcomes(ts, { now }).map(o => 
 const html = (ts, id = 'P') => { const by = byOf(ts); return cardHtml(cardModel(by[id], by)); };
 
 test('a held ticket (waits on a merge or a check) is a hollow g cell with no place number, never a to-do cell', () => {
-  const ts = [T('P', null, 'ready', { body: 'Done when\n- a\n' }), T('h', 'P', 'held', { line: 1 }), T('t', 'P', 'ready', { line: 1 })];
+  const ts = [T('P', null, 'ready', { body: 'Done when\n- a\n' }), T('h', 'P', 'held', { line: 1, why: 'waits for checks on pull request 12' }), T('t', 'P', 'ready', { line: 1 })];
   const by = byOf(ts), m = cardModel(by.P, by, { place: { t: 4, h: 3 } });
   assert.deepEqual(m.lines[0].cells.map(c => [c.id, c.c, c.place]), [['h', 'g', null], ['t', 'n', 4]]);
   assert.match(cardHtml(m), /c g oc-tk[^>]*data-tk="h"[^>]*><svg class="trace"[\s\S]*?<span class="oc-tip">[\s\S]*?Waits on a merge/);
@@ -294,14 +294,14 @@ test('a held ticket (waits on a merge or a check) is a hollow g cell with no pla
 });
 
 test('while the whole factory is paused no child outcome says Merging', () => {
-  const mk = () => [T('P', null, 'ready', { body: 'Done when\n- a\n' }), T('C', 'P', 'ready', { body: 'Done when\n- x\n' }), T('h', 'C', 'held')];
+  const mk = () => [T('P', null, 'ready', { body: 'Done when\n- a\n' }), T('C', 'P', 'ready', { body: 'Done when\n- x\n' }), T('h', 'C', 'held', { why: 'waits for checks on pull request 12' })];
   ctx.paused = true;
   try { assert.doesNotMatch(html(mk()), /Merging/); } finally { resetCtx(); }
   assert.match(html(mk()), /kq mg"/);
 });
 
 test('a child outcome whose ticket waits on a merge, at any depth, says Merging, with or without a question', () => {
-  const mk = extra => [T('P', null, 'ready', { body: 'Done when\n- a\n' }), T('C', 'P', 'ready', { body: 'Done when\n- x\n' }), T('h', 'C', 'held'), ...extra];
+  const mk = extra => [T('P', null, 'ready', { body: 'Done when\n- a\n' }), T('C', 'P', 'ready', { body: 'Done when\n- x\n' }), T('h', 'C', 'held', { why: 'waits for checks on pull request 12' }), ...extra];
   assert.match(html(mk([])), /<span class="kq mg" role="img" title="Merging on GitHub" aria-label="Merging on GitHub"><\/span>/, 'the GitHub mark alone, no word');
   assert.doesNotMatch(html(mk([])), /kq mg[^>]*>Merging/);
   ctx.asking = new Set(['q']);
@@ -347,7 +347,7 @@ test('every state draws: running, idle, one and many questions, signed, stopped,
       one: [mk({}, [['q1', 'waiting']]), /1 question</], many: [mk({}, [['q1', 'waiting'], ['q2', 'waiting'], ['q3', 'waiting']]), /3 questions</],
       signed: [mk({ signed: true }, [['a', 'ready']]), /class="oc-sign"/], stopped: [mk({}, [['a', 'stopped']]), /A run failed/],
       done: [mk({ stage: 'done' }, [['a', 'done'], ['b', 'done']]), /oc done/], review: [mk({ stage: 'running', now: { label: 'Judging' } }, [['a', 'done'], ['b', 'done']]), /oc-badge rev[^>]*>[\s\S]*?Judging/],
-      held: [mk({}, [['a', 'held']]), /c g oc-tk/], empty: [mk({}, []), /Review not reached/],
+      held: [mk({}, [['a', 'held', { why: 'waits for checks on pull request 12' }]]), /c g oc-tk/], empty: [mk({}, []), /Review not reached/],
       lots: [mk({}, Array.from({ length: 9 }, (_, i) => [`m${i}`, i < 2 ? 'done' : 'ready'])), /oc-tk more/],
     };
     for (const [name, [ts, re]] of Object.entries(cases)) assert.match(html(ts), re, name);
@@ -491,7 +491,7 @@ test('one quiet grey done look on the rail cell, child tick, chip and circle', (
 });
 
 test('the Merging mark rolls up from a ticket two outcomes down and from a nested outcome head', () => {
-  const ts = [T('P', null, 'ready', { body: 'Done when\n- a\n' }), T('C', 'P', 'ready', { body: 'Done when\n- x\n' }), T('G', 'C', 'ready', { body: 'Done when\n- y\n' }), T('h', 'G', 'held', { line: 1 })];
+  const ts = [T('P', null, 'ready', { body: 'Done when\n- a\n' }), T('C', 'P', 'ready', { body: 'Done when\n- x\n' }), T('G', 'C', 'ready', { body: 'Done when\n- y\n' }), T('h', 'G', 'held', { why: 'waits for checks on pull request 12', line: 1 })];
   assert.match(html(ts), /kq mg/);
   const ts2 = [T('P', null, 'ready', { body: 'Done when\n- a\n' }), T('C', 'P', 'ready', { body: 'Done when\n- x\n' }), T('k', 'C', 'ready'), T('D', 'P', 'ready', { body: 'Done when\n- y\n' }), T('k2', 'D', 'ready')];
   assert.doesNotMatch(html(ts2), /kq mg/, 'nothing merging: no mark');

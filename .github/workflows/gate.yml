@@ -167,11 +167,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           [ "$R" = "success success" ] || { echo "checks or scope: $R"; exit 1; }
-          if [ "$A$B" = success''success ]; then
+          if [ "$A" = success ] && [ "$B" = success ]; then
             [ "${CA:-0}" -gt 0 ] && [ "${CB:-0}" -gt 0 ] || { echo "a shard ran no cases: $CA, $CB"; exit 1; }
             echo "cases: $CA + $CB = $((CA + CB))"
-          elif [ "$A$B" = skippedskipped ] && [ "$SKIP" = true ]; then echo "tree already tested: tests skipped"
-          elif [ "$A$B" = skippedskipped ] && [ "$EDITED" = true ]; then
+          elif [ "$A" = skipped ] && [ "$B" = skipped ] && [ "$SKIP" = true ]; then echo "tree already tested: tests skipped"
+          elif [ "$A" = skipped ] && [ "$B" = skipped ] && [ "$EDITED" = true ]; then
             for id in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/gate.yml/runs?head_sha=$SHA&event=pull_request&status=success" --jq ".workflow_runs[].id"); do
               [ "$id" = "$GITHUB_RUN_ID" ] && continue
               n="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs" --jq '[.jobs[] | select((.name == "tests-a" or .name == "tests-b") and .conclusion == "success")] | length')"

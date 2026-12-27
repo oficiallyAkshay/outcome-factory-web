@@ -110,7 +110,7 @@ a { color:inherit; text-decoration:none; -webkit-user-drag:none } /* a press tha
 .btn.on { color:var(--ok); border-color:var(--ok-line) }
 .chip { display:inline-flex; align-items:center; gap:var(--s2); height:var(--h-sm); font-size:var(--t4); color:var(--dim); border:1px solid var(--line2); border-radius:var(--r-pill); padding:0 var(--s2); background:none; cursor:pointer } .chip:hover { background:var(--hover) } .chip[aria-pressed="true"] { color:var(--text); background:var(--lift-80); border-color:var(--lift-160) }
 .lnk { font-size:var(--t4); color:var(--dim); text-decoration:underline; text-decoration-color:var(--line2); text-underline-offset:3px; background:none; border:0; padding:0; cursor:pointer; justify-self:start }
-.lnk:hover { color:var(--text) }
+.lnk:hover { color:var(--text) } .lnk { position:relative } .lnk::after { content:''; position:absolute; inset:-4px -2px } /* a 24 px hit area round the text */
 .inp, textarea.inp { width:100%; height:var(--h-inp); border:1px solid var(--edge); background:var(--lift-25); border-radius:var(--r-sm); padding:0 var(--s3); font-size:var(--t3); color:var(--text) } .inp::placeholder { color:var(--faint) } .inp:hover { border-color:var(--edge-hi) } .inp:focus, .inp:focus-visible { outline:0; border-color:var(--acc); box-shadow:0 0 0 3px color-mix(in srgb, var(--acc) 16%, transparent) }
 .inp.big { font-size:var(--t2); font-weight:var(--w-med); letter-spacing:-.01em }
 textarea.inp { resize:vertical; height:auto; min-height:56px; padding:var(--s2) var(--s3) }

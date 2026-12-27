@@ -21,7 +21,7 @@
 .hcta { display:flex; flex-wrap:wrap; justify-content:center; gap:var(--s2); margin-top:var(--s3) }
 .btn.lg { height:var(--h-lg); padding:0 var(--s4); font-size:var(--t3); border-radius:var(--r) }
 /* The workstream's name, and the pause control: a large bare Play or Pause icon; its colour says the state. */
-.hname { min-width:0; color:var(--text); font-size:var(--t2); font-weight:var(--w-semi); line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.hname { min-width:0; color:var(--text); font-size:var(--t2); font-weight:var(--w-semi); line-height:24px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
 .hstate { flex:none; width:var(--h-inp); height:var(--h-inp); display:grid; place-items:center; padding:0; border:0; border-radius:var(--r-sm); background:none; color:var(--muted); font:inherit }
 button.hstate { cursor:pointer }
 button.hstate:hover { background:var(--surf2); color:var(--text) }
@@ -145,7 +145,7 @@ body:has(.hx) #cells { display:none } /* the page says the slots itself */
 .hx-tryn:hover { color:var(--text); text-decoration:underline; text-underline-offset:3px }
 .hx-try.moved .hx-tryn { color:var(--acc) } .hx-tryn i { font-style:normal; white-space:nowrap }
 /* Room for work: a quiet add link in the name cell. Parked work: one quiet line under the four figures. A workstream that cannot fill its slots on its own tickets draws them dashed. */
-.hx-room > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap } .hx-room > svg { flex:none } .hx-room { flex:0 1 auto; min-width:20px; display:inline-flex; align-items:center; gap:var(--s1); height:20px; padding:0 var(--s1); margin-left:var(--s1); border-radius:var(--r-xs); font-size:var(--t4); color:var(--ok); text-decoration:none } .hx-room:hover { background:var(--lift-80); color:var(--text) }
+.hx-room > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap } .hx-room > svg { flex:none } .hx-room { flex:0 1 auto; min-width:20px; display:inline-flex; align-items:center; gap:var(--s1); height:20px; padding:0 var(--s1); margin-left:var(--s1); border-radius:var(--r-xs); font-size:var(--t4); color:var(--ok); text-decoration:none } .hx-room:hover { background:var(--lift-80); color:var(--text) } .hx-room { height:24px } /* 24 px to press */
 .hx-parked { margin:var(--s4) 0 0; font-size:var(--t4); color:var(--muted); text-align:center; font-variant-numeric:tabular-nums } .hx-parked b { font-weight:var(--w-med); color:var(--text) }
 /* When the figures were read and when they are read next: one quiet line under the figures; a source's own times sit small beside its figure */
 .hx-when { margin:var(--s3) 0 0; font-size:var(--t4); line-height:1.5; color:var(--muted); text-align:center; font-variant-numeric:tabular-nums; overflow-wrap:anywhere } .hx-off { color:var(--dim) }

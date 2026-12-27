@@ -18,12 +18,22 @@ open=$(gh issue list -R "$REPO" --state open --search "\"$title\" in:title" --js
 asset="release-problem-$what.json"
 case "$1" in
   failure)
-    # The last line of the failed steps' log that says what broke; none found is said so, never left out.
+    # What broke, from the failed jobs' logs: the last failed test with its error, else the last line that says what broke, else the
+    # bare exit line; none found is said so, never left out. Read job by job: this runs inside the failed run, and
+    # `gh run view --log-failed` gives no log while its run is still open.
     reason=""
     problem=""
     if [ -n "${PROBLEM_REPO:-}" ] && [ -n "${PROBLEM_TOKEN:-}" ]; then problem=1; fi
     if [ -n "${RUN_ID:-}" ] && { [ -z "$open" ] || [ -n "$problem" ]; }; then
-      reason=$(gh run view "$RUN_ID" -R "$REPO" --log-failed 2>/dev/null | cut -f3- | sed -E 's/^[0-9T:.Z-]+ //' | grep -i -E 'error|fail|disagree|not set|missing' | tail -n 1 | cut -c1-300 || true)
+      log=$(mktemp)
+      for job in $(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs" -q '.jobs[] | select(.conclusion == "failure") | .id' || true); do
+        gh api "repos/$REPO/actions/jobs/$job/logs" | sed -E 's/^[0-9]{4}-[0-9T:.-]+Z //' >> "$log" || true
+      done
+      reason=$(awk '/^ *not ok /{t=$0; sub(/^ *not ok [0-9]+ - /, "", t); e=""} /^ *error: /&&t!=""&&e==""{e=$0; sub(/^ *error: /, "", e)} END{if(t!="")print t (e==""?"":": " e)}' "$log" | cut -c1-300)
+      said=$(grep -i -E 'error|fail|disagree|not set|missing' "$log" | grep -v -E '^ *(ok [0-9]|# )' || true)
+      [ -n "$reason" ] || reason=$(printf '%s\n' "$said" | grep -v 'Process completed with exit code' | tail -n 1 | cut -c1-300 || true)
+      [ -n "$reason" ] || reason=$(printf '%s\n' "$said" | tail -n 1 | cut -c1-300)
+      rm -f "$log"
     fi
     [ -n "$reason" ] || reason="no error line was found in the failed step's log"
     if [ -n "$problem" ]; then

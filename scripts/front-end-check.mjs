@@ -108,7 +108,7 @@ const CONTROLS = `(() => {
 export const STATE = `(() => { let h = 5381; const t = (document.getElementById('main') || document.body).innerText.split('\\n').map(l => l.trim()).filter(Boolean).sort().join('\\n') + '|' + location.hash + '|' + document.documentElement.scrollHeight + '|' + (document.getElementById('main') || document.body).scrollHeight + '|' + document.querySelectorAll('button, a[href], input, select, textarea, [data-act]').length + '|' + [...document.querySelectorAll('[data-act], input, select, textarea')].map(e => [e.dataset.act || e.id || e.name, e.className, e.getAttribute('aria-checked'), e.getAttribute('aria-pressed'), e.getAttribute('aria-selected'), e.getAttribute('aria-expanded'), e.checked].join(',')).sort().join(';');
   for (let i = 0; i < t.length; i++) h = (h * 33 + t.charCodeAt(i)) | 0; return String(h >>> 0); })()`;
 // No animation or transition: a panel that slides in would else be measured at whatever width it had when the chart in it was drawn.
-const STILL = `document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '*, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }'; document.head.append(s); });`;
+const STILL = `{ const put = () => { if (document.getElementById('front-end-check-still')) return; const root = document.head || document.documentElement; if (!root) return; const s = document.createElement('style'); s.id = 'front-end-check-still'; s.textContent = '*, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }'; root.append(s); }; put(); for (const ev of ['readystatechange', 'DOMContentLoaded']) document.addEventListener(ev, put); }`;
 // A chart is drawn once, at the width its box has at that moment, and not again when the box grows; so the same page reads two heights
 // depending on a race at the first draw. The charts are drawn again at their settled width before anything is measured.
 const REDRAW = `(async () => { await new Promise(r => setTimeout(r, 400)); const els = document.querySelectorAll('[data-chart]'); if (!els.length) return; els.forEach(e => { delete e.dataset.drawn; e.replaceChildren(); }); (await import('./chart.js')).drawCharts(document); })()`;
@@ -116,7 +116,7 @@ const REDRAW = `(async () => { await new Promise(r => setTimeout(r, 400)); const
 export const ASSETS = `(async () => { await document.fonts.ready; await Promise.all([...document.images].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; setTimeout(r, 3000); }))); })()`;
 const FREEZE = `{ const T = ${NOW}, D = Date; globalThis.Date = class extends D { constructor(...a) { super(...(a.length ? a : [T])); } static now() { return T; } }; }`;
 
-async function openChrome(chrome) {
+export async function openChrome(chrome) {
   const prof = mkdtempSync(join(tmpdir(), 'front-end-check-'));
   const proc = spawn(chrome, ['--headless=new', '--no-startup-window', '--disable-gpu', '--no-sandbox', '--no-first-run', '--hide-scrollbars', `--user-data-dir=${prof}`, '--remote-debugging-port=0', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
   const wsUrl = await new Promise((ok, no) => { let b = ''; proc.stderr.on('data', d => { b += d; const m = b.match(/ws:\/\/\S+/); if (m) ok(m[0]); }); proc.on('exit', () => no(new Error(`Chrome ended: ${b.slice(0, 300)}`))); });
@@ -128,13 +128,14 @@ async function openChrome(chrome) {
   const { result: { targetId } } = await send('Target.createTarget', { url: 'about:blank' });
   const { result: { sessionId } } = await send('Target.attachToTarget', { targetId, flatten: true });
   const s = (m, p) => send(m, p, sessionId);
+  await s('Page.enable'); // the script below runs on each new document only once the page domain is on
   await s('Page.addScriptToEvaluateOnNewDocument', { source: FREEZE + STILL });
   const evalIn = async expression => (await s('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })).result?.result?.value;
   const close = () => { proc.kill(); try { rmSync(prof, { recursive: true, force: true, maxRetries: 5 }); } catch { /* left to the temp folder */ } };
   return { s, evalIn, close };
 }
 
-const nap = ms => new Promise(r => setTimeout(r, ms));
+export const nap = ms => new Promise(r => setTimeout(r, ms));
 // The state once it has stopped changing: the same read three times, 250 ms apart (animations and timers finish), at most 5 s.
 async function settled(evalIn) {
   let was = await evalIn(STATE), same = 0;
@@ -191,12 +192,15 @@ export async function record({ sizes = SIZES, screens = SCREENS, keys = KEYS, cl
         if (picturesDir) { mkdirSync(picturesDir, { recursive: true }); writeFileSync(join(picturesDir, `${size}-${screen}.png`), Buffer.from((await b.s('Page.captureScreenshot', { format: 'png' })).result.data, 'base64')); }
         const actions = {};
         // Whether the action changes the page: tried up to three times, so a click that missed while the page was still arriving is not dead.
-        const tries = async act => { for (let i = 0; i < 3; i++) { await load(hash); const was = await settled(b.evalIn); if (await act() && (await settled(b.evalIn)) !== was) return true; } return false; };
-        for (const key of keys) actions[`key ${key}`] = { changed: await tries(async () => { await pressKey(b.s, key); return true; }) };
+        // The state it is compared with is read right before the action (after the places have sat still), so a late redraw of the page, such as the font arriving, is not taken for the action's doing.
+        const tries = async act => { for (let i = 0; i < 3; i++) { await load(hash); const was = await act(); if (was !== false && (await settled(b.evalIn)) !== was) return true; } return false; };
+        for (const key of keys) actions[`key ${key}`] = { changed: await tries(async () => { const was = await settled(b.evalIn); await pressKey(b.s, key); return was; }) };
         for (const c of found.filter(clickable).slice(0, clicks)) actions[`click ${c.k}`] = { changed: await tries(async () => {
-          const now = (await b.evalIn(CONTROLS)).find(d => d.k === c.k);
-          if (now) await clickAt(b.s, now.cx, now.cy);
-          return !!now;
+          const now = (await stable(() => b.evalIn(CONTROLS), { need: 2, gap: 250, max: 12 })).find(d => d.k === c.k); // the places must sit still, or the click lands beside the control
+          if (!now) return false;
+          const was = await settled(b.evalIn);
+          await clickAt(b.s, now.cx, now.cy);
+          return was;
         }) };
         model.sizes[size][screen] = { controls: found.map(({ k, x, y, w, h }) => ({ k, x, y, w, h })), actions };
       }

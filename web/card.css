@@ -50,10 +50,10 @@
 .oc-row:not(.loose) { grid-template-columns:18px minmax(0,1fr) max-content }
 .oc-row > :is(.oc-ring, .oc-met, .oc-fp) { justify-self:center }
 .oc-ring { width:14px; height:14px; border-radius:50%; box-sizing:border-box; border:1.5px solid var(--line3) }
-.oc-fp { position:relative; width:18px; height:18px; display:grid; place-items:center; color:var(--text) }
+.oc-fp { position:relative; width:18px; height:18px; display:grid; place-items:center; color:var(--faint) }
 .oc-fp .ico { width:18px; height:18px; stroke-width:2 }
 .oc-fp.fp-lock { color:var(--edge) }
-.oc-fp.fp-ok { color:var(--faint) }
+.oc-fp.fp-ok { color:var(--text) }
 .oc-fp.fp-ok i { position:absolute; right:-3px; bottom:-3px; width:10px; height:10px; border-radius:50%; background:var(--done); color:var(--done-ink); display:grid; place-items:center; box-shadow:0 0 0 1.5px var(--surf) }
 .oc-fp.fp-ok i svg { width:7px; height:7px; stroke:currentColor; fill:none; stroke-width:4; stroke-linecap:round; stroke-linejoin:round }
 .oc-fp.fp-bad { border-radius:50%; background:var(--bad); color:var(--bg) }

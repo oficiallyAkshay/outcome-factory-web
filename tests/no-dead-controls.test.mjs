@@ -54,7 +54,7 @@ test('every data-act the page can draw has a registered handler of the right eve
 
 test('every button the page can draw has an action: data-act, a form submit, a named hook, or disabled', () => {
   const dead = [];
-  const ACTION = /data-act=|data-mm=|data-help-close|data-tour(?:-start)?[= >]|type="submit"|\$\{attrs?\}|\sdisabled[ >]/; // data-tour: ctl/tour.js
+  const ACTION = /data-act=|data-mm=|data-help-close|data-qchat-open|data-qchat-close|data-tour(?:-start)?[= >]|type="submit"|\$\{attrs?\}|\sdisabled[ >]/; // data-tour: ctl/tour.js
   for (const [file, src] of sources) {
     for (const line of src.split('\n')) {
       for (const part of line.split('<button').slice(1)) {

@@ -20,7 +20,7 @@ const sigOf = (path, body, method) => `${method} ${path} ${JSON.stringify(body ?
 export const away = err => !err?.status || [0, 503, 504].includes(err.status);
 
 export const WAITS = 'The engine is away. Your change is kept and goes when it is back.';
-const queued = () => { const q = getJson(KEYS.saveQueue, []); return Array.isArray(q) ? q : []; }; // a stored value that is no list is no queue
+const queued = () => getJson(KEYS.saveQueue, []); // a stored value that is no list is no queue
 const keep = list => setJson(KEYS.saveQueue, list);
 const add = e => keep([...queued().filter(x => x.id !== e.id), e]);
 const drop = id => keep(queued().filter(x => x.id !== id));

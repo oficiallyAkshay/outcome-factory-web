@@ -229,7 +229,7 @@ final class Updater {
     }
     say(UpdateShow(phase: steps > 0 ? .downloading : .installing, version: v, from: from, progress: steps > 0 ? 0 : nil))
     if f.pageBuild != nil {
-      if PageStore.update(fetch: { self.fetch($0) }, archive: { self.fetch($0, timeout: 120, progress: progress) }) { DispatchQueue.main.async { self.pageChanged() } }
+      if PageStore.update(fetch: { self.fetch($0) }, archive: { self.fetch($0, timeout: 120, progress: progress) }, retryFailed: true) { DispatchQueue.main.async { self.pageChanged() } }
       step += 1
     }
     if f.engine != nil {

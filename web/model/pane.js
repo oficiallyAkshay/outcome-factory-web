@@ -5,7 +5,7 @@ import { rounds, fileKind, answeredLabels } from './questions.js';
 import { whyNot, isCancelled } from './tickets.js';
 import { runEndWord } from './runs.js';
 import { ago, stageWord } from './words.js';
-import { unlink } from './text.js';
+import { unlink, isWebUrl } from './text.js';
 import { whyOf } from './why.js';
 import { stepName } from './card.js';
 
@@ -75,7 +75,7 @@ export function paneModel(d, { ctx = {}, ci = null, now = Date.now(), api = '', 
     const ran = newestEnded(d.runs);
     sentence = res ?? (pr?.state === 'merged' ? (pr.title ? `Merged as pull request #${pr.pr}: ${first(pr.title, 140).replace(/[.!?]+$/, '')}.` : `Merged as pull request #${pr.pr}. The record holds no written result.`)
       : ran ? `The last run ended: ${runEndWord(ran).toLowerCase()}, ${ago(now - ran.ended).toLowerCase()}. The record holds no written result.` : 'The record holds no result for this ticket.');
-    const href = pics[0]?.href ?? pr?.url ?? null;
+    const href = pics[0]?.href ?? (isWebUrl(pr?.url) ? pr.url : null);
     if (href) action = { kind: 'open', label: pics[0] ? 'Open the result' : 'Open the pull request', href };
   } else if (state === 'running') {
     const step = nowStep?.label || stepName(nowStep?.step) || live?.label || stepName(live?.step), lane = live?.lane ? ` in ${live.lane}` : '';

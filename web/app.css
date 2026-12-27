@@ -221,7 +221,7 @@ td.sel, th.sel { background:var(--hover) }
 .inbox .it .k { font-size:var(--t4); color:var(--muted); display:flex; justify-content:space-between } .inbox .it .q { font-size:var(--t3); line-height:1.35 } .inbox .it .o { font-size:var(--t4); color:var(--faint) }
 .goal { display:grid; grid-template-columns:1fr auto; gap:var(--s1) var(--s5); padding:var(--s3) var(--s4); border:1px solid var(--line); border-radius:var(--r); background:var(--surf) }
 .goal .o { font-size:var(--t4); color:var(--muted) } .goal .o b { color:var(--text); font-weight:var(--w-med) }
-.dq h1 { font-weight:var(--w-med); font-size:var(--t1); margin:0; letter-spacing:-.01em; line-height:1.25 } .ctx { color:var(--dim); margin-top:var(--s2); max-width:860px; white-space:pre-wrap }
+.dq h1 { font-weight:var(--w-med); font-size:var(--t1); margin:0; letter-spacing:-.01em; line-height:1.25 } .ctx { color:var(--dim); margin-top:var(--s2); max-width:72ch; white-space:pre-wrap }
 .att { display:flex; flex-wrap:wrap; gap:var(--s2); margin-top:var(--s3); align-items:center } .att img { border:1px solid var(--line); border-radius:var(--r) }
 .qpic { margin:0; display:flex; flex-direction:column; align-items:start; gap:var(--s1); color:var(--dim) } .qpic img { border:1px solid var(--line); border-radius:8px }
 .opts { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:var(--s3) }

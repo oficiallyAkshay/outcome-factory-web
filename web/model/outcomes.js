@@ -81,9 +81,14 @@ const proofData = r => (r?.proof ? { spec: r.typedProof?.proof ?? r.proof, check
 export const REASON_WORDS = { 'not-filed': 'Not fully filed', 'stream-off': 'Work stream is off: nothing starts until it is on' };
 function fromRecord(l, r = {}) {
   const wait = r?.state === 'wait';
-  return { ...l, ...(r?.key ? { key: r.key } : {}), met: r?.state === 'met', watch: wait, state: r?.state ?? null, proof: proofOf(r), ...proofData(r), check: num(r?.nextCheck ?? (wait ? r?.next : null)), waits: r?.waits ?? null, reasonSay: REASON_WORDS[r?.reason?.code] ?? null, now: shown(r?.value) ?? l.now, detail: shown(r?.detail) ?? l.detail ?? null,
+  return { ...l, ...(r?.key ? { key: r.key } : {}), met: r?.state === 'met', watch: wait, state: r?.state ?? null, proof: proofOf(r), ...proofData(r), ...extraOf(r), check: num(r?.nextCheck ?? (wait ? r?.next : null)), waits: r?.waits ?? null, reasonSay: REASON_WORDS[r?.reason?.code] ?? null, now: shown(r?.value) ?? l.now, detail: shown(r?.detail) ?? l.detail ?? null,
     date: num(r?.due), ...(wait ? { next: num(r?.next), method: shown(r?.method) } : {}) };
 }
+// The fields a newer engine adds to a line, each passed through as sent and only when sent (an older engine sends none): why the
+// proof waits, the value it started from, a value that has not moved, a date its words hold (typedProof), and the owner's answer
+// that settled the line (`pick`, on the line itself).
+const PROOF_EXTRA = ['waitsOn', 'baseline', 'stalled', 'goalDate'];
+const extraOf = r => ({ ...Object.fromEntries(PROOF_EXTRA.filter(k => r?.typedProof?.[k] !== undefined).map(k => [k, r.typedProof[k]])), ...(r?.pick ? { pick: r.pick } : {}) });
 // The lines a line depends on, by number: the engine's `parents` (a ticket read), else the keys its After row names (`after`, the list),
 // as the engine's lineTree reads them. A refused row (`after: { reason }`) has none. Only a line with parents carries the field.
 function withParents(lines, recs) {

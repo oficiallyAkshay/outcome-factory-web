@@ -1,112 +1,96 @@
-// The proof card's charts, drawn by the library in headless Chrome with the page's own styles (web/card/proof-chart.js): each form of
-// proof (a number over time, a count to its goal, passes in a row, yes or no) draws its readings, and so do one reading, none and a
-// list the engine cut short. Pointing at a reading and the arrow keys write its value, time, result and reason in the line under the
-// chart, and neither moves or resizes the card. Skips where no Chrome is installed.
+// The step panel's charts, drawn in headless Chrome with the page's own styles (web/card/proof-chart.js): each of the eight forms draws
+// its readings, and so do one reading, none and a list the engine cut short. Pointing at a reading and the arrow keys write its value,
+// time, result and reason under the chart, never over it, and neither moves or resizes the panel. A drawn chart is drawn again only
+// when its JSON or its width changes. Skips where no Chrome is installed.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createServer } from 'node:http';
-import { readFileSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
-import { join, extname, normalize } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { execFile } from 'node:child_process';
-import { tmpdir } from 'node:os';
-import { outcomes } from '../web/model/outcomes.js';
-import { lineCardHtml } from '../web/card/view.js';
-import { cardModel } from './helpers/ctx.mjs';
+import { chartHtml } from '../web/card/proof-chart.js';
+import { chrome, inChrome, panel } from './helpers/chart-page.mjs';
+import { FORMS, chart, pt, d } from './helpers/charts.mjs';
 
-const repo = fileURLToPath(new URL('..', import.meta.url));
-const chrome = [process.env.CHROME_BIN, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/local/bin/chromium'].find(p => p && existsSync(p));
-const LIVE = JSON.parse(readFileSync(new URL('./fixtures/typed-proof-live.json', import.meta.url), 'utf8'));
-const d = n => Date.UTC(2026, 11, n, 14, 0), NOW = d(19) + 3_600_000;
-const v = (n, value, extra = {}) => ({ kind: 'value', value, made: d(n), counts: true, ...extra });
-function html(tp, tab = 'prove') {
-  const rec = { line: 1, text: 'A line', state: tp.state === 'met' ? 'met' : 'open', proof: tp.proof, locked: false, waitsFor: 0, nextCheck: d(20), typedProof: tp, parents: [] };
-  const ts = [{ id: 'P', parent: null, stage: 'ready', title: 'P', updated: 1, body: 'Done when\n- A line\n', lines: [rec] }, { id: 'T-1', parent: 'P', stage: 'done', title: 't', updated: 1, line: 1 }];
-  const by = Object.fromEntries(outcomes(ts).map(o => [o.id, o]));
-  return lineCardHtml(cardModel(by.P, by).lines[0], NOW, null, tab);
-}
-const W = LIVE.waiting, withProof = (proof, checkIns, extra = {}) => ({ ...W, proof: { ...W.proof, ...proof }, checkIns, ...extra });
 const CASES = {
-  line: [html(W), 4, 2],
-  'line-one': [html(withProof({}, [v(18, 1.7)])), 1, 0],
-  'line-none': [html(withProof({}, [])), 0, 0],
-  'line-cut': [html(withProof({}, [v(17, 1.7), v(18, 1.8), v(19, 1.6)], { reason: 'held since 2026-12-12 14:00, 7 days' })), 3, 0],
-  count: [html(withProof({ target: { comparison: '>=', number: 5, unit: 'count' }, window: null }, [v(17, 2), v(18, 3), { kind: 'skipped', made: d(19), reason: 'the queue was paused', counts: true }])), 3, 1],
-  passes: [html(withProof({ target: { comparison: '<=', number: 0, unit: 'count' } }, [v(15, 0), v(16, 1), v(17, 0), { kind: 'unread', made: d(18), reason: 'the page answered 503', counts: true }])), 4, 1],
-  yesno: [html(withProof({ target: 'yes', window: null }, [v(18, true), v(19, false)])), 2, 0]
+  ...FORMS,
+  one: chart('fall', [pt(18, 7)]),
+  none: chart('fall', []),
+  cut: { ...chart('fall', [pt(17, 9), pt(18, 8), pt(19, 6)]), cutSince: d(12) }
 };
-const page = `<!DOCTYPE html><html><head><meta charset="utf-8">${['app', 'cells', 'card'].map(n => `<link rel="stylesheet" href="/web/${n}.css">`).join('')}
-<style>.oc-tk-tip.oc-lt { position:static; visibility:visible; margin:12px }</style></head><body><div id="out">pending</div>
-${Object.entries(CASES).map(([k, [h]]) => `<div class="oc-tip oc-tk-tip oc-lt" data-k="${k}">${h}</div>`).join('')}
-<script type="module">
+const script = `
 import { drawProofCharts } from '/web/card/proof-chart.js';
-const out = {}, ev = (el, type, init) => el.dispatchEvent(new (type.startsWith('pointer') ? PointerEvent : KeyboardEvent)(type, { bubbles: true, cancelable: true, ...init }));
-for (const b of document.querySelectorAll('.oc-lt')) await drawProofCharts(b);
+import { morph } from '/web/core/morph.js';
+const ev = (el, type, init) => el.dispatchEvent(new (type.startsWith('pointer') ? PointerEvent : KeyboardEvent)(type, { bubbles: true, cancelable: true, ...init }));
+await drawProofCharts(document);
 for (const b of document.querySelectorAll('.oc-lt')) {
-  const pc = b.querySelector('.lc-pc'), svg = pc.querySelector('.pc-draw svg'), read = pc.querySelector('.pc-read'), r0 = b.getBoundingClientRect();
-  const o = out[b.dataset.k] = { drawn: pc.classList.contains('pc-on'), svg: !!svg, marks: svg ? svg.querySelectorAll('circle, rect, path').length : 0, note: pc.querySelector('.pc-note')?.textContent ?? '', idle: read.textContent, hover: [], keys: [] };
-  const n = JSON.parse(pc.dataset.pc).pts.length;
-  if (svg && n) {
-    const host = pc.querySelector('.pc-draw'), sr = svg.getBoundingClientRect();
-    for (const f of [0.05, 0.95]) { ev(host, 'pointermove', { clientX: sr.left + sr.width * f, clientY: sr.top + 20 }); o.hover.push(read.textContent); }
-    ev(host, 'pointerleave', {});
-    pc.focus({ preventScroll: true }); o.focused = read.textContent;
-    for (const k of ['ArrowLeft', 'ArrowLeft', 'ArrowRight', 'Home', 'End']) { ev(pc, 'keydown', { key: k }); o.keys.push(read.textContent); }
-    o.sel = svg.querySelectorAll('.pc-sel').length;
-    ev(pc, 'keydown', { key: 'End' }); o.dupes = [...b.querySelectorAll('.lc-notes .pc-dupe')].length; o.notes = b.querySelectorAll('.lc-notes [data-at]').length;
-    const sr2 = svg.getBoundingClientRect(); o.txtOut = [...svg.querySelectorAll('text')].filter(t => { const x = t.getBoundingClientRect(); return x.width && (x.left < sr2.left - 0.5 || x.right > sr2.right + 0.5); }).length;
-    o.gap = [parseFloat(getComputedStyle(read).marginTop), parseFloat(getComputedStyle(read).marginBottom)];
-    if (b.dataset.k === 'count') { o.rings = []; for (const k of ['Home', 'End']) { ev(pc, 'keydown', { key: k }); const q = svg.querySelector('.pc-sel rect').getBoundingClientRect(); const i = k === 'Home' ? 0 : n - 1; o.rings.push([q.top, q.bottom, q.height]); } o.svgH = svg.getBoundingClientRect().height; }
-    ev(host, 'pointerleave', {}); o.pc = pc.querySelector('.pc-note')?.textContent ?? '';
+  const pc = b.querySelector('.pc-host'), plot = pc.querySelector('.pc-plot'), tip = pc.querySelector('.lx-ct2'), r0 = b.getBoundingClientRect(), k = b.dataset.k;
+  const o = out[k] = { drawn: pc.classList.contains('pc-on'), plot: !!plot, idle: tip?.textContent ?? '', hover: [], keys: [], text: pc.innerText,
+    lines: pc.querySelectorAll('.lx-line').length, area: pc.querySelectorAll('[aria-label="area"]').length, ends: pc.querySelectorAll('.lx-end circle').length,
+    cells: pc.querySelectorAll('.lx-days i').length, bars: pc.querySelectorAll('.lx-bar').length, items: pc.querySelectorAll('.lx-it').length,
+    small: [...pc.querySelectorAll('text, span, i, small, a')].filter(e => e.textContent && parseFloat(getComputedStyle(e).fontSize) < 12).length };
+  if (plot) {
+    const pr = plot.getBoundingClientRect();
+    for (const f of [0.02, 0.98]) { ev(plot, 'pointermove', { clientX: pr.left + pr.width * f, clientY: pr.top + 4 }); o.hover.push(tip.textContent); }
+    const tr = tip.getBoundingClientRect(); o.under = tr.top >= pr.bottom - 0.5; o.inside = tr.left >= pr.left - 0.5 && tr.right <= pr.right + 0.5;
+    o.clipped = tip.scrollWidth > tip.clientWidth + 1;
+    ev(plot, 'pointerleave', {}); o.left = tip.textContent;
+    pc.focus({ preventScroll: true }); o.focused = tip.textContent;
+    for (const key of ['ArrowLeft', 'ArrowLeft', 'ArrowRight', 'Home', 'End']) { ev(pc, 'keydown', { key }); o.keys.push(tip.textContent); }
+    o.sel = pc.querySelectorAll('.lx-days i.sel').length;
   }
   const r1 = b.getBoundingClientRect(); o.moved = [r1.left - r0.left, r1.top - r0.top, r1.width - r0.width, r1.height - r0.height];
   o.out = [...b.querySelectorAll('*')].filter(e => { const x = e.getBoundingClientRect(); return x.width && (x.left < r1.left - 0.5 || x.right > r1.right + 0.5); }).length;
 }
-document.getElementById('out').textContent = JSON.stringify(out);
-</script></body></html>`;
-const types = { '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.json': 'application/json', '.woff2': 'font/woff2' };
-const serve = () => new Promise(ok => {
-  const s = createServer((req, res) => {
-    const url = req.url.split('?')[0];
-    if (url === '/t.html') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(page); }
-    const p = normalize(join(repo, url));
-    if (!p.startsWith(repo) || !existsSync(p)) { res.writeHead(404); return res.end(); }
-    res.writeHead(200, { 'content-type': types[extname(p)] ?? 'application/octet-stream' }); res.end(readFileSync(p));
-  }).listen(0, '127.0.0.1', () => ok(s));
-});
-test('each form of proof draws its readings with the library; a reading is marked by pointer and arrow keys without moving the card', { skip: !chrome && 'no Chrome here' }, async () => {
-  const s = await serve(), prof = mkdtempSync(join(tmpdir(), 'proof-chart-'));
-  try {
-    const dom = await new Promise((ok, no) => execFile(chrome, ['--headless=new', '--no-sandbox', `--user-data-dir=${prof}`, '--disable-gpu', '--no-first-run', '--window-size=1000,1600', '--virtual-time-budget=6000', '--dump-dom', `http://127.0.0.1:${s.address().port}/t.html`], { timeout: 90000, maxBuffer: 1 << 25 }, (e, out) => e ? no(e) : ok(out)));
-    const m = dom.match(/<div id="out">([^<]*)<\/div>/);
-    assert.ok(m && m[1] !== 'pending', `the page did not draw: ${dom.slice(0, 300)}`);
-    const res = JSON.parse(m[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&lt;/g, '<'));
-    for (const [k, [, n]] of Object.entries(CASES)) {
-      const r = res[k];
-      assert.ok(r?.drawn && r.svg, `${k}: drawn with the library`);
-      assert.ok(r.marks >= n, `${k}: a mark for each of its ${n} readings (${r.marks})`);
-      assert.deepEqual(r.moved, [0, 0, 0, 0], `${k}: reading never moves or resizes the card`);
-      assert.equal(r.out, 0, `${k}: nothing lies outside the card`);
-      if (!n) continue;
-      assert.equal(r.hover.length, 2);
-      if (n > 1) assert.notEqual(r.hover[0], r.hover[1], `${k}: the pointer reads different readings along the chart`);
-      for (const t of [...r.hover, ...r.keys]) assert.match(t, / · [A-Z][a-z]{2} \d+, \d+:\d\d (AM|PM) Eastern · (passed|missed|.+)/, `${k}: value, time in Eastern and result: ${t}`);
-      if (n > 1) assert.notEqual(r.keys[3], r.keys[4], `${k}: Home and End reach the two ends`);
-      assert.match(r.focused, / · /, `${k}: focus marks the newest reading`);
-      assert.equal(r.txtOut, 0, `${k}: every value stays inside the frame, the first and the last too`);
-      assert.deepEqual(r.gap, [8, 8], `${k}: 8 px above and below the line of facts`);
-      assert.equal(r.sel, 1, `${k}: one reading marked`);
-    }
-    assert.ok(res.count.rings[0][2] < 60 && res.count.rings[0][2] < res.count.svgH - 14, 'the ring of a count reading fits its bar, not the height up to the goal');
-    assert.equal(res.count.idle, '', 'nothing stands as a hint under a chart at rest');
-    assert.doesNotMatch(res.passes.pc + res.yesno.pc, /next check/i, 'the next check is told once, in the facts, never in the chart');
-    assert.equal(res.passes.dupes, 0, 'the line below keeps its full reason while a reading is marked');
-    assert.equal(res.count.notes, 1);
-    assert.match(res['line-none'].note, /No reading yet/);
-    assert.match(res['line-one'].note, /One reading so far/);
-    assert.match(res['line-cut'].note, /Earlier readings are not shown; held since/);
-    assert.match(res.passes.hover.concat(res.passes.keys).join('|'), /Unread · Dec 18, \d+:\d\d (AM|PM) Eastern · the page answered 503/, 'an unread check gives its reason');
-    assert.match(res.count.hover.concat(res.count.keys).join('|'), /Skipped · .* · the queue was paused/);
-    assert.match(res.passes.hover.concat(res.passes.keys).join('|'), /missed/);
-  } finally { s.close(); rmSync(prof, { recursive: true, force: true }); }
+// Drawn once for its JSON: the same nodes stay; a new JSON (as a redraw of the panel gives it) draws again.
+const box = document.querySelector('[data-k=fall]'), host = box.querySelector('.pc-host'), first = host.querySelector('svg');
+morph(box, box.dataset.same); await drawProofCharts(box);
+out.again = { same: host.querySelector('svg') === first && box.querySelector('.pc-host') === host };
+morph(box, box.dataset.next); await drawProofCharts(box);
+out.again.redrawn = host.querySelector('svg') !== first && box.querySelector('.pc-host') === host;
+out.again.tip = (host.focus(), host.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true })), host.querySelector('.lx-ct2').textContent);
+`;
+const attr = s => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+const fallNext = { ...FORMS.fall, points: [...FORMS.fall.points, pt(26, 9)] };
+
+test('each form draws its readings; a reading is marked by pointer and arrow keys under the chart without moving the panel', { skip: !chrome && 'no Chrome here' }, async () => {
+  const body = Object.entries(CASES).map(([k, c]) => panel(k, chartHtml(c, 'A step'))).join('')
+    .replace('data-k="fall"', `data-k="fall" data-same="${attr(chartHtml(FORMS.fall, 'A step'))}" data-next="${attr(chartHtml(fallNext, 'A step'))}"`);
+  const res = await inChrome(body, script);
+  for (const k of Object.keys(CASES)) {
+    const r = res[k];
+    assert.ok(r.drawn, `${k}: drawn`);
+    assert.deepEqual(r.moved, [0, 0, 0, 0], `${k}: reading never moves or resizes the panel`);
+    assert.equal(r.out, 0, `${k}: nothing lies outside the panel`);
+    assert.equal(r.small, 0, `${k}: all text is 12 px or more`);
+    if (!r.plot || k === 'list') continue;
+    if (k !== 'streak') for (const t of [...r.hover, ...r.keys]) assert.match(t, /(^| • )Dec \d+, \d+:\d\d (AM|PM)( • |$)/, `${k}: the reading says its time: ${t}`);
+    assert.ok(r.under && r.inside && !r.clipped, `${k}: the words stand under the chart, whole`);
+    assert.ok(r.focused, `${k}: focus marks the newest reading`);
+    if (CASES[k].points.length > 1) assert.notEqual(r.keys[3], r.keys[4], `${k}: Home and End reach the two ends`);
+    assert.equal(r.idle, '', `${k}: nothing stands as a hint at rest`);
+    assert.equal(r.left, '', `${k}: the pointer gone, the words go`);
+  }
+  for (const k of ['fall', 'climb', 'limit']) {
+    assert.deepEqual([res[k].ends, res[k].lines > 0], [1, true], `${k}: one line, one end dot`);
+    assert.notEqual(res[k].hover[0], res[k].hover[1], `${k}: the pointer reads different readings along the chart`);
+    assert.equal(res[k].keys.length, 5);
+  }
+  assert.match(res.fall.hover[0], /^64 files left • Dec 18, 9:00 AM$/, 'value and time, on the Eastern clock');
+  assert.match(res.limit.keys.join('|'), /73 s • Dec 22, 9:00 AM • Failed/);
+  assert.match(res.fall.keys.join('|'), /Unread • Dec 22, 9:00 AM • the page answered 503|64 files left/);
+  assert.match(res.limit.keys.join('|'), /Unread • Dec 23, 9:00 AM • the page answered 503/, 'an unread check gives its reason');
+  assert.match(res.climb.keys.concat(res.climb.hover).join('|'), /Skipped • Dec 21, 9:00 AM • the queue was paused|31 • Dec 25/);
+  assert.deepEqual([res.streak.cells, res.streak.sel, res.yesno.cells, res.yesno.sel], [9, 1, 3, 1], 'one cell marked');
+  assert.equal(res.share.bars, 1);
+  assert.equal(res.change.bars, 2);
+  assert.equal(res.list.items, 3);
+  assert.match(res.streak.focused, /^Run 44 • Passed$/, 'focus marks the newest, never a pass still to come');
+  assert.equal(res.streak.keys[4], 'Pass 7 • Not yet');
+  assert.match(res.share.focused, /^94% • Dec 26/);
+  assert.deepEqual([res.one.lines, res.one.area, res.one.ends], [0, 0, 1], 'one reading draws its dot and no false line');
+  assert.match(res.one.text, /One reading so far/);
+  assert.match(res.one.text, /Dec 18/, 'one reading is dated by itself');
+  assert.deepEqual([res.none.lines, res.none.ends], [0, 0]);
+  assert.match(res.none.text, /No reading yet/);
+  assert.match(res.cut.text, /Earlier readings are not shown/);
+  assert.match(res.fall.text, /Now/, 'the time axis ends when it is drawn');
+  assert.deepEqual([res.again.same, res.again.redrawn], [true, true], 'drawn again only when the JSON changes');
+  assert.match(res.again.tip, /^9 files left • Dec 26/);
 });

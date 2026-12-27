@@ -104,12 +104,15 @@ function nextOf(lines, l) {
   const x = l.nextKind, i = x?.line ? lines.findIndex(y => y.key === x.line) : -1;
   return x ? { ...x, ...(x.line ? { lineText: i >= 0 ? lineName(lines, i + 1) : x.line } : {}) } : null;
 }
+// The engine's optional facts of a line (model/outcomes.js), carried to its panel only when it sent them.
+const EXTRA = ['waitsOn', 'baseline', 'stalled', 'goalDate', 'pick'];
+const extraOf = l => Object.fromEntries(EXTRA.filter(k => l[k] !== undefined).map(k => [k, l[k]]));
 const lineRef = (lines, n) => { const l = lines[n - 1]; return l ? { text: lineName(lines, n), proof: l.proof ?? null, ok: !!l.met } : null; };
 export function lineCard(lines, n) {
   const l = lines[n - 1] ?? {}, ps = (l.parents ?? []).filter(p => p !== n);
   const kids = lines.map((x, i) => ((x.parents ?? []).includes(n) && i + 1 !== n ? i + 1 : null)).filter(Boolean);
   return { spec: l.spec ?? null, checkIns: l.checkIns === undefined ? [] : l.checkIns, edits: l.edits ?? [], waitsFor: l.waitsFor ?? 0, next: nextOf(lines, l),
-    what: bareDetail(l.detail), metAt: l.metAt ?? null, reason: l.reason ?? null,
+    what: bareDetail(l.detail), metAt: l.metAt ?? null, reason: l.reason ?? null, ...extraOf(l),
     needs: ps.map(p => lineRef(lines, p)).filter(Boolean), unlocks: kids.map(k => lineRef(lines, k)) };
 }
 

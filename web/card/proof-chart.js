@@ -1,126 +1,159 @@
-// The proof card's charts, drawn with Observable Plot (web/vendor/plot.js, the app's one chart library), loaded the first time a card
-// needs it. card/view.js names the form and carries each reading with its own words (data-pc); this file only draws and picks:
-//   line    a number against its limit over time (a dot a reading, the limit a dashed rule, a skipped or unread check on the floor)
-//   count   a count on its way to its goal (a bar a reading, the goal a dashed rule, a dashed slot for each pass still needed)
-//   passes  a run of passes in a row (a cell a reading, a dashed cell for each pass still needed)
-//   yesno   yes or no checks (a cell a reading, the same way)
-// Pointing at a reading, or the left and right arrow keys, marks it and writes its value, its time in Eastern, whether it passed,
-// and the reason when it was skipped or unread, into the line under the chart. That line has a fixed height and sits in the card,
-// so reading never moves the card, and the card's hover never sees it as a new target. The markup inside .pc-fb stays what a page
-// without the library shows; one reading, none and a list the engine cut short each say so, never an empty chart.
-const H = { line: 84, count: 76, passes: 44, yesno: 44 };
-const SVG = 'http://www.w3.org/2000/svg';
+// The step panel's charts. chartHtml(chart, label) is the markup, with the chart itself in data-pc and no clock in it, so it stays the
+// same from second to second; drawProofCharts(root) draws it, and the time axis ends at the moment it is drawn.
+//   fall, climb, limit   one line over time against its goal, drawn by Observable Plot (web/vendor/plot.js), loaded on first need
+//   streak, yesno        a cell an item (in the order the source names them, then one for each still needed) or a cell a reading
+//   share, change        bars, one amount or before and now
+//   list                 the named items; with none it is a line like the others, never invented names
+// Pointing at a chart, or the left and right arrow keys, marks a reading; its words show under the chart and never cover it. A skipped
+// or unread reading is marked as what it is, never as a value, and one reading or none draws no line. Red only where it failed: a
+// reading of `kind` 'miss' (never 'wait': work was on the way), a failed cell or item. Styles: web/proof-chart.css.
+import { esc } from '../ui/html.js';
+import { etDay, etTime, amount, LINES, sorted, skipped, unread, valued, formOf, cellForm, failed, words, axis, noteHtml, TIP, notes, cellsOf, cellsHtml, shareHtml, changeHtml, listHtml } from './proof-chart-parts.js';
+
+export const pcSpec = el => { try { return JSON.parse(el.dataset.pc); } catch { return null; } };
 let plot = null;
 const lib = () => (plot ??= import('../vendor/plot.js'));
-export const pcSpec = el => { try { return JSON.parse(el.dataset.pc); } catch { return null; } };
 
-// Where each reading stands in the drawing (x, y in the svg's pixels), from the scales Plot made.
-function spots(spec, svg) {
-  const x = svg.scale('x'), y = svg.scale('y'), band = x.bandwidth ?? 0, line = spec.form === 'line';
-  return spec.pts.map((p, i) => ({ cx: line ? x.apply(new Date(p.at)) : x.apply(i) + band / 2, cy: spec.form === 'passes' || spec.form === 'yesno' ? y.apply(0.5) : y.apply(p.v ?? spec.floor), w: band }));
+// What stands in the host: all of it for cells, bars and the list; a room of the line's height for a line, drawn once the page knows its width.
+function inner(c) {
+  const ps = sorted(c), form = formOf(c);
+  const body = LINES.includes(form) ? (ps.some(valued) ? '<span class="pc-wait"></span>' : '') : cellForm(form) ? cellsHtml(c, ps)
+    : form === 'share' ? shareHtml(c, ps) : form === 'change' ? changeHtml(c, ps) : listHtml(c);
+  const said = notes(c, ps, form);
+  // Readings and nothing to draw (all skipped or unread): the newest says why.
+  if (!body && form !== 'list' && ps.length && !said.some(s => s.startsWith('Newest'))) said.unshift(`Newest reading: ${words(c, ps.at(-1))}`);
+  return `${body || (ps.length ? '' : '<span class="lx-none-yet">No reading yet</span>')}${said.map(noteHtml).join('')}`;
 }
-// A skipped or an unread check is marked the same way in every chart: a hollow diamond (skipped) or a cross (unread), at the floor of
-// a line or count chart and in the middle of a cell of the others.
-const floorMark = (P, rows, y, c, size = 4.5) => [P.dot(rows.filter(d => d.kind === 'skip'), { x: d => d.x, y, r: size, symbol: 'diamond2', stroke: c.text, fill: 'none', strokeWidth: 1.8 }),
-  P.text(rows.filter(d => d.kind === 'un'), { x: d => d.x, y, text: () => '?', fill: c.text, fontSize: 14, fontWeight: 700, stroke: c.bg, strokeWidth: 3, paintOrder: 'stroke' })];
-// A missed reading keeps its value on the chart (above its dot or its cell) without hover, in the miss's own text colour.
-const missWord = (P, rows, c, over) => P.text(rows, { ...over, textAnchor: over.textAnchor ?? 'middle', text: 'word', dy: over.dy ?? -10, fill: c.badText, fontSize: 11, fontWeight: 600, stroke: c.bg, strokeWidth: 4, paintOrder: 'stroke' });
-function marks(P, spec, c, narrow = false) {
-  const rows = spec.pts.map((p, i) => ({ ...p, i, t: new Date(p.at), x: spec.form === 'line' ? new Date(p.at) : i }));
-  const fill = d => (d.kind === 'ok' ? c.pass : d.kind === 'no' ? c.bad : 'none');
-  const floor = rows.filter(r => r.v == null && !(spec.form === 'passes' || spec.form === 'yesno'));
-  if (spec.form === 'line') {
-    const vals = rows.filter(r => r.v != null);
-    return [
-      P.lineY(vals, { x: 't', y: 'v', stroke: c.line, strokeWidth: 1.5 }),
-      P.dot(vals, { x: 't', y: 'v', r: 4, fill, stroke: d => (d.manual ? c.text : fill(d)), strokeWidth: 1.5 }),
-      P.ruleY([spec.goal], { stroke: c.acc, strokeDasharray: '4 3', strokeWidth: 1.5 }), // over the dots, so a reading on the limit never hides it
-      P.text([spec.goal], { frameAnchor: 'right', y: spec.goal, dy: -7, text: () => `limit ${spec.limit}`, fill: c.acc, fontSize: 11, textAnchor: 'end' }),
-      ...floorMark(P, floor, () => spec.floor, c),
-      // the last reading's word sits on the side of its dot away from the limit line, so it never covers the line
-      ...[[-10, r => r.v >= spec.goal], [14, r => r.v < spec.goal]].map(([dy, side]) => P.text(vals.slice(-1).filter(r => r.kind !== 'no' && side(r)), { x: 't', y: 'v', text: 'word', dy, fill: c.text, fontSize: 11, stroke: c.bg, strokeWidth: 4, paintOrder: 'stroke' })),
-      missWord(P, vals.filter(r => r.kind === 'no'), c, { x: 't', y: 'v', dy: -15 })
-    ];
+export function chartHtml(chart, label = '') {
+  if (!chart) return '';
+  // A yes or no with one answer has no picture: the big answer says it.
+  if (chart.form === 'yesno' && (chart.points?.length ?? 0) < 2 && !(chart.points ?? []).some(p => !valued(p))) return '';
+  const form = formOf(chart), count = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  const n = form === 'streak' ? chart.items.length : chart.points?.length ?? 0;
+  // A list is read as it stands (its names are its links); every other chart is read reading by reading.
+  const keys = form !== 'list' && n > 0;
+  const name = [label, form === 'list' ? count(chart.items.length, 'item') : count(n, 'reading'), keys ? 'Use the left and right arrow keys to read each' : ''].filter(Boolean).join('. ');
+  return `<span class="pc-host" data-own data-pc="${esc(JSON.stringify(chart))}" role="group" aria-label="${esc(name)}"${keys ? ' tabindex="0"' : ''}>${inner(chart)}</span>`;
+}
+
+// ---- the line ---------------------------------------------------------------------------------------------------------------
+const tw = s => Math.ceil(String(s).length * 6.6);
+let uid = 0;
+function line(P, el, c, now, W) {
+  const form = formOf(c), ps = sorted(c), vals = ps.filter(valued);
+  const g = c.goal?.number ?? (form === 'fall' ? 0 : null), over = /^>/.test(c.goal?.comparison ?? '');
+  const label = g == null ? '' : `${form !== 'limit' ? 'Goal' : over ? 'Floor' : 'Limit'} ${amount(g, c.goal?.unit)}`;
+  // The line holds its value up to now, but not over a newer reading that was skipped or unread; a limit ends at its last reading.
+  const last = vals.at(-1), hold = form !== 'limit' && ps.at(-1) === last, end = Math.max(hold ? now : 0, ps.at(-1).t);
+  const pts = vals.map(p => ({ x: p.t, y: +p.v, miss: failed(p, form) }));
+  if (end > last.t && vals.length > 1 && hold) pts.push({ ...pts.at(-1), x: end });
+  const nums = [...vals.map(p => +p.v), ...(g == null ? [] : [g])], min = Math.min(...nums), max = Math.max(...nums);
+  const pad = (max - min || Math.abs(max) || 1) * .2;
+  const [lo, hi] = form === 'limit' ? [min - pad, max + pad] : [Math.min(0, min), (max || 1) * (form === 'fall' ? 1.05 : 1.02)];
+  const x0 = ps.length === 1 ? ps[0].t - 1 : ps[0].t, x1 = ps.length === 1 ? ps[0].t : Math.max(end, x0 + 1), right = label ? tw(label) + 12 : 6;
+  const curve = 'monotone-x', stroke = { x: 'x', y: 'y', curve, strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }, id = `pc${++uid}`;
+  const dot = vals.length > 1 ? pts.at(-1) : { x: last.t, y: +last.v, miss: failed(last, form) };
+  const svg = P.plot({ document: el.ownerDocument, width: W, height: 104, marginTop: 8, marginBottom: 8, marginLeft: 1, marginRight: right,
+    x: { axis: null, domain: [x0, x1], type: 'linear' }, y: { axis: null, domain: [lo, hi] },
+    marks: [
+      ...(vals.length > 1 ? [P.areaY(pts, { x: 'x', y1: lo, y2: 'y', curve, fill: `url(#${id}-fade)` })] : []),
+      ...(g == null ? [] : [P.ruleY([g], { stroke: 'var(--edge)', strokeWidth: 1, shapeRendering: 'crispEdges' }),
+        P.text([g], { y: d => d, frameAnchor: 'right', dx: right, text: () => label, textAnchor: 'end', fill: 'var(--muted)', fontSize: 12 })]),
+      ...(vals.length > 1 ? [P.lineY(pts, { ...stroke, stroke: 'var(--dim)', className: 'lx-line' })] : []),
+      ...(vals.length > 1 && pts.some(p => p.miss) ? [P.lineY(pts, { ...stroke, stroke: 'var(--bad)', className: 'lx-red' })] : []),
+      P.dot(ps.filter(skipped), { x: 't', y: () => lo, r: 3.5, symbol: 'diamond2', stroke: 'var(--muted)', fill: 'none', strokeWidth: 1.5 }),
+      P.text(ps.filter(unread), { x: 't', y: () => lo, text: () => '?', fill: 'var(--muted)', fontSize: 12, fontWeight: 700 }),
+      P.dot([dot], { x: 'x', y: 'y', r: 4, fill: dot.miss ? 'var(--bad)' : 'var(--text)', stroke: 'var(--surf2)', strokeWidth: 2.5, className: 'lx-end' }),
+    ] });
+  const X = svg.scale('x'), Y = svg.scale('y');
+  const hits = ps.map(p => ({ x: +X.apply(p.t).toFixed(1), y: +Y.apply(valued(p) ? +p.v : lo).toFixed(1), say: words(c, p), miss: failed(p, form), gap: !valued(p) }));
+  let defs = `<linearGradient id="${id}-fade" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--dim)" stop-opacity=".16"/><stop offset="1" stop-color="var(--dim)" stop-opacity="0"/></linearGradient>`;
+  // The failed part is the same line in red, cut to where it failed: past a limit, or while a failed reading was the newest.
+  const red = svg.querySelector('.lx-red');
+  if (red) {
+    const gy = g == null ? 0 : Y.apply(g);
+    const rects = form === 'limit' && g != null ? `<rect x="0" width="${W}" y="${over ? gy : 0}" height="${over ? 104 - gy : gy}"/>`
+      : pts.flatMap((p, i) => (p.miss ? [`<rect x="${X.apply(p.x) - (i ? 0 : 2)}" width="${X.apply(pts[i + 1]?.x ?? p.x) - X.apply(p.x) + (i ? .5 : 2.5)}" y="0" height="104"/>`] : [])).join('');
+    defs += `<clipPath id="${id}-cut">${rects}</clipPath>`; red.setAttribute('clip-path', `url(#${id}-cut)`);
   }
-  const slots = Array.from({ length: spec.need }, (_, k) => ({ i: rows.length + k, k }));
-  const ink = d => (d.kind === 'ok' ? c.passInk : d.kind === 'no' ? c.onBad : c.text);
-  const base = [P.rect(slots, { x: 'i', y1: 0, y2: spec.form === 'count' ? spec.goal : 1, fill: 'none', stroke: c.line3, strokeDasharray: '3 2', rx: 3, insetLeft: 1, insetRight: 1 })];
-  if (spec.form === 'count') return [...base, P.barY(rows.filter(r => r.v != null), { x: 'i', y: 'v', fill: c.pass, insetLeft: 1, insetRight: 1, rx: 3 }),
-    P.ruleY([spec.goal], { stroke: c.acc, strokeDasharray: '4 3', strokeWidth: 1.5 }), P.text([spec.goal], { frameAnchor: 'right', y: spec.goal, dy: -7, text: () => `goal ${spec.limit}`, fill: c.acc, fontSize: 11, textAnchor: 'end' }),
-    ...floorMark(P, floor, () => spec.floor, c), P.text(rows.filter(r => r.v != null), { x: 'i', y: 'v', text: 'word', dy: -7, fill: c.text, fontSize: 11, stroke: c.bg, strokeWidth: 4, paintOrder: 'stroke' })];
-  const glyph = d => (d.kind === 'skip' ? '◇' : d.kind === 'un' ? '?' : d.kind === 'no' ? '✕' : narrow && d.word.length > 2 ? '✓' : d.word); // in a narrow cell a long word gives way to a mark; the reading line has the word
-  return [...base, P.rect(rows, { x: 'i', y1: 0, y2: 1, fill: d => (d.kind === 'ok' ? c.pass : d.kind === 'no' ? c.bad : 'none'),
-    stroke: d => (d.kind === 'skip' ? c.text : d.kind === 'un' ? c.muted : 'none'), strokeDasharray: d => (d.kind === 'un' ? '2 2' : null), strokeWidth: 1.5, insetLeft: 1, insetRight: 1, rx: 3 }),
-    P.text(rows, { x: 'i', y: 0.5, text: glyph, fill: ink, fontSize: d => (d.kind === 'ok' ? 11 : 14), fontWeight: d => (d.kind === 'un' ? 700 : 400) }),
-    missWord(P, rows.filter(r => r.kind === 'no'), c, { x: 'i', y: 1 })];
+  svg.setAttribute('class', 'lx-c'); svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', `${vals.length} check${vals.length === 1 ? '' : 's'}, from ${vals[0].v} to ${last.v}.${label ? ` ${label}.` : ''}`);
+  svg.querySelector('style')?.remove();
+  // One reading is dated by itself, never by today.
+  const t = etDay(ps[0].t) === etDay(end) ? etTime : etDay, one = ps.length === 1;
+  el.innerHTML = `<span class="pc-plot lx-ch">${svg.outerHTML.replace('</svg>', `<defs>${defs}</defs></svg>`)}<i class="lx-cx"></i><i class="lx-cd"></i>${TIP}</span>`
+    + axis(one ? '' : t(ps[0].t), one ? etDay(ps[0].t) : hold && end >= now - 6e4 ? 'Now' : t(end), ` style="padding-right:${right}px"`)
+    + notes(c, ps, form).map(noteHtml).join('');
+  return hits;
 }
-function shell(el, spec) {
-  el.querySelector('.pc-draw').replaceChildren();
-  const all = spec.pts.length + spec.need, note = !spec.pts.length ? 'No reading yet' : spec.pts.length === 1 ? 'One reading so far' : spec.cutSince ? `Earlier readings are not shown; held since ${spec.cutSince}` : '';
-  return { all, note }; // the next check is told once, in the card's facts
+
+// ---- reading ------------------------------------------------------------------------------------------------------------------
+// The reading a key leads to: arrows step from the marked one, Home and End go to the two ends.
+function keyed(ev, at, n) {
+  const step = { ArrowLeft: -1, ArrowRight: 1 }[ev.key]; if (!n) return null;
+  const i = ev.key === 'Home' ? 0 : ev.key === 'End' ? n - 1 : step ? (at ?? (step > 0 ? -1 : n)) + step : null;
+  return i == null ? null : Math.max(0, Math.min(n - 1, i));
 }
-function colours(el) {
-  const g = n => getComputedStyle(el).getPropertyValue(n).trim() || 'currentColor';
-  // A passed reading is the done ink on the card (light on dark), never the quiet fill of a done cell, which hardly shows on it.
-  return { pass: g('--done-ink'), passInk: g('--done'), bad: g('--bad'), badText: g('--bad-text'), onBad: g('--bg'), acc: g('--acc'), text: g('--text'), line: g('--muted'), line3: g('--edge'), bg: g('--surf2'), muted: g('--muted') };
+// hits: a reading's words and, where it has a place in the picture, that place (a point of the line, a cell).
+function wire(el, hits, box) {
+  const plotEl = el.querySelector('.pc-plot'), tip = el.querySelector('.lx-ct2');
+  el.onfocus = el.onkeydown = null; if (!plotEl || !hits.length) return;
+  const cells = [...plotEl.querySelectorAll('.lx-days i')], cx = plotEl.querySelector('.lx-cx'), cd = plotEl.querySelector('.lx-cd');
+  const xOf = i => { const r = plotEl.getBoundingClientRect(); if (hits[i].x != null) return hits[i].x; const c = cells[i]?.getBoundingClientRect(); return c ? c.left + c.width / 2 - r.left : r.width / 2; };
+  let at = hits.findIndex(h => h.key === box._pcAt && box._pcAt != null); if (at < 0) at = null;
+  const set = (i, keep) => {
+    const n = i ?? at, h = hits[n];
+    plotEl.classList.toggle('on', !!h); cells.forEach((c, k) => c.classList.toggle('sel', k === n));
+    tip.textContent = h?.say ?? '';
+    if (!h) return;
+    const x = xOf(n);
+    if (cd && h.x != null) { cx.style.left = cd.style.left = `${x}px`; cd.style.top = `${h.y}px`; cd.classList.toggle('miss', !!h.miss); cd.classList.toggle('gap', !!h.gap); }
+    tip.style.left = `${Math.max(0, Math.min(plotEl.clientWidth - tip.offsetWidth, x - tip.offsetWidth / 2))}px`;
+    if (keep && i != null) { at = i; box._pcAt = h.key; }
+  };
+  const placed = hits.some(h => h.x != null) || cells.length === hits.length;
+  const near = ev => {
+    if (!placed) return newest;
+    const x = ev.clientX - plotEl.getBoundingClientRect().left;
+    return hits.reduce((b, _, i) => (Math.abs(xOf(i) - x) < Math.abs(xOf(b) - x) ? i : b), 0);
+  };
+  set(null);
+  plotEl.onpointermove = ev => set(near(ev));
+  plotEl.onpointerleave = () => set(null);
+  plotEl.onclick = ev => set(near(ev), true);
+  const newest = hits.findLastIndex(h => !h.future);
+  el.onfocus = () => (at == null ? set(newest, true) : set(null));
+  el.onkeydown = ev => { const i = keyed(ev, at, hits.length); if (i == null) return; ev.preventDefault(); ev.stopPropagation(); set(i, true); };
 }
-function render(P, el, spec) {
-  const w = Math.floor(el.clientWidth) || 0, host = el.querySelector('.pc-draw'); if (!w) return null;
-  const c = colours(el), { all, note } = shell(el, spec), vals = spec.pts.filter(p => p.v != null).map(p => p.v);
-  // The scale fits the readings and the limit: a little room over the highest and, for the skipped and unread checks, under the lowest.
-  const nums = [...vals, ...(spec.goal != null ? [spec.goal] : [])], hiV = Math.max(...nums, spec.form === 'line' ? -Infinity : 1), loV = spec.form === 'count' ? 0 : Math.min(...nums, hiV);
-  const pad = (hiV - loV) * 0.22 || Math.abs(hiV) * 0.2 || 1, hasFloor = spec.pts.some(p => p.v == null), lo = spec.form === 'count' ? (hasFloor ? -hiV * 0.14 : 0) : loV - pad * (hasFloor ? 1.1 : 0.5), top = hiV + pad;
-  spec.floor = lo + (top - lo) * 0.1;
-  const t0 = spec.pts[0]?.at ?? spec.now, t1 = Math.max(spec.end ?? 0, spec.pts.at(-1)?.at ?? 0, t0 + 6e4);
-  const svg = P.plot({
-    width: w, height: H[spec.form], marginLeft: spec.form === 'line' ? 24 : 4, marginRight: spec.form === 'line' ? 24 : 4, marginTop: spec.form === 'count' ? 14 : 18, marginBottom: spec.form === 'line' ? 10 : 2, style: { background: 'transparent', overflow: 'visible', fontSize: '11px' },
-    x: spec.form === 'line' ? { type: 'utc', domain: [new Date(t0), new Date(t1)], axis: null } : { type: 'band', domain: Array.from({ length: all }, (_, i) => i), axis: null, padding: 0.12 },
-    y: spec.form === 'line' || spec.form === 'count' ? { domain: [lo, top], axis: null } : { domain: [0, 1], axis: null }, marks: marks(P, spec, c, spec.form !== 'line' && (w - 8) / all < 44)
-  });
-  svg.setAttribute('aria-hidden', 'true'); host.append(svg);
-  if (note) { const n = document.createElement('span'); n.className = 'pc-note'; n.textContent = note; host.append(n); }
-  return svg;
+// A chart is drawn once for its JSON and its width.
+const done = new WeakMap();
+const stale = el => { const d = done.get(el); return !d || d.json !== el.dataset.pc || d.width !== el.clientWidth; };
+function draw(P, el, c, now, box) {
+  const form = formOf(c), ps = sorted(c), width = el.clientWidth;
+  let hits;
+  if (LINES.includes(form) && ps.some(valued)) {
+    if (!width) return; // a hidden pane: drawn when it is shown
+    hits = line(P, el, c, now, width);
+  } else {
+    el.innerHTML = inner(c);
+    hits = cellForm(form) ? cellsOf(c, ps).cells.map(x => ({ say: x.say, future: x.future })) : form === 'list' ? [] : ps.map(p => ({ say: words(c, p) }));
+  }
+  wire(el, hits.map((h, i) => ({ ...h, key: h.say })), box);
+  el.classList.add('pc-on'); done.set(el, { json: el.dataset.pc, width });
 }
-// The marked reading: a ring and a guide inside the drawing; its words in the line under it.
-function mark(el, svg, spec, i) {
-  svg.querySelector('.pc-sel')?.remove();
-  const read = el.querySelector('.pc-read'), p = spec.pts[i];
-  if (!p) { read.textContent = ''; read.classList.remove('on'); return; }
-  const s = spots(spec, svg)[i], g = document.createElementNS(SVG, 'g'), h = parseFloat(svg.getAttribute('height')), y = svg.scale('y');
-  const flat = spec.form === 'count' && p.v == null; // a count's skipped or unread check sits on the floor: its box is the mark's own
-  const top = flat ? s.cy - 9 : y.apply(spec.form === 'count' ? p.v : 1), bot = flat ? s.cy + 9 : y.apply(0); // a count's bar runs from the floor to its own top, a cell fills its box
-  g.setAttribute('class', `pc-sel ${p.kind}`);
-  g.innerHTML = spec.form === 'line' ? `<line x1="${s.cx}" x2="${s.cx}" y1="${s.cy + 7}" y2="${h}"/><circle cx="${s.cx}" cy="${s.cy}" r="6.5"/>` : `<rect x="${s.cx - s.w / 2}" y="${top - 1.5}" width="${s.w}" height="${bot - top + 3}" rx="4"/>`;
-  svg.append(g); read.textContent = p.say; read.classList.add('on');
-}
-function nearest(el, svg, spec, ev) {
-  const r = svg.getBoundingClientRect(), x = ev.clientX - r.left, sp = spots(spec, svg);
-  return sp.reduce((b, s, i) => (Math.abs(s.cx - x) < Math.abs(sp[b].cx - x) ? i : b), 0);
-}
-// Draw every proof chart under root that is not drawn yet (and again after a resize). `kept` is the box's own record of the marked
-// reading (its time), so a redraw of the card keeps it.
+// Draw every proof chart under root that is not drawn yet, or whose chart or width changed. `box` keeps the marked reading, so a
+// redraw of the panel keeps it.
 export async function drawProofCharts(root = document) {
-  const els = [...root.querySelectorAll('[data-pc]')].filter(e => e.dataset.pcw !== String(e.clientWidth) || !e.classList.contains('pc-on'));
-  if (!els.length) return;
-  const P = await lib(), box = root.closest?.('.oc-lt') ?? root;
-  for (const el of els) {
-    const spec = pcSpec(el); if (!spec || !el.isConnected) continue;
-    let svg; try { svg = render(P, el, spec); } catch { continue; }
-    if (!svg) continue;
-    el.classList.add('pc-on'); el.dataset.pcw = String(el.clientWidth);
-    const read = el.querySelector('.pc-read'); let at = spec.pts.findIndex(p => p.at === box._pcAt && box._pcAt != null); if (at < 0) at = null;
-    const set = (i, keep) => { mark(el, svg, spec, i ?? at); if (keep && i != null) { at = i; box._pcAt = spec.pts[i]?.at ?? null; } };
-    set(null); read.dataset.n = String(spec.pts.length);
-    const host = el.querySelector('.pc-draw');
-    host.onpointermove = ev => { if (spec.pts.length) set(nearest(el, svg, spec, ev)); };
-    host.onpointerleave = () => set(null);
-    host.onclick = ev => { if (spec.pts.length) set(nearest(el, svg, spec, ev), true); };
-    el.onfocus = () => { if (spec.pts.length && at == null) set(spec.pts.length - 1, true); else set(null); };
-    el.onkeydown = ev => {
-      const step = { ArrowLeft: -1, ArrowRight: 1 }[ev.key], n = spec.pts.length; if (!n) return;
-      let i = ev.key === 'Home' ? 0 : ev.key === 'End' ? n - 1 : step ? (at ?? (step > 0 ? -1 : n)) + step : null;
-      if (i == null) return;
-      ev.preventDefault(); ev.stopPropagation(); set(Math.max(0, Math.min(n - 1, i)), true);
-    };
+  const all = [...root.querySelectorAll('[data-pc]')].map(el => ({ el, spec: pcSpec(el) })).filter(x => x.spec);
+  const todo = all.filter(x => stale(x.el));
+  if (!todo.length) return;
+  const needs = x => LINES.includes(formOf(x.spec)) && (x.spec.points ?? []).some(valued);
+  const P = todo.some(needs) ? await lib().catch(() => null) : null, box = root.closest?.('.oc-lt') ?? root, now = Date.now();
+  for (const { el, spec } of todo) {
+    if (!el.isConnected) continue;
+    try {
+      if (P || !needs({ spec })) draw(P, el, spec, now, box);
+      else el.innerHTML = noteHtml(spec.points.length ? words(spec, sorted(spec).at(-1)) : 'No reading yet'); // no library: the newest reading in words
+    } catch (err) { console.error('proof chart', err); }
   }
 }

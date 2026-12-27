@@ -13,8 +13,8 @@ export const guides = t => (t ? `${t.rails.map(k => gd('v', k)).join('')}${t.d ?
 // with no Proof row keeps its ring, or the check once the review marked it met (apart from its tickets' ticks); a proof line draws the
 // Lucide fingerprint in one look a state. No date or count on the row; the mark's name is for screen readers.
 const FP = icon('fingerprint', 18);
-// The four states of a typed proof (model/outcomes.js PROOF_STATES): locked in the quiet edge grey, waiting in the text colour, met
-// faint with the small check, not met on a red disc.
+// The four states of a typed proof (model/outcomes.js PROOF_STATES): locked in the quiet edge grey, waiting in dim faint grey, met
+// bright with the small check, not met on a red disc.
 const PROOF = { locked: ['fp-lock', 'Proof locked'], waiting: ['fp-wait', 'Waiting for proof'], met: ['fp-ok', 'Met with proof'], 'not met': ['fp-bad', 'Proof not met'] };
 export const markHtml = l => {
   if (l.loose) return '';

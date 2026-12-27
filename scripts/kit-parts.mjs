@@ -43,7 +43,7 @@ export const PARTS = [
   { id: 'whats-new', kind: 'overlay', name: 'What is new', pic: '.wn-page', owns: re('wn-[a-z]+|wn|wn-corner|wn-thumb|wn-pic|wn-cw|wn-x|wn-of|wn-ring|wn-coach|wn-ctxt|wn-cver') },
   { id: 'urgent', kind: 'badge', name: 'Urgent mark and lane', pic: '.ug-lane', owns: re('ug-[a-z]+|ug-bolt|ug-id|ug-urgent|ug-mk|ug-host|ug-pop|ug-run|ug-hot|ug-wait|ug-fx|hrow|use|res|ug-r|ug-f|ug-o|ug-j|ug-s|ug-t|ug-sp|ug-nm|ug-hd|ug-eta|ug-n|ug-meter|ug-cells|ug-cell') },
   { id: 'update', kind: 'overlay', name: 'Update window', pic: '.upd', owns: re('upd[a-z-]*|upd-[a-z]+|mm-ver|busy') },
-  { id: 'chat', kind: 'panel', name: 'Chat', pic: '.chat', owns: re('chat|of-chat|chat-wait|msg|me|saved') },
+  { id: 'chat', kind: 'panel', name: 'Chat', pic: '.chat', owns: re('chat|of-chat|chat-wait|msg|me|saved|qchat(-[a-z]+)?') },
   { id: 'paused', kind: 'screen', name: 'Paused and empty screens', pic: '.paused', owns: re('paused|down|empty|center|calm|inbox|hd|dmark|zero|gempty|us-empty|wn-none|f') },
   { id: 'resize', kind: 'layout', name: 'Resize edge', pic: '.rz-hot', owns: re('rz-edge|rz-drag|rz-hot|panning|nosheet|sr') },
 ];

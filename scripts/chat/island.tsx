@@ -25,11 +25,14 @@ const TOOL_TITLES: Record<string, string> = {
 // The engine's refusal comes as its JSON body ({ error }); show its words, else the message as it came.
 const reason = (e: Error) => { try { return JSON.parse(e.message).error ?? e.message; } catch { return e.message || "no reply"; } };
 
-type Props = { outcome: { id: string; title: string }; api: string; headers?: Record<string, string>; fetch?: typeof fetch };
+// A chat about a question (views/question.js) passes the words that frame it: messages (its history, from the engine), readOnly (a closed
+// question keeps its chat but takes no new message), and the empty state, the placeholder and the reading line it shows.
+type Props = { outcome: { id: string; title: string }; api: string; headers?: Record<string, string>; fetch?: typeof fetch;
+  messages?: any[]; readOnly?: boolean; placeholder?: string; emptyTitle?: string; emptyText?: string; reading?: string };
 
-function ChatPane({ outcome, api, headers, fetch }: Props) {
+function ChatPane({ outcome, api, headers, fetch, messages: past, readOnly, placeholder, emptyTitle, emptyText, reading }: Props) {
   const [transport] = useState(() => new DefaultChatTransport({ api, headers, fetch }));
-  const { messages, sendMessage, status, error, stop, regenerate } = useChat({ transport });
+  const { messages, sendMessage, status, error, stop, regenerate } = useChat({ transport, messages: past });
   const busy = status === "submitted" || status === "streaming";
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -37,8 +40,8 @@ function ChatPane({ outcome, api, headers, fetch }: Props) {
         <ConversationContent>
           {messages.length === 0 ? (
             <ConversationEmptyState
-              title={`Ask about ${outcome.title}`}
-              description="It reads the report, the lines, the tickets, the merged pull requests and the runs. It can file a ticket or an outcome when you ask. It changes nothing else."
+              title={emptyTitle ?? `Ask about ${outcome.title}`}
+              description={emptyText ?? "It reads the report, the lines, the tickets, the merged pull requests and the runs. It can file a ticket or an outcome when you ask. It changes nothing else."}
             />
           ) : (
             messages.map((m) => (
@@ -64,7 +67,7 @@ function ChatPane({ outcome, api, headers, fetch }: Props) {
               </Message>
             ))
           )}
-          {status === "submitted" && <Shimmer className="text-sm">Reading the outcome</Shimmer>}
+          {status === "submitted" && <Shimmer className="text-sm">{reading ?? "Reading the outcome"}</Shimmer>}
           {error && (
             <div role="alert" className="flex items-center gap-3 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
               <span className="flex-1">The chat could not answer: {reason(error)}</span>
@@ -74,15 +77,16 @@ function ChatPane({ outcome, api, headers, fetch }: Props) {
         </ConversationContent>
         <ConversationScrollButton />
       </Conversation>
+      {readOnly ? <p className="mt-3 text-sm text-muted-foreground" role="status">This question is closed. Its chat stays here to read.</p> : (
       <PromptInput className="mt-3" onSubmit={({ text }) => { if (text?.trim()) sendMessage({ text }); }}>
         <PromptInputBody>
-          <PromptInputTextarea placeholder="Ask about this outcome, or ask it to file a ticket" />
+          <PromptInputTextarea placeholder={placeholder ?? "Ask about this outcome, or ask it to file a ticket"} />
         </PromptInputBody>
         <PromptInputFooter>
           <PromptInputTools />
           <PromptInputSubmit status={status} onStop={stop} />
         </PromptInputFooter>
-      </PromptInput>
+      </PromptInput>)}
     </div>
   );
 }

@@ -13,6 +13,8 @@ import { outHref } from './shared.js';
 import { micHtml, micNoteHtml, listeningHint } from './dictate.js';
 import { attachHeadHtml, attachToolHtml, dropHtml } from './attach.js';
 import { voiceToolHtml, recordingHtml, recording } from './voice.js';
+import { qChatHtml } from './qchat.js';
+export { qChatHtml };
 
 // ---- A question as a headline and short detail lines ------------------------------------------------------
 
@@ -77,7 +79,7 @@ function answeredHtml(x, open, link, graph = false) {
   return `<div class="body" style="gap:var(--s4)"><div class="dq"><div class="id">${esc(x.id)} · ${esc(bareTitle(x.title ?? ''))}</div><h1>${qHead(x.question)}</h1>${qLines(x.question)}</div>
     <div class="goal"><div class="o">${x.elsewhere ? 'Answered elsewhere' : 'You answered'}</div><div><b>${prose(x.text)}</b></div></div>
     <p class="${x.pending ? 'f' : 'msg-ok'}" role="status" style="margin:0">${answeredWhere(x)}</p>
-    <div style="display:flex;gap:var(--s2)">${nextBtn}${openBtn}</div></div>`;
+    <div style="display:flex;gap:var(--s2)">${nextBtn}${openBtn}</div>${qChatHtml({ t: { id: x.id, title: x.title } }, { closed: true })}</div>`;
 }
 
 // Answers you sent stay in the inbox, dimmed, until you leave the page: first "Sent" until the engine reads the
@@ -288,7 +290,7 @@ function decisionHtml(a, { pick, draft, sent, note = false, d, api, graph = fals
     ${found}
       ${picsHtml(q?.body?.images)}
       ${answerFooterHtml(a, { pick, draft, sent, note: note || !!follow, pos, fid: 'p-ans', follow: !!follow, attach, mic })}
-    </form></div>`;
+    </form>${qChatHtml(a)}</div>`;
 }
 
 // ---- The question node ------------------------------------------------------------------------------------
@@ -385,9 +387,9 @@ export function askNodeHtml(a, { pick, draft = '', sent = null, note = false, po
   const chosen = chosenOf(ownOpts(q, many), pick, many)[0] ?? null;
   const id = esc(a.t.id);
   const media = qMedia(q, api, chosen, split), follow = followUp(entries, q, api);
-  return `<form class="qbody" data-act="ganswer" data-id="${id}" data-kind="${kind}" autocomplete="off">
+  return `<div class="qwrap"><form class="qbody" data-act="ganswer" data-id="${id}" data-kind="${kind}" autocomplete="off">
       <div class="qscroll">${questionHeadHtml(a, { copied, follow, api, preview })}${docsHtml(q, api, docs, { history: questionBodies(entries, q) })}${earlierPicsHtml(follow?.pictures, a.t.id, allPics)}${media}
       ${choicesHtml(q, a.t.id, { pick, api, media })}</div>
       ${answerFooterHtml(a, { pick, draft, sent, note: note || !!follow, pos, full: true, follow: !!follow, attach, mic })}
-    </form>`;
+    </form>${qChatHtml(a)}</div>`;
 }

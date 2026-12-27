@@ -539,6 +539,27 @@ export function installDemo({ mix = false } = {}) {
     return new Response(stream, { headers: { 'content-type': 'text/event-stream', 'x-vercel-ai-ui-message-stream': 'v1' } });
   };
 
+  // A question's chat: one per ticket, kept for the whole question (every round), answered by a read-only agent that changes nothing, as the
+  // engine's does. It reads the open question; it cannot answer it, add an option or change a document.
+  const qchats = new Map(); // ticket -> [UI message]
+  const qchatOf = (id) => qchats.get(id) ?? qchats.set(id, []).get(id);
+  const qchat = (id, req) => {
+    const list = qchatOf(id), last = (req.messages ?? []).filter((m) => m.role === 'user').at(-1);
+    const text = (last?.parts ?? []).filter((p) => p.type === 'text').map((p) => p.text).join(' ');
+    const q = (entries.get(id) ?? []).filter((e) => e.kind === 'question').at(-1);
+    const reply = `${q ? `The question is: ${String(q.body?.text ?? '').slice(0, 200)}` : 'No question is open for this ticket.'} I only read. I cannot answer it, add an option or change its document. Write your answer in the answer field.`;
+    list.push({ id: `u${list.length}`, role: 'user', parts: [{ type: 'text', text }] }, { id: `a${list.length}`, role: 'assistant', parts: [{ type: 'text', text: reply }] });
+    const chunks = [{ type: 'start', messageId: `q${list.length}` }, { type: 'start-step' }, { type: 'text-start', id: 't1' }, { type: 'text-delta', id: 't1', delta: reply }, { type: 'text-end', id: 't1' }, { type: 'finish-step' }, { type: 'finish' }];
+    const enc = new TextEncoder();
+    const stream = new ReadableStream({ async pull(ctl) {
+      const c = chunks.shift();
+      if (!c) { ctl.enqueue(enc.encode('data: [DONE]\n\n')); ctl.close(); return; }
+      await new Promise((r) => setTimeout(r, 120));
+      ctl.enqueue(enc.encode(`data: ${JSON.stringify(c)}\n\n`));
+    } });
+    return new Response(stream, { headers: { 'content-type': 'text/event-stream', 'x-vercel-ai-ui-message-stream': 'v1' } });
+  };
+
   // A work stream graph's layout (cards, frames, notes), kept for this page only, as the engine keeps it.
   const layouts = new Map();
   const layoutOf = (ws) => layouts.get(ws) ?? layouts.set(ws, { cards: {}, frames: {}, notes: {} }).get(ws);
@@ -546,6 +567,7 @@ export function installDemo({ mix = false } = {}) {
     const method = String(init.method ?? 'GET').toUpperCase();
     const parts = url.pathname.replace(/^\/api\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
     const [a, b, c] = parts;
+    if (a === 'questions' && b && c === 'chat' && method === 'GET') return json({ messages: qchatOf(b) });
     if (a === 'streams' && b && c === 'layout') {
       const [, , , kind, item] = parts, l = layoutOf(b);
       if (!kind && method === 'GET') return json({ stream: b, ...l });
@@ -636,6 +658,7 @@ export function installDemo({ mix = false } = {}) {
         return json({ added: true });
       }
       if (a === 'planner' && !b) return json(planner(body));
+      if (a === 'questions' && b && c === 'chat') return tickets.get(b) ? qchat(b, body) : json({ error: 'no ticket' }, 404);
       if (a === 'outcomes' && b && c === 'chat') { const o = tickets.get(b); return o ? chat(o, body) : json({ error: 'no outcome' }, 404); }
       if (a === 'roles' && b) { // POST /api/roles/:role { tool }
         const r = roleDefs.find((x) => x.role === b);

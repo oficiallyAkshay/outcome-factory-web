@@ -15,7 +15,7 @@ const sorted = a => [...a].sort();
 // The fake WebKit handler comes before the page's modules load (draw.js reads it once, on import).
 const posted = [];
 globalThis.webkit = { messageHandlers: { of: { postMessage: m => posted.push(JSON.parse(JSON.stringify(m))) } } };
-const dom = makeDom('<div id="bar"><a href="#/home">Home</a><button>New</button></div><div id="main"></div><button id="g" data-guide>Guide</button><button id="sw" data-act="app:set:startEngine">Switch</button><button id="op" data-act="app:op:guide">Open</button><a id="sv" href="#" data-act="docsave:abc:report.md">Download</a><button id="gr" data-act="attgrab:X-1">Grab a screen region</button><textarea id="d-ans"></textarea><button id="mic" data-act="dictate:d-ans">Dictate</button><button id="vn" data-act="voice:X-1">Record a voice note</button><div id="help" hidden><div id="help-body"></div></div>');
+const dom = makeDom('<div id="bar"><a href="#/home">Home</a><button>New</button></div><div id="main"></div><button id="g" data-guide>Guide</button><button id="sw" data-act="app:set:startEngine">Switch</button><button id="op" data-act="app:op:guide">Open</button><a id="sv" href="#" data-act="docsave:abc:report.md">Download</a><button id="gr" data-act="attgrab:X-1">Grab a screen region</button><textarea id="d-ans"></textarea><button id="mic" data-act="dictate:d-ans">Dictate</button><button id="vn" data-act="voice:X-1">Record a voice note</button><a id="ch" href="https://signin.example/in" data-act="chromeopen" data-id="X-1">Open</a><div id="help" hidden><div id="help-body"></div></div>');
 dom.install();
 globalThis.addEventListener = dom.window.addEventListener.bind(dom.window);
 const { makeEnv } = await import('./fe-env.mjs');
@@ -29,6 +29,7 @@ await import('../web/ctl/chrome.js');
 await import('../web/ctl/answer.js');
 await import('../web/ctl/dictate.js');
 await import('../web/ctl/voice.js');
+await import('../web/ctl/signin.js');
 const { clicked, drawn, heldRows, configureTimes } = await import('../web/core/times.js');
 const { VIEWS } = await import('../web/model/route.js');
 const { setupHtml } = await import('../web/views/setup.js');
@@ -68,6 +69,8 @@ test('every real sender posts a message from the list with exactly the list\'s f
   click('gr'); note(); // the + menu's Grab a screen region
   click('mic'); note(); // the mic of an answer box
   click('vn'); note(); // the wave tool of an answer box
+  S.detail['X-1'] = { entries: [{ kind: 'question', round: 1, body: { text: 'Sign in', cause: { kind: 'sign-in', site: 'Site', url: 'https://signin.example/in' } } }] };
+  click('ch'); note(); // Open <site> on a sign-in question
   for (const [type, spec] of Object.entries(contract.pageToMac)) assert.deepEqual(seen[type], sorted(spec.fields), `${type} is sent with its fields`);
   assert.deepEqual(sorted(Object.keys(seen)), sorted(Object.keys(contract.pageToMac)), 'and nothing else');
 });

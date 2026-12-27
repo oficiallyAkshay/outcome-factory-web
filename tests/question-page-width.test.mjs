@@ -44,9 +44,12 @@ test('at 1440 px the question page keeps its text narrower than the limit and ma
     await evalIn(`new Promise(r => { const t0 = Date.now(); const k = () => document.querySelector('.dec .qopts .opw') || Date.now() - t0 > 8000 ? r() : setTimeout(k, 100); k(); })`);
     await settle(300);
     const m = await evalIn(`(() => ({ marked: [...document.querySelectorAll('#tabs a[aria-current]')].map(a => a.textContent.trim()),
-      text: document.querySelector('.dec .dq h1').getBoundingClientRect().width, opts: document.querySelector('.dec .qopts').getBoundingClientRect().width }))()`);
+      text: document.querySelector('.dec .dq h1').getBoundingClientRect().width, opts: document.querySelector('.dec .qopts').getBoundingClientRect().width,
+      prose: [...document.querySelectorAll('.dec .qtext, .dec .ctx')].map(e => { const c = document.createElement('span'); c.style.cssText = 'width:72ch;position:absolute;visibility:hidden'; e.appendChild(c); const lim = c.getBoundingClientRect().width; c.remove(); return { cls: e.className, w: e.getBoundingClientRect().width, lim }; }) }))()`);
     assert.deepEqual(m.marked, ['Learning'], 'the tab you came from is marked');
     assert.ok(m.opts <= 960, `the option cards stay within 960 px (are ${m.opts})`);
+    assert.ok(m.prose.some(p => p.cls.includes('qtext')), 'the question text is on the page');
+    for (const p of m.prose) assert.ok(p.w <= p.lim + 1, `${p.cls} stays within 72ch (${p.w} > ${p.lim})`);
     assert.ok(m.text <= 960, `the question text stays within 960 px (is ${m.text})`);
   } finally { proc.kill(); srv.close(); await new Promise(r => setTimeout(r, 500)); rmSync(prof, { recursive: true, force: true, maxRetries: 5 }); }
 });

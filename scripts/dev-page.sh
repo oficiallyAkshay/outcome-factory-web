@@ -91,6 +91,8 @@ case "${1:-status}" in
       exit 0
     fi
     trap 'rmdir "$LOCK" 2>/dev/null || true' EXIT
+    # The other unlink may have finished while this one waited for the lock: nothing is linked then, and the saved page is gone.
+    [ -d "$DEV" ] || exit 0
     stop
     prev=$(cat "$PREV" 2>/dev/null || true)
     # The app writes `current` as a folder name relative to its page folder, so check it there, not here.

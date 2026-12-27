@@ -17,6 +17,14 @@ const trim = rows => {
   return over > 0 ? out.slice(over) : out;
 };
 
+// The same trim, done on the list itself: a full list takes one row at each call, and a copy of 500 rows for each call is memory the window never gives back soon.
+const trimIn = rows => {
+  let over = rows.length - KEEP_ROWS, w = 0;
+  for (let i = 0; i < rows.length; i++) { const r = rows[i]; if (over > 0 && (r.kind === 'read' || r.kind === 'poll')) over--; else rows[w++] = r; }
+  rows.length = w;
+  if (over > 0) rows.splice(0, over);
+};
+
 // The routes of the window that are NOT timed, in one list: they are slow by nature (a planner or chat answer, an install, a sign-in, a read that
 // must ask GitHub or another service) and would only fill the count. `METHOD path`, a * is one path part, a query is ignored.
 // tests/times.test.mjs fails when a route the window calls is neither timed nor here, or one here is no route of the window.
@@ -25,6 +33,7 @@ export const LEFT_OUT = [
   'GET tickets/*/ci', // asks GitHub
   'POST tickets/*/lines/*/check', 'PUT tickets/*/lines/*/proof', // runs the line's command or reads another service
   'POST tickets/*/preview', 'DELETE tickets/*/preview', // starts a site preview
+  'POST tickets/*/signin-look', // the engine looks at a site
   'GET push', 'POST push/subscriptions', 'DELETE push/subscriptions', 'POST push/test', // the phone's push service
   'POST events', 'POST window-times', // the window's own reports
 ];
@@ -40,7 +49,7 @@ export const routeOf = (method, path) => `${method} ${clean(path).replace(/^(tic
 export const hiddenNow = ({ app, sleeping, visibility }) => (app ? !!sleeping : visibility === 'hidden');
 const isHidden = () => hiddenNow({ app: !!globalThis.webkit?.messageHandlers?.of, sleeping: env.asleep(), visibility: globalThis.document?.visibilityState });
 const realTimeout = globalThis.setTimeout.bind(globalThis); // kept at load: a page or a test that swaps the clock's timers never sees this one
-let env = { asleep: () => false, jobs: () => 0, version: () => 0, now: () => globalThis.performance?.now?.() ?? Date.now(), wall: () => new Date().getTime(), store: () => local(), hidden: () => isHidden(), raf: f => (globalThis.requestAnimationFrame ?? (g => setTimeout(g, 16)))(f), after: (f, ms) => realTimeout(f, ms) };
+let env = { asleep: () => false, jobs: () => 0, version: () => 0, now: () => globalThis.performance?.now?.() ?? Date.now(), wall: () => new Date().getTime(), store: () => local(), hidden: () => isHidden(), raf: f => (globalThis.requestAnimationFrame ?? (g => setTimeout(g, 16)))(f), after: (f, ms) => realTimeout(f, ms), pause: ms => new Promise(r => realTimeout(r, ms)) };
 export const configureTimes = (o = {}) => { env = { ...env, ...o }; };
 // The rows are parsed from the store once and written back in one write for a burst of calls: a page change makes hundreds of reads,
 // and parsing and writing the whole list for each of them was most of the time a click took on a big board.
@@ -64,11 +73,15 @@ export const heldRows = () => { flushRows(); return load(); };
 export const clearRows = () => { pendingRows = null; last = null; memoryRows = null; remove(KEYS.windowTimes, env.store()); };
 
 export const now = () => env.now();
+export const pause = ms => env.pause(ms); // the wait between two asks of a refused read; a test moves its clock here
 const jobsNow = () => { try { const n = Math.round(env.jobs()); return n > 0 ? n : 0; } catch { return 0; } }; // a count that cannot be read is 0: timing never throws into a click
 export function record(kind, what, ms, ok, jobs = jobsNow()) {
   if (!Number.isFinite(ms)) return;
   const at = env.wall();
-  pendingRows = trim([...load(), { at, kind, ms: Math.round(ms), jobs, ok: !!ok, what }]);
+  // The pending list is the window's own copy: a row is pushed on it, never the whole list copied for each call (a page change makes hundreds of calls).
+  if (!pendingRows) pendingRows = load().slice();
+  pendingRows.push({ at, kind, ms: Math.round(ms), jobs, ok: !!ok, what });
+  if (pendingRows.length > KEEP_ROWS) trimIn(pendingRows);
   if (!flushing) { flushing = true; env.after(flushRows, 250)?.unref?.(); }
 }
 

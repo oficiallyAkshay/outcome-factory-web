@@ -2,9 +2,12 @@
 // It touches no page state and no DOM (it reads the page's own address and the token meta tag once, when first asked).
 // `configure` lets a test give its own base, token and fetch.
 
-import { timeCall, flushTimes, startTimes } from './times.js';
+import { timeCall, flushTimes, startTimes, now, pause } from './times.js';
+import { READ_RETRY_MIN_MS, READ_RETRY_MAX_MS } from './timing.js';
+import * as away from './away.js';
+const READ_RETRY_TRIES = 6; // asks for one read, the first included: gives up after about 23 seconds, and the next read asks again
 
-let cfg = { base: undefined, token: undefined, fetch: undefined };
+let cfg = { base: undefined, token: undefined, fetch: undefined, retryReads: false };
 export const configure = (o = {}) => { cfg = { ...cfg, ...o }; };
 
 // The engine's address: ?api=<url> on the page, else the page's own origin ('').
@@ -29,6 +32,9 @@ async function renewed(r, used) {
 const call = async (url, init) => { const used = token(), r = await doFetch(url, init()); return (await renewed(r, used)) ? doFetch(url, init()) : r; };
 // The demo and the lessons fixture stand in for the engine here, never on globalThis.fetch (M13): they read the fetch in use and give
 // back one that wraps it.
+// A call from a part that builds its own request (the question chat): the token is read when the call is made, so a page whose engine
+// restarted sends the new one, and a 401 reads it again and sends once more.
+export const authedFetch = (url, init = {}) => call(url, () => ({ ...init, headers: auth(init.headers) }));
 export const currentFetch = () => cfg.fetch ?? globalThis.fetch.bind(globalThis);
 export const useFetch = f => { cfg = { ...cfg, fetch: f }; };
 
@@ -39,7 +45,21 @@ async function timed(method, path, run, opts) {
   const done = timeCall(method, path, opts);
   try { const r = await run(); done(); return r; } catch (e) { done({ error: e, status: e?.status }); throw e; }
 }
-export const get = (path, opts) => timed('GET', path, () => read(path), opts);
+// An engine that does not answer (no answer, 502, 503, 504) is away or restarting: the read is asked again, the waits doubling, and its time
+// runs from the first ask. Only the app's own page turns this on (`retryReads`); the span goes to core/away.js.
+const gone = e => e?.name !== 'AbortError' && (e?.status == null || e.status === 502 || e.status === 503 || e.status === 504);
+async function asking(path) {
+  const t0 = now();
+  for (let n = 0; ; n++) {
+    try { const r = await read(path); away.settled(true, now() - t0); return r; } catch (e) {
+      if (!gone(e)) throw e;
+      away.refused();
+      if (!cfg.retryReads || n + 1 >= READ_RETRY_TRIES) { away.settled(false, now() - t0); throw e; }
+      await pause(Math.min(READ_RETRY_MAX_MS, READ_RETRY_MIN_MS * 2 ** n));
+    }
+  }
+}
+export const get = (path, opts) => timed('GET', path, () => asking(path), opts);
 async function read(path) {
   const r = await call(`${base()}/api/${path}`, () => ({ cache: 'no-store', headers: auth() }));
   if (!r.ok) throw Object.assign(new Error(`${path}: HTTP ${r.status}`), { status: r.status, reason: await errorReason(r) });
@@ -119,13 +139,18 @@ export function noteEngine(version) {
 // Every ticket, a page at a time: an engine caps one read (500 by default), and a cut list drops questions.
 // The list stops at 20,000 rows; `cut` is true when a full page ended it, so the page can say the list is not whole.
 export async function allTickets({ short = false } = {}) {
+  const PAGES_AT_ONCE = 4;
   const out = [];
   Object.defineProperty(out, 'cut', { value: false, writable: true }); // not enumerable: the list still reads as a plain array
-  for (let off = 0; off < 20000; off += 500) {
-    const page = await get(`tickets?limit=500&offset=${off}${short ? '&closed=short' : ''}`);
-    out.push(...page);
-    if (page.length < 500) break;
-    if (off + 500 >= 20000) out.cut = true;
+  const read = off => get(`tickets?limit=500&offset=${off}${short ? '&closed=short' : ''}`);
+  // The pages are read PAGES_AT_ONCE together, not one after another: 19 pages in a row took 1.7 s on a board of 9,000 tickets. The rows join in
+  // order, and the list ends at the first page that is not full (a page read past the end is empty).
+  for (let off = 0; off < 20000;) {
+    const offs = []; for (let o = off; o < 20000 && offs.length < (off === 0 ? 1 : PAGES_AT_ONCE); o += 500) offs.push(o); // the first page alone: a small board asks for no more
+    const pages = await Promise.allSettled(offs.map(read)); // a page past the end is no loss: its answer is dropped, an error too
+    for (const r of pages) { if (r.status === 'rejected') throw r.reason; out.push(...r.value); if (r.value.length < 500) return out; }
+    off = offs[offs.length - 1] + 500;
+    if (off >= 20000) out.cut = true;
   }
   return out;
 }

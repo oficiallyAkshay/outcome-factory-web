@@ -103,13 +103,14 @@ export function buildViewModel(s) {
   const now = Date.now();
   const vm = { now, loaded: !!s.tickets, tv: s.tv, outs: s.outs, detail: s.sending ? { ...s.detail, [s.sending.t.id]: s.sending.d } : s.detail, runs: s.runs, ci: s.ci, why: s.why, metrics: s.metrics, lanes: s.lanes ?? [], laneCfg: s.laneCfg, next: s.next,
     stats: s.stats, config: s.config, meters: s.meters, meterHist: s.meterHist, roles: s.roles, integrations: s.integrations, lessons: s.lessons, qrows: s.qrows, ...perOutcome(s),
-    byId: byIdOf(s.tv), outById: outByIdOf(s.outs),
     // What the page knows that an outcome does not: the open questions, the answers being read, a paused factory.
     // slotWait: why a ticket marked in progress with no job waits for a slot (model/lanes.js), null when one is free.
     ctx: { asking: s.asking, reading: s.reading, ci: s.ci, paused: !!(s.config?.paused ?? s.stats?.paused), slotWait: slotWaitOf(s.laneCfg, s.stats), get urgent() { return vm.urgent; } },
     avgMs: typicalMs(s.stats?.claim_to_done) ?? s.stats?.claim_to_done?.last5?.avg_ms ?? null, slotsTotal: s.stats?.slots?.total ?? null };
-  vm.sheetCtx = { byId: vm.byId, lanes: vm.lanes, next: s.next, slots: s.stats?.slots ?? null }; // what a ticket's "why" sentence needs
   return lazy(vm, {
+    // The ticket and outcome maps are built when a page reads them (a read of 6,400 tickets made about 2 MB of map for the Home page that never asks).
+    byId: () => byIdOf(s.tv), outById: () => outByIdOf(s.outs),
+    sheetCtx: () => ({ byId: vm.byId, lanes: vm.lanes, next: s.next, slots: s.stats?.slots ?? null }), // what a ticket's "why" sentence needs
     // What changes what you see (SM4): one string over the model, so load() redraws for a check, a "why", a question row, a stat.
     key: () => [s.tv, s.runs, s.lanes, s.laneCfg, s.next, signMap(s.detail), signMap(s.waitWhy), signMap(s.why), signMap(s.ci), signMap(s.metrics), s.stats?.slots, s.stats?.heat ?? null, s.stats?.paused ?? null, s.stats?.machine ?? null, vm.avgMs,
       s.config, s.qrows, s.roles, s.integrations, s.lessons, s.gmsg, s.gundo?.id ?? null, s.live].map(sign).join('|'),

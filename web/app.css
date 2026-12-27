@@ -110,7 +110,7 @@ a { color:inherit; text-decoration:none; -webkit-user-drag:none } /* a press tha
 .btn.on { color:var(--ok); border-color:var(--ok-line) }
 .chip { display:inline-flex; align-items:center; gap:var(--s2); height:var(--h-sm); font-size:var(--t4); color:var(--dim); border:1px solid var(--line2); border-radius:var(--r-pill); padding:0 var(--s2); background:none; cursor:pointer } .chip:hover { background:var(--hover) } .chip[aria-pressed="true"] { color:var(--text); background:var(--lift-80); border-color:var(--lift-160) }
 .lnk { font-size:var(--t4); color:var(--dim); text-decoration:underline; text-decoration-color:var(--line2); text-underline-offset:3px; background:none; border:0; padding:0; cursor:pointer; justify-self:start }
-.lnk:hover { color:var(--text) }
+.lnk:hover { color:var(--text) } .lnk { position:relative } .lnk::after { content:''; position:absolute; inset:-4px -2px } /* a 24 px hit area round the text */
 .inp, textarea.inp { width:100%; height:var(--h-inp); border:1px solid var(--edge); background:var(--lift-25); border-radius:var(--r-sm); padding:0 var(--s3); font-size:var(--t3); color:var(--text) } .inp::placeholder { color:var(--faint) } .inp:hover { border-color:var(--edge-hi) } .inp:focus, .inp:focus-visible { outline:0; border-color:var(--acc); box-shadow:0 0 0 3px color-mix(in srgb, var(--acc) 16%, transparent) }
 .inp.big { font-size:var(--t2); font-weight:var(--w-med); letter-spacing:-.01em }
 textarea.inp { resize:vertical; height:auto; min-height:56px; padding:var(--s2) var(--s3) }
@@ -154,8 +154,8 @@ textarea.inp { resize:vertical; height:auto; min-height:56px; padding:var(--s2) 
 .phead { padding:var(--s5) var(--s6) 0; display:grid; gap:var(--s3) }
 .phead h1 { margin:0; font-size:var(--t1); font-weight:var(--w-semi); letter-spacing:-.02em; line-height:1.2 }
 .phead .pr { display:flex; gap:var(--s3); align-items:center; font-size:var(--t4); color:var(--muted); flex-wrap:wrap } .phead .pr b { color:var(--text); font-weight:var(--w-med) }
-.ptabs { display:flex; gap:var(--s5); padding:var(--s4) var(--s6) 0; border-bottom:1px solid var(--line); position:sticky; top:0; background:var(--win); z-index:var(--z-lift) }
-.ptabs a { font-weight:var(--w-med); color:var(--muted); padding:0 0 var(--s3); border-bottom:2px solid transparent } .ptabs a[aria-current="page"] { color:var(--text); border-color:var(--acc) } .ptabs a span { font-size:var(--t5); color:var(--faint); margin-left:var(--s1); font-weight:400 }
+.ptabs { display:flex; flex:none; overflow-x:auto; scrollbar-width:none; gap:var(--s5); padding:var(--s4) var(--s6) 0; border-bottom:1px solid var(--line); position:sticky; top:0; background:var(--win); z-index:var(--z-lift) }
+.ptabs a { white-space:nowrap; flex:none; font-weight:var(--w-med); color:var(--muted); padding:0 0 var(--s3); border-bottom:2px solid transparent } .ptabs a[aria-current="page"] { color:var(--text); border-color:var(--acc) } .ptabs a span { font-size:var(--t5); color:var(--faint); margin-left:var(--s1); font-weight:400 }
 .body { padding:var(--s5) var(--s6) var(--s6); display:grid; gap:var(--s6); align-content:start }
 .ov { display:grid; grid-template-columns:minmax(0,1fr) 296px; gap:var(--s6); align-items:start }
 .col { display:grid; gap:var(--s6); align-content:start; min-width:0 }
@@ -221,7 +221,7 @@ td.sel, th.sel { background:var(--hover) }
 .inbox .it .k { font-size:var(--t4); color:var(--muted); display:flex; justify-content:space-between } .inbox .it .q { font-size:var(--t3); line-height:1.35 } .inbox .it .o { font-size:var(--t4); color:var(--faint) }
 .goal { display:grid; grid-template-columns:1fr auto; gap:var(--s1) var(--s5); padding:var(--s3) var(--s4); border:1px solid var(--line); border-radius:var(--r); background:var(--surf) }
 .goal .o { font-size:var(--t4); color:var(--muted) } .goal .o b { color:var(--text); font-weight:var(--w-med) }
-.dq h1 { font-weight:var(--w-med); font-size:var(--t1); margin:0; letter-spacing:-.01em; line-height:1.25 } .ctx { color:var(--dim); margin-top:var(--s2); max-width:860px; white-space:pre-wrap }
+.dq h1 { font-weight:var(--w-med); font-size:var(--t1); margin:0; letter-spacing:-.01em; line-height:1.25 } .ctx { color:var(--dim); margin-top:var(--s2); max-width:72ch; white-space:pre-wrap }
 .att { display:flex; flex-wrap:wrap; gap:var(--s2); margin-top:var(--s3); align-items:center } .att img { border:1px solid var(--line); border-radius:var(--r) }
 .qpic { margin:0; display:flex; flex-direction:column; align-items:start; gap:var(--s1); color:var(--dim) } .qpic img { border:1px solid var(--line); border-radius:8px }
 .opts { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:var(--s3) }
@@ -356,7 +356,7 @@ b, strong, th { font-weight:var(--w-med) }
 .dwl { display:grid; gap:var(--s2) }
 .dw { border:1px solid var(--line); border-radius:var(--r); background:var(--surf); transition:border-color .15s }
 .dw:hover { border-color:var(--line2) }
-.dw > summary { list-style:none; cursor:pointer; display:grid; grid-template-columns:18px minmax(14em,1fr) minmax(0,max-content) auto auto; gap:var(--s3); align-items:start; padding:var(--s3) var(--s4); font-size:var(--t2); line-height:1.45 }
+.dw > summary { list-style:none; cursor:pointer; display:grid; grid-template-columns:18px minmax(8em,1fr) minmax(min-content,max-content) auto auto; gap:var(--s3); align-items:start; padding:var(--s3) var(--s4); font-size:var(--t2); line-height:1.45 }
 .dw > summary::-webkit-details-marker { display:none }
 /* The done report's lines keep their tick (views/report.js); an outcome's own lines draw the card's mark. */
 .dw .tick { width:18px; height:18px; border-radius:5px; border:1.5px solid var(--faint); margin-top:1px; position:relative }
@@ -379,7 +379,7 @@ b, strong, th { font-weight:var(--w-med) }
 .dw-f { margin:0; display:grid; grid-template-columns:repeat(auto-fit, minmax(9em, 1fr)); gap:var(--s3) }
 .dw-f dt { font-size:var(--t4); color:var(--faint) } .dw-f dd { margin:var(--s0) 0 0; font-size:var(--t3); color:var(--text) }
 .dw.met .dw-s { color:var(--ok) } .dw.gap .dw-s { color:var(--muted) }
-.dw .val { font-size:var(--t4); color:var(--text); white-space:normal; max-width:26em; text-align:right; text-wrap:pretty; margin-top:var(--s0) } .dw .val span { color:var(--faint) }
+.dw .val { font-size:var(--t4); color:var(--text); white-space:normal; max-width:26em; text-align:right; text-wrap:pretty; margin-top:var(--s0) } .dw .val span { color:var(--faint); white-space:nowrap }
 .dw-b { padding:0 var(--s4) var(--s4) calc(var(--s4) + 18px + var(--s3)); display:grid; gap:var(--s3) }
 .dw-b p { margin:0; font-size:var(--t3); color:var(--muted); line-height:1.5 } .dw-b p b { color:var(--text); font-weight:var(--w-med) }
 .dw-t { display:grid; gap:var(--s0) }
@@ -503,8 +503,9 @@ html.rz-drag .gside { animation:none }
 .md-t { overflow-x:auto } .md table { border-collapse:collapse; font-size:var(--t4) } .md :is(th, td) { border:1px solid var(--line); padding:var(--s1) var(--s2); text-align:left; vertical-align:top; min-width:64px; overflow-wrap:normal } .md th { color:var(--text); font-weight:var(--w-med) }
 
 /* The header's cell strip (slot-cells.js): one square for each local and remote cell, filled while a run holds it. */
-.tb-cells { position:relative; display:flex; align-items:center; gap:var(--s3); font-size:var(--t4); color:var(--dim); white-space:nowrap; font-variant-numeric:tabular-nums; outline:none; -webkit-app-region:no-drag }
+.tb-cells { position:relative; display:flex; align-items:center; min-height:24px; gap:var(--s3); font-size:var(--t4); color:var(--dim); white-space:nowrap; font-variant-numeric:tabular-nums; outline:none; -webkit-app-region:no-drag }
 .tb-cells[hidden] { display:none }
+@media (max-width:600px) { .tb-cells-g > .tb-cell { display:none } } /* a narrow window keeps each group's count; the list opens the cells */
 .tb-cells-g { display:flex; align-items:center; gap:var(--s1) } .tb-cells-n { margin-right:var(--s1) } .tb-cells-c { margin-left:var(--s1) }
 .tb-cells { --cell:12px; --cell-min:12px; --r-cell:2px }
 .tb-cell { width:var(--cell); height:var(--cell); border-radius:var(--r-cell); border:1px solid var(--line3); box-sizing:border-box; flex:none; display:inline-block }

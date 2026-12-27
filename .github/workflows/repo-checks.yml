@@ -46,7 +46,7 @@ jobs:
       # public CI. The leak scan of the repository's own files, scripts/leak-scan.mjs, stays in the gate job.
       - name: spillproof
         if: ${{ !cancelled() }}
-        uses: oficiallyAkshay/spillproof@0d75456e6d075f2447c77567db00dee024f2349d # v0.3.1
+        uses: oficiallyAkshay/spillproof@ab70fbb6ce53da212970f7d22e8e0d5318c9770c # v0.3.3
 
       # Blocks a hole this pull request adds: the head's holes against the base's. A hole already on the base branch does not.
       - name: osv-scanner

@@ -15,7 +15,8 @@ import { newestVersion } from './model/update.js';
 import { ticketPageHtml, ticketModalHtml, sheetHtml } from './views/sheet.js';
 import { paneHtml, paneOn } from './views/pane.js';
 import { needsHtml, askNodeHtml } from './views/question.js';
-import { graphHtml } from './views/graph-chrome.js';
+import { graphHtml, graphLoadingHtml } from './views/graph-chrome.js';
+import { rowOf } from './model/lanes.js';
 import { learningHtml } from './views/learning.js';
 import { railHtml } from './views/rail.js';
 import { headHtml, ticketsHtml, overviewHtml, closeTools, chatHtml } from './views/outcome.js';
@@ -172,7 +173,7 @@ function drawPage() {
   else if (S.r.view === 'ticket') html = vm.loaded ? ticketPageHtml(vm.detail[S.r.ticket], { id: S.r.ticket, t: vm.byId[S.r.ticket], now: vm.now, ctx: vm.sheetCtx, note: S.note, why: vm.why[S.r.ticket], redo: S.redo ?? {}, ci: vm.ci?.[S.r.ticket] ?? null, api: base(), docs: S.docs, play: S.play, preview: S.preview, render: paneOn(globalThis.location?.search) ? paneHtml : sheetHtml }) : loadingHtml();
   else if (S.r.view === 'needs') html = !vm.loaded ? loadingHtml() : needsHtml(vm.asks, { sel: S.r.ticket, detail: vm.detail, pick: pickOf(S.r.ticket), draft: S.draft[S.r.ticket] ?? '', note: !!S.noteOpen[S.r.ticket], sent: S.sent?.id === S.r.ticket ? S.sent : null, answered: vm.answered, api: base(), now: vm.now, copied: S.copied, browse: vm.openIds, docs: S.docs, tabs: S.roundTab, attach: attachView(), mic: micFor('p-ans'), preview: S.preview });
   else if (S.r.view === 'home') html = homePage(vm);
-  else if (S.r.view === 'graph') html = outs ? graphHtml(vm.graph, graphOpts(vm)) + graphSideHtml(vm) : loadingHtml();
+  else if (S.r.view === 'graph') html = outs ? graphHtml(vm.graph, graphOpts(vm)) + graphSideHtml(vm) : graphLoadingHtml();
   else if (S.r.view === 'learning') html = S.missing.has('lessons') ? tooOldHtml('lessons', S.engine) : learningHtml(vm.lessons, { sel: S.lesson, now: vm.now, tab: S.ltab, scope: S.lscope, edit: S.ledit, msg: S.lmsg, busy: S.lbusy, run: runOf });
   else if (S.r.view === 'setup') html = setupHtml({ page: S.setup, stats: vm.stats, config: vm.config, cells: S.cells, cellsWant: S.cellsWant, roles: vm.roles, integrations: vm.integrations, name: savedName(), accent: savedAccent(), pending: S.pending, msg: S.smsg, app: S.app ?? null, shareOpen: !!S.shareOpen, now: vm.now, laneCfg: vm.laneCfg, lanesRead: !!S.tickets, ldraft: S.ldraft, statuses: S.statuses, sdraft: S.sdraft, whisperSetup: S.whisperSetup, push: S.push });
   const modal = S.tmodal && S.r.ticket; // the wide ticket view is part of the one string, so a skipped write never doubles or strands it
@@ -267,12 +268,12 @@ const graphEdits = g => (S.gnest || !g ? {} : { onUnlink: l => call('graph:unlin
 const attachView = () => ({ items: S.attach, menu: S.attachMenu, drag: S.attachDrag, msg: S.attachMsg, grab: canGrab(), voice: canVoice(), rec: S.voice, play: S.play, now: Date.now() });
 function graphOpts(vm) {
   const { selO } = vm.graphView;
-  return { sel: S.r.ticket, msg: S.gmsg, msgWhy: S.gmsgWhy, sign: S.gsign, search: S.gfind ?? null, hits: vm.hits, findAt: S.gfindAt, ws: S.r.ws ?? null, wsPause: vm.pause, wsSlots: S.r.ws ? streamSlots(S.laneCfg, S.r.ws, S.stats) : null, slotsOf: id => streamSlots(S.laneCfg, id, S.stats), pending: S.pending, tap: S.ghTap, nums: S.nums, hideDone: !!S.hideDone[S.r.ws ?? ''], meters: S.missing.has('meters') ? null : S.meterOn, arrange: arrangeOf(gscope()), undo: S.gundo?.text ?? null,
+  return { sel: S.r.ticket, msg: S.gmsg, msgWhy: S.gmsgWhy, sign: S.gsign, search: S.gfind ?? null, hits: vm.hits, findAt: S.gfindAt, ws: S.r.ws ?? null, wsPause: vm.pause, wsSlots: S.r.ws ? streamSlots(S.laneCfg, S.r.ws, S.stats) : null, slotsOf: id => streamSlots(S.laneCfg, id, S.stats), pending: S.pending, tap: S.ghTap, nums: S.nums, hideDone: !!S.hideDone[S.r.ws ?? ''], read: S.readDone, anyDone: vm.outs.some(o => o.reached), ownDone: S.r.ws && S.laneCfg?.lanes ? vm.outs.some(o => o.reached && rowOf(S.laneCfg, { lane: o.head?.lane ?? null }) === S.r.ws) : vm.outs.some(o => o.reached), meters: S.missing.has('meters') ? null : S.meterOn, arrange: arrangeOf(gscope()), undo: S.gundo?.text ?? null,
     sheet: S.r.ticket && !selO && !vm.outById[S.r.ticket] ? sheetFor(S.r.ticket, false, vm) : '' };
 }
 // The mic of one answer or goal field: null where nothing can hear it (a browser, an older app), else that field's dictation.
 const micFor = fid => (!canDictate() ? null : S.dict?.fid === fid ? { state: S.dict.state, why: S.dict.why ?? null } : { state: null });
-const previewKey = id => JSON.stringify(S.preview[id] ?? null) + JSON.stringify(openQuestion(S.detail[id]?.entries ?? [])?.body?.preview ?? null);
+const previewKey = id => JSON.stringify(S.preview[id] ?? null) + JSON.stringify(S.preview[`si:${id}`] ?? null) + JSON.stringify(openQuestion(S.detail[id]?.entries ?? [])?.body?.cause ?? null) + JSON.stringify(openQuestion(S.detail[id]?.entries ?? [])?.body?.preview ?? null);
 const micKey = fid => (S.dict?.fid === fid ? `${S.dict.state}:${S.dict.why ?? ''}` : '');
 // What opens beside a node: the question of the picked node when it asks you.
 function graphOverlay(vm) {

@@ -167,20 +167,20 @@ const holdsWhole = () => holding() && board.whole() && (!live || live.connected(
 export function applyHeld(row) {
   if (asleep()) { board.gap(); return false; } // a sleeping window draws nothing: it reads in full when it wakes
   if (!holding() || !board.apply(row)) return false;
-  // The first row of a burst shows at once; the rows that follow wait and show together, one rebuild each ROWS_MS, and never while a press is down
+  // The first row of a burst shows at once; the rows that follow wait and show together, one rebuild each rowsGap(), and never while a press is down
   // (a click is being handled: the rebuild would move what is under the pointer). A full read rebuilds from the held board too, so nothing is lost.
-  if (rowsTimer || pressed() || burst() >= BURST_ROWS) { rowsTimer ??= startRowsTimer(); return true; }
+  if (rowsTimer || pressed() || burst() >= BURST_ROWS || Date.now() - rebuiltAt < rowsGap() - ROWS_MIN_MS) { rowsTimer ??= startRowsTimer(); return true; }
   rebuildRows();
   return true;
 }
-const ROWS_MS = 250, BURST_ROWS = 5; // a rebuild at most each ROWS_MS once BURST_ROWS rows came inside that time
-let rowsTimer = null, recent = [];
-const burst = () => { const t = Date.now(); recent = recent.filter(x => t - x < ROWS_MS); recent.push(t); return recent.length; };
-function rebuildRows() { placeRows(board.rows); fillShort(); derive(); invalidate(); }
+// Rebuilds of a big board allocate tens of megabytes: space them by board size (250 ms small, 1.5 s at 6,400 tickets).
+const ROWS_MIN_MS = 250, ROWS_MAX_MS = 1500, BURST_ROWS = 5; let recent = [], rowsTimer = null, rebuiltAt = 0;
+const burst = () => { const t = Date.now(); recent = recent.filter(x => t - x < ROWS_MIN_MS); recent.push(t); return recent.length; };
+const rowsGap = () => Math.min(ROWS_MAX_MS, Math.max(ROWS_MIN_MS, Math.round((S.tickets?.length ?? 0) / 4)));
+function rebuildRows() { rebuiltAt = Date.now(); placeRows(board.rows); fillShort(); derive(); invalidate(); }
 function startRowsTimer() {
-  const t = setTimeout(() => { rowsTimer = null; if (asleep()) return; if (pressed()) { rowsTimer = startRowsTimer(); return; } rebuildRows(); }, ROWS_MS);
-  t.unref?.();
-  return t;
+  const t = setTimeout(() => { rowsTimer = null; if (asleep()) return; if (pressed()) { rowsTimer = startRowsTimer(); return; } rebuildRows(); }, rowsGap());
+  t.unref?.(); return t;
 }
 export function heldGap() { board.gap(); }
 

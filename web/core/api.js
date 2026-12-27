@@ -2,9 +2,12 @@
 // It touches no page state and no DOM (it reads the page's own address and the token meta tag once, when first asked).
 // `configure` lets a test give its own base, token and fetch.
 
-import { timeCall, flushTimes, startTimes } from './times.js';
+import { timeCall, flushTimes, startTimes, now, pause } from './times.js';
+import { READ_RETRY_MIN_MS, READ_RETRY_MAX_MS } from './timing.js';
+import * as away from './away.js';
+const READ_RETRY_TRIES = 6; // asks for one read, the first included: gives up after about 23 seconds, and the next read asks again
 
-let cfg = { base: undefined, token: undefined, fetch: undefined };
+let cfg = { base: undefined, token: undefined, fetch: undefined, retryReads: false };
 export const configure = (o = {}) => { cfg = { ...cfg, ...o }; };
 
 // The engine's address: ?api=<url> on the page, else the page's own origin ('').
@@ -42,7 +45,21 @@ async function timed(method, path, run, opts) {
   const done = timeCall(method, path, opts);
   try { const r = await run(); done(); return r; } catch (e) { done({ error: e, status: e?.status }); throw e; }
 }
-export const get = (path, opts) => timed('GET', path, () => read(path), opts);
+// An engine that does not answer (no answer, 502, 503, 504) is away or restarting: the read is asked again, the waits doubling, and its time
+// runs from the first ask. Only the app's own page turns this on (`retryReads`); the span goes to core/away.js.
+const gone = e => e?.name !== 'AbortError' && (e?.status == null || e.status === 502 || e.status === 503 || e.status === 504);
+async function asking(path) {
+  const t0 = now();
+  for (let n = 0; ; n++) {
+    try { const r = await read(path); away.settled(true, now() - t0); return r; } catch (e) {
+      if (!gone(e)) throw e;
+      away.refused();
+      if (!cfg.retryReads || n + 1 >= READ_RETRY_TRIES) { away.settled(false, now() - t0); throw e; }
+      await pause(Math.min(READ_RETRY_MAX_MS, READ_RETRY_MIN_MS * 2 ** n));
+    }
+  }
+}
+export const get = (path, opts) => timed('GET', path, () => asking(path), opts);
 async function read(path) {
   const r = await call(`${base()}/api/${path}`, () => ({ cache: 'no-store', headers: auth() }));
   if (!r.ok) throw Object.assign(new Error(`${path}: HTTP ${r.status}`), { status: r.status, reason: await errorReason(r) });

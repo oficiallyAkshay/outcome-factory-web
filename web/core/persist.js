@@ -16,7 +16,6 @@ export const KEYS = Object.freeze({
   meters: 'of.meters', // '0' hides the machine meters on the graph
   meterRemote: 'of.meterremote', // the other machine's name, when the last read of the meters had one: its row is held before the first read
   hideDone: 'of.hidedone', // { workstream: true } the graphs that hide done outcomes ('' is All outcomes)
-  deps: 'of.deps', // '1' shows the proposed waits from local/deps.json
   paneW: 'of.paneW', // { view: share } a resized pane's width as a share of the window (old px values are converted)
   lastVersion: 'of.lastversion', // the engine version this install last opened, so What's new shows once per update
   lastWs: 'of.lastws', // the work stream whose graph was opened last, for a graph address with none

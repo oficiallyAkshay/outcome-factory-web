@@ -354,8 +354,6 @@ export function startLive(params = new URLSearchParams(globalThis.location?.sear
   live.connect();
   return live;
 }
-// Proposed waits: a local file that previews ordering by a graph. Absent is the usual case. The demo reads no file: it makes no request beyond the page files.
-export const loadDeps = (params = new URLSearchParams(globalThis.location?.search ?? '')) => params.has('demo') ? Promise.resolve() : globalThis.fetch('local/deps.json').then(r => (r.ok ? r.json() : null)).then(d => { if (d) { S.deps = d; derive(); invalidate(); } }).catch(() => {});
 // A running ticket's "for 12 min" is time-derived: the page redraws now and then, but only while a run is running (L5). The timer is
 // started when a read finds a running run and stopped when none is left; nothing ticks on an idle board.
 let clock = null;

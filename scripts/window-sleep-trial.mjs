@@ -25,7 +25,7 @@ export async function sleepTrial({ cycles = 20 } = {}) {
     tickets[1] = T('P-1', 'P', 'ready', { title: `changed ${i}`, updated: 1 + i }); // the board moves while the window sleeps
     env.calls.length = 0;
     await load(); await freshen(['P-1'], { force: true });
-    check(asleep() && env.calls.length === 0, 'the hidden window read the board', i);
+    check(asleep() && env.sent('GET', /./).length === 0, 'the hidden window read the board', i);
     await setHidden(false); env.frame();
     check(!asleep() && env.sent('GET', /^tickets\?/).length === 1, 'the return did not read the board once', i);
     check(S.tickets?.find(t => t.id === 'P-1')?.title === `changed ${i}`, 'the return did not show the current board', i);

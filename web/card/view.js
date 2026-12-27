@@ -9,7 +9,7 @@ import { plural } from '../model/words.js';
 import { shareIcon, signSvg } from '../ui/icons.js';
 import { loosens } from '../model/proof-edit.js';
 import { factsHtml } from './proof-facts.js';
-import { newest } from './newest.js';
+import { newest, windowEnd } from './newest.js';
 import { urgentMarkHtml } from '../ui/urgent-mark.js';
 
 // What a cell's hover says last: the next thing you can do, or what the ticket waits on.
@@ -270,7 +270,7 @@ function pcHtml(sp, body, xs, need, now, pending, cut, wait, hold = cut) {
     const say = x.kind === 'value' ? `${sayWord(sp, x.value)} · ${etAt(x.made)} Eastern · ${ok ? 'passed' : 'missed'}${manual(x)}` : `${NOTE[x.kind]} · ${etAt(x.made)} Eastern · ${x.reason || 'no reason given'}`;
     return { at: x.made, v: num ? x.value : typeof x.value === 'boolean' ? +x.value : null, kind: x.kind === 'value' ? (ok ? 'ok' : 'no') : x.kind === 'skipped' ? 'skip' : 'un', manual: !!x.manual, say, word: x.kind === 'value' ? valueWord(sp, x.value) : x.kind };
   });
-  const spec = { form, goal: t === 'yes' ? null : t.number, limit: t === 'yes' ? 'yes' : inUnit(t.number, t.unit, true), cmp: t === 'yes' ? '=' : t.comparison, pts, need: Math.max(0, need), pending: !!pending, wait: wait || '', end: sp.window && charted(sp) ? Math.max(windowEnd(sp, xs, now, hold), xs.at(-1)?.made ?? 0) : null, now, cutSince: cut != null ? etAt(cut) : null };
+  const spec = { form, goal: t === 'yes' ? null : t.number, limit: t === 'yes' ? 'yes' : inUnit(t.number, t.unit, true), cmp: t === 'yes' ? '=' : t.comparison, pts, need: Math.max(0, need), pending: !!pending, wait: wait || '', end: sp.window && charted(sp) ? Math.max(windowEnd(sp, xs, now, hold, meets), xs.at(-1)?.made ?? 0) : null, now, cutSince: cut != null ? etAt(cut) : null };
   const label = `${plural(pts.length, 'reading')} against ${targetOf(t)}. Use the left and right arrow keys to read each.`;
   return `<span class="lc-pc" data-pc="${esc(JSON.stringify(spec))}" role="group" aria-label="${esc(label)}" tabindex="0"><span class="pc-draw" aria-hidden="true"></span><span class="pc-fb">${body}</span><span class="pc-read" aria-live="polite"></span></span>`;
 }

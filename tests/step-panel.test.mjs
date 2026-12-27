@@ -33,6 +33,12 @@ test('the panel\'s html is the same one second later, on every tab', t => {
   }
 });
 
+test('a check the engine gives no phase for waits for its turn: no light turns and no word says it is read now', () => {
+  const l = { ...line(), card: { ...line().card, next: { kind: 'running', at: d(19) } } };
+  for (const h of [stepPanelHtml(l), stepPanelHtml(l, { tab: 'timeline' }), markHtml(l)]) assert.doesNotMatch(h, /oc-fp run |Checking now/);
+  assert.match(stepPanelHtml(l), /Queued/);
+});
+
 test('the timeline says when it was checked, how often and what the check does now, as the Proof tab does', () => {
   const h = stepPanelHtml({ ...line(), card: { ...line().card, next: { kind: 'running', phase: 'queued' } } }, { tab: 'timeline' });
   assert.match(h, /lx-meta/); assert.match(h, /Queued/);
@@ -41,7 +47,7 @@ test('the timeline says when it was checked, how often and what the check does n
 test('the ring: golden while a check reads, grey and still while one waits for its turn, none otherwise', () => {
   const l = next => ({ ...line(), card: { ...line().card, next } });
   const cls = h => h.match(/class="oc-fp ([a-z -]+)"/)[1];
-  for (const [next, ring] of [[{ kind: 'running', phase: 'running' }, 'run'], [{ kind: 'running' }, 'run'], [{ kind: 'running', phase: 'queued' }, 'queue'], [{ kind: 'running', phase: 'held' }, 'queue'], [{ kind: 'running', holds: 'the run is off' }, 'queue']]) {
+  for (const [next, ring] of [[{ kind: 'running', phase: 'running' }, 'run'], [{ kind: 'running' }, 'queue'], [{ kind: 'running', phase: 'queued' }, 'queue'], [{ kind: 'running', phase: 'held' }, 'queue'], [{ kind: 'running', holds: 'the run is off' }, 'queue']]) {
     for (const h of [stepPanelHtml(l(next)), markHtml(l(next))]) {
       assert.equal(cls(h), `${ring} fp-wait`, JSON.stringify(next));
       assert.match(h, /<svg class="lx-ring"/);

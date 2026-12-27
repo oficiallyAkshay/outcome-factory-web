@@ -119,4 +119,5 @@ test('an address for a ticket that holds no open question says so and leads to o
   assert.match(html, /This question is not open/);
   assert.match(html, /OF-99 has no question/);
   assert.match(html, /href="#\/needs\/OF-7"/);
+  assert.match(html, /data-chat="OF-99"[^>]* data-readonly/, 'a closed question\'s chat stays there to read');
 });

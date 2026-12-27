@@ -78,7 +78,7 @@ export function needsHtml(list, { sel, detail, pick, draft = '', sent, note = fa
   let main;
   if (ans) main = answeredHtml(ans, open, link, !rail);
   else if (!open.length) main = '<div class="center calm"><h2>Nothing waits for you</h2><p>The factory asks here when a ticket needs your call.</p><a class="btn lg" href="#/home">Back to Home</a></div>';
-  else if (!a) main = `<div class="center calm"><h2>This question is not open</h2><p>${esc(sel ?? '')} has no question that waits for you now.</p><a class="btn lg" href="${link(open[0].t.id)}">Show the oldest open question</a></div>`;
+  else if (!a) main = `<div class="center calm"><h2>This question is not open</h2><p>${esc(sel ?? '')} has no question that waits for you now.</p><a class="btn lg" href="${link(open[0].t.id)}">Show the oldest open question</a>${sel ? qChatHtml({ t: { id: sel, title: sel } }, { closed: true }) : ''}</div>`;
   else if (!detail[a.t.id]) main = '<div class="body"><div class="skel" style="width:50%;height:20px"></div><div class="skel" style="width:80%"></div></div>';
   else main = decisionHtml(a, { pick, draft, sent, note, d: detail[a.t.id], api, graph: !rail, copied, pos, docs, tab: tabs[a.t.id], attach, mic, preview });
   // The question is drawn alone: no inbox of other questions beside it (Previous and Next walk them).

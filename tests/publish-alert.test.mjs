@@ -78,3 +78,8 @@ test('the app and the page workflows both run the alert with their own name and 
   assert.match(read('.github/workflows/app.yml'), /alert:\n[\s\S]*actions: read[\s\S]*RUN_ID: \$\{\{ github\.run_id \}\}[\s\S]*publish-alert\.sh "\$RESULT" app/);
   assert.match(read('.github/workflows/page.yml'), /actions: read[\s\S]*RUN_ID: \$\{\{ github\.run_id \}\}[\s\S]*publish-alert\.sh "\$RESULT"/);
 });
+
+test('a failed record run opens the record issue', () => {
+  const calls = run('failure', '', ['record']);
+  assert.match(calls.join('\n'), /issue create[\s\S]*The merge record is failing on main/);
+});

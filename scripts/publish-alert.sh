@@ -11,7 +11,8 @@ set -eu
 case "${2:-page}" in
   page) title="The front-end publish is failing on main"; what="page"; effect="installs keep the front end they have and a merged change does not reach them" ;;
   app) title="The app release is failing on main"; what="app"; effect="installs keep the app they have and a merged change to the app does not reach them" ;;
-  *) echo "usage: $0 failure|success [page|app]" >&2; exit 2 ;;
+  record) title="The merge record is failing on main"; what="record"; effect="a merged change is not counted in the engine's release" ;;
+  *) echo "usage: $0 failure|success [page|app|record]" >&2; exit 2 ;;
 esac
 open=$(gh issue list -R "$REPO" --state open --search "\"$title\" in:title" --json number,title \
   -q ".[] | select(.title == \"$title\") | .number" | head -n 1)

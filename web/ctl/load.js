@@ -6,13 +6,13 @@ import { derive } from '../core/model.js';
 import { send as toApp, TYPES } from '../core/bridge.js';
 import { createLive } from '../core/live.js';
 import { settleRoute } from '../core/router.js';
-import { KEYS, kept, set as keep } from '../core/persist.js';
+import { KEYS, kept, set as keep, remove as unkeep } from '../core/persist.js';
 import { START_TIMEOUT_MS, RUNNING_DRAW_MS, METRICS_TTL_MS, METERS_MS, METERS_LATE_MS } from '../core/timing.js';
 import { history, machineNames } from '../model/meters.js'; import { slimDetail } from './slim.js';
 import { asCancelled, withLineReads } from '../model/tickets.js';
 import { finished } from '../model/report.js';
 import { splitWaits, withOpenQuestions, openQuestion } from '../model/questions.js';
-import { snapPack, snapUnpack, snapFits } from '../model/status.js';
+import { snapPack, snapUnpack, snapFits, snapSmall, madeUp } from '../model/status.js';
 import { normalizeLanes, inOrder } from '../model/lanes.js';
 import { lanesDirty } from '../model/setup.js';
 import { viewModel } from '../core/vm.js';
@@ -49,7 +49,10 @@ let snapAt = 0, snapTimer = null;
 const writeSnap = () => {
   snapTimer = null; snapAt = performance.now();
   const board = { tickets: S.tickets, lanes: S.lanesRaw, next: S.next, runs: S.runs, stats: S.stats };
-  if (snapFits(board)) keep(KEYS.snapshot, snapPack(board, S.lastOk)); // a board past the store's size is never written: the store refuses it, and its text is tens of megabytes
+  // A board past the store's size is never written whole: the store refuses it, and its text is tens of megabytes. It keeps the open work
+  // instead (the open outcomes and their tickets), so a restart draws the last real graph at once; the full read fills in the history.
+  if (snapFits(board)) keep(KEYS.snapshot, snapPack(board, S.lastOk));
+  else { const small = { ...board, tickets: snapSmall(S.tickets) }; if (snapFits(small)) keep(KEYS.snapshot, snapPack(small, S.lastOk)); else unkeep(KEYS.snapshot); }
 };
 const saveSnap = () => {
   const wait = snapAt + SNAP_EVERY_MS - performance.now();
@@ -59,6 +62,7 @@ const saveSnap = () => {
 export function restoreSnapshot() {
   const snap = snapUnpack(kept(KEYS.snapshot));
   if (!snap) return false;
+  if (madeUp(snap.tickets)) { unkeep(KEYS.snapshot); return false; } // a demo or samples board an older page saved is never the real board
   S.tickets = snap.tickets.map(asCancelled); S.lanesRaw = snap.lanes; ({ legacy: S.lanes, cfg: S.laneCfg } = normalizeLanes(snap.lanes));
   S.next = snap.next ?? []; S.runs = snap.runs ?? []; S.stats = snap.stats ?? null; S.lastOk = snap.at;
   derive();
@@ -121,7 +125,7 @@ async function run() {
   // The engine's open questions: the one truth for which waiting ticket asks you (a waiting ticket may only wait on a merge).
   S.asking = sameSet(S.asking, qs.status === 'fulfilled' && Array.isArray(qs.value) ? qs.value.map(q => q.ticket) : null);
   S.qrows = qs.status === 'fulfilled' && Array.isArray(qs.value) ? qs.value : null;
-  S.error = null; S.lastOk = Date.now();
+  S.error = null; S.lastOk = Date.now(); S.readDone = true; // a read has finished: only now may the graph say it is empty
   if (live?.connected()) live.stopPolling(); // the open stream carries the changes again
   if (S.live === 'offline' || S.live === 'loading') setLive(live?.connected() ? 'live' : 'polling');
   derive();
@@ -132,7 +136,7 @@ async function run() {
   // alone (splitWaits), so the tickets and outcomes of the first derive stand and only the view model is built again: a board of 6,400 tickets
   // built every outcome twice for each read, and the second build was the same answer.
   if (S.asking) touch(); else derive();
-  if (S.r.view === 'ticket' || (S.r.view === 'graph' && !S.r.ws)) settleRoute(); // and a graph address gets its workstream // a ticket page of an outcome that now exists opens on the outcome
+  if (S.r.view === 'ticket' || S.r.view === 'graph') settleRoute(); // and a graph address gets its workstream // a ticket page of an outcome that now exists opens on the outcome
   const now = viewModel().key; // the view model's signature: anything that changes what you see
   if (now !== sig) { sig = now; saveSnap(); invalidate(); } else invalidate('bar');
   warmGraph();

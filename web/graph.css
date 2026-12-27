@@ -681,3 +681,17 @@
 .micnote .lnk { color:var(--acc); text-decoration:none; font-weight:var(--w-med) }
 /* The question's preview: its button row under the id; a failed start puts its reason and the output under the buttons. */
 .qpv { margin-bottom:var(--s3); display:flex; flex-wrap:wrap; align-items:center; gap:var(--s2); margin-top:var(--s3) } .qpv .msg-err, .qpv .qd { flex-basis:100%; margin:0 } .qpv .pvout { max-height:160px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere }
+
+/* The graph before its first card: placeholders in the shape of the graph (a workstream's head, then outcome cards at their real width, CARD.outcome in
+   graph/layout.js), under the real tools. A drawn canvas (.painted) takes its place. Still under reduced motion (app.css .skel). */
+.gskel { position:absolute; inset:0; overflow:hidden; padding-top:calc(var(--bar-h) + 96px); display:grid; align-content:start; background:var(--win); z-index:var(--z-raised); pointer-events:none }
+.gcanvas.painted ~ .gskel { display:none }
+.gsk-lane { display:flex; gap:var(--s4); align-items:flex-start; padding:var(--s4); border-top:1px solid var(--line) }
+.gsk-h { flex:none; width:168px; display:grid; gap:var(--s2) }
+.gsk-cards { display:flex; flex-wrap:wrap; gap:24px; min-width:0 }
+.gsk-c { box-sizing:border-box; width:420px; max-width:100%; height:132px; padding:var(--s3); display:grid; align-content:start; gap:var(--s2); border:1px solid var(--line); border-radius:var(--r); background:var(--bg) }
+.gsk-t { width:46%; height:14px } .gsk-l { width:84%; height:10px } .gsk-l.s { width:56% } .gsk-title { width:140px; height:18px; display:block }
+.gsk-f { display:flex; gap:var(--s2); margin-top:var(--s2) } .gsk-f i { width:var(--cell); height:var(--cell); border-radius:50% }
+@media (max-width:900px) { .gsk-lane { flex-direction:column } .gsk-h { width:100% } }
+.gempty h2 { margin:0 0 var(--s2); font-size:var(--t2); color:var(--text); font-weight:var(--w-med) } .gempty p { margin:0 0 var(--s3); max-width:46ch }
+.gempty .btn + .btn { margin-left:var(--s2) }

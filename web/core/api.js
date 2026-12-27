@@ -124,14 +124,19 @@ export function noteEngine(version) {
 export async function allTickets({ short = false } = {}) {
   const out = [];
   Object.defineProperty(out, 'cut', { value: false, writable: true }); // not enumerable: the list still reads as a plain array
-  for (let off = 0; off < 20000; off += 500) {
-    const page = await get(`tickets?limit=500&offset=${off}${short ? '&closed=short' : ''}`);
-    out.push(...page);
-    if (page.length < 500) break;
-    if (off + 500 >= 20000) out.cut = true;
+  const read = off => get(`tickets?limit=500&offset=${off}${short ? '&closed=short' : ''}`);
+  // The pages are read PAGES_AT_ONCE together, not one after another: 19 pages in a row took 1.7 s on a board of 9,000 tickets. The rows join in
+  // order, and the list ends at the first page that is not full (a page read past the end is empty).
+  for (let off = 0; off < 20000;) {
+    const offs = []; for (let o = off; o < 20000 && offs.length < (off === 0 ? 1 : PAGES_AT_ONCE); o += 500) offs.push(o); // the first page alone: a small board asks for no more
+    const pages = await Promise.allSettled(offs.map(read)); // a page past the end is no loss: its answer is dropped, an error too
+    for (const r of pages) { if (r.status === 'rejected') throw r.reason; out.push(...r.value); if (r.value.length < 500) return out; }
+    off = offs[offs.length - 1] + 500;
+    if (off >= 20000) out.cut = true;
   }
   return out;
 }
+const PAGES_AT_ONCE = 4;
 
 // The planner's stream: the raw response, for uistream.readStream.
 export const plannerStream = body => doFetch(`${base()}/api/planner/stream`, { method: 'POST', headers: auth({ 'content-type': 'application/json' }), body: JSON.stringify(body) });

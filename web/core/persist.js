@@ -35,14 +35,22 @@ const store = name => { try { return globalThis[name] ?? NONE; } catch { return 
 export const local = () => store('localStorage');
 export const session = () => store('sessionStorage');
 
-export const kept = (key, store = local()) => { try { return store.getItem(key) ?? null; } catch { return null; } };
-export const set = (key, value, store = local()) => { try { store.setItem(key, String(value)); return true; } catch { return false; } };
-export const remove = (key, store = local()) => { try { store.removeItem(key); } catch { /* a blocked store */ } };
+// The demo, the samples mode and the tour show made-up data, so they never write what the real page reads (the saved board, the last
+// workstream, the route, the tab addresses and the layouts) and never read it back. Only the tour's way home stays (tourFrom).
+let apart = false;
+export const isolate = (on = true) => { apart = !!on; };
+export const isolated = () => apart;
+const REAL = key => key === KEYS.snapshot || key === KEYS.route || key === KEYS.tabRoutes || key === KEYS.lastWs || key.startsWith(LAYOUT);
+const closed = key => apart && key !== KEYS.tourFrom;
+export const kept = (key, store = local()) => { if (apart && REAL(key)) return null; try { return store.getItem(key) ?? null; } catch { return null; } };
+export const set = (key, value, store = local()) => { if (closed(key)) return false; try { store.setItem(key, String(value)); return true; } catch { return false; } };
+export const remove = (key, store = local()) => { if (closed(key)) return; try { store.removeItem(key); } catch { /* a blocked store */ } };
 
 // A value kept as JSON; a missing or broken one, or one of another kind than the fallback (list, plain object, string, number,
 // boolean), is the fallback. A null fallback takes any kind.
 const kind = v => (Array.isArray(v) ? 'array' : typeof v);
 export const getJson = (key, fallback = null, store = local()) => {
+  if (apart && REAL(key)) return fallback;
   try { const v = JSON.parse(store.getItem(key) ?? 'null'); return v == null || (fallback != null && kind(v) !== kind(fallback)) ? fallback : v; } catch { return fallback; }
 };
 export const setJson = (key, value, store = local()) => set(key, JSON.stringify(value), store);

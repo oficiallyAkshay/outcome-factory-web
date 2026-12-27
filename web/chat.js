@@ -2,6 +2,7 @@
 // vendor/chat/chat.js, loaded on first use with its styles), and a chat whose box left the page is unmounted, so the next open
 // is a new agent session. The engine answers POST /api/outcomes/:id/chat in the AI SDK's UI message stream format.
 import { base, token, currentFetch } from './core/api.js';
+import { uiMessages, failedOf, questionFetch } from './qchat-wire.js';
 
 export const chatRoute = id => ({ method: 'POST', path: `/api/outcomes/${encodeURIComponent(id)}/chat` });
 // A question's chat (views/question.js): one for the whole question, kept by the engine, so it reads the same on the Needs page, in the graph's
@@ -45,12 +46,30 @@ export function mountChats(root, { doc = globalThis.document, importChat = load 
     open.set(box, null);
     const id = box.dataset.chat;
     const ask = box.dataset.chatKind === 'question';
-    Promise.all([importChat(doc), ask ? history(id, currentFetch()) : []]).then(([{ mountChat }, messages]) => {
+    Promise.all([importChat(doc), ask ? history(id, currentFetch()) : []]).then(([{ mountChat }, past]) => {
       if (!box.isConnected || open.get(box) !== null) return;
       box.textContent = '';
-      open.set(box, mountChat(box, { outcome: { id, title: box.dataset.title ?? id }, api: `${base()}${(ask ? questionChatRoute : chatRoute)(id).path}`,
-        headers: token() ? { authorization: `Bearer ${token()}` } : {}, fetch: currentFetch(),
-        ...(ask ? { ...QUESTION_WORDS, messages, readOnly: 'readonly' in box.dataset } : {}) }));
+      const failed = ask && !('readonly' in box.dataset) ? failedOf(past) : null;
+      const headers = token() ? { authorization: `Bearer ${token()}` } : {};
+      const host = box;
+      let bar = null;
+      if (failed) {
+        // The history ends in a message whose reply failed: say so, and send it again from here (the chat's own Try again only knows a failure of this visit).
+        host.textContent = '';
+        const inner = doc.createElement('div'); bar = doc.createElement('div');
+        bar.className = 'qchat-fail'; bar.setAttribute('role', 'alert');
+        bar.innerHTML = '<span>The reply failed.</span><button type="button" class="btn">Send again</button>';
+        host.append(inner, bar);
+        bar.querySelector('button').addEventListener('click', async ev => {
+          ev.target.disabled = true;
+          const r = await currentFetch()(`${base()}${questionChatRoute(id).path}`, { method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify({ retry: failed.id }) }).catch(() => null);
+          if (r?.ok) { open.get(box)?.(); open.delete(box); mountChats(root, { doc, importChat }); } else { ev.target.disabled = false; bar.firstChild.textContent = 'The reply failed again. Send it again.'; }
+        });
+      }
+      const el = failed ? host.firstChild : box;
+      open.set(box, mountChat(el, { outcome: { id, title: box.dataset.title ?? id }, api: `${base()}${(ask ? questionChatRoute : chatRoute)(id).path}`,
+        headers, fetch: ask ? questionFetch(currentFetch(), { failed: failed?.id ?? null }) : currentFetch(),
+        ...(ask ? { ...QUESTION_WORDS, messages: uiMessages(past), readOnly: 'readonly' in box.dataset } : {}) }));
     }).catch(() => { lib = undefined; open.set(box, () => {}); box.innerHTML = '<p class="chat-wait" role="alert">The chat could not load. Open the tab again to retry.</p>'; });
   }
 }

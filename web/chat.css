@@ -16,3 +16,5 @@ body[data-qchat] .qchat[data-open] { display:flex }
 .qchat-h > div { display:flex; flex-direction:column; gap:var(--s0) }
 .qchat-h b { font-size:var(--t3); color:var(--text) } .qchat-h small { font-size:var(--t4); color:var(--muted) }
 .qchat-box { flex:1; min-height:0; border:1px solid var(--line2); border-radius:var(--r-sm); padding:var(--s2); background:var(--bg) }
+.of-chat > .qchat-fail { flex:none; display:flex; align-items:center; gap:var(--s2); margin-top:var(--s2); padding:var(--s2) var(--s3); border:1px solid var(--line2); border-radius:var(--r-sm); color:var(--text) }
+.qchat-fail span { flex:1 }

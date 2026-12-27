@@ -43,6 +43,19 @@ export function snapFits(v, limit = SNAP_MAX_CHARS) {
   return n <= limit;
 }
 
+// A saved board that holds the demo's or the samples' tickets (their source) is made up, never the real board.
+export const madeUp = tickets => Array.isArray(tickets) && tickets.some(t => t?.source === 'demo' || t?.source === 'sample');
+
+// The open work of a board that is too big to keep whole: every ticket not finished, and the tickets of an open outcome.
+const SHUT = new Set(['done', 'cancelled', 'canceled']);
+export function snapSmall(tickets = []) {
+  const open = new Set(tickets.filter(t => !SHUT.has(t.stage)).map(t => t.id));
+  const top = new Map(tickets.map(t => [t.id, t.parent ?? null]));
+  const root = id => { let at = id, n = 0; while (top.get(at) && n++ < 20) at = top.get(at); return at; };
+  const live = new Set([...open].map(root));
+  return tickets.filter(t => open.has(t.id) || live.has(root(t.id)));
+}
+
 export function snapUnpack(text) {
   try { const s = JSON.parse(text); return s?.v === 1 && Array.isArray(s.tickets) && Number.isFinite(s.at) ? s : null; } catch { return null; }
 }

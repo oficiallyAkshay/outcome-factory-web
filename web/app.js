@@ -3,7 +3,7 @@
 //   ctl/    one controller per feature; the only code that calls the engine and changes the state
 // Inside the macOS app (window.webkit.messageHandlers.of), the page reports its bar layout so the app can drag the window from it.
 import { inApp } from './core/bridge.js';
-import { pruneSeen } from './core/persist.js';
+import { pruneSeen, isolate } from './core/persist.js';
 import { S, onDraw, holdWhilePressed, version, asleep, invalidate } from './core/store.js';
 import { draw } from './draw.js';
 import { graphState } from './graph/camera.js';
@@ -32,6 +32,7 @@ import { installDevHooks } from './ui/dev-hooks.js';
 import './ctl/answer.js'; import './ctl/preview.js'; import './ctl/signin.js'; import './ctl/notes.js'; import './ctl/new.js'; import './ctl/lanes.js'; import './ctl/home.js'; import './ctl/statuses.js'; import './ctl/pause.js'; import './ctl/lessons.js'; import './ctl/chrome.js'; import './ctl/keys.js'; import './ctl/proof.js'; import './ctl/push.js';
 
 const params = new URLSearchParams(location.search);
+if (params.has('demo') || params.has('samples')) isolate(); // made-up data never writes, and never reads, what the real page keeps (core/persist.js)
 const touring = params.has('demo') && params.has('tour'); // ?demo&tour=<stop>: the tour, on the demo engine
 if (touring) tourBoot(); // the page stays hidden until the tour shows it as skeleton, so nothing real is seen for a frame
 if (inApp()) document.documentElement.classList.add('in-app');

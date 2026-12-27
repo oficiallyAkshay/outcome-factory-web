@@ -61,7 +61,7 @@ test('allTickets reads pages of 500 until one is short', async () => {
   const env = makeEnv({ 'GET tickets?limit=500&offset=0': Array.from({ length: 500 }, (_, i) => ({ id: `T${i}` })), 'GET tickets?limit=500&offset=500': [{ id: 'last' }] });
   const all = await allTickets();
   assert.equal(all.length, 501);
-  assert.equal(env.calls.length, 2);
+  assert.deepEqual(env.calls.slice(0, 2).map(c => c.path), ['tickets?limit=500&offset=0', 'tickets?limit=500&offset=500'], 'the first page alone, then the next pages together');
   makeEnv({ 'GET tickets?limit=500&offset=0': [] });
   assert.deepEqual(await allTickets(), []);
 });

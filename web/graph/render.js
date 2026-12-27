@@ -210,6 +210,7 @@ export function drawGraph(root, data, { scope = 'all', sel = null, onPick, onOpe
   if (gk) world.style.setProperty('--gk', gk);
   const zoomed = gk && gk !== '1' ? new Map([...els].map(([id, e]) => [id, { w: e.offsetWidth, h: e.offsetHeight }])) : size;
   box.classList.remove('gmeasure');
+  if (data.nodes.length) box.classList.add('painted'); // the first card is there: the placeholders behind it go (graph.css .gskel)
   stored.frames = fitFrames(stored.frames, stored.saved, size); // a frame fitted round a card kept open gives the room back when it closes
   // In lane mode each lane is its own node graph, laid out by the same flow as one outcome's tickets.
   // A lane stays a wide band: each group of outcomes joined by wires is its own flow, and the groups sit side by

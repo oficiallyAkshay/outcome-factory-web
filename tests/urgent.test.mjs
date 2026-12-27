@@ -15,6 +15,7 @@ import { viewModel } from '../web/core/vm.js';
 import { load } from '../web/ctl/load.js';
 import { urgentList } from '../web/ctl/chrome.js';
 import { makeEnv, engineRoutes } from './fe-env.mjs';
+import { ticketRow } from './helpers/rows.mjs';
 
 // The engine's ticket records, in the shape the live engine sends (tests/fixtures/window-board.json, captured from GET /api/tickets): two ready
 // tickets and a running one under OF-1, then a ready ticket whose tracker priority is set. `priority` is the engine's own field (1 Urgent).
@@ -47,7 +48,7 @@ test('five urgent fixes: running first, then by id, and the fixes together push 
 });
 
 const home = (u, extra = {}) => {
-  const T = (id, lane, o = {}) => ({ id, lane, job: 'build', intent: 'open', stage: 'ready', rank: 0, blockers: [], created: 0, updated: 0, ...o });
+  const T = (id, lane, o = {}) => ticketRow(id, undefined, 'ready', { lane, job: 'build', rank: 0, blockers: [], created: 0, updated: 0, ...o });
   const tickets = [T('OF-5', 'main'), T('OF-11', 'side'), T('OF-4', 'side', { job: 'owner', stage: 'waiting' })];
   const cfg = { lanes: [{ id: 'main', name: 'Main', slots: 2, used: 1, mode: 'live' }, { id: 'side', name: 'Side', slots: 1, used: 0, mode: 'live' }], cap: 4 };
   const D = liveData({ tickets, asking: new Set(['OF-4']), laneCfg: cfg, cells: { local: [null, null], limits: { remote: 0 } }, meters: null, ends: null, tally: [{ id: 'main', signs: [], ideas: 0 }, { id: 'side', signs: [], ideas: 0 }], now: 0, paused: false });

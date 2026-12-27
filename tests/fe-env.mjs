@@ -2,6 +2,7 @@
 // (Not a test file: the tests import it.)
 import { configure, missing } from '../web/core/api.js';
 import { S, makeState, flush, resetDraw } from '../web/core/store.js';
+import { ticketRow } from './helpers/rows.mjs';
 
 // routes: { 'GET tickets/X': json | (body, path) => json | { status, json } }
 // A test file that covers the Outcomes page itself (only the tour still shows it) calls this once.
@@ -42,7 +43,6 @@ export function makeEnv(routes = {}) {
     flush,
   };
 }
-export const T = (id, parent, stage, extra = {}) => ({ id, parent, stage, title: id, body: '', updated: 1, ...extra });
 export const Qe = (round, body = {}) => ({ kind: 'question', round, at: round, body: { text: 'Which?', choices: [{ label: 'Yes' }, { label: 'No' }], ...body } });
 // A fake click event: `target` answers closest() with the elements the test names.
 export const clickOn = (match = {}, extra = {}) => ({ target: { closest: sel => match[sel] ?? null, id: '', ...extra }, preventDefault() { this.prevented = true; }, stopPropagation() {} });
@@ -56,3 +56,4 @@ export const engineRoutes = ({ tickets = [], details = {}, questions = [], extra
 });
 // A promise whose end the test holds: for a read that is answered later than another.
 export const later = () => { let resolve; const p = new Promise(r => { resolve = r; }); return { p, resolve }; };
+export { ticketRow as T };

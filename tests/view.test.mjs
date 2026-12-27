@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { graphHtml } from '../web/views/graph-chrome.js';
 import { newHtml } from '../web/views/new.js';
+import { ticketRow as T } from './helpers/rows.mjs';
 import { sheetHtml } from '../web/views/sheet.js';
 import { pausedHtml, tooOldHtml } from '../web/views/status.js';
 import { needsHtml } from '../web/views/question.js';

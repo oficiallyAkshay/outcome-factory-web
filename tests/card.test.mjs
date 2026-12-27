@@ -6,8 +6,8 @@ import { createScribble } from '../web/card/scribble.js';
 import { cardHtml } from '../web/card/view.js';
 import { timeText } from '../web/ui/time.js';
 import { cardModel, ctx, resetCtx } from './helpers/ctx.mjs';
+import { ticketRow as T } from './helpers/rows.mjs';
 
-const T = (id, parent, stage, extra = {}) => ({ id, parent, stage, title: id, body: '', updated: 1, ...extra });
 // A ticket the fixture calls running has an engine run going, unless the test passes its own runs.
 const outcomes = (ts, o = {}) => engineOutcomes(ts, { runs: ts.filter(t => t.stage === 'running').map(t => ({ ticket: t.id, state: 'running' })), ...o });
 const tickets = [

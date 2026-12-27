@@ -8,8 +8,8 @@ import { cardModel as pureModel, READING_STEPS } from '../web/model/card.js';
 import { cardHtml as pureHtml } from '../web/card/view.js';
 import { createScribble } from '../web/card/scribble.js';
 import { createTicker } from '../web/card/tick.js';
+import { ticketRow as T } from './helpers/rows.mjs';
 
-const T = (id, parent, stage, extra = {}) => ({ id, parent, stage, title: id, body: '', updated: 1, ...extra });
 const by = Object.fromEntries(outcomes([T('P', null, 'running', { body: 'Done when\n- one\n' }), T('a', 'P', 'waiting', { line: 1 }), T('b', 'P', 'running', { line: 1, now: { label: 'Build' } })], { now: 5 }).map(o => [o.id, o]));
 
 test('the model is pure: same input and ctx, same output; the page state comes only through ctx', () => {

@@ -9,8 +9,8 @@ import { cardModel } from '../web/model/card.js';
 import { cardHtml } from '../web/card/view.js';
 import { outcomes } from '../web/model/outcomes.js';
 import { graphData } from '../web/model/graph-data.js';
+import { ticketRow as T } from './helpers/rows.mjs';
 
-const T = (id, parent, stage, extra = {}) => ({ id, parent, stage, title: id, body: '', updated: 1, ...extra });
 const CASES = [
   [{ holder: 'outcome-factory' }, 'of', 'Outcome Factory'],
   [{ holder: 'agent', agent: 'claude' }, 'claude', 'Claude'],

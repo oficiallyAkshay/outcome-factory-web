@@ -2,6 +2,7 @@
 // message are two fields.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { ticketRow as T } from './helpers/rows.mjs';
 import { readFileSync } from 'node:fs';
 import { trace, cellHtml, syncTraces } from '../web/ui/cells.js';
 import { graphCardHtml } from '../web/graph/render.js';

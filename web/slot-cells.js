@@ -13,6 +13,7 @@ import { optional } from './core/api.js';
 import { viewModel } from './core/vm.js';
 import { ticketCell } from './model/card.js';
 import { cellWord } from './model/cells.js';
+import { asleep } from './core/store.js';
 import { cellHtml, syncTracesSoon } from './ui/cells.js';
 
 const ago = (since, now) => {
@@ -108,7 +109,10 @@ export async function readCells() {
 export function startCells(host = globalThis.document?.getElementById('cells'), every = 5000) {
   if (!host) return;
   host.tabIndex = 0; strip = host;
-  const tick = () => readCells().catch(() => { /* the next read tries again */ });
+  const doc = host.ownerDocument, napping = () => doc?.visibilityState === 'hidden' || asleep(); // a hidden or sleeping window reads nothing
+  const tick = () => { if (!napping()) readCells().catch(() => { /* the next read tries again */ }); };
   tick();
-  setInterval(tick, every);
+  const timer = setInterval(tick, every);
+  doc?.addEventListener?.('visibilitychange', tick); // it reads once when it wakes
+  return timer;
 }

@@ -16,7 +16,7 @@ import { savedAccent } from './core/model.js';
 import { initResize } from './resize.js';
 import { attachPlan } from './plan-hover.js';
 import { attachZoom } from './ui/zoom.js';
-import { load, loadDeps, restoreSnapshot, startClocks, startLive, startMeters } from './ctl/load.js';
+import { load, restoreSnapshot, startClocks, startLive, startMeters } from './ctl/load.js';
 import { applyRoute } from './ctl/nav.js';
 import { applyAccent } from './ctl/setup.js';
 import { wireCards } from './ctl/graph.js';
@@ -56,7 +56,6 @@ initResize();
 attachPlan(document.getElementById('main'));
 attachZoom(document);
 wireCards();
-loadDeps();
 startClocks();
 { // the page font swaps in late and changes how text wraps (ready can come before the swap, so loadingdone is the sign): every card and box is measured again once it is there, and a graph opens its first view again, since it was placed under tools that were a line taller in the fallback font
   const again = () => { for (const st of graphState.scopes.values()) st.view = null; invalidate(); };

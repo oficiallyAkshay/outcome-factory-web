@@ -107,9 +107,9 @@ export function drawBar() {
   drawMeters(vm);
   refreshCells(); // the header's cells: a busy cell's mark is its ticket's card cell, so it follows the board
   document.body.classList.toggle('no-nums', !S.nums); // the order-numbers switch (S.nums) as the page class the card styles read
-  setHtml($('live'), liveHtml(S.live, S.lastOk || null, S.error, S.runsOld));
-  $('live').className = `pill ${S.runsOld && S.live !== 'offline' ? 'warn' : { live: '', polling: 'warn', offline: 'bad', loading: 'neutral' }[S.live]}`;
-  $('live').hidden = S.live !== 'offline' && !S.runsOld; // the bar names the read state only when Outcome Factory is paused
+  setHtml($('live'), liveHtml(S.live, S.lastOk || null, S.error, S.runsOld, S.cut));
+  $('live').className = `pill ${(S.runsOld || S.cut) && S.live !== 'offline' ? 'warn' : { live: '', polling: 'warn', offline: 'bad', loading: 'neutral' }[S.live]}`;
+  $('live').hidden = S.live !== 'offline' && !S.runsOld && !S.cut; // the bar names the read state only when Outcome Factory is paused
   document.querySelector('.vbar').hidden = fullPageError(S.live, vm.loaded) || S.r.view === 'new'; // New outcome is a focus mode: the view tabs step aside until it closes
   const name = vm.stats?.machine || (native ? 'This Mac' : location.hostname || 'This Mac');
   setHtml($('mm'), machineMenuHtml({ name, open: S.mm, app: !!native, version: newestVersion(S.app?.version, S.engine?.version) }));
@@ -267,7 +267,7 @@ const graphEdits = g => (S.gnest || !g ? {} : { onUnlink: l => call('graph:unlin
 const attachView = () => ({ items: S.attach, menu: S.attachMenu, drag: S.attachDrag, msg: S.attachMsg, grab: canGrab(), voice: canVoice(), rec: S.voice, play: S.play, now: Date.now() });
 function graphOpts(vm) {
   const { selO } = vm.graphView;
-  return { sel: S.r.ticket, msg: S.gmsg, msgWhy: S.gmsgWhy, sign: S.gsign, deps: S.deps ? S.depsOn : null, search: S.gfind ?? null, hits: vm.hits, findAt: S.gfindAt, ws: S.r.ws ?? null, wsPause: vm.pause, wsSlots: S.r.ws ? streamSlots(S.laneCfg, S.r.ws, S.stats) : null, slotsOf: id => streamSlots(S.laneCfg, id, S.stats), pending: S.pending, tap: S.ghTap, nums: S.nums, hideDone: !!S.hideDone[S.r.ws ?? ''], meters: S.missing.has('meters') ? null : S.meterOn, arrange: arrangeOf(gscope()), undo: S.gundo?.text ?? null,
+  return { sel: S.r.ticket, msg: S.gmsg, msgWhy: S.gmsgWhy, sign: S.gsign, search: S.gfind ?? null, hits: vm.hits, findAt: S.gfindAt, ws: S.r.ws ?? null, wsPause: vm.pause, wsSlots: S.r.ws ? streamSlots(S.laneCfg, S.r.ws, S.stats) : null, slotsOf: id => streamSlots(S.laneCfg, id, S.stats), pending: S.pending, tap: S.ghTap, nums: S.nums, hideDone: !!S.hideDone[S.r.ws ?? ''], meters: S.missing.has('meters') ? null : S.meterOn, arrange: arrangeOf(gscope()), undo: S.gundo?.text ?? null,
     sheet: S.r.ticket && !selO && !vm.outById[S.r.ticket] ? sheetFor(S.r.ticket, false, vm) : '' };
 }
 // The mic of one answer or goal field: null where nothing can hear it (a browser, an older app), else that field's dictation.

@@ -117,12 +117,15 @@ export function noteEngine(version) {
 }
 
 // Every ticket, a page at a time: an engine caps one read (500 by default), and a cut list drops questions.
+// The list stops at 20,000 rows; `cut` is true when a full page ended it, so the page can say the list is not whole.
 export async function allTickets({ short = false } = {}) {
   const out = [];
+  Object.defineProperty(out, 'cut', { value: false, writable: true }); // not enumerable: the list still reads as a plain array
   for (let off = 0; off < 20000; off += 500) {
     const page = await get(`tickets?limit=500&offset=${off}${short ? '&closed=short' : ''}`);
     out.push(...page);
     if (page.length < 500) break;
+    if (off + 500 >= 20000) out.cut = true;
   }
   return out;
 }

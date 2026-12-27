@@ -26,6 +26,7 @@ security unlock-keychain -p "$KCPW" "$KC"
 security import "$WORK/cert.p12" -k "$KC" -P "$MACOS_SIGN_P12_PASSWORD" -T /usr/bin/codesign >/dev/null
 security import DeveloperIDG2CA.cer -k "$KC" >/dev/null # Apple's Developer ID G2 intermediate, so the chain reaches Apple's root
 security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KCPW" "$KC" >/dev/null
+# shellcheck disable=SC2046 # the keychain names are a list of words, each already free of spaces
 security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
 ID="$(security find-identity -v -p codesigning "$KC" | awk '/Developer ID Application/ {print $2; exit}')"
 [ -n "$ID" ] || { echo "no Developer ID Application identity in the certificate" >&2; exit 1; }

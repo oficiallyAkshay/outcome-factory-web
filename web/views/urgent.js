@@ -1,8 +1,8 @@
 // The urgent-fix looks: the fast lane on Home, the slot meter in the bar and its list, and the words the
 // dimmed streams and the card mark share. Pure: the model's answer (model/urgent.js urgentFixes) in, markup out; no list of its own.
 import { esc } from '../ui/html.js';
-import { BOLT, urgentMarkHtml } from '../ui/urgent-mark.js';
-export { BOLT, urgentMarkHtml };
+import { BOLT } from '../ui/urgent-mark.js';
+export { BOLT };
 import { rel } from '../ui/time.js';
 import { makeHash } from '../model/route.js';
 import { wsName } from '../model/words.js';

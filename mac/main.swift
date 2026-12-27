@@ -71,14 +71,23 @@ final class Engine {
   }
 
   func probe(_ done: @escaping (Bool) -> Void) { probe(port: Settings.port, done) }
+  /// The route only the engine answers, never a read the front process answers: a hung engine behind a front process that still
+  /// answers fails it, so it is restarted. An older engine answers it 404 or 405, and is judged by the read it always had.
+  static let selfRoute = "api/engine/alive"
+  static func judge(selfCode: Int?) -> Bool? { // nil: ask the older read
+    switch selfCode { case 200?: return true; case 404?, 405?: return nil; default: return false }
+  }
   func probe(port: Int, _ done: @escaping (Bool) -> Void) {
-    var req = URLRequest(url: URL(string: "http://127.0.0.1:\(port)/api/lanes")!, timeoutInterval: 2)
-    req.cachePolicy = .reloadIgnoringLocalCacheData
-    req.engineAuth()
-    URLSession.shared.dataTask(with: req) { _, res, _ in
-      let ok = (res as? HTTPURLResponse)?.statusCode == 200
-      DispatchQueue.main.async { done(ok) }
-    }.resume()
+    func ask(_ path: String, _ next: @escaping (Int?) -> Void) {
+      var req = URLRequest(url: URL(string: "http://127.0.0.1:\(port)/\(path)")!, timeoutInterval: 2)
+      req.cachePolicy = .reloadIgnoringLocalCacheData
+      req.engineAuth()
+      URLSession.shared.dataTask(with: req) { _, res, _ in next((res as? HTTPURLResponse)?.statusCode) }.resume()
+    }
+    ask(Self.selfRoute) { selfCode in
+      if let verdict = Self.judge(selfCode: selfCode) { return DispatchQueue.main.async { done(verdict) } }
+      ask("api/lanes") { code in DispatchQueue.main.async { done(code == 200) } }
+    }
   }
 
   var running: Bool { process?.isRunning == true }

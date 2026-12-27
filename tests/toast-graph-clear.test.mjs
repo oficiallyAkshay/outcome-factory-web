@@ -48,7 +48,7 @@ async function measureAll(views, widths) {
     const sock = new WebSocket(wsUrl);
     await new Promise((ok, no) => { sock.onopen = ok; sock.onerror = no; });
     let n = 0; const wait = new Map();
-    sock.onmessage = e => { const m = JSON.parse(e.data); wait.get(m.id)?.(m); wait.delete(m.id); };
+    sock.onmessage = e => { const m = JSON.parse(e.data); const done = Number.isInteger(m.id) ? wait.get(m.id) : undefined; if (typeof done === 'function') { wait.delete(m.id); done(m); } };
     const send = (method, params = {}, sessionId) => new Promise(r => { const id = ++n; wait.set(id, r); sock.send(JSON.stringify({ id, method, params, sessionId })); });
     const { result: { targetId } } = await send('Target.createTarget', { url: 'about:blank' });
     const { result: { sessionId } } = await send('Target.attachToTarget', { targetId, flatten: true });

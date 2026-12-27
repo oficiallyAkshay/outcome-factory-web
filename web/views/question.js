@@ -1,6 +1,6 @@
 // Questions: the Needs you page (inbox and decision), the choices, the pick of several, the question node's body, the answer footer
 // and the media a question carries. One component each, used by the graph's box and pane and by the full pages.
-import { splitCommands, manyQ, readQuestion, options, answerOptions, tests, attachments, planGroups, kindOf, pagesOf, previewOf, pictureOf, multiState, multiWords, readable, pickedKeys, answeredLabels, picturesOf, ownOpts, followUp, pastRounds } from '../model/questions.js';
+import { splitCommands, manyQ, readQuestion, options, answerOptions, tests, attachments, planGroups, kindOf, pagesOf, previewOf, signInOf, pictureOf, multiState, multiWords, readable, pickedKeys, answeredLabels, picturesOf, ownOpts, followUp, pastRounds } from '../model/questions.js';
 import { markdown } from '../ui/markdown.js';
 import { makeHash } from '../model/route.js';
 import { bareTitle } from '../model/outcomes.js';
@@ -316,11 +316,28 @@ export function previewHtml(a, { preview = {}, phone = isPhone() } = {}) {
   const why = p.state === 'failed' || st.err ? `<p class="msg-err" role="status">${esc(st.err ?? p.error)}</p>${p.state === 'failed' && p.output ? `<details class="qd"><summary>Show the output</summary><pre class="pvout"><code>${esc(p.output)}</code></pre></details>` : ''}` : '';
   return `<div class="qpv" data-preview="${why ? 'failed' : 'idle'}">${btn('previewstart', why ? 'Try again' : 'Start preview', 'btn sm')}${why}</div>`;
 }
+// The sign-in card of a question whose cause is a sign-in (model/questions.js signInOf): the site, its words, and the buttons of its state.
+// "Open <site>" is a normal https link; in the app it opens the owner's own Chrome (ctl/signin.js). It never names the jobs' hidden Chrome.
+// st: what the page did, by `si:<ticket>` in the preview state ({ opened, busy, err }).
+export function signInHtml(a, { preview = {}, phone = isPhone() } = {}) {
+  const st = preview[`si:${a.t.id}`] ?? {}, s = signInOf(a.q, { phone, st });
+  if (!s) return '';
+  const id = esc(a.t.id), site = esc(s.site);
+  const open = button('sm', `data-act="chromeopen" data-id="${id}" href="${esc(s.href)}" target="_blank" rel="noopener"`, `Open ${site} ↗`, { tag: 'a' });
+  const check = `<button type="button" class="btn sm" data-act="signincheck" data-id="${id}"${s.state === 'checking' ? ' disabled aria-busy="true"' : ''}>${s.state === 'checking' ? 'Checking…' : 'Check now'}</button>`;
+  const at = s.lookedAt != null ? ` Looked ${rel(s.lookedAt)}.` : '';
+  const say = { out: `Sign in to ${site} with your own Chrome.`, opened: 'This closes by itself when you are signed in.', checking: `Looking at ${site} now.`,
+    still: `Still signed out of ${site}.${at}`, done: `Signed in to ${site}. This closes by itself.`,
+    away: `Sign in to ${site} with Chrome on ${s.mac ? esc(s.mac) : 'the Mac that runs Outcome Factory'}.` }[s.state];
+  const btns = { out: open, opened: open + check, checking: open + check, still: open + check, done: '', away: '' }[s.state];
+  const err = st.err ? `<p class="msg-err" role="status">${esc(st.err)}</p>` : '';
+  return `<div class="qpv qsi" data-signin="${s.state}"><span class="f" role="status">${say}</span>${btns}${err}</div>`;
+}
 export function questionHeadHtml(a, { link = false, long = false, extra = '', copied = null, follow = null, api = '', preview = null } = {}) {
   const q = a.q, raw = q?.body?.text ?? a.t.title ?? 'This ticket waits, but no question came with it.', id = esc(a.t.id), text = splitCommands(raw, q).plain; // the title keeps the sentence, the commands get blocks
   const idHtml = link ? `<a class="lnk" href="${makeHash({ view: 'ticket', ticket: a.t.id })}">${id}</a>` : `<span>${id}</span>`;
   const longCls = long || readQuestion(text).head.length > 160 ? 'long' : '';
-  return `<div class="dq"><div class="id">${idHtml}${pageBtnHtml(q, api)}</div>${preview ? previewHtml(a, { preview }) : ''}<h1 class="${longCls}">${qHead(text)}</h1>${qLines(text)}${askedHtml(follow)}${qText(q)}${qCommand(q, raw, copied)}${extra}</div>`;
+  return `<div class="dq"><div class="id">${idHtml}${pageBtnHtml(q, api)}</div>${preview ? previewHtml(a, { preview }) : ''}<h1 class="${longCls}">${qHead(text)}</h1>${qLines(text)}${askedHtml(follow)}${qText(q)}${preview ? signInHtml(a, { preview }) : ''}${qCommand(q, raw, copied)}${extra}</div>`;
 }
 // The question's body under its title, above the choices: the engine's detail (what is asked, why, what each answer changes),
 // whole and wrapped. An older question with no body shows its first evidence item instead, except a pick question: there each

@@ -8,8 +8,9 @@
   // - scripts/chat/**: the vendored source of the Chat tab. scripts/vendor-chat.mjs bundles it into web/vendor/chat with React and
   //   the AI SDK installed in a scratch folder, so this repository lists none of those packages; the parts are copied from a
   //   component kit, and the unused ones stay so a later copy shows the diff.
+  // - base/**: the copy of the base branch that the workflow checks out beside the pull request to compare with; it is not part of this change.
   // - swiftc: the Swift compiler of the Mac, which tests/window-compare.test.mjs skips when it is absent.
-  "ignore": ["scripts/chat/**"],
+  "ignore": ["scripts/chat/**", "base/**"],
   "ignoreBinaries": ["swiftc"],
   // An export that its own file also uses is only marked for sharing; it is not dead code.
   "ignoreExportsUsedInFile": true

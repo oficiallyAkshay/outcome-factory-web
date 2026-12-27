@@ -42,8 +42,9 @@ jobs:
           CHROME_BIN: /usr/bin/google-chrome
           HAVE: ${{ steps.base.outputs.have }}
         run: |
-          if [ "$HAVE" = "true" ]; then base="--baseline $RUNNER_TEMP/base/model.json"; else base=""; fi
-          node scripts/front-end-check.mjs record "$RUNNER_TEMP/out" $base 2>&1 | tee "$RUNNER_TEMP/record.log"
+          base=()
+          if [ "$HAVE" = "true" ]; then base=(--baseline "$RUNNER_TEMP/base/model.json"); fi
+          node scripts/front-end-check.mjs record "$RUNNER_TEMP/out" "${base[@]}" 2>&1 | tee "$RUNNER_TEMP/record.log"
       - name: Keep the baseline
         if: steps.base.outputs.have != 'true'
         env:

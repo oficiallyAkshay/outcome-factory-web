@@ -37,3 +37,21 @@ test('a waiting ticket with no open question reads its reason too', () => {
   assert.equal(cellOf({ id: 'T-3', stage: 'waiting', explain: LIVE.forms.release }, ctx), 'p');
   assert.equal(cellOf({ id: 'T-3', stage: 'waiting', explain: LIVE.forms.checks }, ctx), 'g');
 });
+
+// GitHub's own read outranks the engine's words (live check of 2026-12-27: five turning cells had no check running).
+const ci = (state, checks) => ({ pr: 7, state, checks });
+const done = { status: 'completed', conclusion: 'success' };
+const on = c => ({ ci: { 'T-1': c } });
+test('checks all ended, or the pull request merged or closed: no turning light', () => {
+  assert.equal(cellOf(held(LIVE.forms.checks), on(ci('open', [done, done]))), 'p');
+  assert.equal(cellOf(held(LIVE.forms.checks), on(ci('merged', []))), 'p');
+  assert.equal(cellOf(held(LIVE.forms.merge), on(ci('closed', []))), 'p');
+  assert.equal(cellOf(held(LIVE.forms.checks), on(ci('open', [done, { status: 'completed', conclusion: 'failure' }]))), 'x');
+});
+test('a check queued or running keeps the turning light; an unread or stale read keeps the engine words', () => {
+  assert.equal(cellOf(held(LIVE.forms.checks), on(ci('open', [done, { status: 'in_progress' }]))), 'g');
+  assert.equal(cellOf(held(LIVE.forms.checks), on(ci('open', [done, { status: 'queued' }]))), 'g');
+  assert.equal(cellOf(held(LIVE.forms.merge), on(ci('open', [done]))), 'g');
+  assert.equal(cellOf(held(LIVE.forms.checks), on({ ...ci('merged', []), stale: true })), 'g');
+  assert.equal(cellOf(held(LIVE.forms.checks), { ci: {} }), 'g');
+});

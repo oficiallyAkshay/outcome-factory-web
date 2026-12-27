@@ -273,7 +273,7 @@ function graphOpts(vm) {
 }
 // The mic of one answer or goal field: null where nothing can hear it (a browser, an older app), else that field's dictation.
 const micFor = fid => (!canDictate() ? null : S.dict?.fid === fid ? { state: S.dict.state, why: S.dict.why ?? null } : { state: null });
-const previewKey = id => JSON.stringify(S.preview[id] ?? null) + JSON.stringify(openQuestion(S.detail[id]?.entries ?? [])?.body?.preview ?? null);
+const previewKey = id => JSON.stringify(S.preview[id] ?? null) + JSON.stringify(S.preview[`si:${id}`] ?? null) + JSON.stringify(openQuestion(S.detail[id]?.entries ?? [])?.body?.cause ?? null) + JSON.stringify(openQuestion(S.detail[id]?.entries ?? [])?.body?.preview ?? null);
 const micKey = fid => (S.dict?.fid === fid ? `${S.dict.state}:${S.dict.why ?? ''}` : '');
 // What opens beside a node: the question of the picked node when it asks you.
 function graphOverlay(vm) {

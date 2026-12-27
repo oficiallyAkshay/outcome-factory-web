@@ -14,12 +14,9 @@ import { lessonOrder } from '../model/lessons.js';
 import { TICKET_GROUPS, railGroups } from '../model/lists.js';
 
 // ---- Derived once per load --------------------------------------------------------------------------------------
-// Proposed waits: a local file (local/deps.json, never committed, never sent to the tracker) that adds waits
-// between tickets and between outcomes, to preview ordering by a graph instead of by columns.
-export const withDeps = (ts, s = S) => (s.deps && s.depsOn ? ts.map(t => (s.deps.tickets?.[t.id]?.length ? { ...t, blockers: [...new Set([...(t.blockers ?? []), ...s.deps.tickets[t.id]])] } : t)) : ts);
 export function derive(s = S) {
   counts.derives++;
-  s.tv = s.tickets ? splitWaits(withDeps(s.tickets.filter(t => t.stage !== 'cancelled'), s), s.detail, s.asking) : null;
+  s.tv = s.tickets ? splitWaits(s.tickets.filter(t => t.stage !== 'cancelled'), s.detail, s.asking) : null;
   s.outs = s.tv ? outcomes(s.tv, { now: Date.now(), avgMs: (s.stats?.claim_to_done?.last5?.ms?.length ?? 5) >= 3 ? s.stats?.claim_to_done?.last5?.avg_ms ?? null : null, slots: s.stats?.slots?.total ?? 1, runs: s.runs, cancelled: new Set(s.tickets.filter(t => t.stage === 'cancelled').map(t => t.id)) }) : null;
   touch(); // the model changed: the view model is built again
 }

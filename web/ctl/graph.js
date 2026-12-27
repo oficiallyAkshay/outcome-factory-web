@@ -477,7 +477,6 @@ export function undoGraph() {
 }
 // Hide done: kept per workstream, so each workstream's graph remembers its own choice.
 register('ghidedone', () => { const w = S.r.ws ?? ''; const next = { ...S.hideDone }; if (next[w]) delete next[w]; else next[w] = true; S.hideDone = next; S.gshow = null; setJson(KEYS.hideDone, next); invalidate(); });
-register('gdeps', () => { S.depsOn = !S.depsOn; keep(KEYS.deps, S.depsOn ? '1' : '0'); derive(); resetGraph(gscope()); invalidate(); });
 register('gask', ({ arg }) => { if (arg !== 'close') return false; S.gshut = S.r.ticket; invalidate(); }); // the box is closed for this card; a click on the badge or the card opens it again
 register('gnote', ({ arg, el }) => { // No Skip: a question is answered, never passed over.
   S.noteOpen[arg] = true; const sc = el.closest('.qnode') ? '.qnode' : '.dec'; invalidate();

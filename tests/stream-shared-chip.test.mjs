@@ -7,11 +7,12 @@ import { normalizeLanes } from '../web/model/lanes.js';
 import { layout, curveD, CARD } from '../web/graph/layout.js';
 import { graphCardHtml } from '../web/graph/render.js';
 import { pathPoints } from './helpers/path.mjs';
+import { ticketRow } from './helpers/rows.mjs';
 
 const lanes = normalizeLanes({ key: 'repo', lanes: [
   { id: 'jan', values: ['jan'], slots: 1, used: 0 }, { id: 'aud', values: ['aud'], slots: 1, used: 0 },
 ], pools: [] }).cfg;
-const t = (id, more = {}) => ({ id, title: id, stage: 'ready', rank: 0, updated: 1, blockers: [], job: 'build', ...more });
+const t = (id, more = {}) => ticketRow(id, undefined, 'ready', { rank: 0, blockers: [], job: 'build', ...more });
 const oc = (id, lane, blockers = []) => [t(id, { job: 'outcome', title: id, lane, repo: lane, blockers }), t(`${id}-1`, { parent: id, repo: lane })];
 // A (jan) <- X (aud) <- B (jan): X waits on A and holds up B. Y (aud) only waits on A; Z (aud) only holds up B.
 const build = () => outcomes([...oc('A', 'jan'), ...oc('X', 'aud', ['A']), ...oc('Y', 'aud', ['A']), ...oc('Z', 'aud'), ...oc('B', 'jan', ['X', 'Z'])], { now: 2 });

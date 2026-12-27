@@ -44,7 +44,6 @@ export const makeState = () => ({
   why: {}, // the sentence that says why a ticket is where it is, by id (null: none)
   whyKey: {}, // the stage and entry count a ticket's why was read at; it is read again when they change
   missing, // routes the engine answered 404 or 405 for (api.js owns the set; it empties when the engine's version changes)
-  deps: null, // proposed waits from local/deps.json (never committed)
   app: undefined, // the Mac app's own settings, sent through window.ofApp
   live: 'loading', // the connection: 'loading', 'live', 'polling' or 'offline' (never a message)
   lastOk: null, // when the last full read worked (ms)
@@ -88,7 +87,6 @@ export const makeState = () => ({
   gfilter: 'open', // which outcomes the graph shows
   hideDone: getJson(KEYS.hideDone, {}), // { workstream: true } each workstream's graph that hides its done outcomes, kept per workstream
   gnest: false, // outcomes drawn as frames holding their tickets
-  depsOn: kept(KEYS.deps) !== '0', // the proposed waits are shown
   nums: kept(KEYS.cellNums) !== '0', // the cards show their run-order numbers
   meterRemote: kept(KEYS.meterRemote) || '', // the other machine's name in the last read, '' with one machine
   lightRows: kept(KEYS.light) === '1' || globalThis.ofLight === true, // the app sets ofLight only while its guard holds a passed trial record; closed tickets are read as short rows; one opened or searched is read in full (ctl/load.js). Off by default

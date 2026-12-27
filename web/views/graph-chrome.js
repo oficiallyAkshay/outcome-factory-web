@@ -115,12 +115,12 @@ function findBox(search, hits, at = 0) {
 const beaconHtml = (n, noun) => (n ? `<button type="button" class="gneed" data-act="gneed"><i aria-hidden="true"></i><span>${n} ${noun}${n === 1 ? ' needs' : 's need'} you</span><kbd>n</kbd></button>` : '');
 const toolBtn = (act, label, key) => `${toolButton('', `data-act="${act}"${act === 'gfind' ? ' aria-label="Find a ticket or outcome"' : ''}`, `${label} <kbd>${key}</kbd>`)}`;
 
-// Options the caller may pass: sel, deps, msg, sign (the Stop sign mode is on), wsSlots (the open work stream's slots: model/lanes.js streamSlots) and pending (the writes on their way), undo (the last change on the graph, which an Undo takes back), search, hits, findAt (the hit the arrow keys highlight), sheet, ws, wsPause, nums, meters (filter, filters, pieces, runsN, nest are accepted and ignored).
-export function graphHtml(data, { sel, deps = null, msg = null, sign = false, search = null, hits = [], findAt = 0, sheet = '', ws = null, wsPause = null, wsSlots = null, slotsOf = null, pending = {}, tap = null, nums = true, meters = null, hideDone = null, arrange = null, undo = null, msgWhy = null }) {
+// Options the caller may pass: sel, msg, sign (the Stop sign mode is on), wsSlots (the open work stream's slots: model/lanes.js streamSlots) and pending (the writes on their way), undo (the last change on the graph, which an Undo takes back), search, hits, findAt (the hit the arrow keys highlight), sheet, ws, wsPause, nums, meters (filter, filters, pieces, runsN, nest are accepted and ignored).
+export function graphHtml(data, { sel, msg = null, sign = false, search = null, hits = [], findAt = 0, sheet = '', ws = null, wsPause = null, wsSlots = null, slotsOf = null, pending = {}, tap = null, nums = true, meters = null, hideDone = null, arrange = null, undo = null, msgWhy = null }) {
   const outsN = data.frames ? data.frames.map(f => ({ key: f.id, title: f.title, d: f.d, asks: 0 })) : data.nodes.filter(n => n.kind === 'outcome');
   const tix = data.nodes.filter(n => n.kind === 'ticket');
   const byT = data.frames; // counts come from the tickets on the canvas
-  const switches = (hideDone == null ? '' : sw('ghidedone', hideDone, 'Hide done')) + (deps == null ? '' : sw('gdeps', deps, 'Proposed waits')) + sw('gnums', nums, 'Order numbers') + (meters == null ? '' : sw('gmeters', meters, 'Meters'));
+  const switches = (hideDone == null ? '' : sw('ghidedone', hideDone, 'Hide done')) + sw('gnums', nums, 'Order numbers') + (meters == null ? '' : sw('gmeters', meters, 'Meters'));
   const streams = data.streams ?? [];
   const wsMenu = ws && streams.length > 1 ? workstreamMenu(streams, ws, { slotsOf: slotsOf ?? (() => null), pause: wsPause, pending }) : '';
   // With tickets on the canvas each one already shows its own question, so only the outcome view lists them here.

@@ -162,7 +162,7 @@ export async function flushTimes(send) {
   sending = true;
   try {
     const all = load(), mended = all.map(cleanRow).filter(Boolean);
-    if (mended.length !== all.length || all.some((r, i) => r !== all[i] || Object.keys(r).length !== 6)) {
+    if (mended.length !== all.length || all.some((r, i) => JSON.stringify(r) !== JSON.stringify(mended[i]))) {
       seen.malformed += all.length - mended.length;
       if (all.length !== mended.length) globalThis.console?.warn?.(`window times: ${all.length - mended.length} malformed row(s) dropped before sending`);
       save(mended);

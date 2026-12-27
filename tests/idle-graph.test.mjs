@@ -4,8 +4,9 @@ import assert from 'node:assert/strict';
 import { outcomes } from '../web/model/outcomes.js';
 import { graphData } from '../web/model/graph-data.js';
 import { graphCardHtml } from '../web/graph/render.js';
+import { ticketRow } from './helpers/rows.mjs';
 
-const T = (id, parent, stage, extra = {}) => ({ id, parent, stage, title: `Ticket ${id}`, body: '', updated: 1, ...extra });
+const T = (id, parent, stage, extra = {}) => ticketRow(id, parent, stage, { title: `Ticket ${id}`, ...extra });
 const T0 = Date.UTC(2026, 11, 9, 12, 0, 0);
 const min = n => T0 - n * 60000;
 // Real-shaped, neutral data: an outcome with running, waiting, stopped and ready tickets and one live run each.

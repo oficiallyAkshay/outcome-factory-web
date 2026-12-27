@@ -139,6 +139,7 @@ export function noteEngine(version) {
 // Every ticket, a page at a time: an engine caps one read (500 by default), and a cut list drops questions.
 // The list stops at 20,000 rows; `cut` is true when a full page ended it, so the page can say the list is not whole.
 export async function allTickets({ short = false } = {}) {
+  const PAGES_AT_ONCE = 4;
   const out = [];
   Object.defineProperty(out, 'cut', { value: false, writable: true }); // not enumerable: the list still reads as a plain array
   const read = off => get(`tickets?limit=500&offset=${off}${short ? '&closed=short' : ''}`);
@@ -153,7 +154,6 @@ export async function allTickets({ short = false } = {}) {
   }
   return out;
 }
-const PAGES_AT_ONCE = 4;
 
 // The planner's stream: the raw response, for uistream.readStream.
 export const plannerStream = body => doFetch(`${base()}/api/planner/stream`, { method: 'POST', headers: auth({ 'content-type': 'application/json' }), body: JSON.stringify(body) });

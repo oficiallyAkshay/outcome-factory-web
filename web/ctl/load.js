@@ -41,18 +41,14 @@ export function setLive(state) {
 }
 
 // ---- The saved snapshot -----------------------------------------------------------------------------------------------
-// The last answer is kept in this browser, so a paused engine still shows every outcome and ticket.
-// The snapshot is the whole board as text, so it is written at most once each SNAP_EVERY_MS (the newest state, after the wait), never once
-// for every read: a board of 6,400 tickets with their text is tens of megabytes of text each time.
-const SNAP_EVERY_MS = 30_000;
-let snapAt = 0, snapTimer = null;
+// The last answer is kept in this browser, so a paused engine still shows every outcome. Written at most once each SNAP_EVERY_MS, never once per read.
+const SNAP_EVERY_MS = 30_000; let snapAt = 0, snapTimer = null;
 const writeSnap = () => {
   snapTimer = null; snapAt = performance.now();
   const board = { tickets: S.tickets, lanes: S.lanesRaw, next: S.next, runs: S.runs, stats: S.stats };
-  // A board past the store's size is never written whole: the store refuses it, and its text is tens of megabytes. It keeps the open work
-  // instead (the open outcomes and their tickets), so a restart draws the last real graph at once; the full read fills in the history.
-  if (snapFits(board)) keep(KEYS.snapshot, snapPack(board, S.lastOk));
-  else { const small = { ...board, tickets: snapSmall(S.tickets) }; if (snapFits(small)) keep(KEYS.snapshot, snapPack(small, S.lastOk)); else unkeep(KEYS.snapshot); }
+  // Past the store's size the board keeps only its open work, so a restart draws the last real graph at once; the full read fills in history.
+  const small = snapFits(board) ? board : { ...board, tickets: snapSmall(S.tickets) };
+  if (snapFits(small)) keep(KEYS.snapshot, snapPack(small, S.lastOk)); else unkeep(KEYS.snapshot);
 };
 const saveSnap = () => {
   const wait = snapAt + SNAP_EVERY_MS - performance.now();

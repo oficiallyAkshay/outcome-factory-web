@@ -12,7 +12,7 @@ import { history, machineNames } from '../model/meters.js';
 import { asCancelled, withLineReads } from '../model/tickets.js';
 import { finished } from '../model/report.js';
 import { splitWaits, withOpenQuestions, openQuestion } from '../model/questions.js';
-import { snapPack, snapUnpack } from '../model/status.js';
+import { snapPack, snapUnpack, snapFits } from '../model/status.js';
 import { normalizeLanes, inOrder } from '../model/lanes.js';
 import { lanesDirty } from '../model/setup.js';
 import { viewModel } from '../core/vm.js';
@@ -46,7 +46,11 @@ export function setLive(state) {
 // for every read: a board of 6,400 tickets with their text is tens of megabytes of text each time.
 const SNAP_EVERY_MS = 30_000;
 let snapAt = 0, snapTimer = null;
-const writeSnap = () => { snapTimer = null; snapAt = performance.now(); keep(KEYS.snapshot, snapPack({ tickets: S.tickets, lanes: S.lanesRaw, next: S.next, runs: S.runs, stats: S.stats }, S.lastOk)); };
+const writeSnap = () => {
+  snapTimer = null; snapAt = performance.now();
+  const board = { tickets: S.tickets, lanes: S.lanesRaw, next: S.next, runs: S.runs, stats: S.stats };
+  if (snapFits(board)) keep(KEYS.snapshot, snapPack(board, S.lastOk)); // a board past the store's size is never written: the store refuses it, and its text is tens of megabytes
+};
 const saveSnap = () => {
   const wait = snapAt + SNAP_EVERY_MS - performance.now();
   if (snapAt === 0 || wait <= 0) { clearTimeout(snapTimer); writeSnap(); return; }

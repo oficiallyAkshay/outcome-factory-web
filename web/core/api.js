@@ -3,8 +3,9 @@
 // `configure` lets a test give its own base, token and fetch.
 
 import { timeCall, flushTimes, startTimes, now, pause } from './times.js';
-import { READ_RETRY_MIN_MS, READ_RETRY_MAX_MS, READ_RETRY_TRIES } from './timing.js';
+import { READ_RETRY_MIN_MS, READ_RETRY_MAX_MS } from './timing.js';
 import * as away from './away.js';
+const READ_RETRY_TRIES = 6; // asks for one read, the first included: gives up after about 23 seconds, and the next read asks again
 
 let cfg = { base: undefined, token: undefined, fetch: undefined, retryReads: false };
 export const configure = (o = {}) => { cfg = { ...cfg, ...o }; };

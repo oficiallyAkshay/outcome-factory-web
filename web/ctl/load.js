@@ -20,8 +20,7 @@ import { deepKids } from '../model/tree.js';
 import { holdEdits } from '../model/graph-edit.js';
 import { layoutChanged } from './layout.js';
 import { canHold, heldBoard } from '../model/held.js';
-import { homeChanged } from './home.js';
-import { caughtUp } from '../core/away.js';
+import { homeChanged } from './home.js'; import { caughtUp } from '../core/away.js';
 import { turnWords } from '../model/home-plan.js';
 
 const enc = encodeURIComponent;
@@ -128,8 +127,7 @@ async function run() {
   derive();
   if (sig === '') invalidate(); // the first read shows the outcomes at once; the details of waiting tickets fill in after
   await loadDetails();
-  S.detail = withOpenQuestions(S.detail, S.qrows);
-  caughtUp(); // an engine that was away and answers again: the window has what changed, and the span's one restart row is written (core/away.js)
+  S.detail = withOpenQuestions(S.detail, S.qrows); caughtUp(); // after an engine was away, the window has what changed (core/away.js)
   // Again: a waiting ticket's entries say whether it asks you or waits on a check. With the engine's open-question list that is settled by the list
   // alone (splitWaits), so the tickets and outcomes of the first derive stand and only the view model is built again: a board of 6,400 tickets
   // built every outcome twice for each read, and the second build was the same answer.

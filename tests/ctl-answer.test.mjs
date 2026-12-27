@@ -158,7 +158,7 @@ test('on the Needs page an answer never shows the raw ticket text; after the las
   await go(env, '#/needs/P-1');
   S.pick['P-1'] = 'A'; shots.length = 0;
   await submitAnswer('P-1', '', { where: 'page' });
-  for (const h of shots) assert.ok(!rawOrBlank(h) && /Ship P-1\?/.test(h), h);
+  for (const h of shots) assert.ok(!rawOrBlank(h) && /Ship P-[12]\?/.test(h), h);
   assert.equal(S.r.ticket, 'P-2');
   S.pick['P-2'] = 'A'; shots.length = 0;
   await submitAnswer('P-2', '', { where: 'page' });

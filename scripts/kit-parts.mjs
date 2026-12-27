@@ -6,7 +6,7 @@ const re = s => new RegExp(`^(?:${s})$`);
 export const PARTS = [
   // ---- chrome ----
   { id: 'window-bar', kind: 'bar', name: 'Window bar', pic: '.tb', owns: re('tb|tb-title|in-app|sp|tb-slots|tb-cells(-[a-z])?|tb-cells-pop|tb-cell|app|full|dec|center|vbar|rail-new|norail|zoom|zcap|drag|saved') },
-  { id: 'tabs', kind: 'tab', name: 'Top tabs', pic: '.tabs a', owns: re('tabs|k|kind') },
+  { id: 'tabs', kind: 'tab', name: 'Top tabs', pic: '.tabs a', owns: re('tabs|rtabs|k|kind') },
   { id: 'view-head', kind: 'bar', name: 'View header', pic: '.vhead', owns: re('vhead|lacts|vback|vtitle|vh|ghead|gtitle|gleft') },
   { id: 'machine-menu', kind: 'menu', name: 'Machine menu', pic: '.mm', owns: re('mm|mm-btn|mm-menu|mm-ver|kx|kh|kr|ks|kg|kgs|keysd|kd') },
   { id: 'pill', kind: 'badge', name: 'Status pill', pic: '.pill', owns: re('pill|warn|neutral') },

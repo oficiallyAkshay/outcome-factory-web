@@ -46,9 +46,9 @@ export function setLive(state) {
 // for every read: a board of 6,400 tickets with their text is tens of megabytes of text each time.
 const SNAP_EVERY_MS = 30_000;
 let snapAt = 0, snapTimer = null;
-const writeSnap = () => { snapTimer = null; snapAt = Date.now(); keep(KEYS.snapshot, snapPack({ tickets: S.tickets, lanes: S.lanesRaw, next: S.next, runs: S.runs, stats: S.stats }, S.lastOk)); };
+const writeSnap = () => { snapTimer = null; snapAt = performance.now(); keep(KEYS.snapshot, snapPack({ tickets: S.tickets, lanes: S.lanesRaw, next: S.next, runs: S.runs, stats: S.stats }, S.lastOk)); };
 const saveSnap = () => {
-  const wait = snapAt + SNAP_EVERY_MS - Date.now();
+  const wait = snapAt + SNAP_EVERY_MS - performance.now();
   if (snapAt === 0 || wait <= 0) { clearTimeout(snapTimer); writeSnap(); return; }
   if (!snapTimer) { snapTimer = setTimeout(writeSnap, wait); snapTimer.unref?.(); }
 };

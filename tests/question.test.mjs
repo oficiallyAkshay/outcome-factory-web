@@ -2,6 +2,7 @@
 // watch a video, pick from links. These tests pin the payload each kind sends to POST /api/tickets/:id/answer.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { ticketRow as T } from './helpers/rows.mjs';
 import { readFileSync } from 'node:fs';
 import { answerFor, multiState, readable, togglePick, kindOf, manyQ, answerOptions, fileKind, attachments, pictureOf, options } from '../web/model/questions.js';
 import { askNodeHtml, qMedia } from '../web/views/question.js';

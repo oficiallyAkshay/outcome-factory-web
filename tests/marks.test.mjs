@@ -7,8 +7,8 @@ import { outcomes } from '../web/model/outcomes.js';
 import { cardHtml } from '../web/card/view.js';
 import { tipPlace } from '../web/card/hover.js';
 import { cardModel, ctx, resetCtx } from './helpers/ctx.mjs';
+import { ticketRow as T } from './helpers/rows.mjs';
 
-const T = (id, parent, stage, extra = {}) => ({ id, parent, stage, title: id, body: '', updated: 1, ...extra });
 const by = ts => Object.fromEntries(outcomes(ts, { now: 5 }).map(o => [o.id, o]));
 const css = readFileSync(new URL('../web/card.css', import.meta.url), 'utf8');
 const appCss = readFileSync(new URL('../web/app.css', import.meta.url), 'utf8'), cellsCss = readFileSync(new URL('../web/cells.css', import.meta.url), 'utf8');

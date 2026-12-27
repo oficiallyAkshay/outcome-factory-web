@@ -283,5 +283,10 @@
   "file": "web/views/urgent.js",
   "topic": "structure",
   "reason": "2 lines over 300 characters: long lines here are HTML or data in template literals or one-line tables; wrapping them inside a template changes whitespace in the drawn markup, and the screen comparison counts a moved control as a difference. Kept as is so nothing looks different."
+ },
+ {
+  "file": "web/urgent.css",
+  "topic": "dead",
+  "reason": "ug-res is never named in the page script, yet removing its rule moved rows in the page recording, so some generated markup still takes its style. Kept as is so nothing looks different; the screen comparison counts a moved row as a difference."
  }
 ]

@@ -41,7 +41,7 @@ jobs:
       - name: Note checks before tests
         if: github.event_name == 'pull_request'
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with: { ref: "${{ github.event.pull_request.base.sha }}", path: base, persist-credentials: false }
+        with: { persist-credentials: false, ref: '${{ github.event.pull_request.base.sha }}', path: base }
       - if: github.event_name == 'pull_request'
         run: if [ -f base/scripts/pr-kind.mjs ]; then node base/scripts/pr-kind.mjs; else echo "the base has no kind check yet"; fi
         env:

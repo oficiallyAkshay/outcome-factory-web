@@ -173,18 +173,14 @@ export function applyHeld(row) {
   rebuildRows();
   return true;
 }
-// A rebuild of a big board allocates tens of megabytes, so with many jobs running the rows must not each cause one: rebuilds are spaced by the
-// size of the board (250 ms for a small one, up to 1.5 s for 6,400 tickets), the first row after a quiet time still shows at once.
-const ROWS_MIN_MS = 250, ROWS_MAX_MS = 1500, BURST_ROWS = 5; // a small board rebuilds at most each 250 ms once 5 rows came inside that time
-let recent = [];
+// Rebuilds of a big board allocate tens of megabytes: space them by board size (250 ms small, 1.5 s at 6,400 tickets).
+const ROWS_MIN_MS = 250, ROWS_MAX_MS = 1500, BURST_ROWS = 5; let recent = [], rowsTimer = null, rebuiltAt = 0;
 const burst = () => { const t = Date.now(); recent = recent.filter(x => t - x < ROWS_MIN_MS); recent.push(t); return recent.length; };
 const rowsGap = () => Math.min(ROWS_MAX_MS, Math.max(ROWS_MIN_MS, Math.round((S.tickets?.length ?? 0) / 4)));
-let rowsTimer = null, rebuiltAt = 0;
 function rebuildRows() { rebuiltAt = Date.now(); placeRows(board.rows); fillShort(); derive(); invalidate(); }
 function startRowsTimer() {
   const t = setTimeout(() => { rowsTimer = null; if (asleep()) return; if (pressed()) { rowsTimer = startRowsTimer(); return; } rebuildRows(); }, rowsGap());
-  t.unref?.();
-  return t;
+  t.unref?.(); return t;
 }
 export function heldGap() { board.gap(); }
 

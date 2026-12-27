@@ -8,15 +8,16 @@ import { ciHtml, redoFormHtml, noteFormHtml, voiceHtml, changeForm } from './she
 import { choiceCardsHtml } from './question.js';
 import { rel } from '../ui/time.js';
 import { rounds } from '../model/questions.js';
+import { button } from '../ui/parts.js';
 
 const SKELETON = '<div class="skel" style="width:40%"></div><div class="skel" style="width:80%;height:18px"></div><div class="skel"></div>';
 
 function actionHtml(m, d, { note, redo, live }) {
   const a = m.action;
   if (!a) return '';
-  if (a.kind === 'answer') return `<a class="btn acc p2-go" href="${esc(a.href)}">${esc(a.label)}</a>`;
-  if (a.kind === 'open') return `<a class="btn acc p2-go" href="${esc(a.href)}" target="_blank" rel="noopener">${esc(a.label)}</a>`;
-  if (a.kind === 'sign') return `<button type="button" class="btn acc p2-go" data-act="opause:${esc(a.id)}:off">${esc(a.label)}</button>`;
+  if (a.kind === 'answer') return `${button('acc p2-go', `href="${esc(a.href)}"`, `${esc(a.label)}`, { tag: 'a' })}`;
+  if (a.kind === 'open') return `${button('acc p2-go', `href="${esc(a.href)}" target="_blank" rel="noopener"`, `${esc(a.label)}`, { tag: 'a' })}`;
+  if (a.kind === 'sign') return `${button('acc p2-go', `data-act="opause:${esc(a.id)}:off"`, `${esc(a.label)}`)}`;
   if (a.kind === 'redo') return redoFormHtml(redo, live);
   return noteFormHtml(d, note);
 }
@@ -70,7 +71,7 @@ function moreHtml(m, d, o) {
 
 export function paneHtml(d, { now, ctx, note = {}, why, redo = {}, ci = null, api = '', docs = {}, play = null } = {}) {
   if (!d) return `<aside class="sheet pane2" aria-busy="true">${SKELETON}</aside>`;
-  if (d.error) return `<aside class="sheet pane2"><p class="empty">${esc(d.error)}</p><button type="button" class="btn sm" data-act="reopen">Try again</button></aside>`;
+  if (d.error) return `<aside class="sheet pane2"><p class="empty">${esc(d.error)}</p>${button('sm', `data-act="reopen"`, `Try again`)}</aside>`;
   const m = paneModel(d, { ctx, ci, now, api, why });
   const live = (d.runs ?? []).some(r => r.ended == null && ['running', 'cancelling'].includes(r.state));
   const o = { note, redo, live, now, api, docs, play };

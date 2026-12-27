@@ -3,6 +3,7 @@
 import { esc } from '../ui/html.js';
 import { updatePlan } from '../model/update.js';
 import { markSvg } from './status.js';
+import { button, dialog } from '../ui/parts.js';
 
 const bar = b => (b == null ? ''
   : b === 'busy' ? '<div class="upd-bar busy" role="progressbar" aria-label="Installing"><i></i></div>'
@@ -17,11 +18,11 @@ export function updateHtml(u, notes, { docked = false } = {}) {
   const p = updatePlan(u, notes);
   if (!p) return '';
   const last = p.acts.length - 1;
-  const acts = p.acts.map(([a, l], i) => `<button type="button" class="btn${i === last ? ' acc' : ' ghost'}" data-act="upd:${a}"${i === last ? ' data-upd-main' : ''}>${esc(l)}</button>`).join('');
+  const acts = p.acts.map(([a, l], i) => button(i === last ? 'acc' : 'ghost', `data-act="upd:${a}"${i === last ? ' data-upd-main' : ''}`, esc(l))).join('');
   const busy = u.phase === 'downloading' || u.phase === 'installing';
-  return `<div class="${docked ? 'upd-dock' : 'scrim upd-scrim'}"><div class="dialog upd" role="dialog" aria-modal="${!docked}" aria-labelledby="upd-title" aria-describedby="upd-ver" data-phase="${esc(u.phase)}">
+  return dialog(`role="dialog" aria-modal="${!docked}" aria-labelledby="upd-title" aria-describedby="upd-ver" data-phase="${esc(u.phase)}"`, `
     <header class="upd-head">${markSvg(`upd-mark${busy ? ' busy' : ''}`)}<div><h2 id="upd-title">${esc(p.title)}</h2><p class="upd-ver" id="upd-ver">${esc(p.ver)}</p></div></header>
     ${changed(p)}${bar(p.bar)}${p.line ? `<p class="upd-line">${esc(p.line)}</p>` : ''}
     <div class="upd-acts">${acts}</div>
-  </div></div>`;
+  `, { cls: 'upd', scrim: docked ? 'upd-dock' : 'scrim upd-scrim' });
 }

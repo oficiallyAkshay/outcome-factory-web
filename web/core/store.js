@@ -59,6 +59,7 @@ export const makeState = () => ({
   // ---- ui: the page you are on -----------------------------------------------------------------------------
   r: { view: 'home', id: null, tab: null, ticket: null }, // the route, copied from the hash by the router and nowhere else
   outcomesPage: false, // true only while the tour runs: it is the one place the Outcomes page still shows
+  needsFrom: null, // the top tab a question page was opened from, so the bar marks it
   origin: null, // the address a ticket was opened from, so Esc goes back there
   lastOut: undefined, // the last outcome you looked at (Settings goes back to its pane)
   tabRoutes: undefined, // { tab: address } each top tab remembers

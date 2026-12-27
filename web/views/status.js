@@ -30,10 +30,10 @@ export function machineMenuHtml({ name, open = false, app = false, version = '' 
 // Setup is not a tab: it opens from the machine menu. The graph is home; the outcome list and Learning sit beside it.
 // Runs is no tab: an outcome's Activity tab shows its runs. Needs you opens from the graph's beacon and from an outcome.
 export const VIEW_LABEL = { home: 'Home', graph: 'Graph', learning: 'Learning' };
-export function tabsHtml(view, needs, saved = {}) {
+export function tabsHtml(view, needs, saved = {}, from = null) {
   const fallback = v => `#/${v}`;
   const href = v => esc(tabRoute(saved, v, fallback(v))); // a tab goes back to the page it last showed
-  const current = v => (view === v || (v === 'graph' && view === 'needs') ? 'aria-current="page"' : '');
+  const current = v => (view === v || (view === 'needs' && v === (from ?? 'graph')) ? 'aria-current="page"' : '');
   return Object.entries(VIEW_LABEL).map(([v, l]) => `<a href="${href(v)}" ${current(v)}>${l}</a>`).join('');
 }
 // On Settings the tab bar holds only the way back and the title.

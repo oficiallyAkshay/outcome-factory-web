@@ -154,8 +154,8 @@ textarea.inp { resize:vertical; height:auto; min-height:56px; padding:var(--s2) 
 .phead { padding:var(--s5) var(--s6) 0; display:grid; gap:var(--s3) }
 .phead h1 { margin:0; font-size:var(--t1); font-weight:var(--w-semi); letter-spacing:-.02em; line-height:1.2 }
 .phead .pr { display:flex; gap:var(--s3); align-items:center; font-size:var(--t4); color:var(--muted); flex-wrap:wrap } .phead .pr b { color:var(--text); font-weight:var(--w-med) }
-.ptabs { display:flex; gap:var(--s5); padding:var(--s4) var(--s6) 0; border-bottom:1px solid var(--line); position:sticky; top:0; background:var(--win); z-index:var(--z-lift) }
-.ptabs a { font-weight:var(--w-med); color:var(--muted); padding:0 0 var(--s3); border-bottom:2px solid transparent } .ptabs a[aria-current="page"] { color:var(--text); border-color:var(--acc) } .ptabs a span { font-size:var(--t5); color:var(--faint); margin-left:var(--s1); font-weight:400 }
+.ptabs { display:flex; overflow-x:auto; scrollbar-width:none; gap:var(--s5); padding:var(--s4) var(--s6) 0; border-bottom:1px solid var(--line); position:sticky; top:0; background:var(--win); z-index:var(--z-lift) }
+.ptabs a { white-space:nowrap; flex:none; font-weight:var(--w-med); color:var(--muted); padding:0 0 var(--s3); border-bottom:2px solid transparent } .ptabs a[aria-current="page"] { color:var(--text); border-color:var(--acc) } .ptabs a span { font-size:var(--t5); color:var(--faint); margin-left:var(--s1); font-weight:400 }
 .body { padding:var(--s5) var(--s6) var(--s6); display:grid; gap:var(--s6); align-content:start }
 .ov { display:grid; grid-template-columns:minmax(0,1fr) 296px; gap:var(--s6); align-items:start }
 .col { display:grid; gap:var(--s6); align-content:start; min-width:0 }

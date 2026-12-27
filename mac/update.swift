@@ -237,7 +237,7 @@ final class Updater {
       if let why = EngineUpdate.run() { return end(UpdateShow(phase: .failed, version: v, from: from, error: why)) }
     }
     if f.appBuild != nil {
-      switch checkAndInstall(progress: progress) {
+      switch checkAndInstall(progress: progress, retryFailed: true) {
       case .current: break
       case .failed(let why): Update.log("failed: \(why)"); return end(UpdateShow(phase: .failed, version: v, from: from, error: why))
       case .relaunching:
@@ -312,11 +312,19 @@ final class Updater {
   private var installedPath: URL?
   private var installedVersion: String?
 
-  private func checkAndInstall(progress: ((Double) -> Void)? = nil) -> Outcome {
+  /// A build whose install failed is remembered and skipped until a newer build is out; Install now tries it again.
+  private func checkAndInstall(progress: ((Double) -> Void)? = nil, retryFailed: Bool = false) -> Outcome {
     guard !Runtime.engineRepo.isEmpty else { return .failed("This build does not say where updates come from.") }
     guard let feed = readFeed() else { return .failed("The update feed is not readable.") }
     guard Update.isNewer(feed.build, than: currentBuild) else { return .current }
+    if !retryFailed, UpdateText.skipsFailedBuild(feed.build, failed: Settings.d.string(forKey: "update.failedBuild")) { return .current }
     Update.log("found \(feed.version) (build \(feed.build)); this app is build \(currentBuild)")
+    let outcome = fetchAndSwap(feed, progress: progress)
+    if case .failed = outcome { Settings.d.set(feed.build, forKey: "update.failedBuild") } else { Settings.d.removeObject(forKey: "update.failedBuild") }
+    return outcome
+  }
+
+  private func fetchAndSwap(_ feed: Update.Feed, progress: ((Double) -> Void)?) -> Outcome {
     let bundle = Bundle.main.bundleURL
     guard bundle.pathExtension == "app" else { return .failed("This copy does not run from an app bundle.") }
     guard FileManager.default.isWritableFile(atPath: bundle.deletingLastPathComponent().path) else { return .failed("The folder that holds the app is not writable.") }

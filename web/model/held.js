@@ -24,6 +24,8 @@ export function applyRow(rows, row) {
 
 // The rows that differ between the held board and a full read, by id: a row only one side has, or one whose fields differ. A short
 // row of the full read (a closed ticket sent without its text) is compared on the fields it carries.
+// Equal fields: texts and numbers are compared as they are (a ticket's text is never copied into a new string to be compared); only a list or an object is compared by its JSON.
+const same = (a, b) => a === b || (a !== null && b !== null && typeof a === 'object' && typeof b === 'object' && JSON.stringify(a) === JSON.stringify(b));
 export function differing(held, full) {
   const by = new Map(held.map(t => [t.id, t])), seen = new Set(), ids = [];
   for (const f of full) {
@@ -31,7 +33,7 @@ export function differing(held, full) {
     const h = by.get(f.id);
     if (!h) { ids.push(f.id); continue; }
     const keys = f.short ? Object.keys(f).filter(k => k !== 'short') : [...new Set([...Object.keys(h), ...Object.keys(f)])];
-    if (keys.some(k => JSON.stringify(h[k]) !== JSON.stringify(f[k]))) ids.push(f.id);
+    if (keys.some(k => !same(h[k], f[k]))) ids.push(f.id);
   }
   for (const h of held) if (!seen.has(h.id)) ids.push(h.id);
   return ids;

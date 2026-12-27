@@ -103,3 +103,11 @@ test('a press on a proof, a question and the sample object each stores a start a
     assert.ok(sent.every(b => b.version === PANEL_VERSION && b.id === 'X-1'));
   }
 });
+
+test('the panel has its own stylesheet, linked from the page, with a rule for each state', async () => {
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync(new URL('../web/chatpanel.css', import.meta.url), 'utf8');
+  const page = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  assert.match(page, /href="chatpanel\.css"/);
+  for (const sel of ['.cp-empty', '.cp-msg', '.cp-act', '.cp-done', '.cp-status', '.cp-fail', '.cp-box', '.cp-closed']) assert.ok(css.includes(sel), sel);
+});

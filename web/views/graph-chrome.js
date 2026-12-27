@@ -11,6 +11,7 @@ import { esc } from '../ui/html.js';
 import { pauseIconBtn } from '../ui/pause.js';
 import { outHref } from './shared.js';
 import { slotBtnsHtml, slotCellsHtml, slotStepHtml } from './slots.js';
+import { button } from '../ui/parts.js';
 
 // Turn-on-or-off controls are switches, not buttons that say on or off.
 const sw = (act, on, label) => `<button type="button" class="gsw" role="switch" aria-checked="${!!on}" data-act="${act}"><i aria-hidden="true"></i><span>${label}</span></button>`;
@@ -87,13 +88,13 @@ function pickedHtml(pick) {
   if (!pick || pick.kind === 'outcome') return '';
   if (pick.kind === 'portal') {
     return `<b class="gi-t">${esc(pick.title)}</b><p class="f">${esc(pick.key)} · in another workstream</p>
-      <span class="gi-b"><a class="btn sm" href="${makeHash({ view: 'graph', ws: pick.ws, ticket: pick.key })}">Open its workstream <kbd>↩</kbd></a>`
-      + `<a class="btn sm ghost" href="${outHref(pick.key)}">Open outcome</a></span>`;
+      <span class="gi-b">${button('sm', `href="${makeHash({ view: 'graph', ws: pick.ws, ticket: pick.key })}"`, `Open its workstream <kbd>↩</kbd>`, { tag: 'a' })}`
+      + `${button('sm ghost', `href="${outHref(pick.key)}"`, `Open outcome`, { tag: 'a' })}</span>`;
   }
   const title = pick.face?.title ? pick.face.title.charAt(0).toUpperCase() + pick.face.title.slice(1) : pick.title;
   const state = pick.stage === 'live' ? 'Running' : esc(pick.stage === 'held' ? stateWords(pick) : stageWord(pick.stage));
   const waits = pick.face?.waits ? `<ul class="pieces"><li class=""><i></i><span>Waits on ${esc(pick.face.waits.id)} ${esc(pick.face.waits.title)}</span></li></ul>` : '';
-  const open = pick.outcome ? `<span class="gi-b"><a class="btn sm" href="${outHref(pick.outcome, 'tickets', pick.key)}">Open ticket <kbd>↩</kbd></a></span>` : '';
+  const open = pick.outcome ? `<span class="gi-b">${button('sm', `href="${outHref(pick.outcome, 'tickets', pick.key)}"`, `Open ticket <kbd>↩</kbd>`, { tag: 'a' })}</span>` : '';
   return `<b class="gi-t">${esc(title)}</b><p class="f">${esc(pick.key)} · ${state}${pick.where ? ` · in ${esc(pick.where)}` : ''}</p>
       ${waits}
       ${open}`;
@@ -153,7 +154,7 @@ export function graphHtml(data, { sel, deps = null, msg = null, sign = false, se
     <div class="gbody"><div class="gcanvas" id="graph-canvas" data-own aria-label="${label}"></div>
       ${bare ? '' : `<div class="gleft"><div class="gfloat gtools gtitle${wsMenu ? ' ws' : ''}">${wsMenu ? `${wsMenu}${gmsg}` : `<div class="gt-row">${titleHtml}${pauseButton(wsPause)}${slots}${gmsg}</div>`}${handles}</div>${asksN && search == null ? `<div class="gfloat gbeacon">${beaconHtml(asksN, byT ? 'ticket' : 'outcome')}</div>` : ''}</div>
       <div class="gfloat gcam gbar" role="toolbar" aria-label="Graph tools">${bar}${hint}${strip}${findBox(search, hits, findAt)}</div>`}
-      ${bare ? '<div class="gempty center calm" role="status"><h2>No outcomes yet</h2><p>Each outcome you start shows here as a card, with its tickets.</p><a class="btn acc lg" href="#/new">New outcome <kbd>c</kbd></a></div>'
+      ${bare ? `<div class="gempty center calm" role="status"><h2>No outcomes yet</h2><p>Each outcome you start shows here as a card, with its tickets.</p>${button('acc lg', `href="#/new"`, `New outcome <kbd>c</kbd>`, { tag: 'a' })}</div>`
         : data.nodes.length || data.frames?.length ? '' : `<p class="gempty" role="status">${ws ? 'No open outcomes' : 'No outcomes yet'}</p>`}
       ${bare ? findBox(search, hits, findAt) : ''}
       ${card}${undo ? `<div class="gfloat gundo" role="status"><span>${esc(undo)}</span><button type="button" class="tbtn" data-act="gundo">Undo</button></div>` : ''}</div></div>`;

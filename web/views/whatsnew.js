@@ -6,6 +6,7 @@
 import { esc } from '../ui/html.js';
 import { cornerWords, noteGroups, planNotes } from '../model/whatsnew.js';
 import { settings } from '../model/owner-settings.js';
+import { button } from '../ui/parts.js';
 
 // The corner card: its picture, a file in the app (it never loads a video or a remote picture, so it shows with no network and
 // for a release with no picture), the new version, the count of each kind of change, See them and a close.
@@ -15,8 +16,8 @@ export function cornerHtml(plan) {
   return `<aside class="wn-corner" role="status" aria-label="What's new">
     <div class="wn-thumb"><img class="wn-pic" src="${CORNER_ART}" alt=""></div>
     <div class="wn-cw"><b>${esc(w.head)}</b><span>${esc(w.sub)}</span></div>
-    <button type="button" class="btn acc" data-act="wn:open">See them</button>
-    <button type="button" class="btn ghost sm wn-x" data-act="wn:close" aria-label="Close What's new">×</button>
+    ${button('acc', `data-act="wn:open"`, `See them`)}
+    ${button('ghost sm wn-x', `data-act="wn:close" aria-label="Close What's new"`, `×`)}
   </aside>`;
 }
 
@@ -39,19 +40,19 @@ function detailHtml(notes, id) {
   const i = notes.findIndex(n => n.id === id);
   if (i < 0) return '';
   const n = notes[i], eyebrow = [n.version, n.day].filter(Boolean).join(' · ');
-  const tour = n.steps.length ? `<button type="button" class="btn acc" data-act="wn:tour:${esc(n.id)}">Show me in the app</button>` : '';
+  const tour = n.steps.length ? `${button('acc', `data-act="wn:tour:${esc(n.id)}"`, `Show me in the app`)}` : '';
   const prev = notes[i - 1], next = notes[i + 1];
   return `<div class="wn-scrim" data-act="wn:note:"></div>
   <div class="wn-detail" role="dialog" aria-modal="true" aria-labelledby="wn-dt">
-    <button type="button" class="btn ghost sm wn-dx" data-act="wn:note:" aria-label="Close">×</button>
+    ${button('ghost sm wn-dx', `data-act="wn:note:" aria-label="Close"`, `×`)}
     ${stage(n, true)}
     <div class="wn-dtxt">
       <div class="wn-eye">${esc(eyebrow)}</div>
       <h2 id="wn-dt">${esc(n.title)}</h2>
       <p>${esc(n.text)}</p>
       <div class="wn-dfoot">${tour}<span class="sp"></span><span class="wn-of">${i + 1} of ${notes.length}</span>
-        <button type="button" class="btn sm" data-act="wn:note:${esc(prev?.id ?? '')}" ${prev ? '' : 'disabled'} aria-label="Previous">‹</button>
-        <button type="button" class="btn sm" data-act="wn:note:${esc(next?.id ?? '')}" ${next ? '' : 'disabled'} aria-label="Next">›</button></div>
+        ${button('sm', `data-act="wn:note:${esc(prev?.id ?? '')}" ${prev ? '' : 'disabled'} aria-label="Previous"`, `‹`)}
+        ${button('sm', `data-act="wn:note:${esc(next?.id ?? '')}" ${next ? '' : 'disabled'} aria-label="Next"`, `›`)}</div>
     </div>
   </div>`;
 }
@@ -65,7 +66,7 @@ export function pageHtml(plan, { from = '', note = null } = {}) {
       <ul class="wn-grid">${g.notes.map(cardHtml).join('')}</ul>
     </section>`).join('') : '<p class="wn-none">No notes yet.</p>';
   return `<div class="wn-page" role="dialog" aria-modal="true" aria-labelledby="wn-title">
-    <header class="wn-head"><button type="button" class="btn ghost" data-act="wn:close">‹ ${from ? `Back to ${esc(from)}` : 'Back'}</button><h1 id="wn-title">What's new</h1></header>
+    <header class="wn-head">${button('ghost', `data-act="wn:close"`, `‹ ${from ? `Back to ${esc(from)}` : 'Back'}`)}<h1 id="wn-title">What's new</h1></header>
     <div class="wn-body">${body}
       ${settings().whatsNewSite ? `<a class="wn-older" href="${esc(settings().whatsNewSite)}" target="_blank" rel="noopener">Older releases ↗</a>` : ''}
     </div>
@@ -85,8 +86,8 @@ export function tourHtml(n, step) {
       <b>${esc(n.title)}</b>
       <p>${esc(s.text)}</p>
       <div class="wn-cfoot"><span class="wn-of">${step + 1} of ${n.steps.length}</span><span class="sp"></span>
-        <button type="button" class="btn sm" data-act="wn:tourend">${last ? 'Close' : 'Skip'}</button>
-        ${last ? '' : '<button type="button" class="btn sm acc" data-act="wn:tournext">Next</button>'}</div>
+        ${button('sm', `data-act="wn:tourend"`, `${last ? 'Close' : 'Skip'}`)}
+        ${last ? '' : button('sm acc', 'data-act="wn:tournext"', 'Next')}</div>
     </div>
   </aside>`;
 }

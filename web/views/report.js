@@ -7,6 +7,7 @@ import { rel } from '../ui/time.js';
 import { shortDay, clock } from '../model/words.js';
 import { headFacts, reportTabs, reportTab, grouped, lineLabel, lineRepos, workCounts, measureValue, sourcesLine, readAt, timelineKind } from '../model/report.js';
 import { closeTools } from './outcome.js';
+import { button } from '../ui/parts.js';
 
 // The design's marks: one line weight, drawn from the stroke.
 const svg = (cls, body) => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
@@ -124,7 +125,7 @@ export function reportPaneHtml(o, st, tab = 'overview') {
   if (r) body = TABS[tab](r);
   else if (!st || st.state === 'loading') body = '<div class="center"><p>Reading the report and its live values…</p></div>';
   else if (st.state === 'none') body = `<div class="center"><h2>No report yet</h2><p>${o.head?.cancelled ? 'The short report of why this outcome stopped' : 'The report of what this outcome did'} is written when it finishes. It shows here once it is saved.</p></div>`;
-  else body = `<div class="center"><h2>Could not load the report</h2><p>${esc(st.error ?? '')}</p><button type="button" class="btn sm" data-act="report:again">Read again</button></div>`;
+  else body = `<div class="center"><h2>Could not load the report</h2><p>${esc(st.error ?? '')}</p>${button('sm', `data-act="report:again"`, `Read again`)}</div>`;
   const busy = r && st.state === 'loading' ? '<p class="rbusy" role="status">Reading the live values again…</p>' : '';
   return `<aside class="gside pane rep" aria-label="Outcome ${esc(o.id)}">${headHtml(o, r, tab)}<div class="body">${busy}${body}</div></aside>`;
 }

@@ -3,6 +3,7 @@ import { esc, prose } from '../ui/html.js';
 import { plural } from '../model/words.js';
 import { rel } from '../ui/time.js';
 import { LESSON_TABS, LESSON_SCOPES, LEVELS, lessonRow, lessonIn, lessonTree, lessonOrder } from '../model/lessons.js';
+import { button, chip } from '../ui/parts.js';
 
 const day = at => new Date(at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 const D = 864e5;
@@ -17,7 +18,7 @@ const GLYPH = {
 // run: id -> { ticket, title, href, at } for each source, from the runs the page already has.
 export function learningHtml(lessons, { sel, now, tab = 'proposed', scope = 'all', edit = null, msg = null, busy = null, run = () => null } = {}) {
   if (lessons === undefined) return '<div class="body"><div class="skel" style="width:60%"></div></div>';
-  if (lessons === null) return '<div class="body"><div class="center calm" role="status"><h2>The lessons did not load</h2><button type="button" class="btn acc" data-act="lretry">Try again</button></div></div>';
+  if (lessons === null) return `<div class="body"><div class="center calm" role="status"><h2>The lessons did not load</h2>${button('acc', `data-act="lretry"`, `Try again`)}</div></div>`;
   const all = lessons.map(lessonRow);
   if (!LESSON_TABS[tab]) tab = 'proposed';
   const inTab = all.filter(l => l.status === tab);
@@ -25,7 +26,7 @@ export function learningHtml(lessons, { sel, now, tab = 'proposed', scope = 'all
   const list = lessonOrder(lessons, { tab, scope: node });
   const s = list.find(l => l.id === sel) ?? list[0];
 
-  const tabs = Object.entries(LESSON_TABS).map(([k, l]) => `<button type="button" class="chip" data-act="ltab:${k}" aria-pressed="${k === tab}">${l} <span class="f">${all.filter(x => x.status === k).length}</span></button>`).join('');
+  const tabs = Object.entries(LESSON_TABS).map(([k, l]) => chip(`data-act="ltab:${k}" aria-pressed="${k === tab}"`, `${l} <span class="f">${all.filter(x => x.status === k).length}</span>`)).join('');
   const tree = [{ key: 'all', label: 'Everything', depth: 0, kind: 'level' }, ...lessonTree(all)].map(n => {
     const c = inTab.filter(l => lessonIn(l, n.key)).length;
     return `<button type="button" class="ltn ${n.kind}${c ? '' : ' nil'}" data-act="lscope:${esc(n.key)}" aria-pressed="${n.key === node}" style="--d:${n.depth}">${GLYPH[n.kind]}<span>${esc(n.label)}</span>${c ? `<b>${c}</b>` : ''}</button>`;
@@ -49,13 +50,13 @@ export function learningHtml(lessons, { sel, now, tab = 'proposed', scope = 'all
 
   const src = id => { const r = run(id); return `<li>${r?.href ? `<a href="${esc(r.href)}">` : '<span>'}<span class="ni">${esc(r?.ticket ?? id)}</span> ${esc(r?.title ?? 'Run ' + id)}${r?.href ? '</a>' : '</span>'}${r?.at ? `<span class="f">${rel(r.at, 'ago')}</span>` : ''}</li>`; };
   // While a change is sent its buttons are off and the sheet says so.
-  const acts = s && busy === s.id ? `<button type="button" class="btn" disabled aria-busy="true">Saving…</button>` : s && (s.status === 'proposed' ? `<button type="button" class="btn acc" data-act="lesson:kept:${esc(s.id)}">Keep <kbd>y</kbd></button><button type="button" class="btn" data-act="lesson:edit:${esc(s.id)}">Change <kbd>e</kbd></button><button type="button" class="btn" data-act="lesson:retired:${esc(s.id)}">Retire <kbd>x</kbd></button>`
-    : s.status === 'retired' ? `<button type="button" class="btn" data-act="lesson:kept:${esc(s.id)}">Use again <kbd>y</kbd></button>`
-    : `<button type="button" class="btn" data-act="lesson:edit:${esc(s.id)}">Change <kbd>e</kbd></button><button type="button" class="btn" data-act="lesson:retired:${esc(s.id)}">Retire <kbd>x</kbd></button>`);
+  const acts = s && busy === s.id ? `${button('', `disabled aria-busy="true"`, `Saving…`)}` : s && (s.status === 'proposed' ? `${button('acc', `data-act="lesson:kept:${esc(s.id)}"`, `Keep <kbd>y</kbd>`)}${button('', `data-act="lesson:edit:${esc(s.id)}"`, `Change <kbd>e</kbd>`)}${button('', `data-act="lesson:retired:${esc(s.id)}"`, `Retire <kbd>x</kbd>`)}`
+    : s.status === 'retired' ? `${button('', `data-act="lesson:kept:${esc(s.id)}"`, `Use again <kbd>y</kbd>`)}`
+    : `${button('', `data-act="lesson:edit:${esc(s.id)}"`, `Change <kbd>e</kbd>`)}${button('', `data-act="lesson:retired:${esc(s.id)}"`, `Retire <kbd>x</kbd>`)}`);
   const events = s ? (Array.isArray(s.history) && s.history.length ? s.history : [{ at: s.at, status: 'proposed' }, ...(s.status !== 'proposed' ? [{ at: null, status: s.status }] : [])]) : [];
   const detail = s ? `<aside class="sheet lsheet" aria-label="Lesson">
       <div class="lcrumb">${esc(LEVELS[s.level])}${s.file ? ` <span>/</span> ${esc(s.file)}` : ' <span>/</span> From runs'}</div>
-      ${edit?.id === s.id ? `<form data-act="lesson-edit" class="sec" style="gap:var(--s2)"><textarea class="inp" name="text" rows="3" aria-label="Lesson text">${esc(edit.text ?? s.text)}</textarea><div class="ltri"><button class="btn acc sm">Save <kbd>⌘↩</kbd></button><button type="button" class="btn sm" data-act="lesson:cancel:${esc(s.id)}">Cancel</button></div></form>` : `<h3>${prose(s.text)}</h3>`}
+      ${edit?.id === s.id ? `<form data-act="lesson-edit" class="sec" style="gap:var(--s2)"><textarea class="inp" name="text" rows="3" aria-label="Lesson text">${esc(edit.text ?? s.text)}</textarea><div class="ltri">${button('acc sm', ``, `Save <kbd>⌘↩</kbd>`, { type: null })}${button('sm', `data-act="lesson:cancel:${esc(s.id)}"`, `Cancel`)}</div></form>` : `<h3>${prose(s.text)}</h3>`}
       <div class="ltri">${acts}</div>
       ${msg?.id === s.id ? `<span class="${msg.err ? 'msg-err' : 'msg-ok'}" role="status">${esc(msg.text)}</span>` : ''}
       <dl class="facts"><dt>Applies to</dt><dd>${esc(LESSON_SCOPES[s.scope])}${s.where ? ` · ${esc(s.where)}` : ''}</dd></dl>

@@ -14,6 +14,7 @@ import { fixesWord, ticketsWord } from '../model/urgent.js';
 import { view } from '../ui/timescale.js';
 import { refillLabels, UNITS_PER_HOUR } from '../model/usage-plan.js';
 import { atSlots } from '../model/pace.js';
+import { button } from '../ui/parts.js';
 
 const H = 36e5;
 // The options of the draw in hand: demo (sample data: its buttons change the sample in place), pending (writes on their way), moving (the
@@ -214,7 +215,7 @@ export function homeHtml(D, { now, tab = 'timeline', pending = {}, msg = null, m
   ctx = { when, urgent, demo: !!D.demo, pending, moving, busy, slotErr, width, movable: !D.demo && D.streams.length > 1 };
   const frame = body => `<div class="wshome hx" data-state="${D.empty ? "empty" : D.paused ? "paused" : "ready"}" style="--hx-slots:${Math.min(10, Math.max(4, ...D.streams.map(s => s.slots)))}">${glow()}${body}</div>`;
   // With no outcome at all there is nothing to run or pause: the one next step is a first outcome.
-  if (D.empty) return frame(`<section class="hhero">${title()}<div class="hsub"><span class="hl">No outcomes yet.</span></div><div class="hcta"><a class="btn acc lg" href="#/new">New outcome <kbd>c</kbd></a></div></section>`);
+  if (D.empty) return frame(`<section class="hhero">${title()}<div class="hsub"><span class="hl">No outcomes yet.</span></div><div class="hcta">${button('acc lg', `href="#/new"`, `New outcome <kbd>c</kbd>`, { tag: 'a' })}</div></section>`);
   const names = new Map(D.streams.map(s => [s.id, s.name])), nameOf = id => names.get(id) ?? 'No workstream';
   const units = D.unitsPlan ? `<small>about <b>${Math.round(D.unitsPlan.uses)}</b> usage units</small>` : '';
   // A headline with expected work in it: the figure is both parts added, and the line under it gives each.

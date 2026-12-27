@@ -8,6 +8,7 @@ import { esc } from '../ui/html.js';
 import { markHtml } from '../ui/marks.js';
 import { COMPARISONS, UNITS, SPANS, DAYS, EVENTS, SOURCES, proofFrom, loosens } from '../model/proof-edit.js';
 import { trackHtml, targetOf, spanOf } from './view.js';
+import { button } from '../ui/parts.js';
 
 const CMP = { '=': '=', '!=': '≠', '<': '<', '<=': '≤', '>': '>', '>=': '≥' };
 const UNIT = { count: 'count', percent: 'percent', seconds: 'seconds', minutes: 'minutes', hours: 'hours', days: 'days', bytes: 'bytes', dollars: 'dollars' };
@@ -78,5 +79,5 @@ export function proofFormHtml(l, ed, now) {
   const head = `<span class="lc-h">${markHtml(l)}<span><b>${esc(l.text)}</b></span></span>`;
   const msg = ed.faults?.save?.length || ed.msg ? `<span class="pe-fault" role="alert">${esc(ed.msg ?? cap(ed.faults.save.map(x => x.reason).join('; ')))}</span>` : '';
   return `${head}${trackHtml(l, ed.was, now, true)}<span class="lc-sec"><span class="pe-form">${target(ed, d, own.target)}${windowFld(ed, d, own.window)}${trigger(ed, d)}${sourceFoldHtml(ed)}</span></span>`
-    + `<span class="pe-foot">${msg}<button type="button" class="btn sm ghost" data-act="pedit:cancel">Cancel</button><button type="button" class="btn sm acc" data-act="pedit:save"${ed.sending ? ' disabled' : ''}>${ed.sending ? 'Saving…' : 'Save'}</button></span>`;
+    + `<span class="pe-foot">${msg}${button('sm ghost', `data-act="pedit:cancel"`, `Cancel`)}${button('sm acc', `data-act="pedit:save"${ed.sending ? ' disabled' : ''}`, `${ed.sending ? 'Saving…' : 'Save'}`)}</span>`;
 }

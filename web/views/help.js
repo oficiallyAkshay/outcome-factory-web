@@ -1,6 +1,7 @@
 // The keyboard dialog: groups with an icon, each row a label and its keys drawn as key caps. `app` shows the Mac keys.
 import { icon } from '../ui/icons.js';
 import { esc } from '../ui/html.js';
+import { button } from '../ui/parts.js';
 
 const keyCap = k => `<kbd class="cap${k.length > 1 && !/^[⌘⇧⌥↩]+$/.test(k) ? ' wide' : ''}">${esc(k)}</kbd>`;
 // A key spec: 'a b' is a sequence of caps, 'a|b' is either one ("or"), 'a-b' is a range.
@@ -17,7 +18,7 @@ const row = ([l, k]) => `<div class="kr"><span>${esc(l)}</span><span class="ks">
 const group = ([ico, title, rows]) => `<section class="kg"><h3>${icon(ico)}<span>${esc(title)}</span></h3>${rows.map(row).join('')}</section>`;
 export function helpHtml({ app = false } = {}) {
   const close = `<button type="button" class="kx" data-help-close aria-label="Close">${icon('x')}</button>`;
-  const tourBtn = '<button type="button" class="btn sm" data-tour-start>Take the tour <kbd>t</kbd></button>';
+  const tourBtn = button('sm', 'data-tour-start', 'Take the tour <kbd>t</kbd>');
   return `<header class="kh">${icon('keyboard', 18)}<h2 id="help-title">Keyboard shortcuts</h2>${tourBtn}${close}</header>
     <div class="kgs">${HELP_GROUPS(app).map(group).join('')}</div>`;
 }

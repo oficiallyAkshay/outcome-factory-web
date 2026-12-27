@@ -19,6 +19,7 @@ import { CHECK, guides, markHtml } from '../ui/marks.js';
 export { CHECK, guides, markHtml };
 
 import { FY, fyWord } from '../ui/fy.js';
+import { button } from '../ui/parts.js';
 export { FY, fyWord };
 
 // A cell's hover: its ID and state, its time (running: so far; needs you or stopped: how long ago; to do: place in line; done: day and time),
@@ -284,7 +285,7 @@ function checkHtml(l, check) {
   if (l.proof === 'met') return '';
   const lock = l.proof === 'locked', busy = !lock && (check?.busy || l.card.next?.kind === 'running');
   const say = lock ? `waits for ${plural(l.card.waitsFor || 1, 'ticket')}` : check?.msg ?? '';
-  return `<span class="lc-chk"><button type="button" class="btn sm" data-act="pcheck:run"${lock || busy ? ' disabled' : ''}>${busy ? 'Checking…' : 'Check now'}</button>${say ? `<span class="lc-nx"${lock ? '' : ' role="alert"'}>${esc(say)}</span>` : ''}</span>`;
+  return `<span class="lc-chk">${button('sm', `data-act="pcheck:run"${lock || busy ? ' disabled' : ''}`, `${busy ? 'Checking…' : 'Check now'}`)}${say ? `<span class="lc-nx"${lock ? '' : ' role="alert"'}>${esc(say)}</span>` : ''}</span>`;
 }
 const targetHtml = (l, sp, now, check) => `<span class="lc-sec lc-now">${goalHtml(l, sp)}${factsHtml(sp, l.card, l.proof, now)}${checkInsHtml(l, sp, now)}${checkHtml(l, check)}</span>`;
 const ticketsHtml = cells => (cells.length ? `<span class="lc-tks">${cells.map(x => `<span>${cellHtml(x.c, { cls: 'lc-sq' })}<span class="lc-id">${esc(x.id)}</span><span>${esc(x.title)}</span></span>`).join('')}</span>` : '');
@@ -314,7 +315,7 @@ function editsHtml(edits, now) {
   return `<span class="lc-sec"><details class="lc-hist" data-k="edits"><summary><span class="lc-k">Edits</span> <span class="lc-n">${edits.length}</span>${shown.some(loose) ? own : ''}</summary><span class="lc-eds">${shown.map(row).join('')}</span>${more ? `<span class="lc-nx">${plural(more, 'earlier edit')}</span>` : ''}</details></span>`;
 }
 // The Edit button of a proof line's head: it opens the editor in the card (ctl/proof.js).
-const EDIT_BTN = `<button type="button" class="btn sm lc-edit" data-act="pedit:open">${shareIcon('pen', 12)}Edit</button>`;
+const EDIT_BTN = `${button('sm lc-edit', `data-act="pedit:open"`, `${shareIcon('pen', 12)}Edit`)}`;
 const depsHtml = (label, ls) => (ls.length ? `<span class="lc-dl">${label}</span><span class="lc-deps">${ls.map(d => `<span>${markHtml(d)}<span>${esc(d.text)}</span></span>`).join('')}</span>` : '');
 // The line card's sections, for one line of a card model (cardModel lines[i] with its `card`); now places a clock time in Eastern and
 // counts the days a window has held; check is the line's Check now ask (S.pcheck, ctl/proof.js).

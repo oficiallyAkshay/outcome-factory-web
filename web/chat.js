@@ -32,7 +32,7 @@ let reportOff = false;
 const report = (id, event, extra = {}) => {
   if (reportOff) return;
   const headers = { 'content-type': 'application/json', ...(token() ? { authorization: `Bearer ${token()}` } : {}) };
-  Promise.resolve().then(() => currentFetch()(`${base()}${questionPressRoute(id).path}`, { method: 'POST', headers, body: JSON.stringify({ event, at: Date.now(), ...extra }) }))
+  Promise.resolve().then(() => currentFetch()(`${base()}${questionPressRoute(id).path}`, { method: 'POST', headers, body: JSON.stringify({ event, ...extra }) }))
     .then(r => { if (r && [404, 405, 501].includes(r.status)) reportOff = true; }).catch(() => {});
 };
 export const resetPressReports = () => { reportOff = false; };
@@ -121,7 +121,7 @@ export function mountChats(root, { doc = globalThis.document, importChat = load,
           clearTimeout(timer);
           if (e.dead) return;
           e.loading = false;
-          say('<div class="qchat-fail" role="alert"><span>The earlier messages did not load. You can still ask.</span><button type="button" class="btn" data-qchat-reread>Read again</button></div>');
+          say('<div class="qchat-fail" role="alert"><span>The earlier messages did not load. You can still ask.</span><button type="button" class="btn" data-qchat-retry data-qchat-reread>Read again</button></div>');
           status.querySelector('[data-qchat-reread]').addEventListener('click', () => read());
         }
       };

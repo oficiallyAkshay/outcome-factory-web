@@ -313,6 +313,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     AppFaults.watch(config.userContentController, handler: self) // the page's uncaught errors and alerts
     // The page asks the app to save a file (a question's report): a web view downloads nothing by itself.
     config.userContentController.addUserScript(WKUserScript(source: "window.ofSaves = true", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    // The light read (closed tickets as short rows) is on only while the guard holds a passed trial record (scripts/window-guard.mjs).
+    if Settings.shortClosed { config.userContentController.addUserScript(WKUserScript(source: "window.ofLight = true", injectionTime: .atDocumentStart, forMainFrameOnly: true)) }
     // The + menu of the answer and goal boxes can grab a screen region (Grab in core.swift).
     config.userContentController.addUserScript(WKUserScript(source: "window.ofGrabs = true", injectionTime: .atDocumentStart, forMainFrameOnly: true))
     // The page shows the mic in the answer and new-goal boxes: the app turns speech into text on this Mac (dictate.swift).
@@ -792,7 +794,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     } }
   }
   func appSet(_ key: String, _ value: Any?) {
-    let bools = ["startEngine": "startEngine", "updates": "updates.enabled", "autoRestart": "update.autoRestart"] as [String: String]
+    let bools = ["startEngine": "startEngine", "updates": "updates.enabled", "autoRestart": "update.autoRestart", "light": "window.shortClosed"] as [String: String]
     if key.hasPrefix("notify."), let on = value as? Bool { Settings.d.set(on, forKey: key) }
     else if key == "updates", let on = value as? Bool { Settings.setUpdates(on) }
     else if key == "metrics", let on = value as? Bool { Usage.setMetrics(on) }

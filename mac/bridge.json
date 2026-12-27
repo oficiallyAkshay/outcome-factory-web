@@ -12,9 +12,10 @@
     "grab": { "fields": ["key"], "about": "grab a screen region with the system's crosshair (screencapture -i) for the answer or goal box named by key; the app answers through window.of.grabbed. Sent only when window.ofGrabs is true" }
   },
   "appOps": ["guide", "checkUpdates", "installUpdate", "laterUpdate", "restartUpdate", "alwaysUpdate", "allowNotes", "micSettings", "speechSettings", "whisperGet", "whisperCancel", "permissionAsk", "permissionFix"],
-  "appSetKeys": ["startEngine", "updates", "autoRestart", "metrics", "port", "engineCommand", "engineFolder", "seenNotes", "whisper", "notify.<note kind>"],
+  "appSetKeys": ["startEngine", "light", "updates", "autoRestart", "metrics", "port", "engineCommand", "engineFolder", "seenNotes", "whisper", "notify.<note kind>"],
   "macToPage": {
     "ofSaves": { "about": "true when the app can save a file; set before the page runs" },
+    "ofLight": { "about": "true when the app's light read is on (its guard holds a passed trial record): closed tickets are read as short rows; set before the page runs" },
     "ofDictates": { "about": "true when the app can turn speech into text on this Mac, so the answer and new-goal boxes show the mic; set before the page runs" },
     "ofVoiceNotes": { "about": "true when the app can record a voice note with its transcript, so the answer and new-goal boxes show the wave tool; set before the page runs" },
     "ofGrabs": { "about": "true when the app can grab a screen region; set before the page runs" },

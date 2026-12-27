@@ -108,7 +108,7 @@ test('when the engine never reads the answer the loop still ends: waits double t
   env.setRoute({ view: 'needs', ticket: 'W0' }, '#/needs/W0');
   await load(); delays.length = 0; env.calls.length = 0;
   S.pick.W0 = 'A';
-  const realNow = Date.now; let t = realNow(); Date.now = () => (t += 4000); // each look at the clock is 4 s later
+  const realNow = Date.now; let t = realNow(); Date.now = () => (t += 2000); // each look at the clock is 2 s later
   try { await submitAnswer('W0', '', { where: 'page' }); for (let i = 0; i < 60 && (S.reading.size || chasingIds().length); i++) await idle(); } finally { Date.now = realNow; }
   const waits = delays.filter(d => d >= 1500);
   assert.deepEqual(waits.slice(0, 4), [1500, 3000, 6000, 8000], 'waits double up to the cap');

@@ -1,0 +1,26 @@
+{
+  "entry": [
+    "tests/*.test.mjs",
+    "scripts/*.mjs",
+    "tests/fixtures/capture-proof-check.mjs",
+    "tests/helpers/home-faults.js",
+    "web/app.js",
+    "web/sw.js",
+    "mac/onboarding/*.js"
+  ],
+  "project": [
+    "web/**/*.js",
+    "scripts/*.mjs",
+    "scripts/app-public/*.mjs",
+    "tests/**/*.{mjs,js}",
+    "mac/onboarding/*.js"
+  ],
+  "ignore": [
+    "scripts/chat/**",
+    "base/**"
+  ],
+  "ignoreBinaries": [
+    "swiftc"
+  ],
+  "ignoreExportsUsedInFile": true
+}

@@ -69,6 +69,5 @@ export function resumeSaves() {
   }
   return Promise.all(sent);
 }
-export const waitsFor = (path, method = 'PUT') => Object.keys(S.saveWaits).some(k => k.startsWith(`${method} ${path} `));
 // For a test: the window closes, and what it held in memory goes; the storage stays.
 export function closeWindow() { clearTimeout(timer); inflight.clear(); same.clear(); waiting.clear(); }

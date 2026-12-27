@@ -29,18 +29,19 @@ test('cellOf: every stage, every context', () => {
   assert.equal(cellOf(T('a', 'running'), { live: new Set(['b']) }), 'p');
   assert.equal(cellOf(T('a', 'waiting')), 'q');
   assert.equal(cellOf(T('a', 'waiting'), { asking: new Set(['a']) }), 'q');
-  assert.equal(cellOf(T('a', 'waiting'), { asking: new Set(['b']) }), 'g');
+  assert.equal(cellOf(T('a', 'waiting', { explain: 'waits for checks on pull request 12' }), { asking: new Set(['b']) }), 'g');
   assert.equal(cellOf(T('a', 'waiting'), { asking: new Set(['a']), reading: new Map([['a', {}]]) }), 'a', 'your answer is being read');
-  assert.equal(cellOf(T('a', 'waiting'), { asking: new Set(['b']), reading: new Map([['b', {}]]) }), 'g', 'only the answered ticket reads');
+  assert.equal(cellOf(T('a', 'waiting', { explain: 'waits for checks on pull request 12' }), { asking: new Set(['b']), reading: new Map([['b', {}]]) }), 'g', 'only the answered ticket reads');
   assert.equal(cellOf(T('a', 'waiting'), { asking: new Set(['a']), reading: new Map() }), 'q', 'the read ended: back to the tracker cell');
   for (const s of ['done', 'running', 'held', 'stopped', 'ready']) assert.notEqual(cellOf(T('a', s), { reading: new Map([['a', {}]]) }), 'a', `only a waiting ticket reads: ${s}`);
-  assert.equal(cellOf(T('a', 'waiting'), { asking: new Set(['b']), paused: true }), 'g');
-  assert.equal(cellOf(T('a', 'held')), 'g');
+  assert.equal(cellOf(T('a', 'waiting', { explain: 'waits for checks on pull request 12' }), { asking: new Set(['b']), paused: true }), 'g');
+  assert.equal(cellOf(T('a', 'held', { why: 'waits for checks on pull request 12' })), 'g');
+  assert.equal(cellOf(T('a', 'held')), 'p', 'a reason not read names no GitHub work');
   assert.equal(cellOf(T('a', 'stopped')), 'x');
   assert.equal(cellOf(T('a', 'stopped', { intent: 'cancelled' })), 'n');
   for (const s of ['ready', 'new', 'open', undefined]) assert.equal(cellOf(T('a', s)), 'n');
   assert.equal(cellOf(null), 'n'); assert.ok(t);
-  assert.equal(segOf(STAGES.map((s, i) => T(`k${i}`, s))), 'drqgxnn');
+  assert.equal(segOf(STAGES.map((s, i) => T(`k${i}`, s, { why: 'waits for checks on pull request 12' }))), 'drqgxnn');
 });
 
 const CTXS = [
@@ -114,6 +115,7 @@ test('every class the cell CSS names is one cellHtml produces, and every class c
   const inCss = new Set([...cells.matchAll(/\.([a-zA-Z_][\w-]*)/g)].map(m => m[1]));
   const made = new Set();
   for (const l of CELLS) for (const html of [cellHtml(l), cellHtml(l, { label: 'x', num: 1, asked: true })]) for (const m of html.matchAll(/class="([^"]*)"/g)) m[1].split(/\s+/).forEach(c => made.add(c));
+  for (const k of ['of', 'claude', 'codex', 'gemini', 'github', 'spillproof']) for (const m of cellHtml('r', { holder: { key: k, word: k } }).matchAll(/class="([^"]*)"/g)) m[1].split(/\s+/).forEach(c => made.add(c));
   for (const c of inCss) assert.ok(made.has(c), `cells.css names .${c} but cellHtml never makes it`);
   for (const c of made) assert.ok(inCss.has(c), `cellHtml makes .${c} but cells.css never styles it`);
 });
@@ -124,7 +126,7 @@ test('one word table: CELL_WORD names every letter, stageWord and the card tip r
   assert.equal(stageWord('cancelled'), 'Cancelled');
   for (const c of CELLS) assert.equal(cellWord(c).toLowerCase(), CELL_WORD[c]);
   pageCtx.reading = new Map([[`k${CELLS.indexOf('a')}`, { at: 1 }]]);
-  const html = cardHtml(cardModel(...(() => { const ts = [T('P', 'ready', { body: 'Done when\n- one\n' }), ...[...CELLS].map((c, i) => T(`k${i}`, { d: 'done', r: 'running', a: 'waiting', p: 'running', q: 'waiting', g: 'held', x: 'stopped', n: 'ready' }[c], { parent: 'P', line: 1 }))]; const by = Object.fromEntries(outcomes(ts, { runs: ts.filter((t, j) => t.stage === 'running' && t.id !== `k${CELLS.indexOf('p')}`).map(t => ({ ticket: t.id, state: 'running' })) }).map(o => [o.id, o])); return [by.P, by]; })()));
+  const html = cardHtml(cardModel(...(() => { const ts = [T('P', 'ready', { body: 'Done when\n- one\n' }), ...[...CELLS].map((c, i) => T(`k${i}`, { d: 'done', r: 'running', a: 'waiting', p: 'running', q: 'waiting', g: 'held', x: 'stopped', n: 'ready' }[c], { parent: 'P', line: 1, why: 'waits for checks on pull request 12' }))]; const by = Object.fromEntries(outcomes(ts, { runs: ts.filter((t, j) => t.stage === 'running' && t.id !== `k${CELLS.indexOf('p')}`).map(t => ({ ticket: t.id, state: 'running' })) }).map(o => [o.id, o])); return [by.P, by]; })()));
   resetCtx();
   for (const w of ['Done', 'Running', 'Reading your answer', 'Needs you', 'Waits on a merge or a check', 'Failed', 'Not started']) assert.ok(html.includes(`>${w}</b>`), `the card tip says "${w}"`);
   assert.doesNotMatch(html, /undefined/);

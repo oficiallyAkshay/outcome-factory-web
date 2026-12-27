@@ -24,12 +24,30 @@ export const counts = { builds: 0, graph: 0, asks: 0, derives: 0, orders: 0 }; /
 // The key used to stringify the whole model on every load. Each object is signed once, by identity (a WeakMap), and an array or a map
 // of them joins those signatures, so a read that brought back the same tickets, details and checks signs only what is new. This holds
 // because the page replaces a value when it changes (S.detail[id] = d, S.ci[id] = c) and never edits one in place.
+// A signature is a short fingerprint of the object's content, walked with no text built: the old signature was the whole JSON of the
+// object, so a board of 6,400 tickets with their text built tens of megabytes of strings on every read, and kept them for as long as the list lived.
 const signed = new WeakMap();
+function fingerprint(v) {
+  let a = 0x811c9dc5, b = 0x1b873593;
+  const put = s => { for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 16777619); b = (Math.imul(b + c, 0x85ebca6b) ^ (b >>> 13)) | 0; } };
+  const walk = x => {
+    if (x === null || typeof x !== 'object') {
+      if (typeof x === 'string') { put(`s${x.length}:`); put(x); } else if (x !== undefined && typeof x !== 'function') put(`p${String(x)};`);
+      return;
+    }
+    if (Array.isArray(x)) { put('['); for (const y of x) { if (y === undefined || typeof y === 'function') put('n,'); else walk(y); } put(']'); return; }
+    put('{');
+    for (const k of Object.keys(x)) { const y = x[k]; if (y === undefined || typeof y === 'function') continue; put(`k${k.length}:${k}`); walk(y); }
+    put('}');
+  };
+  walk(v);
+  return `#${(a >>> 0).toString(36)}.${(b >>> 0).toString(36)}`;
+}
 function sign(v) {
   if (typeof v === 'string') return v;
   if (v === null || typeof v !== 'object') return JSON.stringify(v) ?? 'u';
   let k = signed.get(v);
-  if (k === undefined) { k = JSON.stringify(v); signed.set(v, k); }
+  if (k === undefined) { k = fingerprint(v); signed.set(v, k); }
   return k;
 }
 // A map the page edits in place (S.detail, S.why, S.ci ...) is signed by its values, never as one cached object.
@@ -84,7 +102,7 @@ export function buildViewModel(s) {
     byId: Object.fromEntries((s.tv ?? []).map(t => [t.id, t])), outById: outByIdOf(s.outs),
     // What the page knows that an outcome does not: the open questions, the answers being read, a paused factory.
     // slotWait: why a ticket marked in progress with no job waits for a slot (model/lanes.js), null when one is free.
-    ctx: { asking: s.asking, reading: s.reading, paused: !!(s.config?.paused ?? s.stats?.paused), slotWait: slotWaitOf(s.laneCfg, s.stats), get urgent() { return vm.urgent; } },
+    ctx: { asking: s.asking, reading: s.reading, ci: s.ci, paused: !!(s.config?.paused ?? s.stats?.paused), slotWait: slotWaitOf(s.laneCfg, s.stats), get urgent() { return vm.urgent; } },
     avgMs: typicalMs(s.stats?.claim_to_done) ?? s.stats?.claim_to_done?.last5?.avg_ms ?? null, slotsTotal: s.stats?.slots?.total ?? null };
   vm.sheetCtx = { byId: vm.byId, lanes: vm.lanes, next: s.next, slots: s.stats?.slots ?? null }; // what a ticket's "why" sentence needs
   return lazy(vm, {

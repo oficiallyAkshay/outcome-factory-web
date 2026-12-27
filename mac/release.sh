@@ -24,8 +24,10 @@ security create-keychain -p "$KCPW" "$KC"
 security set-keychain-settings -lut 3600 "$KC"
 security unlock-keychain -p "$KCPW" "$KC"
 security import "$WORK/cert.p12" -k "$KC" -P "$MACOS_SIGN_P12_PASSWORD" -T /usr/bin/codesign >/dev/null
-security import DeveloperIDG2CA.cer -k "$KC" >/dev/null # Apple's Developer ID G2 intermediate, so the chain reaches Apple's root
+openssl base64 -d -in DeveloperIDG2CA.b64.txt -out "$WORK/DeveloperIDG2CA.cer"
+security import "$WORK/DeveloperIDG2CA.cer" -k "$KC" >/dev/null # Apple's Developer ID G2 intermediate, so the chain reaches Apple's root
 security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KCPW" "$KC" >/dev/null
+# shellcheck disable=SC2046 # the keychain names are a list of words, each already free of spaces
 security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
 ID="$(security find-identity -v -p codesigning "$KC" | awk '/Developer ID Application/ {print $2; exit}')"
 [ -n "$ID" ] || { echo "no Developer ID Application identity in the certificate" >&2; exit 1; }
@@ -36,7 +38,7 @@ notarize() { xcrun notarytool submit "$1" --key "$WORK/key.p8" --key-id "$ASC_KE
 # Build a universal binary, then sign the bundle with the hardened runtime and a secure timestamp.
 UNIVERSAL=1 OF_RELEASE=1 sh build.sh
 codesign --force --options runtime --timestamp --sign "$ID" "$APP/Contents/MacOS/of-whisper" # the Whisper helper first: notarization checks every binary
-codesign --force --options runtime --timestamp --entitlements app.entitlements --sign "$ID" "$APP"
+codesign --force --options runtime --timestamp --entitlements build/app.entitlements --sign "$ID" "$APP"
 codesign --verify --strict --verbose=2 "$APP"
 
 # Notarize the app and staple it, so a copy taken out of the disk image opens offline too.

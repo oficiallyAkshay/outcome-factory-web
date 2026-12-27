@@ -1,4 +1,4 @@
-@font-face { font-family:"Inter Var"; src:url("vendor/inter/inter-latin-wght-normal.woff2") format("woff2"); font-weight:100 900; font-style:normal; font-display:swap }
+@import url("vendor/inter/inter.css");
 /* The design system follows Linear: near-black layers that get lighter as they rise, hairline translucent
    borders, Inter at 13px with weights 400, 510 and 590, soft elevation, quick eased motion and thin 1.6 icons.
    Outcome Factory. Dark only. One family (the system sans), tabular numbers. The one system: see .claude/design-spec.md.

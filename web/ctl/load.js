@@ -42,7 +42,16 @@ export function setLive(state) {
 
 // ---- The saved snapshot -----------------------------------------------------------------------------------------------
 // The last answer is kept in this browser, so a paused engine still shows every outcome and ticket.
-const saveSnap = () => { keep(KEYS.snapshot, snapPack({ tickets: S.tickets, lanes: S.lanesRaw, next: S.next, runs: S.runs, stats: S.stats }, S.lastOk)); };
+// The snapshot is the whole board as text, so it is written at most once each SNAP_EVERY_MS (the newest state, after the wait), never once
+// for every read: a board of 6,400 tickets with their text is tens of megabytes of text each time.
+const SNAP_EVERY_MS = 30_000;
+let snapAt = 0, snapTimer = null;
+const writeSnap = () => { snapTimer = null; snapAt = performance.now(); keep(KEYS.snapshot, snapPack({ tickets: S.tickets, lanes: S.lanesRaw, next: S.next, runs: S.runs, stats: S.stats }, S.lastOk)); };
+const saveSnap = () => {
+  const wait = snapAt + SNAP_EVERY_MS - performance.now();
+  if (snapAt === 0 || wait <= 0) { clearTimeout(snapTimer); writeSnap(); return; }
+  if (!snapTimer) { snapTimer = setTimeout(writeSnap, wait); snapTimer.unref?.(); }
+};
 export function restoreSnapshot() {
   const snap = snapUnpack(kept(KEYS.snapshot));
   if (!snap) return false;
@@ -269,7 +278,7 @@ export async function loadDetails() {
   fillShort();
   pruneDetail(want);
   // Its pull request and checks, read from GitHub through the engine: the ticket in view, and the tickets waiting on a merge or a check.
-  const ciWant = [r.ticket, ...S.tickets.filter(t => t.stage === 'waiting' && !(S.asking?.has(t.id))).slice(0, 8).map(t => t.id)].filter(Boolean);
+  const ciWant = [r.ticket, ...S.tickets.filter(t => (t.stage === 'waiting' || t.stage === 'held') && !(S.asking?.has(t.id))).slice(0, 40).map(t => t.id)].filter(Boolean);
   // Read again only when older than a minute, as the metrics below are: two full reads close together ask once (the ticket on screen is read every time).
   await Promise.all([...new Set(ciWant)].filter(id => id === r.ticket || !(S.lastOk - (S.ciAt[id] ?? -Infinity) < METRICS_TTL_MS)).map(async id => {
     const current = begin(`ci:${id}`);

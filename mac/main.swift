@@ -542,6 +542,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 
   /// Saves a text file the page holds into Downloads and shows it in Finder. No panel: a sheet over this window left the
   /// whole screen grey with nothing to press.
+  // A sign-in link: https only, opened by the Chrome app itself (the owner's normal profile), so the default browser does not matter.
+  func openInChrome(_ s: String) {
+    guard let u = URL(string: s), u.scheme == "https" else { return }
+    if let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.google.Chrome") {
+      NSWorkspace.shared.open([u], withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
+    } else { NSWorkspace.shared.open(u) }
+  }
   func saveFile(_ name: String, _ text: String) {
     do {
       let dir = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0]
@@ -606,6 +613,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     if body["type"] as? String == "dictate", let on = body["on"] as? Bool { voice.set(false, keep: false); dictation.set(on); return }
     if body["type"] as? String == "voice", let on = body["on"] as? Bool { if on { dictation.set(false) }; voice.set(on, keep: body["keep"] as? Bool ?? true); return }
     if body["type"] as? String == "save", let name = body["name"] as? String, let text = body["text"] as? String { saveFile(name, text); return }
+    if body["type"] as? String == "chrome", let s = body["url"] as? String { openInChrome(s); return }
     if body["type"] as? String == "grab", let key = body["key"] as? String { grabRegion(key); return }
     if body["type"] as? String == "down", let op = body["op"] as? String { downAction(op); return }
     guard body["type"] as? String == "bar" else { return }

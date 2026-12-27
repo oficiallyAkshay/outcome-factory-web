@@ -80,7 +80,7 @@ test('the chat build installs every package at an exact version', () => {
   const pkgs = line.split(/\s+/).filter(Boolean);
   assert.ok(pkgs.length >= 15);
   for (const p of pkgs) assert.match(p, /^@?[a-z][\w./-]*@\d+\.\d+\.\d+$/, p);
-  const licensed = [...read('web/vendor/chat/LICENSES').matchAll(/^- ([@\w/-]+) (\d+\.\d+\.\d+):/gm)];
+  const licensed = [...read('web/vendor/chat/LICENSES.txt').matchAll(/^- ([@\w/-]+) (\d+\.\d+\.\d+):/gm)];
   for (const [, name, v] of licensed) assert.ok(pkgs.includes(`${name}@${v}`), `${name}@${v} is the version the bundle records`);
 });
 

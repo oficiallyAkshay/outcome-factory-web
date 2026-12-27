@@ -103,5 +103,11 @@ test('the vendored bundle is one ES module that exports mountChat, with its lice
   const js = readFileSync(new URL('../web/vendor/chat/chat.js', import.meta.url), 'utf8');
   assert.match(js, /export\s*\{[^}]*\bas mountChat\b|export\s*\{[^}]*\bmountChat\b/);
   assert.match(js.split('\n')[0], /ai \d+\.\d+\.\d+, @ai-sdk\/react \d/);
-  assert.match(readFileSync(new URL('../web/vendor/chat/LICENSES', import.meta.url), 'utf8'), /AI Elements .*Apache-2\.0/);
+  assert.match(readFileSync(new URL('../web/vendor/chat/LICENSES.txt', import.meta.url), 'utf8'), /AI Elements .*Apache-2\.0/);
+});
+
+test('the vendored scripts hold no ".local" property read, which a public-tree check takes for a host name', () => {
+  for (const f of ['../web/vendor/chat/chat.js', '../web/vendor/plot.js']) {
+    assert.doesNotMatch(readFileSync(new URL(f, import.meta.url), 'utf8'), /[\w$)\]]\.local\b/, f);
+  }
 });

@@ -8,7 +8,7 @@ import { createLive } from '../core/live.js';
 import { settleRoute } from '../core/router.js';
 import { KEYS, kept, set as keep } from '../core/persist.js';
 import { START_TIMEOUT_MS, RUNNING_DRAW_MS, METRICS_TTL_MS, METERS_MS, METERS_LATE_MS } from '../core/timing.js';
-import { history, machineNames } from '../model/meters.js';
+import { history, machineNames } from '../model/meters.js'; import { slimDetail } from './slim.js';
 import { asCancelled, withLineReads } from '../model/tickets.js';
 import { finished } from '../model/report.js';
 import { splitWaits, withOpenQuestions, openQuestion } from '../model/questions.js';
@@ -233,8 +233,7 @@ export const rowKey = id => { const t = ticketOf(id); return t ? JSON.stringify(
 // Does this ticket's detail need reading? It has none, the last read failed or was only a question row, its row changed since, or the
 // engine's open question for it is not the one the detail holds.
 function stale(id, whole = null) {
-  const d = S.detail[id];
-  if (!d || d.error || d.partial || S.detailAt[id] !== rowKey(id) || (d.slim && whole?.has(id))) return true;
+  const d = S.detail[id]; if (!d || d.error || d.partial || S.detailAt[id] !== rowKey(id) || (d.slim && whole?.has(id))) return true;
   const row = S.qrows?.find(q => q.ticket === id);
   return !!row && openQuestion(d.entries ?? [])?.round !== row.round;
 }
@@ -266,12 +265,6 @@ function pruneDetail(keep) {
   for (const id of all.slice(0, Math.max(0, all.length - DETAIL_KEEP))) if (!keep.has(id)) drop(id);
 }
 
-// A closed outcome nobody has open keeps what the page counts from its history (when it began, moved, stopped or asked, by entry kind, time
-// and key) and not the words of each entry: a board with hundreds of closed outcomes held every word of every one of them. Opening it reads it whole again.
-const KEEP_BODY = ['stage', 'to', 'run'];
-const slimEntry = e => (e.kind === 'question' || e.kind === 'answer' || !e.body || typeof e.body !== 'object' ? e : { ...e, body: Object.fromEntries(KEEP_BODY.filter(k => k in e.body).map(k => [k, e.body[k]])) });
-export const slimDetail = d => (!d || d.error || d.partial || d.slim || !Array.isArray(d.entries) ? d : { ...d, slim: true, entries: d.entries.map(slimEntry) });
-
 // Entries are read per ticket, and only when stale: every waiting ticket (for Needs you), and the tickets of the open outcome. The engine's own list of open
 // questions fills what they lack (a read that failed, a ticket past the 100 read each time), so every question can be answered.
 export async function loadDetails() {
@@ -284,8 +277,7 @@ export async function loadDetails() {
   if (r.ticket) want.add(r.ticket);
   // A closed outcome sent as a short row (a root, or any ticket with tickets under it) is read whole, so its card keeps its Done-when lines
   // and their met count. Each is read once and none is left out: a cap here made the count differ from the full window.
-  const heads = new Set(S.tickets.map(t => t.parent).filter(Boolean));
-  const whole = new Set(want), shut = [];
+  const heads = new Set(S.tickets.map(t => t.parent).filter(Boolean)), whole = new Set(want), shut = [];
   for (const t of S.tickets) if (t.short && (t.intent === 'outcome' || !t.parent || heads.has(t.id))) { if (!whole.has(t.id) && (t.stage === 'done' || t.stage === 'cancelled')) shut.push(t.id); want.add(t.id); }
   // Only a ticket whose row changed (or that has no read yet) is read; the ticket on screen is read every time. A long list is read a few at a time.
   const reads = [...want].filter(id => id === r.ticket || stale(id, whole));

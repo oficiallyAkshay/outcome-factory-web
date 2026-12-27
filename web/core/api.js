@@ -69,12 +69,6 @@ async function write(path, body, method, key) {
   } finally { gen++; }
 }
 
-// A report to the engine's event log: one write that moves no data generation (a read is never dropped for it) and never fails the page.
-export async function report(path, body) {
-  try { return (await call(`${base()}/api/${path}`, () => ({ method: 'POST', headers: auth({ 'content-type': 'application/json' }), body: JSON.stringify(body) }))).ok; }
-  catch { return false; }
-}
-
 // The timing rows go to the engine in one write; the engine answering is the only thing that drops them from the window's storage.
 // A refused batch is told apart from an engine that is away: its status and reason go to the sender, which drops only the refused row.
 async function postRows(rows) {

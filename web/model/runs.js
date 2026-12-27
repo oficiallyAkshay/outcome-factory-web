@@ -12,8 +12,7 @@ const STATE = {
 };
 export const stateOf = r => r.end_reason === 'withdrawn' ? ['Stopped', 'off', 'stopped'] : STATE[r.state] ?? [r.state ? String(r.state)[0].toUpperCase() + String(r.state).slice(1) : 'Unknown', 'off', 'other'];
 
-// A run state, or a run's end, in one word (a withdrawn run is Stopped). The one place run-state words live.
-export const runWord = s => stateOf({ state: s })[0];
+// A run's end in one word (a withdrawn run is Stopped). The one place run-state words live.
 export const runEndWord = r => stateOf(r ?? {})[0];
 
 // Why the engine withdrew a run (end_reason 'withdrawn'): it took the slot back, so the run is stopped, not failed. The

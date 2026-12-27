@@ -3,11 +3,11 @@
 <defs><pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="rgba(255,255,255,.08)"/></pattern></defs>
 <rect width="640" height="384" fill="#0D1117"/><rect width="640" height="384" fill="url(#dots)"/>
 <g font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="16" fill="#A4A9B2">
-<rect x="64" y="64" width="512" height="256" rx="10" fill="#141516" stroke="#34343A"/>
-<rect x="96" y="96" width="48" height="48" rx="8" fill="#3a2f20"/><rect x="108" y="108" width="24" height="24" rx="6" fill="#E0A458"/><circle cx="120" cy="120" r="4" fill="#3a2f20"/>
+<rect x="64" y="64" width="512" height="256" rx="10" fill="#141516"/>
+<circle cx="120" cy="120" r="14" fill="#E0A458"/><circle cx="120" cy="120" r="5" fill="#141516"/>
 <text x="160" y="126">Running: Outcome Factory</text>
-<rect x="96" y="176" width="48" height="48" rx="8" fill="#3a2f20"/><path d="M120 104v32M104 120h32M108.7 108.7l22.6 22.6M131.3 108.7l-22.6 22.6" stroke="#E0A458" stroke-width="4" stroke-linecap="round"/>
-<text x="160" y="206">Running: Claude</text>
-<rect x="96" y="256" width="48" height="48" rx="8" fill="#22242a"/><circle cx="120" cy="280" r="6" fill="#6b707a"/>
+<path d="M120 184v32M104 200h32M108.7 188.7l22.6 22.6M131.3 188.7l-22.6 22.6" stroke="#E0A458" stroke-width="4" stroke-linecap="round"/>
+<text x="160" y="206" transform="translate(0 -0)">Running: Claude</text>
+<circle cx="120" cy="280" r="12" fill="#6b707a"/>
 <text x="160" y="286">Waiting: no mark</text>
 </g></svg>

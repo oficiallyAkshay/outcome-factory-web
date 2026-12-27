@@ -12,8 +12,11 @@ export const trace = () => '<svg class="trace" aria-hidden="true"><rect pathLeng
 // holder ({key, word}, from model/cells.js holderOf) draws the holder's mark inside a running cell and names it on hover.
 // asked marks a done ticket that asked the owner. A surface that makes the cell a link passes tag 'a', its attributes (attrs, built and
 // escaped by the caller), its own hook classes (cls) and what sits inside it (inner); then the cell is not marked as decoration.
-export const cellHtml = (letter, { label = null, num = null, asked = false, tag = 'i', cls = '', attrs = '', inner = '', holder = null } = {}) =>
-  `<${tag} class="c ${letter}${asked ? ' asked' : ''}${holder ? ` h-${holder.key}` : ''}${cls ? ` ${cls}` : ''}"${holder && !inner && !/\btitle=/.test(attrs) ? ` title="${esc(`Running: ${holder.word}`)}"` : ''}${label ? ` role="img" aria-label="${esc(label)}"` : attrs ? '' : ' aria-hidden="true"'}${attrs ? ` ${attrs}` : ''}>${num ?? ''}${'rag'.includes(letter) ? trace() : ''}${inner}</${tag}>`;
+export const cellHtml = (letter, { label = null, num = null, asked = false, tag = 'i', cls = '', attrs = '', inner = '', holder = null } = {}) => {
+  const tip = holder && !inner && !/\btitle=/.test(attrs) ? ` title="${esc(`Running: ${holder.word}`)}"` : '';
+  const role = label ? ` role="img" aria-label="${esc(label)}"` : attrs ? '' : ' aria-hidden="true"';
+  return `<${tag} class="c ${letter}${asked ? ' asked' : ''}${holder ? ` h-${holder.key}` : ''}${cls ? ` ${cls}` : ''}"${tip}${role}${attrs ? ` ${attrs}` : ''}>${num ?? ''}${'rag'.includes(letter) ? trace() : ''}${inner}</${tag}>`;
+};
 
 // Progress as square cells, one per ticket, done first: filled green done, a travelling light for running, ember for needs you,
 // red for failed, an empty well for not started. Past `max` cells the tail folds into a count.

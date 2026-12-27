@@ -61,9 +61,10 @@ function presentChecks(card) {
 }
 
 // ---- what the check does now ----
-// The engine's phase of a check that is on: running, queued or held. An older engine sends none: held when it says what holds it.
-export const phaseOf = next => (next?.kind === 'running' ? next.phase ?? (next.holds ? 'held' : 'running') : null);
-// asked: your Check now. running, queued, held: the engine's phase (an older engine: held when it says what holds it, else running).
+// The engine's phase of a check that is on: running, queued or held. An older engine sends none and calls every due check running,
+// also while it waits minutes for a turn: held when it says what holds it, else queued, so a light turns only when a read is known.
+export const phaseOf = next => (next?.kind === 'running' ? next.phase ?? (next.holds ? 'held' : 'queued') : null);
+// asked: your Check now. running, queued, held: the engine's phase (phaseOf).
 function actOf(mark, next, check) {
   const act = (mode, more = {}) => ({ mode, at: null, since: null, why: null, ...more });
   if (check?.busy) return act('asked', { since: check.since ?? null });

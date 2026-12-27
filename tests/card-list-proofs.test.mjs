@@ -42,9 +42,9 @@ test('waiting on an event: the next check names the event in words, the goal is 
   assert.deepEqual(chart(h).points.map(p => [p.v, p.ok]), [[10, false]]);
 });
 
-test('due now and running now say so', () => {
+test('due now and waiting for a turn say so', () => {
   assert.match(G(4).h, /data-mode="soon"/, 'a time that has passed reads as due now (ui/time.js)');
-  assert.match(cards()('H')(1).h, /Checking now|data-mode="soon"/);
+  assert.match(cards()('H')(1).h, /Queued/, 'the engine of this fixture gives a check no phase');
 });
 
 test('met by a review: it says so, with the day, never "one check-in" or "No check-in yet"', () => {

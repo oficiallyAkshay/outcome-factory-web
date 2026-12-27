@@ -11,7 +11,7 @@ swiftc -O -o build/icon mark.swift icon/main.swift -framework Cocoa
 build/icon build/AppIcon.iconset
 iconutil -c icns -o "$APP/Contents/Resources/AppIcon.icns" build/AppIcon.iconset
 
-SRC="main.swift mark.swift core.swift notice.swift faults.swift page.swift monitor.swift statusitem.swift notify.swift updater.swift update.swift settings.swift runtime.swift pagestore.swift onboarding.swift permissions.swift importsetup.swift dictate.swift whisper.swift"
+SRC="main.swift mark.swift core.swift notice.swift faults.swift page.swift monitor.swift statusitem.swift notify.swift updater.swift update.swift settings.swift cleandata.swift runtime.swift pagestore.swift onboarding.swift permissions.swift importsetup.swift dictate.swift whisper.swift"
 FW="-framework Cocoa -framework WebKit -framework UserNotifications -framework ServiceManagement -framework AVFoundation -framework Speech"
 ARCHS="$(uname -m)"
 [ "${UNIVERSAL:-0}" != 1 ] || ARCHS="arm64 x86_64" # both Apple silicon and Intel, for the download

@@ -68,7 +68,7 @@ test('the app reads the notice, the refused page and the key list in its own tes
   assert.match(swift, /refusalNotice\(/);
   assert.match(swift, /a release signed by a key the app does not hold is refused/);
   assert.match(readFileSync('mac/update.swift', 'utf8'), /if let problem \{ self\.autoFailed\(problem\) \}/);
-  assert.match(readFileSync('mac/pagestore.swift', 'utf8'), /refused = PageDist\.refusalNotice\(why\)/);
+  assert.match(readFileSync('mac/pagestore.swift', 'utf8'), /notice: PageDist\.refusalNotice\(why\)/);
 });
 
 // --- the page release checks its signature against the keys of the newest released app ---

@@ -69,5 +69,8 @@ jobs:
           NOTES_FEED: ${{ runner.temp }}/notes.json
           OF_ENGINE_DIR: engine
       # The limit also ends a whole test file, so it is no shorter than the longest limit a test sets itself (tests/test-limits.test.mjs).
+      # One copy of each button, card, row, dialog and badge in each app: the number of second copies must be 0
+      # (scripts/front-end-check.mjs parts; it prints 999 when it could not read an app or missed its own planted copy).
+      - run: test "$(node scripts/front-end-check.mjs parts)" = 0
       - run: node --test --test-timeout=300000 tests/*.test.mjs
         env: { OF_ENGINE_DIR: engine }

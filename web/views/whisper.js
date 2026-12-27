@@ -3,7 +3,7 @@
 import { esc } from '../ui/html.js';
 import { icon } from '../ui/icons.js';
 import { MODEL_FACTS, whisperStep, progressOf, modelOf } from '../model/whisper.js';
-import { button, card, settingRow } from '../ui/parts.js';
+import { button, card, rowBox, settingRow } from '../ui/parts.js';
 
 const STEPS = ['Pick a model', 'Download', 'Ready'];
 const stepsHtml = n => `<ol class="st-vsteps" aria-label="Setup">${STEPS.map((s, i) => `<li${i + 1 === n ? ' aria-current="step"' : ''}>${s}</li>`).join('')}</ol>`;
@@ -47,7 +47,7 @@ function downloadHtml(w) {
 
 function doneHtml(w) {
   const m = modelOf(w, w.model);
-  return stepsHtml(3) + card('', `<div class="st-row"><div class="st-vok"><span class="st-okmark">${icon('check', 14)}</span><div class="st-t"><b>Whisper is ready</b><span>${esc(onMac(m))}</span></div></div><div class="st-c">${sw(w.on, 'Whisper')}</div></div>
+  return stepsHtml(3) + card('', `${rowBox('', `<div class="st-vok"><span class="st-okmark">${icon('check', 14)}</span><div class="st-t"><b>Whisper is ready</b><span>${esc(onMac(m))}</span></div></div><div class="st-c">${sw(w.on, 'Whisper')}</div>`)}
     ${row('Model', m.name, btn('setup', 'Change'))}`) + foot('', btn('close', 'Done', 'acc'));
 }
 

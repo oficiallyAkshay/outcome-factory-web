@@ -12,7 +12,7 @@ import { productLabel } from '../model/update.js';
 import { sharedKinds, lastShare } from '../model/sharing.js';
 import { whisperHtml } from './whisper.js';
 import { WORDS } from '../model/push.js';
-import { button, card, chip, settingRow } from '../ui/parts.js';
+import { button, card, chip, rowBox, settingRow, toolButton } from '../ui/parts.js';
 
 // ---- Pieces ---------------------------------------------------------------------------------------------
 const result = (id, msg) => (msg && msg.id === id && msg.text ? `<p class="st-res ${msg.err ? 'err' : 'ok'}" role="${msg.err ? 'alert' : 'status'}"${msg.err ? ` data-why="save_failed_${esc(String(id).replace(/\W/g, '_').toLowerCase())}"` : ''}>${esc(msg.text)}</p>` : '');
@@ -60,7 +60,7 @@ function phoneHtml(p) {
   if (!p) return section('This device', '<div class="skel"></div>');
   const [word, hint] = WORDS[p.phase], can = p.phase === 'on' || p.phase === 'off';
   const msg = p.msg?.text ? `<p class="st-res ${p.msg.err ? 'err' : 'ok'}" role="${p.msg.err ? 'alert' : 'status'}"${p.msg.err ? ' data-why="save_failed_push"' : ''}>${esc(p.msg.text)}</p>` : '';
-  const test = p.phase === 'on' ? `<div class="st-row"><div class="st-t"><b>Test alert</b><span>Sends one alert to every saved device${p.count ? `: ${p.count} saved` : ''}.</span></div><div class="st-c">${button('sm', `data-act="push:test"${p.busy ? ' disabled' : ''}`, `Send a test`)}</div></div>` : '';
+  const test = p.phase === 'on' ? rowBox('', `<div class="st-t"><b>Test alert</b><span>Sends one alert to every saved device${p.count ? `: ${p.count} saved` : ''}.</span></div><div class="st-c">${button('sm', `data-act="push:test"${p.busy ? ' disabled' : ''}`, `Send a test`)}</div>`) : '';
   return section('This device', card('st-factory', `
     <div class="st-run">${can ? sw(`push:${p.phase === 'on' ? 'off' : 'on'}`, p.phase === 'on', 'Alerts on this device', 'push', { push: p.busy }, 'lg') : ''}
       <div class="st-t"><b class="st-word">${esc(word)}</b><span>${esc(hint)}</span></div>${busyMark('push', { push: p.busy })}</div>
@@ -119,11 +119,11 @@ function streamsHtml(view) {
   // Each stream's slots: the same control as on its graph, one number in both places (ctl/lanes.js slotsWrite).
   // Every row is a subgrid of the card's columns (setup.css .st-ws): name, field, cells, count, − and +, so they line up on all rows.
   const rows = d.lanes.map((l, i) => { const step = slotStepHtml(streamSlots(view.laneCfg, l.id, view.stats), view.pending), name = wsName(l.id); return l.catchAll
-    ? `<div class="st-row st-wrow st-wall"><div class="st-t"><b>${esc(name)}</b><span>Every ${d.key === 'team' ? 'team' : 'repository'} no other work stream takes.</span></div>${step}</div>`
-    : `<div class="st-row st-wrow"><div class="st-t"><b>${esc(name)}</b></div><input class="inp st-in" data-lane="lane:${i}:values" value="${esc(l.values)}" placeholder="Separate with commas" aria-label="${esc(`${kind} of ${name}`)}" autocomplete="off" spellcheck="false">${step}</div>`; }).join('');
-  const save = dirty || clash || (view.msg?.id === 'lanes') ? `<div class="st-row st-wsave">${clash ? `<p class="st-res err" role="alert" data-why="streams_clash">${esc(clash)}</p>` : result('lanes', view.msg) || '<span></span>'}
-    <div class="st-c">${button('sm acc', `data-act="lanes:save" ${dirty && !clash && !busy ? '' : 'disabled'}${busy ? ' aria-busy="true"' : ''}`, `${busy ? 'Saving…' : 'Save'}`)}${busyMark('lanes', view.pending)}</div></div>` : '';
-  return section(kind, `<div class="st-wsq"><div class="st-card st-ws">${rows}${save}</div></div>`);
+    ? rowBox('st-wrow st-wall', `<div class="st-t"><b>${esc(name)}</b><span>Every ${d.key === 'team' ? 'team' : 'repository'} no other work stream takes.</span></div>${step}`)
+    : rowBox('st-wrow', `<div class="st-t"><b>${esc(name)}</b></div><input class="inp st-in" data-lane="lane:${i}:values" value="${esc(l.values)}" placeholder="Separate with commas" aria-label="${esc(`${kind} of ${name}`)}" autocomplete="off" spellcheck="false">${step}`); }).join('');
+  const save = dirty || clash || (view.msg?.id === 'lanes') ? rowBox('st-wsave', `${clash ? `<p class="st-res err" role="alert" data-why="streams_clash">${esc(clash)}</p>` : result('lanes', view.msg) || '<span></span>'}
+    <div class="st-c">${button('sm acc', `data-act="lanes:save" ${dirty && !clash && !busy ? '' : 'disabled'}${busy ? ' aria-busy="true"' : ''}`, `${busy ? 'Saving…' : 'Save'}`)}${busyMark('lanes', view.pending)}</div>`) : '';
+  return section(kind, `<div class="st-wsq">${card('st-ws', `${rows}${save}`)}</div>`);
 }
 
 // ---- Statuses: what each tracker status means, and where a write moves a ticket ---------------------------
@@ -136,31 +136,31 @@ function statusesHtml(view) {
   const v = view.statuses;
   if (v === undefined) return section('Statuses', '<div class="skel"></div>');
   if (v === null) return section('Statuses', '<p class="zero">This Outcome Factory cannot show its tracker statuses yet.</p>');
-  if (v.error) return section('Statuses', card('', `<div class="st-row"><p class="st-res err" role="alert" data-why="statuses_load_failed">Could not load the statuses: ${esc(String(v.error).replace(/[.\s]+$/, ''))}.</p><div class="st-c">${button('sm', `data-act="stat:load"`, `Try again`)}</div></div>`));
+  if (v.error) return section('Statuses', card('', rowBox('', `<p class="st-res err" role="alert" data-why="statuses_load_failed">Could not load the statuses: ${esc(String(v.error).replace(/[.\s]+$/, ''))}.</p><div class="st-c">${button('sm', `data-act="stat:load"`, `Try again`)}</div>`)));
   const d = view.sdraft ?? statusDraft(v), busy = !!view.pending?.statuses, name = TRACKER[v.tracker] ?? v.tracker;
   const teams = new Set(v.statuses.map(s => s.team).filter(Boolean)).size > 1;
-  const asks = statusAsks(d, v).map(a => `<div class="st-row st-ask"><div class="st-t"><b>${esc(WRITES.find(([k]) => k === a.stage)?.[1] ?? a.stage)}: which status?</b>
+  const asks = statusAsks(d, v).map(a => rowBox('st-ask', `<div class="st-t"><b>${esc(WRITES.find(([k]) => k === a.stage)?.[1] ?? a.stage)}: which status?</b>
       <span>${esc(`"${a.status}" fits ${a.fits.join(' and ')}. Outcome Factory moves no ticket there until you pick one.`)}</span></div>
-    <div class="st-c">${chips(`Status for ${a.stage}`, a.fits.map(f => [f, f]), null, `stat:out:${a.stage}`, busy)}</div></div>`).join('');
+    <div class="st-c">${chips(`Status for ${a.stage}`, a.fits.map(f => [f, f]), null, `stat:out:${a.stage}`, busy)}</div>`)).join('');
   const rows = v.statuses.map(s => {
     const cur = d.in[s.name], changed = cur !== s.default;
     const where = [s.type && `${name} category: ${s.type}`, teams && s.team && `team ${s.team}`].filter(Boolean).join(' · ');
     const note = cur == null ? '<span class="st-lbl warn">Not mapped. Its tickets are held.</span>' : changed ? `<span class="st-lbl">Default: ${esc(MEANS.find(([k]) => k === s.default)?.[1] ?? 'not mapped')}</span>` : '';
-    return `<div class="st-row"><div class="st-t"><b>${esc(s.name)}</b>${where || note ? `<span>${esc(where)}${where && note ? ' · ' : ''}${note}</span>` : ''}</div>
-      <div class="st-c">${chips(`${s.name} means`, MEANS, cur, `stat:in:${s.name}`, busy)}${changed && s.default != null ? `${button('sm ghost', `data-act="stat:reset:${esc(s.name)}"${busy ? ' disabled' : ''}`, `Reset`)}` : ''}</div></div>`;
+    return rowBox('', `<div class="st-t"><b>${esc(s.name)}</b>${where || note ? `<span>${esc(where)}${where && note ? ' · ' : ''}${note}</span>` : ''}</div>
+      <div class="st-c">${chips(`${s.name} means`, MEANS, cur, `stat:in:${s.name}`, busy)}${changed && s.default != null ? `${button('sm ghost', `data-act="stat:reset:${esc(s.name)}"${busy ? ' disabled' : ''}`, `Reset`)}` : ''}</div>`);
   }).join('');
   const names = [...new Set(v.statuses.map(s => s.name))];
   const writes = v.writes.map(w => {
     const cur = d.out[w.stage], label = WRITES.find(([k]) => k === w.stage)?.[1] ?? w.stage;
     const opts = [...new Set([...names, ...(cur ? [cur] : [])])];
     const sub = statusMissing(d, w) ? `<span class="st-lbl warn">${esc(`${name} has no "${cur}". Nothing is written.`)}</span>` : cur !== (w.default ?? null) ? `<span>Default: ${esc(w.default ?? 'nothing')}</span>` : '';
-    return `<div class="st-row"><div class="st-t"><b>${esc(label)}</b>${sub}</div><div class="st-c">
+    return rowBox('', `<div class="st-t"><b>${esc(label)}</b>${sub}</div><div class="st-c">
       <select class="inp st-in" data-act="stat:out:${esc(w.stage)}" aria-label="${esc(`${label}: status`)}"${busy ? ' disabled' : ''}>
-        <option value=""${cur == null ? ' selected' : ''}>Nothing</option>${opts.map(o => `<option value="${esc(o)}"${o === cur ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></div></div>`;
+        <option value=""${cur == null ? ' selected' : ''}>Nothing</option>${opts.map(o => `<option value="${esc(o)}"${o === cur ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></div>`);
   }).join('');
   const dirty = statusDirty(d, v);
-  const save = dirty || view.msg?.id === 'statuses' ? `<div class="st-row st-wsave">${result('statuses', view.msg) || '<span></span>'}
-    <div class="st-c">${dirty ? `${button('sm', `data-act="stat:undo"${busy ? ' disabled' : ''}`, `Undo changes`)}` : ''}${button('sm acc', `data-act="stat:save" ${dirty && !busy ? '' : 'disabled'}${busy ? ' aria-busy="true"' : ''}`, `${busy ? 'Saving…' : 'Save'}`)}${busyMark('statuses', view.pending)}</div></div>` : '';
+  const save = dirty || view.msg?.id === 'statuses' ? rowBox('st-wsave', `${result('statuses', view.msg) || '<span></span>'}
+    <div class="st-c">${dirty ? `${button('sm', `data-act="stat:undo"${busy ? ' disabled' : ''}`, `Undo changes`)}` : ''}${button('sm acc', `data-act="stat:save" ${dirty && !busy ? '' : 'disabled'}${busy ? ' aria-busy="true"' : ''}`, `${busy ? 'Saving…' : 'Save'}`)}${busyMark('statuses', view.pending)}</div>`) : '';
   return (asks ? section('Needs you', card('st-asks', `${asks}`)) : '')
     + section(`${name} statuses`, card('st-stat', `${rows}`))
     + section('Where Outcome Factory moves a ticket', card('st-stat', `${writes}${save}`));
@@ -176,7 +176,7 @@ const logo = t => t.logo || LOGOS[t.id] ? `<img class="tlogo" src="${esc(t.logo 
 function pickerHtml(r, busy) {
   const pick = r.tools.find(t => t.id === r.chosen);
   if (!r.tools.length) return '<span class="f">None available</span>';
-  return `<details class="tpick"${busy ? ' aria-busy="true"' : ''}><summary class="tbtn" aria-label="${esc(r.name ?? r.role)}: ${esc(pick?.name ?? 'Choose')}">${pick ? `${logo(pick)}<span>${esc(pick.name ?? pick.id)}</span>` : '<span class="f">Choose</span>'}${icon('chevron-down', 14)}</summary>
+  return `<details class="tpick"${busy ? ' aria-busy="true"' : ''}>${toolButton('', `aria-label="${esc(r.name ?? r.role)}: ${esc(pick?.name ?? 'Choose')}"`, `${pick ? `${logo(pick)}<span>${esc(pick.name ?? pick.id)}</span>` : '<span class="f">Choose</span>'}${icon('chevron-down', 14)}`, { tag: 'summary' })}
     <div class="tmenu" role="menu">${r.tools.map(t => `<button type="button" role="menuitemradio" aria-checked="${t.id === r.chosen}" data-act="set:role:${esc(r.role)}:${esc(t.id)}"${busy ? ' disabled' : ''}>${logo(t)}<span class="tn">${esc(t.name ?? t.id)}</span>${t.recommended ? '<span class="trec">Recommended</span>' : ''}${t.installed === false ? '<span class="f">Not installed</span>' : ''}</button>`).join('')}</div></details>`;
 }
 function roleHtml(r, { pending, msg }) {
@@ -214,7 +214,7 @@ function permRows(perms, pending) {
         : button(`sm st-pbtn${p.state === 'denied' ? ' bad' : ''}`, `data-act="app:op:${esc(p.action.op)}:${esc(p.id)}" aria-label="${esc(p.action.label)}"${busy ? ' disabled aria-busy="true"' : ''}`, `${ico}${esc(label)}`);
     }
     const note = p.state === 'denied' || (p.state === 'todo' && p.id === 'login') ? `<span class="st-pnote">${esc(p.line)}</span>` : '';
-    return `<div class="st-row"><div class="st-t"><b>${esc(p.name)}</b><span>${esc(p.why)}</span>${note}</div><div class="st-c">${ctl}</div></div>`;
+    return rowBox('', `<div class="st-t"><b>${esc(p.name)}</b><span>${esc(p.why)}</span>${note}</div><div class="st-c">${ctl}</div>`);
   }).join('');
 }
 
@@ -273,9 +273,9 @@ function accentHtml(cur) {
       <div class="sp-op on"><i></i>The short one, with the install line first</div><div class="sp-op"><i></i>The long one, with the diagram</div>
       <div class="sp-btns">${button('sm', `tabindex="-1"`, `Add note`)}${button('sm acc', `tabindex="-1"`, `Submit`)}</div></div>
     <div class="sp-misc"><span class="st-sw" role="presentation" aria-checked="true"><i></i></span><span class="sp-focus">Focused field</span><span class="sp-dot"></span><span class="st-badge">Recommended</span></div></div>`;
-  return section('Accent colour', card('st-accent', `<div class="st-row"><div class="st-t"><b>Accent</b><span>Questions, your picks, focus and switches use it. Red stays for what failed.</span></div>
-    <div class="st-c st-accs">${sw}${custom}${c !== ACCENT ? `${button('sm ghost', `data-act="accent:${ACCENT}"`, `Reset`)}` : ''}</div></div>
-    <div class="st-row">${preview}</div>`));
+  return section('Accent colour', card('st-accent', `${rowBox('', `<div class="st-t"><b>Accent</b><span>Questions, your picks, focus and switches use it. Red stays for what failed.</span></div>
+    <div class="st-c st-accs">${sw}${custom}${c !== ACCENT ? `${button('sm ghost', `data-act="accent:${ACCENT}"`, `Reset`)}` : ''}</div>`)}
+    ${rowBox('', preview)}`));
 }
 
 const NAV = [

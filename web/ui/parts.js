@@ -11,7 +11,7 @@ export const button = (kind, attrs, html, { tag = 'button', type = tag === 'butt
   `<${tag}${type ? ` type="${type}"` : ''} class="btn${kind ? ` ${kind}` : ''}"${attrs ? ` ${attrs}` : ''}>${html}</${tag}>`;
 
 // The second kind of button: the small toolbar button of the graph and home views.
-export const toolButton = (kind, attrs, html) => `<button type="button" class="tbtn${kind ? ` ${kind}` : ''}"${attrs ? ` ${attrs}` : ''}>${html}</button>`;
+export const toolButton = (kind, attrs, html, { tag = 'button' } = {}) => `<${tag}${tag === 'button' ? ' type="button"' : ''} class="tbtn${kind ? ` ${kind}` : ''}"${attrs ? ` ${attrs}` : ''}>${html}</${tag}>`;
 
 // The badge, in its two kinds: the filter chip (pressed or not) and the status pill.
 export const chip = (attrs, html) => `<button type="button" class="chip"${attrs ? ` ${attrs}` : ''}>${html}</button>`;
@@ -24,6 +24,9 @@ export const dialog = (attrs, html, { cls = '', scrim = 'scrim' } = {}) => `<div
 // then any `extra` markup below. `cls` adds the screen's own hook classes.
 export const settingRow = (title, hintHtml, control, extra = '', cls = '') =>
   `<div class="st-row${cls ? ` ${cls}` : ''}"><div class="st-t"><b>${esc(title)}</b>${hintHtml ? `<span>${hintHtml}</span>` : ''}</div><div class="st-c">${control}</div>${extra}</div>`;
+
+// A settings row with its own contents: a bordered line of a settings card. `cls` adds the screen's own hook classes.
+export const rowBox = (cls, html) => `<div class="st-row${cls ? ` ${cls}` : ''}">${html}</div>`;
 
 // The card of the settings screens: a bordered box that holds rows. `cls` adds the screen's own hook classes ("st-factory", ...).
 export const card = (cls, html) => `<div class="st-card${cls ? ` ${cls}` : ''}">${html}</div>`;

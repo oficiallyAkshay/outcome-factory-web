@@ -1,7 +1,7 @@
 // Reading the engine: the full read (load), the per-ticket reads (details, checks, why), the live stream's wiring and the
 // saved snapshot. The only place that reads the engine for the page, and it changes S and asks for a redraw; it never draws.
 import { get, optional, allTickets, noteEngine, base, streamUrl, dataGen } from '../core/api.js';
-import { S, invalidate, asleep, pressed } from '../core/store.js';
+import { S, invalidate, asleep, pressed, touch } from '../core/store.js';
 import { derive } from '../core/model.js';
 import { send as toApp, TYPES } from '../core/bridge.js';
 import { createLive } from '../core/live.js';
@@ -128,7 +128,10 @@ async function run() {
   if (sig === '') invalidate(); // the first read shows the outcomes at once; the details of waiting tickets fill in after
   await loadDetails();
   S.detail = withOpenQuestions(S.detail, S.qrows);
-  derive(); // again: a waiting ticket's entries say whether it asks you or waits on a check
+  // Again: a waiting ticket's entries say whether it asks you or waits on a check. With the engine's open-question list that is settled by the list
+  // alone (splitWaits), so the tickets and outcomes of the first derive stand and only the view model is built again: a board of 6,400 tickets
+  // built every outcome twice for each read, and the second build was the same answer.
+  if (S.asking) touch(); else derive();
   if (S.r.view === 'ticket' || (S.r.view === 'graph' && !S.r.ws)) settleRoute(); // and a graph address gets its workstream // a ticket page of an outcome that now exists opens on the outcome
   const now = viewModel().key; // the view model's signature: anything that changes what you see
   if (now !== sig) { sig = now; saveSnap(); invalidate(); } else invalidate('bar');

@@ -30,7 +30,7 @@ function tip(c, now) {
     : `<span class="m ${c.c}">${esc(c.c === 'n' ? (c.after ? startsWhen(c) : 'Click to open the ticket') : HINT[c.c] ?? '')}</span>`;
   // The agent's own status line (what it does this moment), under the step it is on.
   const act = c.c === 'r' && c.act ? `<span class="act">${esc(c.act)}</span>` : '';
-  return `<span class="oc-tip"><span class="h"><span>${esc(c.id)} <b class="w ${c.c}">${c.c === 'p' && c.wait && !c.why ? 'Waiting for a slot' : headWord(c.c, c.why)}</b>${FY(c.fy)}</span>${time}</span><span class="n">${esc(c.title)}</span>${step}${waitsTip(c)}${act}</span>`;
+  return `<span class="oc-tip"><span class="h"><span>${esc(c.id)} <b class="w ${c.c}">${c.c === 'p' && c.wait && !c.why ? 'Waiting for a slot' : headWord(c.c, c.why)}${c.holder ? `: ${esc(c.holder.word)}` : ''}</b>${FY(c.fy)}</span>${time}</span><span class="n">${esc(c.title)}</span>${step}${waitsTip(c)}${act}</span>`;
 }
 // The one line that says when a held cell can start: every blocker it waits on, by number.
 const startsWhen = c => { const ids = c.waits?.length ? c.waits.map(w => w.id) : [c.after]; return `Starts when ${ids.length > 1 ? `${ids.slice(0, -1).join(', ')} and ${ids.at(-1)} are` : `${ids[0]} is`} done`; };
@@ -42,7 +42,7 @@ export const waitsTip = c => (c.waits?.length ? `<span class="wts">${c.waits.map
 // A running one whose end comes to him holds a blue question mark inside its light: the question cell it turns into.
 const own = c => !!c.fy && c.c === 'n';
 // It is the page's one cell (cells.js) made a link: .oc-tk is the card's hook for its hover and layout, never a look.
-const tkHtml = (c, now) => cellHtml(c.c, { tag: 'a', asked: c.asked, cls: `oc-tk${own(c) ? ' own' : ''}${c.fy && c.c === 'r' ? ' to-you' : ''}${c.waits?.length ? ' wait' : ''}${c.c === 'n' && c.place >= 100 && !c.fy ? ' n3' : ''}`,
+const tkHtml = (c, now) => cellHtml(c.c, { tag: 'a', asked: c.asked, holder: c.holder, cls: `oc-tk${own(c) ? ' own' : ''}${c.fy && c.c === 'r' ? ' to-you' : ''}${c.waits?.length ? ' wait' : ''}${c.c === 'n' && c.place >= 100 && !c.fy ? ' n3' : ''}`,
   attrs: `href="${makeHash({ view: 'ticket', ticket: c.id })}" data-tk="${esc(c.id)}"${c.waits?.length ? ` data-waits="${esc(c.waits.map(w => w.id).join(' '))}"` : ''} data-oc-go aria-label="${esc(c.title ? `${c.id}: ${c.title}` : c.id)}"`, num: own(c) ? '<i class="od"></i>' : c.c === 'n' && c.place ? c.place : '', inner: tip(c, now) });
 // At most 5 cells a line; past that, a sixth cell says +N and its hover shows every cell of the line.
 const MAXC = 5;

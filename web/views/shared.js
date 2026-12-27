@@ -1,6 +1,6 @@
 // Pieces several surfaces draw: the link builder, an outcome's cell letters (the outcome map comes in as `byOut`), a ticket's cell.
 import { makeHash } from '../model/route.js';
-import { cellOf, CELLS } from '../model/cells.js';
+import { cellOf, CELLS, holderOf } from '../model/cells.js';
 import { cellHtml } from '../ui/cells.js';
 import { holdsOutcomes, liveIds, deepKids } from '../model/tree.js';
 
@@ -16,4 +16,4 @@ export const outcomeMarks = (o, { byOut = {}, ctx = null } = {}) => {
 export const outcomeSeg = (o, opts) => outcomeMarks(o, opts).seg;
 
 // A ticket's mark is one square cell, as on the rail; ctx brings the answers being read (an 'a' cell). A ticket the tracker marks in progress with no engine run is an outline that stays still.
-export const stageCell = (t, live, ctx = null) => cellHtml(cellOf(t, { live: live ? new Set([t.id]) : new Set(), reading: ctx?.reading, ci: ctx?.ci }));
+export const stageCell = (t, live, ctx = null) => { const c = cellOf(t, { live: live ? new Set([t.id]) : new Set(), reading: ctx?.reading, ci: ctx?.ci }); return cellHtml(c, { holder: holderOf(t, c) }); };

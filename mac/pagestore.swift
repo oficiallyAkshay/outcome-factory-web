@@ -40,7 +40,7 @@ enum PageStore {
   }
 
   /// The newest page release, when it is newer than the page in use and was not the one that failed to load.
-  private static func candidate(fetch: (URL) -> Data?) -> (build: String, info: URL, archive: URL)? {
+  private static func candidate(fetch: (URL) -> Data?, retryFailed: Bool = false) -> (build: String, info: URL, archive: URL)? {
     guard !Runtime.engineRepo.isEmpty,
           let url = URL(string: "https://api.github.com/repos/\(Runtime.engineRepo)/releases?per_page=100"),
           let list = fetch(url),
@@ -48,7 +48,7 @@ enum PageStore {
           let found = PageDist.newest(releases) else { return nil }
     dropGoneDev()
     let have = [info(current), bundled.flatMap { info($0.path) }].compactMap { $0?.build }
-    guard found.build != failed, have.allSatisfy({ PageDist.isNewer(found.build, than: $0) }) else { return nil }
+    guard retryFailed || found.build != failed, have.allSatisfy({ PageDist.isNewer(found.build, than: $0) }) else { return nil }
     return found
   }
 
@@ -59,20 +59,26 @@ enum PageStore {
     return meta
   }
 
-  /// Why the last page release was refused, for the update notice; the updater takes it once.
+  /// Why the last page release failed or was refused, for the update notice; the updater takes it once.
   static var refused: String?
 
   /// Fetches the newest front-end release and switches `current` to it. True when it did. `archive` downloads the
   /// archive itself (the update window shows its progress); it is `fetch` when not given.
-  static func update(fetch: (URL) -> Data?, archive get: ((URL) -> Data?)? = nil) -> Bool {
-    guard let found = candidate(fetch: fetch) else { return false }
+  /// A build that fails to download, verify or install is remembered in `failed` and skipped until a newer build is out;
+  /// `retryFailed` (Install now) tries it again. A good install clears it.
+  static func update(fetch: (URL) -> Data?, archive get: ((URL) -> Data?)? = nil, retryFailed: Bool = false) -> Bool {
+    guard let found = candidate(fetch: fetch, retryFailed: retryFailed) else { return false }
+    func fail(_ why: String, notice: String) -> Bool {
+      Update.log("page \(found.build): \(why)"); failed = found.build; refused = notice; return false
+    }
     guard let meta = fetch(found.info).flatMap({ PageInfo($0) }), meta.build == found.build, meta.sha256 != nil else {
-      Update.log("page \(found.build): page.json is not readable"); return false
+      return fail("page.json is not readable", notice: "The new page's description is not readable.")
     }
     guard PageDist.engine(Runtime.gateVersion, meets: meta.minEngineApi) else { Update.log("page \(meta.build) needs engine \(meta.minEngineApi); waiting"); return false }
-    guard let archive = get.map({ $0(found.archive) }) ?? fetch(found.archive) else { Update.log("page \(meta.build): the download failed"); return false }
-    if let why = PageDist.refusal(meta, archive: archive, key: Runtime.pageKey) { Update.log("page \(meta.build): \(why)"); refused = PageDist.refusalNotice(why); return false }
-    do { try install(archive, as: meta.build) } catch { Update.log("page \(meta.build): \(error.localizedDescription)"); return false }
+    guard let archive = get.map({ $0(found.archive) }) ?? fetch(found.archive) else { return fail("the download failed", notice: "The new page did not download.") }
+    if let why = PageDist.refusal(meta, archive: archive, key: Runtime.pageKey) { return fail(why, notice: PageDist.refusalNotice(why)) }
+    do { try install(archive, as: meta.build) } catch { return fail(error.localizedDescription, notice: "The new page could not be installed.") }
+    failed = nil
     Update.log("page \(meta.build) (\(meta.version ?? "no version")) installed")
     return true
   }

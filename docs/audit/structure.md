@@ -6,6 +6,7 @@ A CSS class is dead when no other file names it; a JS export is dead when only i
 
 | file | lines | structure | dead code | copies | oversized |
 |---|---|---|---|---|---|
+
 | mac/build.sh | 123 | clean | clean | clean | clean |
 | mac/core.swift | 2202 | 258 top-level declarations | clean | clean | 2202 lines, limit 600 |
 | mac/dictate.swift | 339 | clean | clean | clean | clean |
@@ -50,10 +51,10 @@ A CSS class is dead when no other file names it; a JS export is dead when only i
 | web/app.css | 521 | clean | kv; rn-ol; nq | clean | 521 lines, limit 400 |
 | web/app.js | 78 | 1 lines over 300 characters | clean | clean | clean |
 | web/attach.css | 65 | clean | clean | clean | clean |
-| web/card.css | 320 | clean | clean | clean | clean |
-| web/card/hover.js | 256 | clean | clean | clean | clean |
+| web/card.css | 313 | clean | clean | clean | clean |
+| web/card/hover.js | 263 | clean | clean | clean | clean |
+| web/card/proof-drawer.js | 160 | 9 lines over 300 characters | clean | clean | clean |
 | web/card/proof-facts.js | 38 | clean | clean | clean | clean |
-| web/card/proof-form.js | 82 | 2 lines over 300 characters | clean | clean | clean |
 | web/card/scribble.js | 51 | 1 lines over 300 characters | clean | clean | clean |
 | web/card/steps.js | 29 | clean | clean | clean | clean |
 | web/card/tick.js | 19 | clean | clean | clean | clean |
@@ -96,7 +97,7 @@ A CSS class is dead when no other file names it; a JS export is dead when only i
 | web/ctl/notes.js | 53 | clean | clean | clean | clean |
 | web/ctl/pause.js | 86 | clean | clean | clean | clean |
 | web/ctl/preview.js | 45 | clean | clean | clean | clean |
-| web/ctl/proof.js | 134 | clean | clean | clean | clean |
+| web/ctl/proof.js | 200 | clean | clean | clean | clean |
 | web/ctl/push.js | 53 | clean | clean | clean | clean |
 | web/ctl/setup.js | 106 | clean | clean | clean | clean |
 | web/ctl/sleep.js | 29 | clean | clean | clean | clean |
@@ -117,7 +118,7 @@ A CSS class is dead when no other file names it; a JS export is dead when only i
 | web/graph/layout.js | 477 | clean | clean | clean | 477 lines, limit 400 |
 | web/graph/render.js | 372 | 12 lines over 300 characters | clean | clean | clean |
 | web/home.css | 171 | clean | hpulse | clean | clean |
-| web/index.html | 55 | clean | clean | clean | clean |
+| web/index.html | 56 | clean | clean | clean | clean |
 | web/keep.js | 34 | clean | clean | clean | clean |
 | web/learning.css | 31 | clean | clean | clean | clean |
 | web/model/activity.js | 38 | clean | clean | clean | clean |
@@ -143,7 +144,9 @@ A CSS class is dead when no other file names it; a JS export is dead when only i
 | web/model/pane.js | 158 | clean | clean | clean | clean |
 | web/model/plan.js | 234 | clean | clean | clean | clean |
 | web/model/prompt.js | 29 | clean | clean | clean | clean |
-| web/model/proof-edit.js | 119 | clean | clean | clean | clean |
+| web/model/proof-draft.js | 87 | clean | clean | clean | clean |
+| web/model/proof-edit.js | 50 | clean | clean | clean | clean |
+| web/model/proof-preview.js | 189 | clean | clean | clean | clean |
 | web/model/proof-time.js | 21 | clean | clean | clean | clean |
 | web/model/push.js | 37 | clean | clean | clean | clean |
 | web/model/questions.js | 358 | 1 lines over 300 characters | clean | clean | clean |
@@ -173,6 +176,7 @@ A CSS class is dead when no other file names it; a JS export is dead when only i
 | web/pane.css | 19 | clean | clean | clean | clean |
 | web/plan-hover.js | 36 | clean | clean | clean | clean |
 | web/plan.css | 96 | clean | clean | clean | clean |
+| web/proof-drawer.css | 57 | clean | clean | clean | clean |
 | web/report.css | 86 | clean | clean | clean | clean |
 | web/resize.js | 37 | clean | clean | clean | clean |
 | web/runs.css | 32 | clean | clean | clean | clean |

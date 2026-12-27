@@ -199,30 +199,6 @@ body.no-nums .oc-tk.n { font-size:0 } body.no-nums .oc-tk.n .oc-tip { font-size:
 .oc-lt .lc-tks { display:grid; gap:4px } .oc-lt .lc-tks > .lc-tk { display:grid; padding:2px 4px; margin:0 -4px; border-radius:6px; text-decoration:none; cursor:pointer; grid-template-columns:18px 72px minmax(0,1fr); gap:8px; align-items:center; color:var(--muted) }
 .oc-lt .lc-tk:hover { background:var(--lift-50) } .oc-lt .lc-tk:hover .lc-id { text-decoration:underline } .oc-lt .lc-tk:focus-visible { outline:2px solid var(--acc); outline-offset:0 }
 .oc-lt .lc-id { color:var(--text); font-variant-numeric:tabular-nums } .oc-lt .lc-sq { width:var(--cell); height:var(--cell) }
-/* The proof editor says when a draft loosens the proof. */
-.oc-lt .pe-own { display:inline-flex; align-items:center; gap:5px; font-size:12px; color:var(--acc); text-transform:none; letter-spacing:0; white-space:nowrap }
-.oc-lt .pe-own::before { content:""; width:6px; height:6px; border-radius:50%; background:var(--acc) } .oc-lt .pe-own[hidden] { display:none }
-/* The editor (the proof study, option C, its edit state): one field a part of the proof, its engine fault under it in red. */
-.oc-tk-tip.oc-lt.editing { width:400px }
-.oc-lt .pe-form { display:grid; gap:11px }
-.oc-lt .pe-fld { display:grid; gap:5px } .oc-lt .pe-l { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12px; color:var(--faint) }
-.oc-lt .pe-row { display:flex; gap:6px; align-items:center; flex-wrap:wrap }
-.oc-lt :is(.pe-in, .pe-sel) { width:auto; height:28px; font-size:12px; padding:0 8px; min-width:0 } .oc-lt .pe-sel { padding-right:4px }
-.oc-lt .pe-n { width:56px; text-align:right } .oc-lt .pe-t { width:116px } .oc-lt .pe-why, .oc-lt .pe-sr .pe-in { width:100% } .oc-lt .pe-grow { flex:1 }
-.oc-lt .pe-in.mono { font-family:var(--mono); font-size:12px }
-.oc-lt [aria-invalid="true"] { border-color:var(--bad) }
-.oc-lt .pe-seg { display:inline-flex; border:1px solid var(--line2); border-radius:var(--r-sm); overflow:hidden; height:28px; flex:none }
-.oc-lt .pe-seg > button { padding:0 9px; font-size:12px; color:var(--muted); background:none; border:0; cursor:pointer } .oc-lt .pe-seg > button + button { border-left:1px solid var(--line2) }
-.oc-lt .pe-seg > button.on { background:var(--lift-90); color:var(--text) } .oc-lt .pe-seg > button:focus-visible { outline:2px solid var(--acc); outline-offset:-2px }
-.oc-lt .pe-hint { font-size:12px; color:var(--muted) }
-.oc-lt .pe-sub { display:grid; gap:6px; padding:2px 0 2px 10px; border-left:2px solid var(--line2); margin-left:2px }
-.oc-lt .pe-sr { display:grid; grid-template-columns:64px minmax(0,1fr); gap:6px; align-items:center } .oc-lt .pe-sr > .pe-seg { justify-self:start } .oc-lt .pe-sl { color:var(--faint); font-size:12px }
-.oc-lt .pe-src > summary { color:var(--faint); font-size:12px } .oc-lt .pe-src > .pe-sub { margin-top:6px }
-.oc-lt .pe-ro { font-size:12px; color:var(--muted); overflow-wrap:anywhere } .oc-lt .pe-ro.mono { font-family:var(--mono); font-size:12px }
-.oc-lt .pe-fault { color:var(--bad-text); font-size:12px }
-.oc-lt .pe-foot { display:flex; justify-content:flex-end; align-items:center; flex-wrap:wrap; gap:8px; padding:10px 14px; border-top:1px solid var(--line2) }
-.oc-lt .pe-foot .pe-fault { flex:1 1 100% }
-.oc-lt .pe-foot .btn { height:28px; font-size:12px }
 
 .oc-badge.rev > span.flip { animation:oc-flip .45s cubic-bezier(.2,.7,.2,1) } @keyframes oc-flip { from { transform:translateY(70%); opacity:0 } to { transform:none; opacity:1 } }
 @media (prefers-reduced-motion:reduce) { .oc-badge.rev > span.flip { animation:none } }

@@ -1,78 +1,9 @@
-// The proof editor's data, pure: the engine's fixed lists, a draft of a typed proof that the form edits,
-// the typed proof a draft makes, the engine's refusal sorted by field, and how an edit loosens a proof. The engine is the one judge of
-// a proof: a draft is sent as it is typed (a number that is not one goes as its text), and the engine names each fault.
-// The lists and loosenings follow the engine's src/proof-typed.mjs.
+// The proof editor's pure parts: the engine's refusal sorted by field, and how an edit loosens a proof. The draft, the preview and the
+// words are model/proof-draft.js and model/proof-preview.js. The engine is the one judge of a proof: a save sends the proof as it is
+// typed (a number that is not one goes as its text), and the engine names each fault.
 
-export const COMPARISONS = ['<', '<=', '=', '!=', '>=', '>'];
-export const UNITS = ['count', 'percent', 'seconds', 'minutes', 'hours', 'days', 'bytes', 'dollars'];
-export const SPANS = ['minutes', 'hours', 'days'];
-export const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-export const EVENTS = ['ticket-done', 'pr-merged', 'ci-finished', 'release-published', 'run-ended', 'report-landed', 'proof-met'];
-// Each source type with its own fields, in the order the fold shows them; a github-query is scoped by a repository or by an owner.
-export const SOURCES = {
-  'pull-request': { fields: ['repo', 'number'] },
-  'ci-check': { fields: ['repo', 'workflow', 'branch'] },
-  'github-query': { fields: ['query'], scope: ['repo', 'owner'] },
-  'web-page': { fields: ['url', 'read'] },
-  file: { fields: ['path', 'read'] },
-  command: { fields: ['command', 'read'] },
-  'board-query': { fields: ['query'] },
-  metric: { fields: ['provider', 'name'] },
-  'judged-text': { fields: ['text', 'question'] },
-};
 // The top fields of a proof, in the form's order.
-export const FIELDS = ['target', 'window', 'trigger', 'source', 'readOn'];
-
-// ---- Eastern clock time: the engine keeps a clock's time as UTC HH:MM; the form shows and takes it in Eastern ----
-const ET = 'America/New_York';
-// Minutes Eastern is ahead of UTC at `now` (-300 or -240).
-function etOffset(now) {
-  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: ET, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' })
-    .formatToParts(new Date(now)).map(x => [x.type, x.value]));
-  return Math.round((Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute) - Math.floor(now / 60_000) * 60_000) / 60_000);
-}
-const hhmm = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
-// A clock time moved by `by` minutes: { at, shift } with shift the days it crosses (-1, 0 or 1), for a weekly day.
-function moved(at, by) {
-  const [h, m] = String(at).split(':').map(Number), t = h * 60 + m + by;
-  return { at: hhmm(((t % 1440) + 1440) % 1440), shift: Math.floor(t / 1440) };
-}
-const dayMoved = (day, shift) => (day && shift ? DAYS[(DAYS.indexOf(day) + shift + 7) % 7] : day);
-const isTime = v => /^([01]\d|2[0-3]):[0-5]\d$/.test(v ?? '');
-// The engine's UTC time (and weekly day) as Eastern, and back.
-export function toEastern(at, day, now) { const r = moved(at, etOffset(now)); return { at: r.at, day: dayMoved(day, r.shift) }; }
-export function toUtc(at, day, now) { const r = moved(at, -etOffset(now)); return { at: r.at, day: dayMoved(day, r.shift) }; }
-
-// ---- The draft: every choice of the form, flat, as text where the form types it. The source and Read on are not choices: the
-// draft keeps them as the engine sent them, and a save sends them back unchanged. ----
-const str = v => (v == null ? '' : String(v));
-export function draftOf(p, now) {
-  const t = p?.target, w = p?.window, g = p?.trigger ?? {};
-  const clock = 'every' in g || 'unit' in g ? 'every' : g.day ? 'weekly' : 'daily';
-  const et = g.type === 'clock' && isTime(g.at) ? toEastern(g.at, g.day, now) : { at: str(g.at), day: g.day };
-  return {
-    kind: t === 'yes' ? 'yes' : 'compare', comparison: t?.comparison ?? '<', number: str(t?.number), unit: t?.unit ?? 'count',
-    win: !!w, count: str(w?.count), wunit: w?.unit ?? 'days', reason: str(w?.reason),
-    trig: g.type === 'event' ? 'event' : 'clock', clock, at: et.at || '09:00', day: et.day ?? 'Monday', every: str(g.every), eunit: g.unit ?? 'hours',
-    event: g.event ?? 'pr-merged', line: str(g.line),
-    source: p?.source ?? null, readOn: p?.readOn ?? 'anywhere',
-  };
-}
-// A typed number as the engine takes it: its number when it is one, else its text, so the engine names the fault.
-const numOf = v => { const s = String(v ?? '').trim(); return s !== '' && Number.isFinite(Number(s)) ? Number(s) : s; };
-// The typed proof a draft makes ({ target, window, trigger, source, readOn }), as PUT /api/tickets/:id/lines/:line/proof takes it.
-export function proofFrom(d, now) {
-  const target = d.kind === 'yes' ? 'yes' : { comparison: d.comparison, number: numOf(d.number), unit: d.unit };
-  const window = d.win ? { count: numOf(d.count), unit: d.wunit, reason: d.reason.trim() } : null;
-  let trigger;
-  if (d.trig === 'event') trigger = { type: 'event', event: d.event, ...(d.event === 'proof-met' ? { line: d.line } : {}) };
-  else if (d.clock === 'every') trigger = { type: 'clock', every: numOf(d.every), unit: d.eunit };
-  else {
-    const day = d.clock === 'weekly' ? d.day : null, u = isTime(d.at) ? toUtc(d.at, day, now) : { at: d.at, day };
-    trigger = { type: 'clock', at: u.at, ...(day ? { day: u.day } : {}) };
-  }
-  return { target, window, trigger, source: d.source, readOn: d.readOn };
-}
+export const FIELDS = ['target', 'window', 'trigger', 'source', 'readOn', 'measure'];
 
 // ---- The engine's refusal, by field ----
 // The faults of a refused save (the engine's { error, code, details }), each beside the field it names: { target: [..], window: [..],
@@ -117,3 +48,5 @@ export function loosens(was, now) {
   if (was.window && 'window' in now && (!now.window || spanMs(now.window) < spanMs(was.window))) out.window = true;
   return out;
 }
+// The step panel's Proof tab words a clock in Eastern too (card/step-edits.js, model/step-panel.js).
+export { toEastern } from './proof-draft.js';

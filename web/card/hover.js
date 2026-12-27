@@ -65,9 +65,6 @@ export function tipPlace(cell, card, size, view, gap = 12, edge = 8, min = 260) 
 // pointer leaves both, and when focus leaves the line.
 // The outcome panel's lines (views/outcome.js) open the same card: their row names its outcome (data-of) and its line number (data-line).
 const LINE = '.oc-row[data-line], .dw-r[data-line]';
-// The proof editor (ctl/proof.js) edits a line's proof inside its card: at() names the line it edits ({ of, n }, or null), html(l) is
-// the editor's markup for that line, end() drops the edit. While it edits, the card is pinned: no hover, pointer or focus move closes it
-// or opens another; only its Cancel, its Save or Esc end the edit.
 // The box's markup. The panel is patched in place (core/morph.js), so a redraw keeps the focused control, the drawn chart and every
 // open fold on their own nodes; markup that did not change is left as it is. The proof editor's form is written whole (its fields
 // change shape with each switch), and what was open in it opens again.
@@ -100,8 +97,7 @@ function draw(box, html, edit = false) {
 const TABBABLE = 'button:not([disabled]):not([tabindex="-1"]), a[href], summary, input:not([disabled]), select, textarea, [tabindex="0"]';
 // A control the page holds but does not show (a closed panel's button) is no Tab stop.
 const shown = el => !el.checkVisibility || el.checkVisibility({ visibilityProperty: true });
-let editor = { at: () => null, html: () => '', end: () => {} };
-export const useLineEditor = e => { editor = e; };
+const editor = { at: () => null, html: () => '', end: () => {} }; // the proof editor is the Edit proof drawer now (ctl/proof.js), not a card
 // Reads tickets in full (ctl/proof.js): a panel that opens shows every check-in of its step, and the question its pick answered.
 let readDetail = () => {};
 export const useDetailReader = f => { readDetail = f; };
@@ -238,7 +234,6 @@ let models = () => ({ get: () => undefined }), attached = false, close = () => {
 export const closePops = () => close();
 // The line card drawn again from the card model now (the editor's open, field change and save), and the box it is drawn in.
 export const refreshLineCard = () => tipsNow?.refresh();
-export const lineBox = () => tipsNow?.box() ?? null;
 export const keepLineCard = () => tipsNow?.keep();
 export function attachCards(getModel) {
   models = getModel;

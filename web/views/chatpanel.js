@@ -21,8 +21,10 @@ export const PANEL_WORDS = {
 };
 
 const messageHtml = (m, words) => {
-  const act = m.action
-    ? `<div class="cp-act">${m.action.done ? `<span class="cp-done" role="status">${esc(m.action.doneLabel ?? words.done)}</span>` : button('', `data-cp-act="${esc(m.action.id)}"`, esc(m.action.label))}</div>` : '';
+  const a = m.action;
+  const press = a && !a.done ? button('', `data-cp-act="${esc(a.id)}"`, esc(a.label)) : '';
+  const done = a?.done ? `<span class="cp-done" role="status">${esc(a.doneLabel ?? words.done)}</span>` : '';
+  const act = a ? `<div class="cp-act">${done}${press}</div>` : '';
   return `<div class="cp-msg ${m.from === 'owner' ? 'me' : 'agent'}" data-msg="${esc(m.id)}"><p>${esc(m.text)}</p>${act}</div>`;
 };
 
@@ -35,8 +37,9 @@ export function chatPanelHtml(kind, id, chat, { words = {}, attach = {}, mic = n
   const busy = state === 'reading' || state === 'replying';
   const status = state === 'reading' ? `<p class="cp-status" role="status">${esc(w.reading)}</p>`
     : state === 'failed' ? `<div class="cp-fail" role="alert"><span>${esc(chat.error || w.failed)}</span>${button('', 'data-cp-retry', esc(w.retry))}</div>` : '';
+  const act = busy && state === 'replying' ? button('', 'data-cp-stop', esc(w.stop)) : button('', 'data-cp-send type="submit"', esc(w.send));
   const foot = state === 'closed' ? `<p class="cp-closed" role="status">${esc(w.closed)}</p>`
     : `<form class="cp-box" data-cp-form>${attachHeadHtml(key, attach)}<textarea data-cp-text rows="2" placeholder="${esc(w.field)}" aria-label="${esc(w.field)}">${esc(chat.draft)}</textarea>
-      <div class="cp-ft">${attachToolHtml(key, attach)}${micHtml(key, mic)}${voiceToolHtml(key, attach.voice)}${busy && state === 'replying' ? button('', 'data-cp-stop', esc(w.stop)) : button('', 'data-cp-send type="submit"', esc(w.send))}</div>${micNoteHtml(key, mic)}${dropHtml(key, attach)}</form>`;
+      <div class="cp-ft">${attachToolHtml(key, attach)}${micHtml(key, mic)}${voiceToolHtml(key, attach.voice)}${act}</div>${micNoteHtml(key, mic)}${dropHtml(key, attach)}</form>`;
   return `<section class="cp" data-state="${state}" data-cp-kind="${esc(kind)}" data-cp-id="${esc(id)}"><div class="cp-list">${list}</div>${status}${foot}</section>`;
 }

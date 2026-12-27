@@ -107,6 +107,7 @@ async function run() {
     setLive('offline');
     return invalidate();
   }
+  if (!kept) S.cut = t.value?.cut === true;
   if (kept) { placeRows(board.rows); fillShort(); } else { board.full(t.value, seq, holding() && (!live || live.connected())); placeRows(t.value); }
   S.lanesRaw = l.value;
   ({ legacy: S.lanes, cfg: S.laneCfg } = normalizeLanes(l.value));

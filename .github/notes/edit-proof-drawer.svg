@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 384" width="640" height="384" role="img" aria-label="The Edit proof drawer: the goal form on the left and a live preview of the proof on the right">
+<title>The Edit proof drawer: the goal form on the left and a live preview of the proof on the right</title>
+<defs><pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="rgba(255,255,255,.08)"/></pattern></defs>
+<rect width="640" height="384" fill="#0D1117"/><rect width="640" height="384" fill="url(#dots)"/>
+<g font-family="Inter, -apple-system, Segoe UI, sans-serif">
+<rect x="40" y="24" width="560" height="336" rx="10" fill="#141516" stroke="#34343A"/>
+<text x="64" y="56" font-size="16" font-weight="600" fill="#F7F8F8">Edit proof</text>
+<line x1="40" y1="72" x2="600" y2="72" stroke="#34343A"/>
+<line x1="304" y1="72" x2="304" y2="360" stroke="#34343A"/>
+<text x="64" y="100" font-size="14" fill="#A4A9B2">Goal</text>
+<rect x="64" y="110" width="104" height="32" rx="6" fill="#18191b" stroke="#34343A"/><text x="76" y="131" font-size="14" fill="#F7F8F8">Time</text>
+<rect x="176" y="110" width="104" height="32" rx="6" fill="#18191b" stroke="#34343A"/><text x="188" y="131" font-size="14" fill="#F7F8F8">Below</text>
+<text x="64" y="170" font-size="14" fill="#A4A9B2">Amount</text>
+<rect x="64" y="180" width="72" height="32" rx="6" fill="#18191b" stroke="#E0A458"/><text x="76" y="201" font-size="14" fill="#F7F8F8">2.5</text>
+<text x="64" y="240" font-size="14" fill="#A4A9B2">Hold for</text>
+<rect x="64" y="250" width="72" height="32" rx="6" fill="#18191b" stroke="#34343A"/><text x="76" y="271" font-size="14" fill="#F7F8F8">7 days</text>
+<text x="328" y="100" font-size="15" font-weight="600" fill="#F7F8F8">Speed below 2.5 seconds, held 7 days</text>
+<polyline points="328,150 364,166 400,156 436,184 472,170 508,196 544,186 580,206" fill="none" stroke="#F7F8F8" stroke-width="2"/>
+<line x1="328" y1="176" x2="580" y2="176" stroke="#A4A9B2"/>
+<text x="328" y="244" font-size="14" fill="#A4A9B2">Pass</text><text x="328" y="266" font-size="16" font-weight="600" fill="#F7F8F8">1 to 7</text>
+<text x="452" y="244" font-size="14" fill="#A4A9B2">Earliest met</text><text x="452" y="266" font-size="16" font-weight="600" fill="#F7F8F8">Jan 1</text>
+<rect x="472" y="308" width="104" height="32" rx="6" fill="#E0A458"/><text x="484" y="329" font-size="14" font-weight="600" fill="#141516">Save changes</text>
+</g>
+</svg>

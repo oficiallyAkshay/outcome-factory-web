@@ -357,7 +357,6 @@ export function answerFooterHtml(a, { pick, draft = '', sent = null, note = fals
   const all = many && ms.cards.length
     ? `<button type="button" class="qsec" data-act="mall:${id}:all"${ms.on.length === ms.cards.length ? ' disabled' : ''}>Select all</button><button type="button" class="qsec" data-act="mall:${id}:none"${ms.on.length ? '' : ' disabled'}>Select none</button>`
       + `<span class="pcount" role="status" aria-live="polite">${ms.on.length} of ${ms.cards.length} selected</span>` : '';
-  const fullBtn = full ? `<button type="button" class="lnk" data-act="gfull:${id}">Full page</button>` : '';
   const err = sent?.err && !sent.attach ? `<span class="msg-err">${esc(sent.code ? ANSWER_WORDS[sent.code] ?? ANSWER_WORDS.unknown : sent.msg)}</span>` : '';
   const rec = recording(key, attach.rec), voiced = attach.rec?.key === key || (attach.items?.[key] ?? []).some(f => f.voice);
   const ph = rec ? 'Recording a voice note' : voiced && !draft ? 'Add text, or send the note as it is' : listeningHint(mic, notePlaceholder({ many, mw, kind, chosenAll, follow }));
@@ -368,7 +367,7 @@ export function answerFooterHtml(a, { pick, draft = '', sent = null, note = fals
   // covers that box. With the note shut, the footer stands alone. A paste or drop on a shut note finds its key from the form's
   // data-id (ctl/attach.js opens the note).
   const foot = rec ? `<div class="qft">${recordingHtml(key, attach.rec, attach.now)}</div>` // a voice note records: stop, its time and bars, and Cancel (views/voice.js)
-    : `<div class="qft">${open ? attachToolHtml(key, attach) : ''}${micHtml(fid, mic)}${voiceToolHtml(key, attach.voice)}${navHtml(id, pos)}<div class="qtools">${all}${fullBtn}${err}</div>${addNote}${send}</div>`;
+    : `<div class="qft">${open ? attachToolHtml(key, attach) : ''}${micHtml(fid, mic)}${voiceToolHtml(key, attach.voice)}${navHtml(id, pos)}<div class="qtools">${all}${err}</div>${addNote}${send}</div>`;
   const field = `<textarea class="field qnote" id="${fid}" name="text" rows="3" ${open ? '' : 'hidden'} placeholder="${ph}" aria-label="Answer">${esc(draft)}</textarea>`;
   const body = `${attachHeadHtml(key, attach)}${field}
       ${foot}`;

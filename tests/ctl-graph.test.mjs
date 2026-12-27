@@ -30,45 +30,6 @@ async function graph(hash = '#/graph', extra = {}) {
 const el = (act, extra = {}) => ({ dataset: { act }, tagName: 'BUTTON', closest: () => null, ...extra });
 const click = (act, extra) => { const e = { target: { closest: sel => (sel === '[data-act]' ? el(act, extra) : null) }, prevented: false, preventDefault() { this.prevented = true; }, stopPropagation() {} }; dispatcher.dispatch('click', e); return e; };
 
-test('Full page in the graph opens the graph pane on that question, never another tab or page', async () => {
-  const env = await graph('#/graph/~/P');
-  S.gshut = null;
-  const e = click('gfull:P-1');
-  assert.equal(e.prevented, true);
-  assert.equal(S.askOnly, null); assert.equal(S.gtab, 'needs'); assert.equal(S.gq, 'P-1');
-  assert.equal(S.gshut, 'P', 'the box beside the card is closed for this card');
-  assert.equal(env.hist.pushed.length, 0, 'no new page');
-  assert.equal(env.loc.hash, '#/graph/~/P', 'the outcome already open stays');
-  // from another card the pane opens on the outcome the question belongs to
-  const env2 = await graph('#/graph/~/P-2');
-  click('gfull:P-1');
-  assert.equal(env2.loc.hash, '#/graph/~/P');
-  assert.equal(S.r.view, 'graph');
-});
-
-test('a question link in the graph pane switches the pane in place and leaves the graph behind', async () => {
-  const env = await graph('#/graph/~/P');
-  const e = click('gq:P-1');
-  assert.equal(e.prevented, true);
-  assert.equal(S.gtab, 'needs'); assert.equal(S.gq, 'P-1');
-  assert.equal(env.hist.pushed.length + env.hist.replaced.length, 0);
-  click('gtab:tickets');
-  assert.equal(S.gtab, 'tickets');
-  click('gside:close');
-  assert.equal(S.r.ticket, null);
-});
-
-test('the pane that shows a question is the wide one; one with no question is not', async () => {
-  await graph('#/graph/~/P');
-  S.gtab = 'needs';
-  assert.match(graphSideHtml(), /<aside class="gside pane q" aria-label="Outcome P">/);
-  S.gtab = 'overview';
-  assert.match(graphSideHtml(), /<aside class="gside pane" aria-label="Outcome P">/);
-  S.gtab = 'needs'; S.answered = [{ id: 'P-1', round: 1, at: 1, text: 'Yes' }]; // answered here, and the engine has not read it yet
-  assert.doesNotMatch(graphSideHtml(), /gside pane q/, 'answered this visit: no question left in the pane');
-  S.askOnly = 'P'; assert.equal(graphSideHtml(), '', 'opened from a badge: the question shows beside the card alone');
-});
-
 test('the beacon goes to the next node that asks you, in turn; an outcome card shows its question with no pane over it', async () => {
   const env = await graph('#/graph');
   flyNeeds();
@@ -183,4 +144,20 @@ test('Copy on a question\'s command writes the code text to the clipboard', asyn
   assert.match(qCommand({ body: { command: 'npm test' } }, '', S.copied), /data-act="gcopy">Copied</, 'the view says Copied');
   assert.match(qCommand({ body: { command: 'npm test' } }, '', null), /data-act="gcopy">Copy</);
   delete globalThis.navigator;
+});
+
+test('a question opens in its box beside the card; no pane or page covers the graph', async () => {
+  const env = await graph('#/graph/~/P');
+  for (const act of ['gq:P-1']) {
+    S.gq = null; S.askOnly = null; S.gshut = null;
+    click(act);
+    assert.equal(S.gq, 'P-1');
+    assert.equal(S.gshut, null, `${act} leaves the box open`);
+    assert.equal(S.gtab === 'needs', false, `${act} opens no Needs pane`);
+  }
+  S.gtab = 'needs'; S.askOnly = 'P';
+  assert.equal(graphSideHtml(), '', 'a pane that asks draws nothing over the graph');
+  env.loc.hash = '#/needs/P-1'; applyRoute();
+  assert.equal(env.loc.hash, '#/graph/~/P', 'the old Needs address lands on the graph');
+  assert.equal(S.gq, 'P-1'); assert.equal(S.askOnly, 'P');
 });

@@ -54,7 +54,7 @@ test('the page keeps the question box and pane through keepUi, keyed on the ques
 test('Full page in the graph opens the graph pane, never another tab', () => {
   const box = askNodeHtml(ask({ text: 'Pick one?', options: [{ label: 'A' }] }), {});
   assert.doesNotMatch(box, /href="#\/needs/);
-  assert.match(box, /data-act="gfull:OSS-9"/);
+  assert.doesNotMatch(box, /gfull|Full page/, 'no second, full-page copy of the question');
 });
 
 test('no link in the graph question pane leaves the graph', () => {
@@ -123,7 +123,7 @@ test('one answer footer in every question view: the same markup, the note and Se
   assert.equal(norm(bar(v.pane)), norm(bar(v.box)));
   same(norm(bar(v.page)), norm(bar(v.box)));
   for (const h of [v.pane, v.page]) { assert.doesNotMatch(h, /class="pk"/); assert.doesNotMatch(h, /<form class="answer[^"]*nopick/); assert.doesNotMatch(h, /<kbd[^>]*>⌘↩/); }
-  assert.match(bar(v.box), /Full page/); assert.doesNotMatch(bar(v.pane), /Full page/);
+  assert.doesNotMatch(bar(v.box), /Full page/);
   assert.match(bar(v.box), /<textarea class="field qnote"[\s\S]*<div class="qft">/, 'the note and the bar sit in one component');
   assert.doesNotMatch(readFileSync(new URL('../web/app.css', import.meta.url), 'utf8'), /\n\.answer \{/, 'the separate black bar is gone');
 });

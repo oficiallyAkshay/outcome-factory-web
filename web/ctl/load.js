@@ -7,8 +7,8 @@ import { send as toApp, TYPES } from '../core/bridge.js';
 import { createLive } from '../core/live.js';
 import { settleRoute } from '../core/router.js';
 import { KEYS, kept, set as keep, remove as unkeep } from '../core/persist.js';
-import { START_TIMEOUT_MS, RUNNING_DRAW_MS, METRICS_TTL_MS, METERS_MS, METERS_LATE_MS } from '../core/timing.js';
-import { history, machineNames } from '../model/meters.js'; import { slimDetail } from './slim.js';
+import { START_TIMEOUT_MS, RUNNING_DRAW_MS, METRICS_TTL_MS } from '../core/timing.js';
+import { slimDetail } from './slim.js';
 import { asCancelled, withLineReads } from '../model/tickets.js';
 import { finished } from '../model/report.js';
 import { splitWaits, withOpenQuestions, openQuestion } from '../model/questions.js';
@@ -67,6 +67,9 @@ export function restoreSnapshot() {
 
 // ---- The full read ----------------------------------------------------------------------------------------------------
 let loading = null, loadGen = -1, sig = '', recheckEngine = false, live = null;
+// A start with no saved board reads its closed tickets as short rows (the engine's `closed=short`), so the first cards come from a read
+// a fraction of the size; the closed history is read in full once the graph is drawn (fillHistory), and a short row is the same card.
+let started = false, history_ = false;
 
 // One full read at a time. A caller that arrives while one is running joins it, unless a write happened since that read began: it would
 // show the data from before the write (M14), so the caller gets a read that starts after the write.
@@ -91,10 +94,11 @@ async function run() {
   // A write that lands while these are read makes them older than the engine: they are dropped and read again (a few times at most).
   // A whole held board is the ticket list: its rows are not read again. Every other read (lanes, next, runs, stats, questions) is as before.
   let got, kept;
+  const firstLight = !started && S.tickets === null && !S.lightRows; started = true; // no saved board: the first read is light
   for (let i = 0; ; i++) {
     const g = dataGen();
     kept = holdsWhole();
-    got = await Promise.allSettled([kept ? Promise.resolve([]) : allTickets({ short: S.lightRows }), optional('lanes'), get('next'), get('runs?limit=500'), get('stats'), optional('questions?state=open&limit=1000')]);
+    got = await Promise.allSettled([kept ? Promise.resolve([]) : allTickets({ short: S.lightRows || firstLight }), optional('lanes'), get('next'), get('runs?limit=500'), get('stats'), optional('questions?state=open&limit=1000')]);
     if (kept && !board.whole()) continue; // a gap came while the rest was read: the tickets are read in full
     if (g === dataGen() || i >= WRITE_REREAD_MAX) break;
   }
@@ -136,6 +140,22 @@ async function run() {
   const now = viewModel().key; // the view model's signature: anything that changes what you see
   if (now !== sig) { sig = now; saveSnap(); invalidate(); } else invalidate('bar');
   warmGraph();
+  if (firstLight && !kept && S.tickets?.some(t => t.short)) fillHistory(); // nothing to fill when no closed row came short
+}
+
+// The closed history after a light first read: every ticket in full, put in place of the short rows. The cards stay where they are (a short row
+// has the stage, title, parent and lane a card is placed by), so nothing moves when the rest arrives.
+function fillHistory() {
+  if (history_) return; history_ = true;
+  const t = setTimeout(async () => {
+    try {
+      const seq = board.begin(), rows = await allTickets({ short: false });
+      if (asleep()) return board.gap();
+      S.cut = rows.cut === true; board.full(rows, seq, holding() && (!live || live.connected()));
+      placeRows(rows); fillShort(); derive(); invalidate();
+    } catch { board.gap(); /* the next full read takes the tickets in full */ }
+  }, 0);
+  t.unref?.();
 }
 
 // The graph's first draw is the dearest one: its cards, run order and title text are built cold. Once the board is read, build them
@@ -371,29 +391,6 @@ export function startClocks() {
   syncClock();
   // A read that never answers: after 10 seconds the page says so instead of showing a skeleton forever. The wait ends with the first answer.
   startWait = setTimeout(() => { startWait = null; if (S.live === 'loading') { S.error = `Outcome Factory did not answer in ${START_TIMEOUT_MS / 1000} seconds.`; setLive('offline'); invalidate(); } }, START_TIMEOUT_MS);
-}
-
-// ---- The machine meters -------------------------------------------------------------------------------------------------
-// Their own slow clock, apart from the full read: only the graph shows them. Nothing is read while the page is hidden, on another
-// view, or with the Meters switch off. An engine without the route answers 404 once and is not asked again (api.optional); a failed read keeps the last figures.
-let metersAsked = 0; // when the read under way was sent, 0 with none
-export async function readMeters(doc = globalThis.document) {
-  if (!S.meterOn || S.r.view !== 'graph' || doc?.visibilityState === 'hidden' || asleep()) return;
-  if (metersAsked && Date.now() - metersAsked < METERS_LATE_MS) return; // one read at a time: a slow answer is shown, never overtaken by the next ask
-  const asked = metersAsked = Date.now(), current = begin('meters');
-  let m;
-  try { m = await optional('meters', { poll: true }); } catch { return; } finally { if (metersAsked === asked) metersAsked = 0; }
-  if (!current() || (!m && !S.meters)) return;
-  S.meters = m; S.meterHist = history(S.meterHist, m);
-  const far = machineNames(m)?.remote ?? '';
-  if (far !== S.meterRemote) { S.meterRemote = far; keep(KEYS.meterRemote, far); }
-  invalidate('meters');
-}
-export function startMeters() {
-  readMeters();
-  const t = setInterval(readMeters, METERS_MS);
-  t?.unref?.();
-  return t;
 }
 
 // The set of ticket ids that ask you: the same Set object when a read brought the same ids, so what is built from it (the cards) is kept.

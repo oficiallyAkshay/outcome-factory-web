@@ -121,7 +121,7 @@ export function mountChats(root, { doc = globalThis.document, importChat = load,
           clearTimeout(timer);
           if (e.dead) return;
           e.loading = false;
-          say('<div class="qchat-fail" role="alert"><span>The earlier messages did not load. You can still ask.</span><button type="button" class="btn" data-qchat-retry data-qchat-reread>Read again</button></div>');
+          say(`<div class="qchat-fail" role="alert"><span>The earlier messages did not load. You can still ask.</span>${button('', 'data-qchat-retry data-qchat-reread', 'Read again')}</div>`);
           status.querySelector('[data-qchat-reread]').addEventListener('click', () => read());
         }
       };

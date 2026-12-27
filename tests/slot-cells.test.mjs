@@ -114,3 +114,21 @@ test("the header's slot figure is the sum of the Local, Remote and Railway figur
   assert.match(slotWait(cfg, 'x', { slots: { used: 7, total: 3, burst: 4 } }), /All 7 of the factory/);
   assert.equal(summary([], [], { slots: { used: 1, total: 3 } }, NOW).total, 3, 'no burst: the total alone');
 });
+
+test('with the page hidden the cell strip reads nothing, and it reads again when the page shows', async () => {
+  const { startCells } = await import('../web/slot-cells.js');
+  const urls = [], realFetch = globalThis.fetch;
+  globalThis.fetch = async u => { urls.push(String(u)); return { ok: true, status: 200, json: async () => null, text: async () => 'null', headers: { get: () => null } }; };
+  let state = 'hidden', wake = null;
+  const doc = { get visibilityState() { return state; }, addEventListener: (_, f) => { wake = f; } };
+  const host = { ownerDocument: doc };
+  let timer;
+  try {
+    timer = startCells(host, 5);
+    await new Promise(r => setTimeout(r, 60));
+    assert.equal(urls.length, 0, 'hidden: no read of the cells or the meters');
+    state = 'visible'; wake();
+    await new Promise(r => setTimeout(r, 30));
+    assert.ok(urls.length >= 2, 'visible: both routes are read');
+  } finally { clearInterval(timer); globalThis.fetch = realFetch; }
+});

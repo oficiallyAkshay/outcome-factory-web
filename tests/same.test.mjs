@@ -2,6 +2,7 @@
 // node:assert's own diff of a large value runs synchronously for minutes, so each failing compare runs in a child process the
 // test kills at its timeout: a compare that spins fails this test instead of holding the run.
 import { test } from 'node:test';
+import { ticketRow as T } from './helpers/rows.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';

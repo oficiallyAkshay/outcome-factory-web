@@ -97,7 +97,7 @@ export function drawBar() {
   const n = nameShown();
   setText(document.querySelector('.tb-title'), n); if (document.title !== n) document.title = n;
   const inSettings = S.r.view === 'setup';
-  setHtml($('tabs'), inSettings ? settingsBarHtml(makeHash({ view: 'outcomes', id: S.lastOut })) : tabsHtml(S.r.view, vm.needsN, S.tabRoutes));
+  setHtml($('tabs'), inSettings ? settingsBarHtml(makeHash({ view: 'outcomes', id: S.lastOut })) : tabsHtml(S.r.view, vm.needsN, S.tabRoutes, S.needsFrom));
   setHtml($('miss'), missingHtml(S.missing));
   { const sm = vm.slots; const sl = $('slots'), u = vm.urgent; sl.hidden = !u && (!sm || !sm.total);
     // With an urgent fix running the bar's slot figure is the meter (views/urgent.js), on every view; with none it is the plain figure.

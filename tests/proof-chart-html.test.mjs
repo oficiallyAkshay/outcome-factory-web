@@ -56,3 +56,10 @@ test('a yes or no with one answer has no picture; a list with no items invents n
 test('a value is said with its unit', () => {
   assert.deepEqual([amount(16, 'files left'), amount(41, 'seconds'), amount(94, 'percent'), amount(2048, 'bytes'), amount(5, 'count'), amount(true)], ['16 files left', '41 s', '94%', '2 KB', '5', 'Yes']);
 });
+
+test('a yes or no chart draws at most 3 manual readings and keeps the counted ones', () => {
+  const ps = [pt(10, 1, true, { kind: 'ok' }), ...[11, 12, 13, 14, 15].map(n => pt(n, 1, true, { kind: 'ok', manual: true })), pt(16, 0, false, { kind: 'miss' })];
+  const h = chartHtml(chart('yesno', ps, { goal: { comparison: '=', number: null, unit: null }, unit: '' }));
+  assert.equal((h.match(/You asked/g) ?? []).length, 3);
+  assert.equal((h.match(/<i class="/g) ?? []).length, 5, 'one counted, three manual, one counted');
+});

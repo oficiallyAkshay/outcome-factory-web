@@ -11,6 +11,7 @@ final class Monitor {
   /// Called with the engine's version (from /api/version) after each read that had one.
   var onEngineVersion: ((String) -> Void)?
   private var seenVersion: String?
+  private var versionKnown = false, questionsRouteMissing = false, heldCut = false
 
   private func get(_ path: String) async -> (Any?, Int) {
     var req = URLRequest(url: URL(string: path, relativeTo: Settings.base)!, timeoutInterval: 3)
@@ -97,9 +98,9 @@ final class Monitor {
   struct Read { var snapshot: Snapshot, notes: [Note], board: Board, sharing: Bool }
 
   /// The held board when there is one, else every page of the ticket list.
-  private func readTickets(held: [[String: Any]]?, short: String) async -> [[String: Any]] {
-    if let held { return held }
-    return await Paging.all(size: 1000) { await self.get("api/tickets?limit=1000&offset=\($0)\(short)").0 as? [[String: Any]] }
+  private func readTickets(held: [[String: Any]]?, short: String) async -> (rows: [[String: Any]], cut: Bool) {
+    if let held { return (held, heldCut) }
+    return await Paging.allCut(size: 1000) { await self.get("api/tickets?limit=1000&offset=\($0)\(short)").0 as? [[String: Any]] }
   }
 
   func snapshot() async -> Snapshot {
@@ -109,26 +110,34 @@ final class Monitor {
     // A whole held board is the ticket list: the full read after each change stops (the stream keeps it, see watch()).
     let held = HeldRows.canHold(api: Runtime.engineApi) ? self.held.whole : nil
     let began = self.held.begin()
-    async let tickets: [[String: Any]] = readTickets(held: held, short: short)
+    async let tickets: (rows: [[String: Any]], cut: Bool) = readTickets(held: held, short: short)
     // Runs come newest first, so older pages are read only while they can still fall in the last 24 hours.
     let since = (Date().timeIntervalSince1970 - 86_400) * 1000
     async let runs = Paging.all(size: 200, wantsMore: { (Parse.num($0["started"]) ?? 0) >= since }) { await self.get("api/runs?limit=200&offset=\($0)").0 as? [[String: Any]] }
     async let config = get("api/config")
     let (st, stCode) = await stats
     // The engine's own API version, for the page gate (the package on disk can differ from the engine that runs).
-    if stCode == 200, case let (v?, 200) = await get("api/version") {
-      let j = v as? [String: Any]
-      if let api = j?["api"] as? String { Runtime.engineApi = api }
-      seenVersion = (j?["version"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+    // Read on a change only: the first read, and the first after the engine did not answer (a restart or an upgrade).
+    if stCode == 200, !versionKnown {
+      if case let (v?, 200) = await get("api/version") {
+        let j = v as? [String: Any]
+        if let api = j?["api"] as? String { Runtime.engineApi = api }
+        let was = seenVersion
+        seenVersion = (j?["version"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+        if was != seenVersion { questionsRouteMissing = false }
+        versionKnown = true
+      }
     }
     guard stCode == 200, let st = st as? [String: Any] else {
+      versionKnown = false
       var down = Snapshot(up: false, paused: Self.pausedInFile())
       if stCode >= 400 { down.errorCode = stCode; down.errorReason = await errorReason("api/stats") } // an answer with an error is not silence
       return down
     }
     var s = Snapshot(up: true)
-    let rows = await tickets
-    if held == nil { self.held.full(rows, began: began, hold: streaming) }
+    let (rows, cut) = await tickets
+    if held == nil { self.held.full(rows, began: began, hold: streaming); heldCut = cut }
+    s.ticketsCut = cut
     s.tickets = Parse.tickets(rows)
     s.runs = Parse.runs(await runs)
     let slots = st["slots"] as? [String: Any]
@@ -139,14 +148,9 @@ final class Monitor {
     s.retryable = Parse.retryable(st["alarms"])
     let (cfg, cfgCode) = await config
     s.paused = cfgCode == 200 ? ((cfg as? [String: Any])?["paused"] as? Bool ?? false) : Self.pausedInFile()
-    // The questions: the entries of each waiting ticket (at most 30 reads).
-    let waiting = s.tickets.filter { $0.stage == "waiting" }.prefix(30)
-    s.questions = await withTaskGroup(of: Question?.self) { g in
-      for t in waiting { g.addTask { Parse.openQuestion(ticket: t, entries: ((await self.get("api/tickets/\(Route.enc(t.id))")).0 as? [String: Any])?["entries"]) } }
-      var out: [Question] = []
-      for await q in g { if let q { out.append(q) } }
-      return out
-    }
+    // The questions: one read of the questions route, when a ticket waits (older engines: the entries of each, at most 30 reads).
+    let q = await OpenQuestions.read(waiting: s.tickets, routeMissing: questionsRouteMissing) { await self.get($0) }
+    s.questions = q.questions; questionsRouteMissing = q.routeMissing
     return s
   }
 

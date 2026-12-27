@@ -7,7 +7,7 @@ import { shareIcon } from '../ui/icons.js';
 // The fingerprint, with the golden ring of running work while a check reads it (ui/marks.js). `icon`: a step with no proof wears its own mark.
 export const stepMark = (mark, ring = null) => markHtml({ proof: mark }, ring);
 
-export const headHtml = ({ mark, ring = null, title, icon = null }) => `<span class="lc-h">${icon ?? stepMark(mark, ring)}<span><b>${esc(title)}</b></span></span>`;
+export const headHtml = ({ mark, ring = null, title, icon = null, n = null }) => `<span class="lc-h">${icon ?? stepMark(mark, ring)}<span>${n != null ? `<span class="lc-n">Proof ${esc(n)}</span>` : ''}<b>${esc(title)}</b></span></span>`;
 
 // Edit belongs to the proof: an icon button on the Proof tab, seen while the pointer or the keyboard is on that tab.
 const EDIT = `<button type="button" class="lx-editb" data-act="pedit:open" aria-label="Edit proof" title="Edit proof">${shareIcon('pen', 14)}</button>`;

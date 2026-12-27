@@ -2,7 +2,7 @@
 // makes no read of the board, that the return shows the board as it is now (a row changed while it slept), and that the page, its
 // draft and its open box are as they were. The result is { checks, mismatches, first, memory }, the shape the guard keeps.
 //
-//   node scripts/window-sleep-trial.mjs [--cycles N] [--record]     exit 0 the same, 1 a difference
+//   node scripts/window-sleep-trial.mjs [--cycles N] [--record|--switch]     exit 0 the same, 1 a difference
 import { S, asleep } from '../web/core/store.js';
 import { load } from '../web/ctl/load.js';
 import { freshen } from '../web/ctl/fresh.js';
@@ -39,6 +39,6 @@ if (isMain(import.meta.url)) {
   const a = process.argv.slice(2), n = a.includes('--cycles') ? Number(a[a.indexOf('--cycles') + 1]) : 20;
   const r = await sleepTrial({ cycles: n });
   console.log(JSON.stringify(r));
-  if (a.includes('--record')) { const { windowGuard } = await import('./window-guard.mjs'); console.log(`sleeps record: ${windowGuard().record('sleeps', r).result}`); }
+  if (a.includes('--record') || a.includes('--switch')) { const g = (await import('./window-guard.mjs')).windowGuard(); console.log(`sleeps record: ${(a.includes('--switch') ? g.recordAndSwitch('sleeps', r) : g.record('sleeps', r)).result}`); }
   process.exit(r.mismatches ? 1 : 0);
 }

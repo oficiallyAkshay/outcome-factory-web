@@ -56,6 +56,8 @@ export function windowGuard({ file = recordFile(), base = root, own = OWN_FILES,
       setting(SETTING[c], true);
     },
     turnOff(c) { setting(SETTING[known(c)], false); },
+    // One step for the engine Mac: keep the trial's result and switch the change on only when it passed.
+    recordAndSwitch(c, result) { const r = guard.record(c, result); if (r.result === 'passed') guard.turnOn(c); return r; },
     // 1 only when the app's setting is on and the record is valid for the version that runs.
     check(c) { return setting(SETTING[known(c)]) && guard.valid(c) ? 1 : 0; },
   };

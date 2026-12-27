@@ -18,7 +18,7 @@ import { headHtml, ticketsHtml } from '../web/views/outcome.js';
 const T = (id, stage, extra = {}) => ({ id, stage, title: id, body: '', updated: 1, ...extra });
 const reading = new Map([['A', { at: 1 }]]);
 const ctx = { asking: new Set(['Q']), reading, paused: false };
-const ts = [T('P', 'ready', { body: 'Done when\n- one\n' }), T('A', 'waiting', { parent: 'P', line: 1 }), T('G', 'held', { parent: 'P', line: 1 }), T('Q', 'waiting', { parent: 'P', line: 1 })];
+const ts = [T('P', 'ready', { body: 'Done when\n- one\n' }), T('A', 'waiting', { parent: 'P', line: 1, explain: 'waits for checks on pull request 12' }), T('G', 'held', { parent: 'P', line: 1, why: 'waits for checks on pull request 12' }), T('Q', 'waiting', { parent: 'P', line: 1 })];
 const outs = outcomes(ts), by = Object.fromEntries(outs.map(o => [o.id, o]));
 const letterOf = html => html.match(/class="c ([a-z])/)[1];
 
@@ -70,7 +70,7 @@ test('the graph says it in words, and the nested graph and its frame cells draw 
     assert.doesNotMatch(graphCardHtml(n.G), /Reading your answer/, at);
     assert.equal(letterOf(graphCardHtml(n.Q)), 'q', at);
   }
-  assert.equal(segOfStages(['waiting', 'waiting', 'held'], [], [true, false, false]), 'aqg', 'frame cells');
+  assert.equal(segOfStages(['waiting', 'waiting', 'held'], [null, null, 'waits for checks on pull request 12'], [true, false, false]), 'aqg', 'frame cells');
 });
 
 test('css: the accent running look with a speech bubble; reduced motion keeps the bubble and stops the light', () => {

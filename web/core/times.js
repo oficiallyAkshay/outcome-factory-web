@@ -17,6 +17,14 @@ const trim = rows => {
   return over > 0 ? out.slice(over) : out;
 };
 
+// The same trim, done on the list itself: a full list takes one row at each call, and a copy of 500 rows for each call is memory the window never gives back soon.
+const trimIn = rows => {
+  let over = rows.length - KEEP_ROWS, w = 0;
+  for (let i = 0; i < rows.length; i++) { const r = rows[i]; if (over > 0 && (r.kind === 'read' || r.kind === 'poll')) over--; else rows[w++] = r; }
+  rows.length = w;
+  if (over > 0) rows.splice(0, over);
+};
+
 // The routes of the window that are NOT timed, in one list: they are slow by nature (a planner or chat answer, an install, a sign-in, a read that
 // must ask GitHub or another service) and would only fill the count. `METHOD path`, a * is one path part, a query is ignored.
 // tests/times.test.mjs fails when a route the window calls is neither timed nor here, or one here is no route of the window.
@@ -68,7 +76,10 @@ const jobsNow = () => { try { const n = Math.round(env.jobs()); return n > 0 ? n
 export function record(kind, what, ms, ok, jobs = jobsNow()) {
   if (!Number.isFinite(ms)) return;
   const at = env.wall();
-  pendingRows = trim([...load(), { at, kind, ms: Math.round(ms), jobs, ok: !!ok, what }]);
+  // The pending list is the window's own copy: a row is pushed on it, never the whole list copied for each call (a page change makes hundreds of calls).
+  if (!pendingRows) pendingRows = load().slice();
+  pendingRows.push({ at, kind, ms: Math.round(ms), jobs, ok: !!ok, what });
+  if (pendingRows.length > KEEP_ROWS) trimIn(pendingRows);
   if (!flushing) { flushing = true; env.after(flushRows, 250)?.unref?.(); }
 }
 

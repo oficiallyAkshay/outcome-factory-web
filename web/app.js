@@ -41,7 +41,7 @@ restoreSnapshot(); // the last answer, so a restart shows data at once
 onDraw(draw);
 holdWhilePressed(window); // no redraw between a press and its release
 install(); // one listener per event type
-if (!params.has('demo')) startCells(); // the header's local and remote cells (slot-cells.js)
+if (!params.has('demo')) startCells(); // the header's local and remote cells (slot-cells.js); the demo starts them once its engine stands in, below
 // The one route listener: the address becomes S.r once, its ticket is read fresh (go() and replace() too, not only a hashchange),
 // and the card pops close.
 const { routed, fromAddress } = routeListener(() => { applyRoute(); onRouteFresh(); closePops(); });
@@ -65,6 +65,7 @@ startClocks();
 // In the macOS app ⌘N is the menu key for a new outcome; in a browser it opens a window, so the page shows c.
 (async () => {
   if (params.has('demo') || params.has('samples')) (await import('./demo.js')).installDemo({ mix: !params.has('demo') });
+  if (params.has('demo')) startCells(); // the demo's idle cells draw the top bar's slot strip
   // Sample lessons stand in through the api layer, and only for a demo, samples or ?fixture=lessons: a plain page asks the engine alone,
   // so an engine without the lessons route is told so (api.missing) and never answered with made-up rows.
   if (params.has('demo') || params.has('samples') || params.has('fixture')) (await import('./fixtures/lessons.js')).installLessonsFixture(base(), { fallback: params.get('fixture') !== 'lessons' });

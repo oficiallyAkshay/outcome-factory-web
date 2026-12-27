@@ -503,8 +503,9 @@ html.rz-drag .gside { animation:none }
 .md-t { overflow-x:auto } .md table { border-collapse:collapse; font-size:var(--t4) } .md :is(th, td) { border:1px solid var(--line); padding:var(--s1) var(--s2); text-align:left; vertical-align:top; min-width:64px; overflow-wrap:normal } .md th { color:var(--text); font-weight:var(--w-med) }
 
 /* The header's cell strip (slot-cells.js): one square for each local and remote cell, filled while a run holds it. */
-.tb-cells { position:relative; display:flex; align-items:center; gap:var(--s3); font-size:var(--t4); color:var(--dim); white-space:nowrap; font-variant-numeric:tabular-nums; outline:none; -webkit-app-region:no-drag }
+.tb-cells { position:relative; display:flex; align-items:center; min-height:24px; gap:var(--s3); font-size:var(--t4); color:var(--dim); white-space:nowrap; font-variant-numeric:tabular-nums; outline:none; -webkit-app-region:no-drag }
 .tb-cells[hidden] { display:none }
+@media (max-width:600px) { .tb-cells-g > .tb-cell { display:none } } /* a narrow window keeps each group's count; the list opens the cells */
 .tb-cells-g { display:flex; align-items:center; gap:var(--s1) } .tb-cells-n { margin-right:var(--s1) } .tb-cells-c { margin-left:var(--s1) }
 .tb-cells { --cell:12px; --cell-min:12px; --r-cell:2px }
 .tb-cell { width:var(--cell); height:var(--cell); border-radius:var(--r-cell); border:1px solid var(--line3); box-sizing:border-box; flex:none; display:inline-block }

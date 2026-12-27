@@ -81,7 +81,7 @@ final class Onboarding: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
 
   // Links on the page open in the browser.
   func webView(_ w: WKWebView, decidePolicyFor a: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-    if let u = a.request.url, a.navigationType == .linkActivated, u.scheme != "of-guide" { NSWorkspace.shared.open(u); decisionHandler(.cancel); return }
+    if let u = a.request.url, a.navigationType == .linkActivated, u.scheme != "of-guide" { if u.scheme == "https" || u.scheme == "http" { NSWorkspace.shared.open(u) }; decisionHandler(.cancel); return }
     decisionHandler(.allow)
   }
 

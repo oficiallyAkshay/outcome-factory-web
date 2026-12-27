@@ -519,7 +519,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 
   // Links that leave the engine open in the browser.
   func webView(_ w: WKWebView, decidePolicyFor a: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-    if let u = a.request.url, a.navigationType == .linkActivated, u.scheme != AppPage.scheme { NSWorkspace.shared.open(u); decisionHandler(.cancel); return }
+    if let u = a.request.url, a.navigationType == .linkActivated, u.scheme != AppPage.scheme { if u.scheme == "https" || u.scheme == "http" { NSWorkspace.shared.open(u) }; decisionHandler(.cancel); return }
     decisionHandler(.allow)
   }
 

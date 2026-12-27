@@ -122,7 +122,8 @@ test('a start with no saved board reads closed tickets short first, draws, then 
 test('each start records one draw row, from opening to the first real card, and none from a hidden window', async () => {
   const { configureTimes, heldRows, clearRows, firstCard, resetFirstCard } = await import('../web/core/times.js');
   const rafs = []; let hidden = false;
-  const set1 = () => { configureTimes({ now: () => 640, wall: () => 5, hidden: () => hidden, after: () => ({ unref() {} }), raf: f => rafs.push(f) }); clearRows(); resetFirstCard(); };
+  const mem = new Map(), store = () => ({ getItem: k => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v), removeItem: k => mem.delete(k) });
+  const set1 = () => { configureTimes({ store, now: () => 640, wall: () => 5, hidden: () => hidden, after: () => ({ unref() {} }), raf: f => rafs.push(f) }); clearRows(); resetFirstCard(); };
   set1(); firstCard({ view: 'graph' }); firstCard({ view: 'graph' }); rafs.splice(0).forEach(f => f());
   assert.deepEqual(heldRows().map(({ kind, what, ms, ok }) => ({ kind, what, ms, ok })), [{ kind: 'draw', what: 'graph first card', ms: 640, ok: true }], 'one row, however many frames paint a card');
   hidden = true; set1(); firstCard(); rafs.splice(0).forEach(f => f());

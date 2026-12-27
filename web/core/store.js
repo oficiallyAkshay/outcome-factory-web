@@ -46,6 +46,7 @@ export const makeState = () => ({
   missing, // routes the engine answered 404 or 405 for (api.js owns the set; it empties when the engine's version changes)
   app: undefined, // the Mac app's own settings, sent through window.ofApp
   live: 'loading', // the connection: 'loading', 'live', 'polling' or 'offline' (never a message)
+  readDone: false, // a full read has finished: the graph may say it is empty only after it
   lastOk: null, // when the last full read worked (ms)
   error: null, // why the last full read failed
 

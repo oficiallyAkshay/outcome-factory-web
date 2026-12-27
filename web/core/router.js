@@ -23,7 +23,7 @@ export function wsFor(r) {
   const live = outs.find(x => !x.reached);
   return live ? laneOf(live) : cfg.lanes[0].id;
 }
-export const routeModel = () => ({ outs: S.outs, asks: () => viewModel().asks, ws: wsFor });
+export const routeModel = () => ({ outs: S.outs, asks: () => viewModel().asks, ws: wsFor, hasWs: id => !S.laneCfg?.lanes?.length || S.laneCfg.lanes.some(l => l.id === id) });
 
 // Every redirect the page makes, in one pass, so a draw never has to navigate:
 //   outcomes with no outcome open     -> the first outcome not yet reached (else the first)
@@ -51,8 +51,8 @@ export function resolveRoute(route, model = {}) {
       if (a) next = norm({ view: 'needs', ticket: a.t.id });
     } else if (r.view === 'graph' && r.id) {
       next = norm({ ...r, id: null, ticket: r.ticket ?? r.id });
-    } else if (r.view === 'graph' && !r.ws && model.ws) {
-      const w = model.ws(r);
+    } else if (r.view === 'graph' && (!r.ws || (model.hasWs && !model.hasWs(r.ws))) && model.ws) { // no workstream, or one the board does not have (a saved address from another board)
+      const w = model.ws({ ...r, ws: null });
       if (w) next = norm({ ...r, ws: w });
     }
     if (!next || makeHash(next) === makeHash(r)) return r;

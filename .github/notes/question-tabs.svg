@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 384" width="640" height="384" role="img" aria-label="A question box with one tab for each round">
+<title>A question box with one tab for each round</title>
+<defs><pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="rgba(255,255,255,.08)"/></pattern></defs>
+<rect width="640" height="384" fill="#0D1117"/><rect width="640" height="384" fill="url(#dots)"/>
+<g font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="16" fill="#A4A9B2">
+<rect x="64" y="56" width="512" height="272" rx="10" fill="#141516"/>
+<text x="96" y="100">Round 1</text><text x="190" y="100">Round 2</text>
+<rect x="274" y="80" width="128" height="30" rx="6" fill="#2a2c30"/><text x="290" y="100" fill="#E8EAED">Round 3 · Open</text>
+<rect x="96" y="136" width="448" height="48" rx="8" fill="none" stroke="#E0A458" stroke-width="2"/>
+<text x="116" y="166">The best 10</text>
+<rect x="96" y="196" width="448" height="48" rx="8" fill="none" stroke="#3a3d42" stroke-width="2"/>
+<text x="116" y="226">The best 50</text>
+<rect x="96" y="256" width="448" height="48" rx="8" fill="none" stroke="#3a3d42" stroke-width="2"/>
+<text x="116" y="286">Only the top score</text>
+</g></svg>

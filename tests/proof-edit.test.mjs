@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { makeDom } from './helpers/dom.mjs';
+import { ticketRow } from './helpers/rows.mjs';
 
 const dom = makeDom('<div id="root"></div>');
 dom.install();
@@ -29,7 +30,7 @@ const settle = async () => { for (let i = 0; i < 20; i++) await new Promise(r =>
 // The outcome as the engine lists it before the edit: its line with the typed proof of the live "before" read.
 const { line: _l, key: _k, ...BEFORE } = LIVE.before;
 const lineRec = () => ({ ...LIVE.ticket.lines[0], state: 'wait', proof: BEFORE.proof, typedProof: BEFORE, edits: [], mark: null });
-const outcome = () => ({ id: 'G', parent: null, stage: 'ready', title: 'Checkout is fast', updated: 1, body: '## Done when\n- Checkout opens in under 2 seconds [checkout]\n', lines: [lineRec()] });
+const outcome = () => ticketRow('G', null, 'ready', { title: 'Checkout is fast', body: '## Done when\n- Checkout opens in under 2 seconds [checkout]\n', lines: [lineRec()] });
 // The list route (GET /api/tickets) sends a line with these fields only: no typed proof, lock or next check (the engine at the fixture's commit).
 const LIST_LINE = ['line', 'key', 'text', 'detail', 'state', 'value', 'evidence', 'run', 'at', 'method', 'next', 'wake', 'due', 'waits', 'proof', 'after', 'mark', 'edits'];
 const listed = o => ({ ...o, lines: o.lines.map(l => Object.fromEntries(LIST_LINE.map(k => [k, l[k] ?? null]))) });

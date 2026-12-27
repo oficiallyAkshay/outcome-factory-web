@@ -2,10 +2,12 @@
 import { readFileSync } from 'node:fs';
 import { makeDom } from './dom.mjs';
 import { snapshotGlobals } from './globals.mjs';
+import { boardRow } from './rows.mjs';
 
 export const OUTCOMES = 80, KIDS = 79; // 80 outcomes of 79 tickets each: 6,400 tickets in all
 const NOW = Date.now(), H = 36e5, STAGES = ['done', 'done', 'done', 'ready', 'running', 'waiting', 'stopped'];
-const tk = (id, extra = {}) => ({ id, title: `Ticket ${id}`, body: '', stage: 'ready', parent: null, blockers: [], rank: 50, updated: NOW - H, job: 'build', repo: 'web', lane: 'main', ...extra });
+// No intent: the budgets of the tests that read this board were set on rows without it (an open intent adds planning work per row).
+const tk = (id, extra = {}) => boardRow(id, { updated: NOW - H, intent: undefined, ...extra });
 
 export function bigBoard() {
   const tickets = [], questions = [];

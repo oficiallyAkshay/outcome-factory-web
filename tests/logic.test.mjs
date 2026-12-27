@@ -9,11 +9,12 @@ import { activity } from '../web/model/activity.js';
 import { liveLine, factoryName, NAME_MAX } from '../web/model/status.js';
 import { step } from '../web/model/lists.js';
 import { parseHash, makeHash } from '../web/model/route.js';
+import { ticketRow } from './helpers/rows.mjs';
 
 // A fixed "now": noon, local time, so day labels do not depend on the zone.
 const now = new Date(2026, 5, 15, 12, 0, 0).getTime();
 const H = 36e5;
-const T = (id, stage, more = {}) => ({ id, stage, title: `Ticket ${id}`, rank: 0, updated: now - H, blockers: [], job: 'build', ...more });
+const T = (id, stage, more = {}) => ticketRow(id, undefined, stage, { title: `Ticket ${id}`, rank: 0, updated: now - H, blockers: [], job: 'build', ...more });
 
 // ---- doneWhen / isOngoing ----------------------------------------------------------------------------------
 
@@ -957,13 +958,13 @@ test('splitWaits: with the open-question list, only a ticket in it asks; a waiti
 
 test('ownedIds gathers the tickets of an outcome and of every outcome under it', async () => {
   const { ownedIds } = await import('../web/model/tree.js');
-  const t = (id, parent) => ({ id, parent, stage: 'ready', title: id, body: '', updated: 1 });
+  const t = (id, parent) => ticketRow(id, parent, 'ready');
   const by = Object.fromEntries(outcomes([t('P'), t('C', 'P'), t('k1', 'C'), t('j', 'P')]).map(o => [o.id, o]));
   assert.deepEqual([...ownedIds(by.P, by)].sort(), ['C', 'j', 'k1']);
 });
 
 test('the graph keeps a finished outcome as a done card for a week, and while an open outcome waits on it', () => {
-  const T2 = (id, parent, stage, o = {}) => ({ id, parent, stage, source: 't', title: id, body: '', blockers: [], updated: 1000, ...o });
+  const T2 = (id, parent, stage, o = {}) => ticketRow(id, parent, stage, { source: 't', blockers: [], updated: 1000, ...o });
   const ts = [T2('A', null, 'done', { body: 'Done when\n- x\n' }), T2('B', null, 'ready', { blockers: ['A'], body: 'Done when\n- y\n' }), T2('Z', null, 'done', { body: 'Done when\n- z\n', updated: 1 })];
   const keys = now => graphData(outcomes(ts, { now }), { filter: 'open', now }).nodes.filter(n => n.kind === 'outcome').map(n => n.key).sort();
   assert.ok(keys(1100).includes('Z'), 'a done outcome finished within the week stays');

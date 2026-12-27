@@ -6,8 +6,9 @@ import { num } from '../web/model/plan.js';
 import { plain, outcomes, planOrder } from '../web/model/outcomes.js';
 import { needsHtml } from '../web/views/question.js';
 import { graphData } from '../web/model/graph-data.js';
+import { ticketRow } from './helpers/rows.mjs';
 
-const tk = (id, extra = {}) => ({ id, title: `Ticket ${id}`, body: '', stage: 'ready', parent: null, blockers: [], rank: 50, updated: 1e12, job: 'build', ...extra });
+const tk = (id, extra = {}) => ticketRow(id, null, 'ready', { title: `Ticket ${id}`, blockers: [], rank: 50, updated: 1e12, job: 'build', ...extra });
 
 test('ids sort in natural order through one shared collator', () => {
   assert.deepEqual(['OF-10', 'OF-9', 'OF-100', 'OF-1'].sort(natural), ['OF-1', 'OF-9', 'OF-10', 'OF-100']);

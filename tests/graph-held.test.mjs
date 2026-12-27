@@ -6,8 +6,9 @@ import { readFileSync } from 'node:fs';
 import { outcomes } from '../web/model/outcomes.js';
 import { graphData } from '../web/model/graph-data.js';
 import { graphCardHtml } from '../web/graph/render.js';
+import { ticketRow } from './helpers/rows.mjs';
 
-const T = (id, parent, stage, extra = {}) => ({ id, parent, stage, title: `Title ${id}`, body: '', updated: 1, ...extra });
+const T = (id, parent, stage, extra = {}) => ticketRow(id, parent, stage, { title: `Title ${id}`, ...extra });
 const ctx = { asking: null, reading: new Map(), paused: false };
 const P = T('P', null, 'running', { body: 'Done when\n- one\n- two\n' });
 const runs = ts => ts.filter(t => t.stage === 'running').map(t => ({ ticket: t.id, state: 'running' }));

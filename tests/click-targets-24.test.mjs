@@ -54,7 +54,7 @@ async function scan(hash, width) {
     const sock = new WebSocket(wsUrl);
     await new Promise((ok, no) => { sock.onopen = ok; sock.onerror = no; });
     let n = 0; const wait = new Map();
-    sock.onmessage = e => { const m = JSON.parse(e.data); if (typeof m.id !== 'number') return; wait.get(m.id)?.(m); wait.delete(m.id); }; // an event has no id; a reply's id is a number
+    sock.onmessage = e => { const m = JSON.parse(e.data); if (typeof m.id !== 'number') return; const reply = wait.get(m.id); wait.delete(m.id); if (typeof reply === 'function') reply(m); }; // an event has no id; a reply's id is a number
     const send = (method, params = {}, sessionId) => new Promise(r => { const id = ++n; wait.set(id, r); sock.send(JSON.stringify({ id, method, params, sessionId })); });
     const { result: { targetId } } = await send('Target.createTarget', { url: 'about:blank' });
     const { result: { sessionId } } = await send('Target.attachToTarget', { targetId, flatten: true });

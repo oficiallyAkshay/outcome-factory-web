@@ -54,7 +54,7 @@ test('every data-act the page can draw has a registered handler of the right eve
 
 test('every button the page can draw has an action: data-act, a form submit, a named hook, or disabled', () => {
   const dead = [];
-  const ACTION = /data-act=|data-mm=|data-help-close|data-qchat-open|data-qchat-close|data-tour(?:-start)?[= >]|type="submit"|\$\{attrs?\}|\sdisabled[ >]/; // data-tour: ctl/tour.js
+  const ACTION = /data-act=|data-mm=|data-help-close|data-tab=|data-qchat-open|data-qchat-close|data-tour(?:-start)?[= >]|type="submit"|\$\{attrs?\}|\sdisabled[ >]/; // data-tour: ctl/tour.js
   for (const [file, src] of sources) {
     for (const line of src.split('\n')) {
       for (const part of line.split('<button').slice(1)) {
@@ -73,6 +73,7 @@ const CLICKS = {
   '.oc-badge.you': 'data-oc-go (ctl/graph onCardLink)', '.oc-tk': 'data-oc-go link', '.mm-btn': '#mm-btn (ctl/chrome)', '.ug-meter': 'data-act ugopen (ctl/chrome)', '.mm-menu button': 'data-mm', '.btn': 'a link or button', '.chip': 'data-act', '.lnk': 'a link or data-act',
   '.cd': 'a link', '.inbox .it': 'a link or data-act', '.node': 'a link or data-act', 'tr.row': 'data-ticket', '.op': 'data-act', '.x': 'data-act', '.les': 'data-lesson', '.kx': 'data-help-close', '.brief summary': 'details',
   '.rail .grp.fold': 'data-act rail', '.dw > summary': 'details', '.plist .op.many': 'data-act mpick', '.gn': 'canvas pick (graph/input)', '.qnode .qx': 'data-act', '.qadd': 'form submit or data-act', '.idea': 'data-act gidea', '.tbtn': 'data-act or link',
+  '.oc-lt .lc-sg': 'data-tab: Build and Prove on a proof card (card/hover.js)', '.oc-lt .lc-tks > .lc-tk': 'a link to the ticket (data-oc-go)',
   '.oc-lt .lc-more > summary': 'details', '.oc-lt .lc-hist > summary': 'details',
   '.gsw': 'data-act', '.gneed': 'data-act gneed', '.gfind-r button': 'data-act gfly', '.wsn': 'details summary, or a link: a work stream name opens the list or that stream (graph.css .wsn::after covers its box)', '.qd summary': 'details', '.qbody .op': 'data-act', '.qsec': 'data-act', '.phead .strip': 'data-act gstrip', '.nw-choice': 'data-act choose', '.nw-row .x': 'data-act', '.nw-add': 'data-act', '.soon-way': 'data-act copyprompt or promptmenu', '.qmic': 'data-act dictate (ctl/dictate.js)',
   '.ltn': 'data-act ltab', 'button.hstate': 'data-act', '.st-sw': 'data-act (the preview one is inert)', '.st-adv summary': 'details', '.tpick > summary': 'details', '.tmenu button': 'data-act', '.st-acc': 'data-act accent', '.st-mdl': 'data-act whisper:pick (views/whisper.js)', '.st-acc-own input': 'colour input', '.tour-b': 'data-tour (ctl/tour.js)', '.tour-x': 'data-tour end (ctl/tour.js)',

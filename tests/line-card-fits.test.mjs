@@ -32,11 +32,11 @@ function lineCard(text, tp, tickets = TICKETS.map(([, id, t]) => ['done', id, t]
 const TEXT = 'Checkout opens in under 2 seconds';
 const longProof = { ...LIVE.waiting.proof, source: { type: 'web-page', url: 'https://status.example.com/api/rendered_template_snapshot_comparison_report_for_all_locales', read: 'rendered_template_snapshot_comparison_report_for_all_locales' } };
 const CASES = [
-  ['locked', lineCard(TEXT, LIVE.locked, TICKETS), { trk: 3, tks: 3, cells: 0 }],
-  ['waiting', lineCard(TEXT, LIVE.waiting), { trk: 3, tks: 0, cells: 4 }],
-  ['met', lineCard(TEXT, LIVE.met), { trk: 3, tks: 0, cells: 4 }],
-  ['not-met', lineCard(TEXT, LIVE.notMet), { trk: 3, tks: 0, cells: 3 }],
-  ['long-label', lineCard(LONG, { ...LIVE.waiting, proof: longProof, checkIns: [...LIVE.waiting.checkIns, { kind: 'value', value: 12345.6, made: d(19) + 1, counts: true }] }), { trk: 3, tks: 0, cells: 5 }],
+  ['locked', lineCard(TEXT, LIVE.locked, TICKETS), { trk: 2, tks: 3, cells: 0 }],
+  ['waiting', lineCard(TEXT, LIVE.waiting), { trk: 2, tks: 0, cells: 4 }],
+  ['met', lineCard(TEXT, LIVE.met), { trk: 2, tks: 0, cells: 4 }],
+  ['not-met', lineCard(TEXT, LIVE.notMet), { trk: 2, tks: 0, cells: 3 }],
+  ['long-label', lineCard(LONG, { ...LIVE.waiting, proof: longProof, checkIns: [...LIVE.waiting.checkIns, { kind: 'value', value: 12345.6, made: d(19) + 1, counts: true }] }), { trk: 2, tks: 0, cells: 5 }],
 ];
 const page = `<!DOCTYPE html><html><head><meta charset="utf-8">
 ${['app', 'cells', 'card'].map(n => `<link rel="stylesheet" href="/web/${n}.css">`).join('')}
@@ -46,7 +46,7 @@ addEventListener('load', () => {
   const res = [...document.querySelectorAll('.oc-lt')].map(b => {
     const r = b.getBoundingClientRect(), out = [...b.querySelectorAll('*')].filter(e => { const x = e.getBoundingClientRect(); return x.width && (x.left < r.left - 0.5 || x.right > r.right + 0.5 || x.top < r.top - 0.5 || x.bottom > r.bottom + 0.5); });
     return { k: b.dataset.k, sw: b.scrollWidth, cw: b.clientWidth, sh: b.scrollHeight, ch: b.clientHeight, ov: getComputedStyle(b).overflowY, out: out.map(e => e.className?.baseVal ?? e.className ?? e.tagName).slice(0, 5),
-      trk: b.querySelectorAll('.lc-sg').length, tks: b.querySelectorAll('.lc-tks > span').length, cells: b.querySelectorAll('.lc-c, .lc-pt').length };
+      trk: b.querySelectorAll('.lc-sg').length, tks: b.querySelectorAll('.lc-tks > .lc-tk').length, cells: b.querySelectorAll('.lc-c, .lc-pt').length };
   });
   document.getElementById('out').textContent = JSON.stringify(res);
 });

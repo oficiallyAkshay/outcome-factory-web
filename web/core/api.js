@@ -59,7 +59,9 @@ async function asking(path) {
     }
   }
 }
-export const get = (path, opts) => timed('GET', path, () => asking(path), opts);
+let reads = 0;
+export const readCount = () => reads; // every read asked of the engine so far (ctl/sleep.js counts what a hidden window reads)
+export const get = (path, opts) => { reads++; return timed('GET', path, () => asking(path), opts); };
 async function read(path) {
   const r = await call(`${base()}/api/${path}`, () => ({ cache: 'no-store', headers: auth() }));
   if (!r.ok) throw Object.assign(new Error(`${path}: HTTP ${r.status}`), { status: r.status, reason: await errorReason(r) });

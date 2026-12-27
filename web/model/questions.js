@@ -12,12 +12,22 @@ export function openQuestion(entries = []) {
 // The page a question carries (body.page: an address, or { url, title }): web addresses only, never a script. An address that
 // starts with / is the engine's own (api). It opens in the Mac's browser with no engine token: the engine's address gives that
 // page only. null for a question with no page (an older engine sends none).
-export function pageOf(q, api = '') {
-  const p = q?.body?.page;
-  const raw = typeof p === 'string' ? p : p?.url ?? p?.href ?? p?.path ?? '';
-  const s = String(raw ?? '').trim();
-  const href = /^https?:\/\//i.test(s) ? s : s.startsWith('/') && !s.startsWith('//') && /^https?:\/\//i.test(api) ? `${api.replace(/\/+$/, '')}${s}` : null;
-  return href ? { href, title: String((p && typeof p === 'object' && p.title) || 'Open page') } : null;
+export function pageOf(q, api = '') { return pagesOf(q, api)[0] ?? null; }
+// Every page a question keeps: body.page, and body.pages for a question with more than one. Each: { href, title, entry }, where
+// entry is the page's own entry file as { name, hash } (page.entry as a name or an object, else the file of page.files marked entry), or null.
+export function pagesOf(q, api = '') {
+  const b = q?.body ?? {}, list = [...(b.page ? [b.page] : []), ...(Array.isArray(b.pages) ? b.pages : [])];
+  return list.flatMap(p => {
+    const raw = typeof p === 'string' ? p : p?.url ?? p?.href ?? p?.path ?? '';
+    const s = String(raw ?? '').trim();
+    const href = /^https?:\/\//i.test(s) ? s : s.startsWith('/') && !s.startsWith('//') && /^https?:\/\//i.test(api) ? `${api.replace(/\/+$/, '')}${s}` : null;
+    if (!href) return [];
+    const obj = p && typeof p === 'object', files = obj && Array.isArray(p.files) ? p.files : [];
+    const e = obj ? p.entry : null;
+    const named = typeof e === 'string' ? files.find(f => f?.name === e || f?.hash === e) ?? { name: e } : e && typeof e === 'object' ? e : files.find(f => f?.entry);
+    const entry = named ? { name: named.name ? String(named.name) : '', hash: named.hash ? String(named.hash) : '' } : null;
+    return [{ href, title: String((obj && p.title) || 'Open page'), entry: entry && (entry.name || entry.hash) ? entry : null }];
+  });
 }
 
 // The preview a question carries (body.preview: { state, url, error, output, local }): the engine starts a preview of the site at the
@@ -40,6 +50,7 @@ export function rounds(entries = []) {
   return entries.filter(e => e.kind === 'question').map(q => ({
     round: q.round, at: q.at, text: q.body?.text ?? '', choices: q.body?.choices ?? [], suggestion: q.body?.suggestion ?? null,
     ...(q.body?.page ? { page: q.body.page } : {}),
+    ...(q.body?.pages?.length ? { pages: q.body.pages } : {}),
     ...(q.body?.preview ? { preview: q.body.preview } : {}),
     answer: entries.find(e => e.kind === 'answer' && e.round === q.round) ?? null,
     ...(q.body?.attachments?.length ? { attachments: q.body.attachments } : {}),
@@ -174,11 +185,14 @@ export const fileKind = a => {
   return 'file';
 };
 
+// An attachment that is a page's own entry file (the same stored hash as the page's entry, or the same name when either side has no
+// hash) is marked entry: the page's control opens it, so no file link is drawn for it.
 export const attachments = (q, api = '') => (q?.body?.attachments ?? []).map(a => {
+  const entry = pagesOf(q, api).some(p => p.entry && (p.entry.hash && a.hash ? p.entry.hash === String(a.hash) : p.entry.name && p.entry.name === a.name));
   const kind = fileKind(a), name = a.name ?? 'Attachment';
   // A document is saved under its name: the engine reads it from the address and types the bytes.
   const doc = kind === 'document' ? { document: true, hash: String(a.hash), title: a.title || name.replace(/\.(md|markdown)$/i, ''), ...versionOf(a) } : null;
-  return { href: `${api}/api/blobs/${encodeURIComponent(a.hash)}${doc ? `?name=${encodeURIComponent(name)}` : ''}`, name, image: kind === 'image', video: kind === 'video', ...doc };
+  return { href: `${api}/api/blobs/${encodeURIComponent(a.hash)}${doc ? `?name=${encodeURIComponent(name)}` : ''}`, name, image: kind === 'image', video: kind === 'video', ...(entry ? { entry: true } : {}), ...doc };
 });
 export const documents = (q, api = '') => attachments(q, api).filter(f => f.document);
 

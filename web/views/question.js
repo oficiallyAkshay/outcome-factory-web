@@ -1,6 +1,6 @@
 // Questions: the Needs you page (inbox and decision), the choices, the pick of several, the question node's body, the answer footer
 // and the media a question carries. One component each, used by the graph's box and pane and by the full pages.
-import { splitCommands, manyQ, readQuestion, options, answerOptions, tests, attachments, planGroups, kindOf, pageOf, previewOf, pictureOf, multiState, multiWords, readable, pickedKeys, answeredLabels, picturesOf, ownOpts, followUp, pastRounds } from '../model/questions.js';
+import { splitCommands, manyQ, readQuestion, options, answerOptions, tests, attachments, planGroups, kindOf, pagesOf, previewOf, pictureOf, multiState, multiWords, readable, pickedKeys, answeredLabels, picturesOf, ownOpts, followUp, pastRounds } from '../model/questions.js';
 import { markdown } from '../ui/markdown.js';
 import { makeHash } from '../model/route.js';
 import { bareTitle } from '../model/outcomes.js';
@@ -129,7 +129,7 @@ export const docsHtml = (q, api = '', state = {}, { history = [], earlier = true
 const thumbLink = f => `<a href="${esc(f.href)}" target="_blank" rel="noopener"><img src="${esc(f.href)}" alt="${esc(f.name)}"></a>`;
 const fileLink = f => `<a class="lnk" href="${esc(f.href)}" target="_blank" rel="noopener">${esc(f.name)}</a>`;
 export function qMedia(q, api = '', chosen = null, split = 50) {
-  const fs = attachments(q, api), pic = fs.filter(f => f.image), vid = fs.filter(f => f.video), files = fs.filter(f => !f.image && !f.video && !f.document);
+  const fs = attachments(q, api), pic = fs.filter(f => f.image), vid = fs.filter(f => f.video), files = fs.filter(f => !f.image && !f.video && !f.document && !f.entry);
   const named = re => pic.find(f => re.test(f.name));
   const before = named(/before|now|old|current/i), afterFile = named(/after|new|proposed/i);
   // A compare sets the pictures of the picked option, when it has one, against the page as it is now; else the picture named after.
@@ -266,7 +266,7 @@ function attachmentsHtml(files) {
   return `<div class="att">${files.map(one).join('')}</div>`;
 }
 // Choices with their own pictures carry the evidence: the loose pictures are not drawn above them.
-const loose = (q, api) => { const own = !!q && options(q).some(o => pictureOf(q, o.image, api)); return attachments(q, api).filter(f => !f.document).filter(f => !(own && f.image)); };
+const loose = (q, api) => { const own = !!q && options(q).some(o => pictureOf(q, o.image, api)); return attachments(q, api).filter(f => !f.document && !f.entry).filter(f => !(own && f.image)); };
 function decisionHtml(a, { pick, draft, sent, note = false, d, api, graph = false, copied = null, pos = null, docs = {}, tab = null, attach = {}, mic = null, preview = {} }) {
   const q = a.q, past = pastRounds(d.entries, q), shown = shownPast(past, q?.round, tab);
   if (shown) return pastPane(a, past, shown, { api, docs });
@@ -298,10 +298,8 @@ function decisionHtml(a, { pick, draft, sent, note = false, d, api, graph = fals
 // link: the Needs page links the id to its ticket; the graph's pane and box never leave the graph.
 // Open page: one press opens the question's page in the Mac's default browser (a link out: the app's webview hands it to the system;
 // the page holds no engine token). The question and the typed answer stay as they are.
-export const pageBtnHtml = (q, api = '') => {
-  const p = pageOf(q, api);
-  return p ? `<a class="btn sm" data-open-page href="${esc(p.href)}" target="_blank" rel="noopener" title="${esc(p.title)}">Open page ↗</a>` : '';
-};
+export const pageBtnHtml = (q, api = '') => pagesOf(q, api).map(p =>
+  `<a class="btn sm" data-open-page href="${esc(p.href)}" target="_blank" rel="noopener" title="${esc(p.title)}">${p.title === 'Open page' ? 'Open page' : `Open ${esc(p.title)}`} ↗</a>`).join('');
 // The preview button: Start preview; while it starts the same button says so; ready shows Open and Stop; a failed start shows its reason in
 // one line, the output behind a press, and Try again. On a phone whose address is out of reach it says to open it on the Mac.
 // busy: what the page itself is doing (S.preview[id]): { busy: 'starting' | 'stopping', err }.

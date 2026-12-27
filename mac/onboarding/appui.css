@@ -610,7 +610,6 @@
 .appui.appui .oc-kid .kq.qn { height:18px; padding:0 6px; border-radius:4px; background:var(--acc); color:var(--acc-ink); display:inline-flex; align-items:center; font-size:12px; font-weight:700 }
 .appui.appui .oc-kid .kdone { flex:none; width:18px; height:18px; border-radius:50%; background:var(--done); color:var(--done-ink); display:grid; place-items:center }
 .appui.appui .oc-kid .kdone svg, .appui.appui .oc .chk svg { width:11px; height:11px; stroke:currentColor; fill:none; stroke-width:3; stroke-linecap:round; stroke-linejoin:round }
-.appui.appui .oc-kid .oc-tk.kmark { font-size:12px; font-weight:700 }
 .appui.appui .oc-kid.holds { margin-bottom:7px }
 .appui.appui .oc-kid.holds::before, .appui.appui .oc-kid.holds::after { content:""; position:absolute; z-index:-1; height:10px; border:1px solid var(--line3); border-top:0; border-radius:0 0 4px 4px; background:var(--surf) }
 .appui.appui .oc-kid.holds::before { left:5px; right:5px; bottom:-4px }
@@ -633,13 +632,8 @@
 .appui.appui .oc:not(.run):not(.review):hover .oc-rows:not(.kids), .appui.appui .oc:not(.run):not(.review):focus-within .oc-rows:not(.kids) { display:grid; position:absolute; left:0; right:0; top:100%; z-index:6; background:var(--surf, #141518); border:1px solid var(--line2); border-top:0; box-shadow:0 12px 28px rgba(0,0,0,.45) }
 .appui.appui .oc:not(.run):not(.review):hover .oc-hd, .appui.appui .oc:not(.run):not(.review):focus-within .oc-hd { border-bottom-left-radius:0; border-bottom-right-radius:0 }
 .appui.appui .oc-kid .kq.mg { color:var(--dim); border:1px solid var(--line2); border-radius:999px; width:20px; height:18px; padding:0; display:inline-grid; place-items:center }
-.appui.appui .oc-kid .oc-tk.kmark { width:18px; height:18px; display:inline-grid; place-items:center; line-height:1; box-shadow:inset 0 0 0 1.5px var(--acc); background:color-mix(in srgb, var(--acc) 16%, transparent) }
-.appui.appui .oc-kid .oc-tk.kmark::before { display:none }
-.appui.appui .oc-kid .oc-tk.kmark { align-self:center }
 .appui.appui .oc-tk.more.done { width:auto; min-width:var(--cell); padding:0 5px; gap:3px; display:inline-flex; align-items:center; justify-content:center; background:var(--done); color:var(--done-ink) }
 .appui.appui .oc-tk.more.done svg { width:10px; height:10px; stroke:currentColor; fill:none; stroke-width:3.2; stroke-linecap:round; stroke-linejoin:round }
-.appui.appui .oc-kid .oc-tk.kmark { width:18px !important; height:18px !important; min-width:18px; aspect-ratio:1; box-sizing:border-box; box-shadow:none; padding:0; display:inline-grid; place-items:center; line-height:1; background:color-mix(in srgb, var(--acc) 16%, transparent); color:var(--acc); position:relative }
-.appui.appui .oc-kid .oc-tk.kmark::before { display:block; content:""; position:absolute; inset:0; border-radius:var(--cell-r) }
 .appui.appui .oc-row .tks { max-width:none; flex-wrap:nowrap }
 .appui.appui .oc-none { font-size:12px; color:var(--faint); white-space:nowrap; font-style:italic }
 .appui.appui .oc-badge.rev > span.flip { animation:ui-oc-flip .45s cubic-bezier(.2,.7,.2,1) }
@@ -667,15 +661,10 @@
 .appui.appui .oc-tk:focus-visible, .appui.appui .oc-kid:focus-visible, .appui.appui .oc-badge:focus-visible { outline:none; border-color:var(--line3) }
 
 /* ---- kit additions (not in the app) ---- */
-.appui.appui .appui-flash { animation:ui-flash .42s var(--ease) }
-@keyframes ui-flash { 0% { transform:scale(.94); filter:brightness(1.6) } 100% { transform:none; filter:none } }
-@media (prefers-reduced-motion:reduce) { .appui.appui .appui-flash { animation:none } }
-.appui.appui-canvas { display:flex; position:relative; overflow:hidden; min-width:0; min-height:0 }
 .appui.appui .graph.home { flex:1 1 0; min-width:0 }
 .appui.appui .dec.norail { grid-template-columns:minmax(0,1fr) }
 .appui.appui .oc.open:not(.done) .oc-rows:not(.kids), .appui.appui .oc.open.done .oc-rows { display:grid; position:static; box-shadow:none }
 .appui.appui .oc.compact:not(.run):not(.review):not(.open) .oc-rows:not(.kids) { display:none }
 .appui.no-nums .oc-tk.o { font-size:0 }
-.appui.appui .qadd.appui-pressed { transform:translateY(.5px); filter:brightness(.9) }
 .appui.appui .qnode .qopts { max-height:none }
 .appui.appui .dwl > .dw { transition:border-color .15s }

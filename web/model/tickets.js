@@ -86,7 +86,9 @@ export function withLineReads(tickets = [], details = {}, shown = []) {
     return { ...t, lines: t.lines.map(l => {
       const same = m => { const x = m?.get(l.line); return x?.typedProof && sameProof(x.typedProof.proof, l.typedProof ? l.typedProof.proof : l.proof) ? x : null; };
       if (!l.typedProof) { const x = same(reads[1]); return x ? { ...x, ...l, typedProof: x.typedProof } : l; }
-      return reads.map(same).reduce((line, x) => (x ? joinChecks(line, x) : line), l);
+      // The list never sends a line's reason (why nothing of it runs): it comes from the ticket's own read, for the same proof, so a card
+      // shows it whether the read came before or after the list.
+      return reads.map(same).reduce((line, x) => (x ? { ...joinChecks(line, x), ...(line.reason === undefined && x.reason !== undefined ? { reason: x.reason } : {}) } : line), l);
     }) };
   });
 }

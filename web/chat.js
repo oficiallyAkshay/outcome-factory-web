@@ -58,7 +58,7 @@ export function mountChats(root, { doc = globalThis.document, importChat = load 
         host.textContent = '';
         const inner = doc.createElement('div'); bar = doc.createElement('div');
         bar.className = 'qchat-fail'; bar.setAttribute('role', 'alert');
-        bar.innerHTML = '<span>The reply failed.</span><button type="button" class="btn">Send again</button>';
+        bar.innerHTML = '<span>The reply failed.</span><button type="button" class="btn" data-qchat-retry>Send again</button>';
         host.append(inner, bar);
         bar.querySelector('button').addEventListener('click', async ev => {
           ev.target.disabled = true;

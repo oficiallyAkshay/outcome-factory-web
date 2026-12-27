@@ -55,3 +55,9 @@ export const TIMES_AWAY_MS = 3000; // a save that fails to connect this fast met
 export const TIMES_CLICK_STALE_MS = 10000; // a click whose page never drew in full by now is left out
 export const TIMES_CLICK_IDLE_MS = 60; // a click that has asked for no draw by now changes no page: its timing is dropped
 export const SAVE_RETRY_MS = 3000; // a save that waits for the engine is sent again this often (and at once when the browser says it is online)
+
+// ---- A restart the open window lives through (core/away.js) ---------------------------------------------------
+export const READ_RETRY_MIN_MS = 1000; // a read the engine refused is asked again after this wait; each try doubles it
+export const READ_RETRY_MAX_MS = 8000; // the longest wait between two asks of one read
+export const READ_RETRY_TRIES = 6; // asks for one read, the first included: it gives up after about 23 seconds, and the next read asks again
+export const TIMES_CRASH_MS = 20000; // an engine away longer than this was not a restart: the row says crash

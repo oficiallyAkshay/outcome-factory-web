@@ -42,6 +42,7 @@ struct Snapshot: Equatable {
   var paused = false
   var tickets: [Ticket] = []
   var questions: [Question] = []
+  var ticketsCut = false // the ticket list stopped at the paging cap (20,000 rows): the board is not whole
   var runs: [Run] = []
   var slotsUsed = 0, slotsTotal = 0
   var avgClaimToDoneMs: Double? = nil
@@ -57,13 +58,50 @@ struct Snapshot: Equatable {
 enum Paging {
   static func all(size: Int, maxPages: Int = 20, wantsMore: ([String: Any]) -> Bool = { _ in true },
                   fetch: (Int) async -> [[String: Any]]?) async -> [[String: Any]] {
+    await allCut(size: size, maxPages: maxPages, wantsMore: wantsMore, fetch: fetch).rows
+  }
+  /// As `all`, and `cut` says the last page allowed was full and wanted more: the list goes on past the cap.
+  static func allCut(size: Int, maxPages: Int = 20, wantsMore: ([String: Any]) -> Bool = { _ in true },
+                     fetch: (Int) async -> [[String: Any]]?) async -> (rows: [[String: Any]], cut: Bool) {
     var out: [[String: Any]] = []
     for n in 0..<maxPages {
       guard let rows = await fetch(n * size) else { break }
       out += rows
       guard rows.count == size, let last = rows.last, wantsMore(last) else { break }
+      if n == maxPages - 1 { return (out, true) }
     }
-    return out
+    return (out, false)
+  }
+}
+
+/// The open questions of the waiting tickets: one read of the questions route (`GET /api/questions?state=open`, the page's own),
+/// and for an older engine without it the entries of each waiting ticket (at most 30 reads). No waiting ticket: no read.
+enum OpenQuestions {
+  static let route = "api/questions?state=open&limit=1000"
+  /// `missing`: the engine has no such route (404 or 405), so the next ticks go straight to the old reads.
+  static func read(waiting: [Ticket], routeMissing: Bool, get: @escaping (String) async -> (Any?, Int)) async -> (questions: [Question], routeMissing: Bool) {
+    let waiting = Array(waiting.filter { $0.stage == "waiting" })
+    if waiting.isEmpty { return ([], routeMissing) }
+    var missing = routeMissing
+    if !missing {
+      let (v, code) = await get(route)
+      if code == 200, let rows = v as? [[String: Any]] {
+        let byId = Dictionary(waiting.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        return (rows.compactMap { r in
+          guard let id = Parse.str(r["ticket"]), let t = byId[id] else { return nil }
+          return Question(ticket: id, round: Int(Parse.num(r["round"]) ?? 0), text: Parse.str(r["text"]) ?? "", title: t.title, at: Parse.num(r["at"]) ?? t.updated)
+        }, false)
+      }
+      if code == 404 || code == 405 { missing = true }
+    }
+    let each = Array(waiting.prefix(30))
+    let out = await withTaskGroup(of: Question?.self) { g -> [Question] in
+      for t in each { g.addTask { Parse.openQuestion(ticket: t, entries: ((await get("api/tickets/\(Route.enc(t.id))")).0 as? [String: Any])?["entries"]) } }
+      var out: [Question] = []
+      for await q in g { if let q { out.append(q) } }
+      return out
+    }
+    return (out, missing)
   }
 }
 
@@ -123,6 +161,7 @@ struct Board: Equatable {
   /// Open: one of its tickets is not done. The menu counts these, never tickets, so "2 running" can't read as 2 of 3 outcomes.
   var runningOutcomes = 0, openOutcomes = 0
   var questions: [Question] = []
+  var ticketsCut = false
   /// The urgent fixes the engine runs first: tickets of tracker priority 1 that are ready or running, running ones first, then by id.
   /// The menu bar item and the Dock badge show their count; the page's own list is web/model/urgent.js.
   var urgent: [Ticket] = []
@@ -153,6 +192,7 @@ struct Board: Equatable {
     doneToday = s.tickets.filter { $0.stage == "done" && $0.updated >= midnight }.count
     stopped = s.tickets.filter { $0.stage == "stopped" }.count
     questions = s.questions.sorted { $0.at < $1.at }
+    ticketsCut = s.up && s.ticketsCut
     if s.up { urgent = s.tickets.filter { $0.priority == 1 && ($0.stage == "ready" || $0.stage == "running") && ($0.intent ?? "open") == "open" }.sorted { ($0.stage == "running") != ($1.stage == "running") ? $0.stage == "running" : $0.id.localizedStandardCompare($1.id) == .orderedAscending } }
     if s.up { claudeAlarm = Parse.claudeAlarm(s.alarms); retryable = s.retryable }
     if !s.up { state = .down; errorCode = s.errorCode; errorReason = s.errorReason }
@@ -1970,6 +2010,8 @@ enum UpdateText {
 
   /// A failed automatic update is retried every 5 minutes with the same cause: report and show it once for each cause.
   static func shouldReportFailure(_ why: String, last: String?) -> Bool { why != last }
+  /// True while the feed still names the build whose install failed: it is not downloaded again until a newer build is out.
+  static func skipsFailedBuild(_ build: String, failed: String?) -> Bool { failed == build }
 
   struct Seen: Equatable { var note: String?, store: String? }
 

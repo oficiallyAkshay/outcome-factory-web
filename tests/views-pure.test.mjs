@@ -93,3 +93,9 @@ test('answer footer: add, mic and voice note sit before the pager and the pick t
   assert.ok(voice < pager, 'the voice note comes before the pager');
   assert.ok(voice < all, 'the voice note comes before Select all');
 });
+
+test('the live pill says a cut ticket list in plain words, and an offline state still wins', () => {
+  assert.match(liveHtml('live', null, null, null, true), /first 20,000 tickets/);
+  assert.doesNotMatch(liveHtml('live', null, null, null, false), /20,000/);
+  assert.doesNotMatch(liveHtml('offline', 0, null, null, true), /20,000/);
+});

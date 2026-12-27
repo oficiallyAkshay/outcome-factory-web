@@ -20,7 +20,7 @@ enum CleanData {
   /// Saved settings in a store of their own, emptied at every start.
   static let defaults: UserDefaults? = {
     guard let f = folder() else { return nil }
-    let name = "outcome-factory.clean-data.\(abs(f.hashValue))"
+    let name = "outcome-factory.clean-data"
     UserDefaults.standard.removePersistentDomain(forName: name)
     return UserDefaults(suiteName: name)
   }()

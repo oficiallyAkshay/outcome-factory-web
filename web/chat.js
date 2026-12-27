@@ -17,13 +17,26 @@ async function history(id, fetchFn) {
   const j = await r.json();
   return Array.isArray(j?.messages) ? j.messages : [];
 }
-const open = new Map(); // box -> its unmount (null while the bundle loads)
+const open = new Map(); // box -> { key, off, dead, sent } of the chat mounted in it
 let lib;
 const load = (doc) => (lib ??= (() => {
   const css = Object.assign(doc.createElement('link'), { rel: 'stylesheet', href: new URL('./vendor/chat/chat.css', import.meta.url).href });
   doc.head.append(css);
   return import('./vendor/chat/chat.js');
 })());
+const HISTORY_MS = 10000; // a history read with no answer after this long is reported on the pane, with Read again
+
+// Each press of the chat button is reported to the engine: a start at the press, an end when the field takes text. An engine that lacks
+// the route answers 404, 405 or 501: nothing more is reported to it.
+export const questionPressRoute = id => ({ method: 'POST', path: `/api/questions/${encodeURIComponent(id)}/chat/press` });
+let reportOff = false;
+const report = (id, event, extra = {}) => {
+  if (reportOff) return;
+  const headers = { 'content-type': 'application/json', ...(token() ? { authorization: `Bearer ${token()}` } : {}) };
+  Promise.resolve().then(() => currentFetch()(`${base()}${questionPressRoute(id).path}`, { method: 'POST', headers, body: JSON.stringify({ event, ...extra }) }))
+    .then(r => { if (r && [404, 405, 501].includes(r.status)) reportOff = true; }).catch(() => {});
+};
+const pressed = new Map(); // question id -> true while its press waits for its field
 
 // The question's chat pane is anchored to the right of the screen. The open pane is named on <body data-qchat> (so a redraw keeps it open
 // and the pane never covers the page until asked); the button and its Close toggle it. Only the pane is shown: the draft stays in the form.
@@ -35,42 +48,84 @@ function wire(doc) {
   if (wired === doc) return; wired = doc;
   doc.addEventListener('click', e => {
     const o = e.target.closest?.('[data-qchat-open]'), c = e.target.closest?.('[data-qchat-close]');
-    if (o) setQChat(doc, doc.body.dataset.qchat === o.dataset.qchatOpen ? '' : o.dataset.qchatOpen); else if (c) setQChat(doc, '');
+    if (o) { const opening = doc.body.dataset.qchat !== o.dataset.qchatOpen; setQChat(doc, opening ? o.dataset.qchatOpen : ''); if (opening) { pressed.set(o.dataset.qchatOpen, true); report(o.dataset.qchatOpen, 'start'); fieldReady(doc, o.dataset.qchatOpen); } } else if (c) setQChat(doc, '');
   });
   doc.addEventListener('keydown', e => { if (e.key === 'Escape' && doc.body.dataset.qchat && e.target.closest?.('[data-qchat-pane]')) setQChat(doc, ''); });
 }
-export function mountChats(root, { doc = globalThis.document, importChat = load } = {}) {
+// The press ends when the box of its question holds a field that takes text (or, for a closed question, its note): it looks a few times.
+function fieldReady(doc, id, tries = 0) {
+  if (!pressed.has(id)) return;
+  const box = [...doc.querySelectorAll('[data-chat]')].find(b => b.dataset.chat === id);
+  const done = box?.querySelector('textarea') || (box && 'readonly' in box.dataset && open.get(box) && !open.get(box).loading);
+  if (done || tries >= 60) { pressed.delete(id); report(id, 'end', { ready: !!done }); return; }
+  setTimeout(() => fieldReady(doc, id, tries + 1), 50);
+}
+const boxKey = box => `${box.dataset.chat}|${'readonly' in box.dataset ? 'ro' : 'rw'}`;
+
+export function mountChats(root, { doc = globalThis.document, importChat = load, historyMs = HISTORY_MS } = {}) {
   if (doc?.body) { wire(doc); setQChat(doc, doc.body.dataset.qchat && doc.querySelector(`[data-qchat-pane="${doc.body.dataset.qchat}"]`) ? doc.body.dataset.qchat : ''); }
-  for (const [box, off] of open) if (!box.isConnected) { off?.(); open.delete(box); }
+  for (const [box, e] of open) if (!box.isConnected) { e.dead = true; e.off?.(); open.delete(box); }
   for (const box of root.querySelectorAll('[data-chat]')) {
-    if (open.has(box)) continue;
-    open.set(box, null);
-    const id = box.dataset.chat;
-    const ask = box.dataset.chatKind === 'question';
-    Promise.all([importChat(doc), ask ? history(id, currentFetch()) : []]).then(([{ mountChat }, past]) => {
-      if (!box.isConnected || open.get(box) !== null) return;
-      box.textContent = '';
-      const failed = ask && !('readonly' in box.dataset) ? failedOf(past) : null;
-      const headers = token() ? { authorization: `Bearer ${token()}` } : {};
-      const host = box;
-      let bar = null;
+    const key = boxKey(box), had = open.get(box);
+    if (had?.key === key) continue;
+    // A chat belongs to its question and its state: a box given to another question, or one that opened or closed, gets a new chat.
+    if (had) { had.dead = true; had.off?.(); open.delete(box); }
+    const e = { key, off: null, dead: false, sent: false, loading: true };
+    open.set(box, e);
+    const id = box.dataset.chat, ask = box.dataset.chatKind === 'question', readOnly = 'readonly' in box.dataset;
+    const headers = token() ? { authorization: `Bearer ${token()}` } : {};
+    box.textContent = '';
+    const status = doc.createElement('div'), inner = doc.createElement('div');
+    inner.className = 'qchat-inner'; box.append(inner, status);
+    const say = (html) => { status.innerHTML = html; };
+    const mountWith = (mod, past, words) => {
+      e.off?.();
+      const saved = inner.querySelector('textarea')?.value ?? '';
+      inner.textContent = '';
+      const baseFetch = currentFetch();
+      const guard = async (url, init) => { if (e.dead) throw new DOMException('The chat moved to another question', 'AbortError'); if (String(init?.method ?? 'GET').toUpperCase() === 'POST') e.sent = true; return baseFetch(url, init); };
+      const failed = ask && !readOnly ? failedOf(past) : null;
+      e.off = mod.mountChat(inner, { outcome: { id, title: box.dataset.title ?? id }, api: `${base()}${(ask ? questionChatRoute : chatRoute)(id).path}`,
+        headers, fetch: ask ? questionFetch(guard, { failed: failed?.id ?? null }) : guard,
+        ...(ask ? { ...QUESTION_WORDS, ...words, messages: uiMessages(past), readOnly } : {}) });
+      if (saved) setTimeout(() => { const t = inner.querySelector('textarea'); if (t && !t.value) { Object.getOwnPropertyDescriptor(Object.getPrototypeOf(t), 'value')?.set?.call(t, saved); t.dispatchEvent(new doc.defaultView.Event('input', { bubbles: true })); } }, 0);
+      say('');
       if (failed) {
         // The history ends in a message whose reply failed: say so, and send it again from here (the chat's own Try again only knows a failure of this visit).
-        host.textContent = '';
-        const inner = doc.createElement('div'); bar = doc.createElement('div');
-        bar.className = 'qchat-fail'; bar.setAttribute('role', 'alert');
-        bar.innerHTML = `<span>The reply failed.</span>${button('', 'data-qchat-retry', 'Send again')}`;
-        host.append(inner, bar);
-        bar.querySelector('button').addEventListener('click', async ev => {
+        status.innerHTML = `<div class="qchat-fail" role="alert"><span>The reply failed.</span>${button('', 'data-qchat-retry', 'Send again')}</div>`;
+        const btn = status.querySelector('button');
+        btn.addEventListener('click', async ev => {
           ev.target.disabled = true;
           const r = await currentFetch()(`${base()}${questionChatRoute(id).path}`, { method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify({ retry: failed.id }) }).catch(() => null);
-          if (r?.ok) { open.get(box)?.(); open.delete(box); mountChats(root, { doc, importChat }); } else { ev.target.disabled = false; bar.firstChild.textContent = 'The reply failed again. Send it again.'; }
+          if (r?.ok) { e.dead = true; e.off?.(); open.delete(box); mountChats(root, { doc, importChat, historyMs }); } else { ev.target.disabled = false; status.querySelector('span').textContent = 'The reply failed again. Send it again.'; }
         });
       }
-      const el = failed ? host.firstChild : box;
-      open.set(box, mountChat(el, { outcome: { id, title: box.dataset.title ?? id }, api: `${base()}${(ask ? questionChatRoute : chatRoute)(id).path}`,
-        headers, fetch: ask ? questionFetch(currentFetch(), { failed: failed?.id ?? null }) : currentFetch(),
-        ...(ask ? { ...QUESTION_WORDS, messages: uiMessages(past), readOnly: 'readonly' in box.dataset } : {}) }));
-    }).catch(() => { lib = undefined; open.set(box, () => {}); box.innerHTML = '<p class="chat-wait" role="alert">The chat could not load. Open the tab again to retry.</p>'; });
+    };
+    importChat(doc).then(async mod => {
+      if (e.dead || !box.isConnected) return;
+      // The field shows at once; the earlier messages are marked as loading and added when the read returns.
+      mountWith(mod, [], ask ? { emptyTitle: 'Loading the earlier messages', emptyText: '' } : {});
+      if (!ask) { e.loading = false; return; }
+      const read = async () => {
+        say('');
+        let timer;
+        const late = new Promise((_, no) => { timer = setTimeout(() => no(new Error('no answer')), historyMs); });
+        try {
+          const past = await Promise.race([history(id, currentFetch()), late]);
+          clearTimeout(timer);
+          if (e.dead) return;
+          e.loading = false;
+          // Words typed or sent while it loaded are kept: a chat that has sent already shows the history on its next open.
+          if (!e.sent) mountWith(mod, past, {});
+        } catch {
+          clearTimeout(timer);
+          if (e.dead) return;
+          e.loading = false;
+          say('<div class="qchat-fail" role="alert"><span>The earlier messages did not load. You can still ask.</span><button type="button" class="btn" data-qchat-retry data-qchat-reread>Read again</button></div>');
+          status.querySelector('[data-qchat-reread]').addEventListener('click', () => read());
+        }
+      };
+      await read();
+    }).catch(() => { lib = undefined; e.dead = true; open.set(box, { ...e, off: () => {} }); box.innerHTML = '<p class="chat-wait" role="alert">The chat could not load. Open the tab again to retry.</p>'; });
   }
 }

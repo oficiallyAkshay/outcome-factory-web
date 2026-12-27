@@ -3,7 +3,7 @@
    under .appui, so nothing here reaches the site's style.css and its element rules do not break this. Only the rules the
    components in appui.js use are kept. The app's :root tokens live on .appui. Keyframes are renamed ui-*.
    The last block, "kit additions", is the only part not copied from the app. */
-@font-face { font-family:"Inter Var"; src:url("/web/vendor/inter/inter-latin-wght-normal.woff2") format("woff2"); font-weight:100 900; font-style:normal; font-display:swap }
+@import url("/web/vendor/inter/inter.css");
 /* The page-level look of the app (app.css body), set on the scope: font, size, colour, left alignment, box model. */
 .appui { font:13px/1.5 "Inter Var",-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Segoe UI",Roboto,sans-serif; color:#F7F8F8; text-align:left; box-sizing:border-box; font-feature-settings:'cv11','ss01'; letter-spacing:-.003em; -webkit-font-smoothing:antialiased; font-variant-numeric:tabular-nums; text-transform:none; text-shadow:none; white-space:normal; -webkit-text-size-adjust:100% }
 /* Isolation. The site's own style.css has unscoped rules on names the app also uses (.port, .lb, .qbody, .field, .dw, .btn ...), and element

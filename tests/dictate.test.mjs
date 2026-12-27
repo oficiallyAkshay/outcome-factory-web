@@ -188,8 +188,8 @@ test('the Mac app recognizes speech on device only: SpeechAnalyzer on macOS 26, 
   assert.match(build, /dictate\.swift/);
   assert.match(build, /NSMicrophoneUsageDescription/);
   assert.match(build, /NSSpeechRecognitionUsageDescription/);
-  assert.match(build, /--entitlements app\.entitlements/);
-  assert.match(readFileSync(new URL('../mac/release.sh', import.meta.url), 'utf8'), /--entitlements app\.entitlements/);
-  assert.match(readFileSync(new URL('../mac/app.entitlements', import.meta.url), 'utf8'), /com\.apple\.security\.device\.audio-input<\/key><true\/>/);
+  assert.match(build, /--entitlements build\/app\.entitlements/);
+  assert.match(readFileSync(new URL('../mac/release.sh', import.meta.url), 'utf8'), /--entitlements build\/app\.entitlements/);
+  assert.match(readFileSync(new URL('../mac/app-entitlements.txt', import.meta.url), 'utf8'), /com\.apple\.security\.device\.audio-input<\/key><true\/>/);
   assert.match(readFileSync(new URL('../mac/main.swift', import.meta.url), 'utf8'), /window\.ofDictates = true/);
 });

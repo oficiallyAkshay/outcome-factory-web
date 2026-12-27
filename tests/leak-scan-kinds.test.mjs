@@ -56,5 +56,5 @@ test('the gate runs the public check, then gitleaks checked against its checksum
   assert.ok(gate.indexOf('node scripts/leak-scan.mjs') > 0 && gate.indexOf('gitleaks" dir .') > gate.indexOf('leak-scan.mjs'));
   assert.match(gate, /sha256sum -c/);
   assert.match(gate, /runs-on: ubuntu-latest/);
-  assert.match(readFileSync(join(root, '.gitleaks.toml'), 'utf8'), /useDefault = true/);
+  assert.match(readFileSync(join(root, '.github/gitleaks.toml'), 'utf8'), /useDefault = true/);
 });

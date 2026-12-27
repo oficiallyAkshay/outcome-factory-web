@@ -44,3 +44,27 @@ test('live updates on 6,400 tickets with 8 jobs build no text of the board and h
     assert.ok(rows.at(-1).mb - rows[0].mb < 10, `still growing: ${rows.map(r => r.mb.toFixed(0)).join(', ')} MB`);
   } finally { JSON.stringify = real; b.stop(); }
 });
+
+// The saved snapshot is the whole board as text, written when the board changed and 30 seconds went by. A board past the browser store's size
+// (about 5 million characters) is refused by the store, so building that text every 30 seconds only grew the web view for nothing.
+test('a board too big for the browser store is never written out as text, however long the window stays open', { timeout: 180000 }, async () => {
+  const board = bigBoard();
+  for (const t of board.tickets) t.body += TEXT;
+  const b = await bootBig(board);
+  const real = JSON.stringify, now = performance.now.bind(performance); let chars = 0, counting = false, skew = 0;
+  performance.now = () => now() + skew;
+  JSON.stringify = function (...a) { const r = real.apply(this, a); if (counting && typeof r === 'string') chars += r.length; return r; };
+  try {
+    S.engine = { ...(S.engine ?? {}), api: '99.0.0' };
+    await b.go('#/needs');
+    counting = true;
+    for (let i = 0; i < 6; i++) {
+      skew += 40_000; // each change comes after the 30 seconds of the throttle
+      const t = board.tickets[i * 11]; applyHeld({ ...t, rank: 80 + i, updated: t.updated + i + 1 });
+      await load();
+    }
+    counting = false;
+    const boardMb = board.tickets.reduce((n, t) => n + t.body.length, 0) / 1048576;
+    assert.ok(chars / 1048576 < boardMb / 4, `${(chars / 1048576).toFixed(1)} MB of text built in 6 saves of a ${boardMb.toFixed(1)} MB board`);
+  } finally { JSON.stringify = real; performance.now = now; b.stop(); }
+});

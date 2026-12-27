@@ -56,8 +56,8 @@ export function arrangeHtml(arrange) {
 
 // The notes of the open work stream, under its name in the title card (replacing, for these notes only, "the header holds only the
 // picker and its pause"). Reading only: they change no plan, order or run. notes: { items: [{ id, text }], edit: { id, fresh, text?, err? } | null }.
-// Each note is a button that opens it in place; the list scrolls inside the card past a few lines. The Add note control sits in the
-// card's controls row, so a stream with no note takes no more room.
+// Each note is a button that opens it in place; the list scrolls inside the card past a few lines. The Add note control is the card note's: it shows on hover or focus
+// below the card and takes no room, so a stream with no note takes no more room.
 export const STREAM_NOTE_MAX = 80;
 const addNoteBtn = notes => (notes ? '<button type="button" class="sn-add" data-act="snote" data-id="new" title="Add a note about this work stream">Add note</button>' : '');
 function streamNotesHtml(notes) {
@@ -87,7 +87,7 @@ function workstreamMenu(streams, ws, { slotsOf, pause, pending, notes }) {
   const ss = slotsOf(ws);
   return `<div class="wssw${pause?.off || pause?.factory ? ' off' : ''}"><details class="wsdd" data-keep-open><summary class="wsn" title="Pick a workstream">${esc(wsName(ws))}</summary>
       <div class="wslist">${streams.filter(x => x.id !== ws).map(row).join('')}</div></details>${asksHtml(streams.find(x => x.id === ws)?.questions)}${icon('chevron-down', 14)}</div>
-    <div class="wset">${pauseButton(pause)}<span class="wscells">${cellsHtml(ss)}</span>${slotBtnsHtml(ss, pending)}${addNoteBtn(notes)}</div>${streamNotesHtml(notes)}`;
+    <div class="wset">${pauseButton(pause)}<span class="wscells">${cellsHtml(ss)}</span>${slotBtnsHtml(ss, pending)}</div>${streamNotesHtml(notes)}${addNoteBtn(notes)}`;
 }
 // One pause for the whole workstream graph (every outcome in it); "all" when no single workstream is open. Home's pause icon,
 // on the title card; the factory pause shows it paused and held, with where to lift it in its tooltip.
@@ -166,7 +166,7 @@ export function graphHtml(data, { sel, deps = null, msg = null, sign = false, se
   const bare = !ws && !data.nodes.length && !data.frames?.length; // nothing to find, fit or pause: the tools wait for the first outcome
   return `<div class="graph home"><h1 class="vh">Graph</h1>
     <div class="gbody"><div class="gcanvas" id="graph-canvas" data-own aria-label="${label}"></div>
-      ${bare ? '' : `<div class="gleft"><div class="gfloat gtools gtitle${wsMenu ? ' ws' : ''}">${wsMenu ? `${wsMenu}${gmsg}` : `<div class="gt-row">${titleHtml}${pauseButton(wsPause)}${slots}${ws ? addNoteBtn(streamNotes) : ''}${gmsg}</div>${ws ? streamNotesHtml(streamNotes) : ''}`}${handles}</div>${asksN && search == null ? `<div class="gfloat gbeacon">${beaconHtml(asksN, byT ? 'ticket' : 'outcome')}</div>` : ''}</div>
+      ${bare ? '' : `<div class="gleft"><div class="gfloat gtools gtitle${wsMenu ? ' ws' : ''}">${wsMenu ? `${wsMenu}${gmsg}` : `<div class="gt-row">${titleHtml}${pauseButton(wsPause)}${slots}${gmsg}</div>${ws ? streamNotesHtml(streamNotes) + addNoteBtn(streamNotes) : ''}`}${handles}</div>${asksN && search == null ? `<div class="gfloat gbeacon">${beaconHtml(asksN, byT ? 'ticket' : 'outcome')}</div>` : ''}</div>
       <div class="gfloat gcam gbar" role="toolbar" aria-label="Graph tools">${bar}${hint}${strip}${findBox(search, hits, findAt)}</div>`}
       ${bare ? '<div class="gempty center calm" role="status"><h2>No outcomes yet</h2><p>Each outcome you start shows here as a card, with its tickets.</p><a class="btn acc lg" href="#/new">New outcome <kbd>c</kbd></a></div>'
         : data.nodes.length || data.frames?.length ? '' : `<p class="gempty" role="status">${ws ? 'No open outcomes' : 'No outcomes yet'}</p>`}

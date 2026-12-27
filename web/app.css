@@ -356,7 +356,7 @@ b, strong, th { font-weight:var(--w-med) }
 .dwl { display:grid; gap:var(--s2) }
 .dw { border:1px solid var(--line); border-radius:var(--r); background:var(--surf); transition:border-color .15s }
 .dw:hover { border-color:var(--line2) }
-.dw > summary { list-style:none; cursor:pointer; display:grid; grid-template-columns:18px minmax(14em,1fr) minmax(0,max-content) auto auto; gap:var(--s3); align-items:start; padding:var(--s3) var(--s4); font-size:var(--t2); line-height:1.45 }
+.dw > summary { list-style:none; cursor:pointer; display:grid; grid-template-columns:18px minmax(8em,1fr) minmax(min-content,max-content) auto auto; gap:var(--s3); align-items:start; padding:var(--s3) var(--s4); font-size:var(--t2); line-height:1.45 }
 .dw > summary::-webkit-details-marker { display:none }
 /* The done report's lines keep their tick (views/report.js); an outcome's own lines draw the card's mark. */
 .dw .tick { width:18px; height:18px; border-radius:5px; border:1.5px solid var(--faint); margin-top:1px; position:relative }
@@ -379,7 +379,7 @@ b, strong, th { font-weight:var(--w-med) }
 .dw-f { margin:0; display:grid; grid-template-columns:repeat(auto-fit, minmax(9em, 1fr)); gap:var(--s3) }
 .dw-f dt { font-size:var(--t4); color:var(--faint) } .dw-f dd { margin:var(--s0) 0 0; font-size:var(--t3); color:var(--text) }
 .dw.met .dw-s { color:var(--ok) } .dw.gap .dw-s { color:var(--muted) }
-.dw .val { font-size:var(--t4); color:var(--text); white-space:normal; max-width:26em; text-align:right; text-wrap:pretty; margin-top:var(--s0) } .dw .val span { color:var(--faint) }
+.dw .val { font-size:var(--t4); color:var(--text); white-space:normal; max-width:26em; text-align:right; text-wrap:pretty; margin-top:var(--s0) } .dw .val span { color:var(--faint); white-space:nowrap }
 .dw-b { padding:0 var(--s4) var(--s4) calc(var(--s4) + 18px + var(--s3)); display:grid; gap:var(--s3) }
 .dw-b p { margin:0; font-size:var(--t3); color:var(--muted); line-height:1.5 } .dw-b p b { color:var(--text); font-weight:var(--w-med) }
 .dw-t { display:grid; gap:var(--s0) }

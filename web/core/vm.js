@@ -29,16 +29,18 @@ export const counts = { builds: 0, graph: 0, asks: 0, derives: 0, orders: 0 }; /
 const signed = new WeakMap();
 function fingerprint(v) {
   let a = 0x811c9dc5, b = 0x1b873593;
-  const put = s => { for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 16777619); b = (Math.imul(b + c, 0x85ebca6b) ^ (b >>> 13)) | 0; } };
+  const mix = c => { a = Math.imul(a ^ c, 16777619); b = (Math.imul(b + c, 0x85ebca6b) ^ (b >>> 13)) | 0; };
+  const text = s => { for (let i = 0; i < s.length; i++) mix(s.charCodeAt(i)); };
+  const num = n => { mix(n & 0xffff); mix((n >>> 16) & 0xffff); };
   const walk = x => {
     if (x === null || typeof x !== 'object') {
-      if (typeof x === 'string') { put(`s${x.length}:`); put(x); } else if (x !== undefined && typeof x !== 'function') put(`p${String(x)};`);
+      if (typeof x === 'string') { mix(115); num(x.length); text(x); } else if (x !== undefined && typeof x !== 'function') { mix(112); text(String(x)); mix(59); }
       return;
     }
-    if (Array.isArray(x)) { put('['); for (const y of x) { if (y === undefined || typeof y === 'function') put('n,'); else walk(y); } put(']'); return; }
-    put('{');
-    for (const k of Object.keys(x)) { const y = x[k]; if (y === undefined || typeof y === 'function') continue; put(`k${k.length}:${k}`); walk(y); }
-    put('}');
+    if (Array.isArray(x)) { mix(91); for (const y of x) { if (y === undefined || typeof y === 'function') mix(110); else walk(y); } mix(93); return; }
+    mix(123);
+    for (const k in x) { if (!Object.prototype.hasOwnProperty.call(x, k)) continue; const y = x[k]; if (y === undefined || typeof y === 'function') continue; mix(107); num(k.length); text(k); walk(y); }
+    mix(125);
   };
   walk(v);
   return `#${(a >>> 0).toString(36)}.${(b >>> 0).toString(36)}`;
@@ -73,6 +75,9 @@ function perOutcome(s) {
 // for an answer, a hover or a stream message leaves these three as they were.
 // The map of outcomes and the slot answer are the same object while the outcomes, the lanes and the stats are: the card models are kept by them.
 let outsMemo = { outs: null, map: null };
+// The ticket map is kept while the list of tickets is the same one: a version for an answer, a hover or a stream message leaves the list as it was.
+let byIdMemo = { tv: null, map: null };
+const byIdOf = tv => (byIdMemo.map && byIdMemo.tv === tv ? byIdMemo.map : (byIdMemo = { tv, map: Object.fromEntries((tv ?? []).map(t => [t.id, t])) }).map);
 const outByIdOf = outs => (outsMemo.map && outsMemo.outs === outs ? outsMemo.map : (outsMemo = { outs, map: Object.fromEntries((outs ?? []).map(o => [o.id, o])) }).map);
 // A write to the lanes (a slot count, a pause) makes a new laneCfg, but the cards hold only what these two read from it. The slot answer
 // stays the same function while it gives the same words for every lane, and the run order stays while the lane ids and the catch-all are
@@ -99,7 +104,7 @@ export function buildViewModel(s) {
   const depsOn = !!(s.deps && s.depsOn);
   const vm = { now, loaded: !!s.tickets, tv: s.tv, outs: s.outs, detail: s.sending ? { ...s.detail, [s.sending.t.id]: s.sending.d } : s.detail, runs: s.runs, ci: s.ci, why: s.why, metrics: s.metrics, lanes: s.lanes ?? [], laneCfg: s.laneCfg, next: s.next,
     stats: s.stats, config: s.config, meters: s.meters, meterHist: s.meterHist, roles: s.roles, integrations: s.integrations, lessons: s.lessons, qrows: s.qrows, depsOn, ...perOutcome(s),
-    byId: Object.fromEntries((s.tv ?? []).map(t => [t.id, t])), outById: outByIdOf(s.outs),
+    byId: byIdOf(s.tv), outById: outByIdOf(s.outs),
     // What the page knows that an outcome does not: the open questions, the answers being read, a paused factory.
     // slotWait: why a ticket marked in progress with no job waits for a slot (model/lanes.js), null when one is free.
     ctx: { asking: s.asking, reading: s.reading, ci: s.ci, paused: !!(s.config?.paused ?? s.stats?.paused), slotWait: slotWaitOf(s.laneCfg, s.stats), get urgent() { return vm.urgent; } },

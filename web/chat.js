@@ -1,10 +1,12 @@
 // The Chat tab's island. After each draw: a [data-chat] box with no chat gets a fresh one (the AI SDK chat in
 // vendor/chat/chat.js, loaded on first use with its styles), and a chat whose box left the page is unmounted, so the next open
 // is a new agent session. The engine answers POST /api/outcomes/:id/chat in the AI SDK's UI message stream format.
-import { base, token, currentFetch } from './core/api.js';
+import { base, token, authedFetch } from './core/api.js';
 import { uiMessages, failedOf, questionFetch } from './qchat-wire.js';
 import { button } from './ui/parts.js';
 
+// Every call of a question's chat goes through here: the engine's current token goes with it, even after the engine restarted.
+export const chatFetch = authedFetch;
 export const chatRoute = id => ({ method: 'POST', path: `/api/outcomes/${encodeURIComponent(id)}/chat` });
 // A question's chat (views/question.js): one for the whole question, kept by the engine, so it reads the same on the Needs page, in the graph's
 // box and after a new round opens. GET gives { messages }, POST sends one message to the read-only reply agent.
@@ -12,7 +14,7 @@ export const questionChatRoute = id => ({ method: 'POST', path: `/api/questions/
 const QUESTION_WORDS = { placeholder: 'Ask a question here. Write your answer in the answer field above.', emptyTitle: 'Nothing asked yet',
   emptyText: 'Ask about the question, its options or the file it holds. The reply comes from a separate agent that only reads.', reading: 'Reading the question' };
 async function history(id, fetchFn) {
-  const r = await fetchFn(`${base()}${questionChatRoute(id).history}`, { headers: token() ? { authorization: `Bearer ${token()}` } : {} });
+  const r = await fetchFn(`${base()}${questionChatRoute(id).history}`, { headers: {} });
   if (!r.ok) throw new Error(`history ${r.status}`);
   const j = await r.json();
   return Array.isArray(j?.messages) ? j.messages : [];
@@ -33,16 +35,20 @@ let reportOff = false;
 const report = (id, event, extra = {}) => {
   if (reportOff) return;
   const headers = { 'content-type': 'application/json', ...(token() ? { authorization: `Bearer ${token()}` } : {}) };
-  Promise.resolve().then(() => currentFetch()(`${base()}${questionPressRoute(id).path}`, { method: 'POST', headers, body: JSON.stringify({ event, ...extra }) }))
+  Promise.resolve().then(() => chatFetch(`${base()}${questionPressRoute(id).path}`, { method: 'POST', headers, body: JSON.stringify({ event, ...extra }) }))
     .then(r => { if (r && [404, 405, 501].includes(r.status)) reportOff = true; }).catch(() => {});
 };
 const pressed = new Map(); // question id -> true while its press waits for its field
 
 // The question's chat pane is anchored to the right of the screen. The open pane is named on <body data-qchat> (so a redraw keeps it open
 // and the pane never covers the page until asked); the button and its Close toggle it. Only the pane is shown: the draft stays in the form.
+// The pane is a manual popover: it sits in the browser's top layer, where a transformed ancestor (the graph canvas) cannot move or clip it.
+// A browser without popovers keeps the fixed position the style gives it.
+const shown = x => { try { return x.matches(':popover-open'); } catch { return false; } };
+function layer(x, on) { if (typeof x.showPopover !== 'function') return; if (on && !shown(x)) x.showPopover(); else if (!on && shown(x)) x.hidePopover(); }
 let wired = null;
 export const setQChat = (doc, id) => { if (id) doc.body.dataset.qchat = id; else delete doc.body.dataset.qchat;
-  for (const x of doc.querySelectorAll('[data-qchat-pane]')) x.toggleAttribute('data-open', x.dataset.qchatPane === id);
+  for (const x of doc.querySelectorAll('[data-qchat-pane]')) { const on = x.dataset.qchatPane === id; x.toggleAttribute('data-open', on); layer(x, on); }
   for (const b of doc.querySelectorAll('[data-qchat-open]')) b.setAttribute('aria-expanded', String(b.dataset.qchatOpen === id)); };
 function wire(doc) {
   if (wired === doc) return; wired = doc;
@@ -82,7 +88,7 @@ export function mountChats(root, { doc = globalThis.document, importChat = load,
       e.off?.();
       const saved = inner.querySelector('textarea')?.value ?? '';
       inner.textContent = '';
-      const baseFetch = currentFetch();
+      const baseFetch = chatFetch;
       const guard = async (url, init) => { if (e.dead) throw new DOMException('The chat moved to another question', 'AbortError'); if (String(init?.method ?? 'GET').toUpperCase() === 'POST') e.sent = true; return baseFetch(url, init); };
       const failed = ask && !readOnly ? failedOf(past) : null;
       e.off = mod.mountChat(inner, { outcome: { id, title: box.dataset.title ?? id }, api: `${base()}${(ask ? questionChatRoute : chatRoute)(id).path}`,
@@ -96,7 +102,7 @@ export function mountChats(root, { doc = globalThis.document, importChat = load,
         const btn = status.querySelector('button');
         btn.addEventListener('click', async ev => {
           ev.target.disabled = true;
-          const r = await currentFetch()(`${base()}${questionChatRoute(id).path}`, { method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify({ retry: failed.id }) }).catch(() => null);
+          const r = await chatFetch(`${base()}${questionChatRoute(id).path}`, { method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify({ retry: failed.id }) }).catch(() => null);
           if (r?.ok) { e.dead = true; e.off?.(); open.delete(box); mountChats(root, { doc, importChat, historyMs }); } else { ev.target.disabled = false; status.querySelector('span').textContent = 'The reply failed again. Send it again.'; }
         });
       }
@@ -111,7 +117,7 @@ export function mountChats(root, { doc = globalThis.document, importChat = load,
         let timer;
         const late = new Promise((_, no) => { timer = setTimeout(() => no(new Error('no answer')), historyMs); });
         try {
-          const past = await Promise.race([history(id, currentFetch()), late]);
+          const past = await Promise.race([history(id, chatFetch), late]);
           clearTimeout(timer);
           if (e.dead) return;
           e.loading = false;

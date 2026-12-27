@@ -151,8 +151,8 @@ export function soonHtml({ copied = null, peek = null, menu = false, goal = '', 
     <div class="soon-main">
       <header class="soon-top">${button('sm', `href="#/outcomes"`, `Close <kbd>Esc</kbd>`, { tag: 'a' })}</header>
       <div class="soon-body">
-        <h1>Still under construction.</h1>
-        <p>For now, Claude Code can file it for you.</p>
+        <h1>Describe your outcome.</h1>
+        <p>Claude Code files it for you.</p>
         ${goalBox(goal, mic, split({ copied, menu }), attach, empty)}
         ${SHAPE}
       </div>

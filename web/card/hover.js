@@ -4,7 +4,12 @@
 import { S } from '../core/store.js';
 import { on } from '../core/dispatch.js';
 import { STEP_ROTATE_MS, AGE_TICK_MS, POP_WATCH_MS, POP_CLOSE_MS } from '../core/timing.js';
-import { cardHtml, lineCardHtml } from './view.js';
+import { cardHtml } from './view.js';
+import { stepPanelHtml } from './step-panel.js';
+import { pickPreview, placePreview } from './pick-panel.js';
+import { pickOf } from '../model/pick.js';
+import { base } from '../core/api.js';
+import { morph } from '../core/morph.js';
 import { fillTimes } from '../core/mount.js';
 import { ticker } from './tick.js';
 import { rotateSteps } from './steps.js';
@@ -60,31 +65,42 @@ export function tipPlace(cell, card, size, view, gap = 12, edge = 8, min = 260) 
 // pointer leaves both, and when focus leaves the line.
 // The outcome panel's lines (views/outcome.js) open the same card: their row names its outcome (data-of) and its line number (data-line).
 const LINE = '.oc-row[data-line], .dw-r[data-line]';
-// The proof editor (ctl/proof.js) edits a line's proof inside its card: at() names the line it edits ({ of, n }, or null), html(l) is
-// the editor's markup for that line, end() drops the edit. While it edits, the card is pinned: no hover, pointer or focus move closes it
-// or opens another; only its Cancel, its Save or Esc end the edit.
-// The box's markup, keeping what was opened in it (view.js moreHtml); markup that did not change is left as it is.
-// A control that had the focus keeps it (found again by its data-act); one drawn disabled (Checking…) hands it to the box, which
-// gives it back when the control is ready again (the check answered), so a keyboard user stays on Check now.
-const drawn = new WeakMap();
+// The box's markup. The panel is patched in place (core/morph.js), so a redraw keeps the focused control, the drawn chart and every
+// open fold on their own nodes; markup that did not change is left as it is. The proof editor's form is written whole (its fields
+// change shape with each switch), and what was open in it opens again.
+// A control that had the focus keeps it (found again by its data-act); one drawn disabled (a check on its way) hands it to the box,
+// which gives it back when the control is ready again, so a keyboard user stays on Check now.
+const drawn = new WeakMap(), edited = new WeakSet();
 let drawing = false;
-function draw(box, html) {
+function draw(box, html, edit = false) {
   if (drawn.get(box) === html) return;
-  const open = new Set([...box.querySelectorAll('details[open][data-k]')].map(d => d.dataset.k));
   const a = document.activeElement, had = box.contains(a) ? (a === box ? box.dataset.back ?? '' : a.dataset?.act ?? '') : null;
-  drawing = true; box.innerHTML = html; drawn.set(box, html);
-  for (const d of box.querySelectorAll('details[data-k]')) if (open.has(d.dataset.k)) d.setAttribute('open', '');
-  if (had !== null) { const el = had ? box.querySelector(`[data-act="${had}"]:not([disabled])`) : null; if (el) { el.focus(); delete box.dataset.back; } else { if (had) box.dataset.back = had; box.tabIndex = -1; box.focus(); } }
+  drawing = true;
+  if (edit || edited.has(box)) {
+    const open = new Set([...box.querySelectorAll('details[open][data-k]')].map(d => d.dataset.k));
+    box.innerHTML = html;
+    for (const d of box.querySelectorAll('details[data-k]')) if (open.has(d.dataset.k)) d.setAttribute('open', '');
+  } else morph(box, html);
+  if (edit) edited.add(box); else edited.delete(box);
+  drawn.set(box, html);
+  const now = document.activeElement;
+  if (had !== null && !(now !== box && box.contains(now) && !now.disabled)) {
+    const el = had ? box.querySelector(`[data-act="${had}"]:not([disabled])`) : null;
+    if (el) { el.focus(); delete box.dataset.back; } else { if (had) box.dataset.back = had; box.tabIndex = -1; box.focus(); }
+  }
   drawing = false;
-  // A proof's charts are drawn by the library, loaded the first time a card holds one; the marked reading is kept by the box.
+  fillTimes(box);
+  // A proof's charts are drawn by the library, loaded the first time a panel holds one; the marked reading is kept by the box.
   if (box.querySelector('[data-pc]')) import('./proof-chart.js').then(m => m.drawProofCharts(box));
 }
 // What Tab stops at: the line card is a child of the body, so Tab from its line (and from its last control) is led by hand.
 const TABBABLE = 'button:not([disabled]):not([tabindex="-1"]), a[href], summary, input:not([disabled]), select, textarea, [tabindex="0"]';
 // A control the page holds but does not show (a closed panel's button) is no Tab stop.
 const shown = el => !el.checkVisibility || el.checkVisibility({ visibilityProperty: true });
-let editor = { at: () => null, html: () => '', end: () => {} };
-export const useLineEditor = e => { editor = e; };
+const editor = { at: () => null, html: () => '', end: () => {} }; // the proof editor is the Edit proof drawer now (ctl/proof.js), not a card
+// Reads tickets in full (ctl/proof.js): a panel that opens shows every check-in of its step, and the question its pick answered.
+let readDetail = () => {};
+export const useDetailReader = f => { readDetail = f; };
 const TIP_REST_MS = 350;
 // Whether a line's card has room beside its outcome card (tipPlace's narrowest width, on either side).
 const beside = tk => { const c = tk.closest('.oc, .oc-pop, .dwl')?.getBoundingClientRect(); return !c || Math.max(innerWidth - 8 - c.right - 12, c.left - 12 - 8) >= 260; };
@@ -112,7 +128,8 @@ function cellTips() {
     const at = editor.at(), edit = !!at && at.of === of && at.n === l.n;
     // The tab chosen on this card stays through its live redraws until the card closes (the box holds it).
     const tab = box?.dataset.n === String(l.n) && box.dataset.of === of ? box.dataset.tab : undefined;
-    return { html: edit ? editor.html(l) : lineCardHtml(l, Date.now(), S.pcheck?.[`${of}:${l.n}`], tab), lt: true, of, n: l.n, edit };
+    const ask = l.met ? l.card.pick : null, pick = ask ? pickOf(ask, S.detail?.[ask.ticket], { api: base() }) : null;
+    return { html: edit ? editor.html(l) : stepPanelHtml(l, { check: S.pcheck?.[`${of}:${l.n}`], tab, pick }), lt: true, of, n: l.n, edit, asked: ask?.ticket };
   };
   const lineOf = (of, n) => { const m = models().get(of); return m?.lines?.find(x => x.n === n) ?? m?.byN?.[n - 1]; };
   // What the box holds for an element: a Done-when line's card, built from its outcome's card model (the row's place among the
@@ -129,28 +146,42 @@ function cellTips() {
   };
   // The tick shuts a card nothing holds, but not inside a pause the pointer is given: on its way from the line to the card (to Check
   // now) it crosses the gap between them, and resting on the next line it waits for the switch. Those timers end the pause themselves.
-  const fill = () => { if (!box || pinned()) return; if (!held()) { if (!shut && !rest) hide(); return; } const c = box.dataset.n ? lineCard(box.dataset.of, lineOf(box.dataset.of, +box.dataset.n)) : content(src); if (c) draw(box, c.html); };
+  const fill = () => {
+    if (!box || pinned()) return;
+    if (!held()) { if (!shut && !rest) hide(); return; }
+    const c = box.dataset.n ? lineCard(box.dataset.of, lineOf(box.dataset.of, +box.dataset.n)) : content(src); if (!c) return;
+    const was = box.offsetHeight;
+    draw(box, c.html, c.edit);
+    if (box.offsetHeight !== was) keepIn();
+    placePreview(box);
+  };
+  // Kept inside the window. A panel taller than the window scrolls (.tall); any other never does.
+  const tall = () => { box.classList.remove('tall'); box.classList.toggle('tall', box.offsetHeight > innerHeight - 16); };
+  const keepIn = () => { const at = box.scrollTop; tall(); box.scrollTop = at; box.style.top = `${Math.max(8, Math.min(parseFloat(box.style.top) || 8, innerHeight - box.offsetHeight - 8))}px`; };
   // The line card drawn again from the card model (the editor opened, a field changed shape, a save came back), kept inside the window.
   const refresh = () => {
     if (!box?.dataset.n) return;
     const c = lineCard(box.dataset.of, lineOf(box.dataset.of, +box.dataset.n)); if (!c) return;
-    draw(box, c.html); box.classList.toggle('editing', c.edit); box.setAttribute('role', c.edit ? 'dialog' : 'tooltip');
+    draw(box, c.html, c.edit); box.classList.toggle('editing', c.edit); box.setAttribute('role', c.edit ? 'dialog' : 'tooltip');
     if (c.edit) box.setAttribute('aria-label', 'Edit the proof'); else box.removeAttribute('aria-label');
-    box.style.top = `${Math.max(8, Math.min(parseFloat(box.style.top) || 8, innerHeight - box.offsetHeight - 8))}px`;
+    keepIn();
   };
   const show = tk => {
     const c = content(tk); if (!c) return;
-    ticker.wake(); src = tk; box = document.createElement('div'); box.className = `oc-tip oc-tk-tip${c.lt ? ' oc-lt' : ''}`; box.setAttribute('role', 'tooltip'); draw(box, c.html); document.body.append(box);
+    ticker.wake(); src = tk; box = document.createElement('div'); box.className = `oc-tip oc-tk-tip${c.lt ? ' oc-lt lx' : ''}`; box.setAttribute('role', 'tooltip'); draw(box, c.html, c.edit); document.body.append(box);
     if (c.n != null) { box.dataset.of = c.of ?? ''; box.dataset.n = c.n; }
+    tall();
     const host = tk.closest('.oc, .oc-pop, .dwl') ?? tk, at = (w = box.offsetWidth) => tipPlace(tk.getBoundingClientRect(), host.getBoundingClientRect(), { width: w, height: box.offsetHeight }, { width: innerWidth, height: innerHeight });
     let p = at();
-    if (p.width !== box.offsetWidth) { box.style.width = `${p.width}px`; p = at(p.width); } // narrowed to fit beside the card: placed again at its new height
+    if (p.width !== box.offsetWidth) { box.style.width = `${p.width}px`; tall(); p = at(p.width); } // narrowed to fit beside the card: placed again at its new height
     box.style.left = `${p.left}px`; box.style.top = `${p.top}px`; box.style.visibility = 'visible';
+    if (c.lt && c.of) readDetail([c.of, c.asked].filter(Boolean)); // once, as it opens
     if (tk.matches('.oc-row.wait')) did('wait-why'); // what a muted Done when line waits on shows
     if (tk.matches(LINE) && [...tk.children].some(x => x.classList.contains('oc-fp'))) did('line-card'); // a proof line's card shows
   };
   // A card that grew when text was opened stays inside the window.
-  on('toggle', e => { if (box?.contains(e.target)) box.style.top = `${Math.max(8, Math.min(parseFloat(box.style.top) || 8, innerHeight - box.offsetHeight - 8))}px`; }, { capture: true });
+  // A picture or a video has its height once it is read.
+  for (const grown of ['toggle', 'load', 'loadedmetadata']) on(grown, e => { if (box && e.target !== document && box.contains(e.target)) keepIn(); }, { capture: true });
   on('mouseover', e => {
     if (box?.contains(e.target)) { calm(); box.classList.remove('kept'); return; } // the pointer reached the line card: it stays
     if (pinned() || kept()) return; // it is being edited, or was just saved
@@ -184,13 +215,14 @@ function cellTips() {
   }, { capture: true });
   // Esc shuts the line card first; while it edits, Esc drops the edit and the card shows the proof again.
   on('keydown', e => { if (e.key !== 'Escape' || !box?.classList.contains('oc-lt')) return; e.stopPropagation(); if (pinned()) { editor.end(); refresh(); } else hide(); }, { capture: true });
-  // Build and Prove: a press, or the arrow keys on the tab, change the card's tab; the box keeps the choice until it closes.
+  // Work, Proof and Timeline: a press, or the arrow keys, Home and End on a tab, change the tab; the box keeps the choice until it closes.
   const pick = (tab, focus) => { if (!box || pinned() || !tab) return; box.dataset.tab = tab; refresh(); if (focus) box.querySelector(`[data-tab="${tab}"]`)?.focus(); };
   on('click', e => { const b = e.target.closest?.('[data-tab]'); if (b && box?.contains(b)) pick(b.dataset.tab, true); });
   on('keydown', e => {
     const b = e.target.closest?.('[data-tab]'); if (!b || !box?.contains(b)) return;
-    const to = e.key === 'ArrowRight' || e.key === 'End' ? 'prove' : e.key === 'ArrowLeft' || e.key === 'Home' ? 'build' : null;
-    if (to) { e.preventDefault(); e.stopPropagation(); pick(to, true); }
+    const tabs = [...box.querySelectorAll('[data-tab]')].map(x => x.dataset.tab), at = tabs.indexOf(b.dataset.tab);
+    const to = { ArrowRight: (at + 1) % tabs.length, ArrowLeft: (at + tabs.length - 1) % tabs.length, Home: 0, End: tabs.length - 1 }[e.key];
+    if (to !== undefined) { e.preventDefault(); e.stopPropagation(); pick(tabs[to], true); }
   }, { capture: true });
   on('mouseleave', () => { if (!pinned() && !kept()) hide(); });
   on('pointerdown', e => { if (kept() && !box.contains(e.target)) hide(); }); on('wheel', e => { if (!box?.contains(e.target) && !pinned()) hide(); });
@@ -202,11 +234,11 @@ let models = () => ({ get: () => undefined }), attached = false, close = () => {
 export const closePops = () => close();
 // The line card drawn again from the card model now (the editor's open, field change and save), and the box it is drawn in.
 export const refreshLineCard = () => tipsNow?.refresh();
-export const lineBox = () => tipsNow?.box() ?? null;
 export const keepLineCard = () => tipsNow?.keep();
 export function attachCards(getModel) {
   models = getModel;
   if (attached) return; attached = true;
+  pickPreview(document); // the preview of an option not picked, placed beside the panel
   const pops = [], link = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   link.id = 'oc-link'; document.body.appendChild(link);
   const popAt = d => { if (!pops[d]) { const p = document.createElement('div'); p.className = 'oc-pop'; p.dataset.depth = d; pops[d] = document.body.appendChild(p); } return pops[d]; };

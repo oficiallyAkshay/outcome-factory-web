@@ -372,6 +372,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     monitor.watch()
     if Onboarding.dryRun && ProcessInfo.processInfo.arguments.contains("--replay") { settings.onReplay?() } // debug: Settings › Replay the introduction
     else if !Settings.onboarded || ProcessInfo.processInfo.arguments.contains("--onboarding") { onboarding.open() }
+    if CleanData.active { CleanData.report(shown: onboarding.window?.isVisible ?? false) }
     updater.willRelaunch = { [weak self] in self?.engine.leaveRunning = true }
     updater.pageChanged = { [weak self] in
       guard let self else { return }
@@ -890,6 +891,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
   func applicationWillTerminate(_ n: Notification) { engine.stop(); whisper.cancel() }
 }
 
+CleanData.enter() // --clean-data: the home is moved before anything reads it
 if CommandLine.arguments.contains("--self-test") { exit(Update.selfTest()) }
 if CommandLine.arguments.contains("--print-faults") { exit(AppFaults.printLastCrash()) }
 AppFaults.install() // the crash handler, before anything else runs

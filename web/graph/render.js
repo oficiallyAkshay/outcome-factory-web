@@ -6,7 +6,7 @@ import { wsName, cap } from '../model/words.js';
 import { esc } from '../ui/html.js';
 import { ENTER_MS } from '../core/timing.js';
 import { makeHash } from '../model/route.js';
-import { cellOf, segOf, forYou, stateWords, cellWord } from '../model/cells.js';
+import { cellOf, holderOf, segOf, forYou, stateWords, cellWord } from '../model/cells.js';
 import { cardHtml as outcomeCard, waitsTip } from '../card/view.js';
 import { FY } from '../ui/fy.js';
 import { cellHtml, cells } from '../ui/cells.js';
@@ -80,7 +80,7 @@ export function graphCardHtml(n, mini = false, note = null) { // exported for th
   const fy = n.kind === 'ticket' ? (n.fy !== undefined ? n.fy : forYou(n)) : null; // graphData says it (it has the page's ctx)
   const tag = (fy ? FY(fy) : '') + (f.tag ? `<span class="tk ${f.kind}">${esc(f.tag)}</span>` : f.kind === 'hand' ? '<span class="tk hand">By hand</span>' : '');
   const title = f.title ?? n.title;
-  const state = cellHtml(n.reading ? 'a' : nodeCell(n.stage, n.why)); // the one state mark: a cell, the same as the rail (an answer being read: 'a')
+  const sc = n.reading ? 'a' : nodeCell(n.stage, n.why), state = cellHtml(sc, { holder: holderOf(n, sc) }); // the one state mark: a cell, the same as the rail (an answer being read: 'a')
   // A ready ticket held by an open blocker: the card's held look (one small, even dashed edge) and its tip, one line a blocker.
   const hold = n.kind === 'ticket' && n.holds?.length && !STATE[n.stage]
     ? { cls: ' wait', html: `<svg class="wring" aria-hidden="true"><rect x=".5" y=".5" rx="7.5"/></svg><div class="ptip wtip" role="tooltip">${waitsTip({ waits: n.holds })}</div>` } : { cls: '', html: '' };

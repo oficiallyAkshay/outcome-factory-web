@@ -1,0 +1,114 @@
+# The repository checks of every pull request, in one required job. Each tool is one step, named for the tool; every step runs
+# even when an earlier one failed, and the job fails when a blocking step fails. A tool that is missing or crashes fails its
+# step, never passes it. The tools are pinned in .github/repo-checks/ (pip, npm and a Dockerfile) or by an action's commit,
+# so Dependabot raises each one. The job holds a read-only token and no secret.
+name: repo-checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions: { contents: read }
+concurrency:
+  group: repo-checks-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: true
+jobs:
+  repo-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { fetch-depth: 0, persist-credentials: false }
+      # The base branch, for the checks that judge only what this pull request adds.
+      - if: github.event_name == 'pull_request'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { ref: "${{ github.event.pull_request.base.sha }}", path: base, persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 22 }
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with: { python-version: "3.13" }
+      - name: install tools
+        run: |
+          python -m venv "$RUNNER_TEMP/tools"
+          "$RUNNER_TEMP/tools/bin/pip" install --quiet --no-cache-dir -r .github/repo-checks/requirements.txt
+          echo "$RUNNER_TEMP/tools/bin" >> "$GITHUB_PATH"
+          npm ci --prefix .github/repo-checks --ignore-scripts --no-audit --no-fund
+          docker build --quiet --tag osv-scanner-pinned .github/repo-checks
+
+      - name: zizmor
+        if: ${{ !cancelled() }}
+        run: zizmor --no-progress --offline .github
+
+      - name: actionlint
+        if: ${{ !cancelled() }}
+        run: actionlint
+
+      # The public rules only (the action's own), over the commits this pull request or push adds. No private list goes into
+      # public CI. The leak scan of the repository's own files, scripts/leak-scan.mjs, stays in the gate job.
+      - name: spillproof
+        if: ${{ !cancelled() }}
+        uses: oficiallyAkshay/spillproof@0d75456e6d075f2447c77567db00dee024f2349d # v0.3.1
+
+      # Blocks a hole this pull request adds: the head's holes against the base's. A hole already on the base branch does not.
+      - name: osv-scanner
+        if: ${{ !cancelled() }}
+        run: |
+          scan() { # exit 0: nothing found, 1: holes found, 128: no package files at all; anything else is a crash
+            code=0
+            docker run --rm --volume "$PWD/$1:/src:ro" --workdir /src osv-scanner-pinned scan source --recursive --format json . > "$RUNNER_TEMP/osv-$2.json" || code=$?
+            case "$code" in 0|1) ;; 128) echo '{"results":[]}' > "$RUNNER_TEMP/osv-$2.json" ;; *) echo "::error::osv-scanner crashed on the $2 (exit $code)"; return 1 ;; esac
+          }
+          if [ "$EVENT" = pull_request ]; then
+            scan base base
+          else
+            echo '{"results":[]}' > "$RUNNER_TEMP/osv-base.json"
+          fi
+          scan . head
+          node scripts/osv-new.mjs "$RUNNER_TEMP/osv-base.json" "$RUNNER_TEMP/osv-head.json"
+        env:
+          EVENT: ${{ github.event_name }}
+
+      # Links between the repository's own files, offline: a broken one blocks.
+      - name: lychee
+        if: ${{ !cancelled() }}
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          args: --offline --no-progress --exclude-path node_modules --root-dir ${{ github.workspace }} './**/*.md' './**/*.html'
+          jobSummary: false
+          fail: true
+
+      # Links to other sites: a dead one warns, and never fails the run.
+      - name: lychee-outside
+        if: ${{ !cancelled() }}
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          args: --no-progress --exclude-path node_modules --scheme https --timeout 15 --max-retries 1 --root-dir ${{ github.workspace }} './**/*.md' './**/*.html'
+          output: lychee/outside.md
+          jobSummary: false
+          fail: false
+
+      # Warns only: the copies go to the run summary, the ones in files this pull request changes first.
+      - name: jscpd
+        if: ${{ !cancelled() }}
+        run: |
+          if .github/repo-checks/node_modules/.bin/jscpd web scripts mac tests --ignore "**/vendor/**,scripts/chat/**" --reporters json --output "$RUNNER_TEMP/jscpd" --silent; then
+            if [ "$EVENT" = pull_request ]; then git diff --name-only "$BASE_SHA" HEAD > "$RUNNER_TEMP/changed.txt"; else : > "$RUNNER_TEMP/changed.txt"; fi
+            node scripts/clones-report.mjs "$RUNNER_TEMP/jscpd/jscpd-report.json" "$RUNNER_TEMP/changed.txt" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::jscpd did not run, so the copies of code are not listed"
+          fi
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+
+      # Unused files, exports and dependencies, set in .github/knip.json. Each test file and each script is its own entry; the
+      # browser page loads tests/helpers/home-faults.js by absolute path and tests/fixtures/capture-proof-check.mjs is run by hand
+      # to refresh a fixture. Exceptions: scripts/chat/** is the vendored source of the Chat tab (scripts/vendor-chat.mjs bundles
+      # it in a scratch folder, so no React or AI SDK package is listed here); base/** is the copy of the base branch the workflow
+      # checks out beside the pull request; swiftc is the Mac's Swift compiler, which tests/window-compare.test.mjs skips when absent.
+      - name: knip
+        if: ${{ !cancelled() }}
+        run: .github/repo-checks/node_modules/.bin/knip --config .github/knip.json
+
+      - name: shellcheck
+        if: ${{ !cancelled() }}
+        run: git ls-files -z '*.sh' | xargs -0 --no-run-if-empty shellcheck

@@ -84,7 +84,7 @@ export function buildViewModel(s) {
     byId: Object.fromEntries((s.tv ?? []).map(t => [t.id, t])), outById: outByIdOf(s.outs),
     // What the page knows that an outcome does not: the open questions, the answers being read, a paused factory.
     // slotWait: why a ticket marked in progress with no job waits for a slot (model/lanes.js), null when one is free.
-    ctx: { asking: s.asking, reading: s.reading, paused: !!(s.config?.paused ?? s.stats?.paused), slotWait: slotWaitOf(s.laneCfg, s.stats), get urgent() { return vm.urgent; } },
+    ctx: { asking: s.asking, reading: s.reading, ci: s.ci, paused: !!(s.config?.paused ?? s.stats?.paused), slotWait: slotWaitOf(s.laneCfg, s.stats), get urgent() { return vm.urgent; } },
     avgMs: typicalMs(s.stats?.claim_to_done) ?? s.stats?.claim_to_done?.last5?.avg_ms ?? null, slotsTotal: s.stats?.slots?.total ?? null };
   vm.sheetCtx = { byId: vm.byId, lanes: vm.lanes, next: s.next, slots: s.stats?.slots ?? null }; // what a ticket's "why" sentence needs
   return lazy(vm, {

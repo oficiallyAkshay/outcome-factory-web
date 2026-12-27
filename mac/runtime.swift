@@ -82,8 +82,8 @@ enum Runtime {
   /// The API version the running engine reports at GET /api/version, kept from the last read. The page gate uses it
   /// before the package version on disk, which can differ from the engine that runs.
   static var engineApi: String? {
-    get { UserDefaults.standard.string(forKey: "engine.api") }
-    set { UserDefaults.standard.set(newValue, forKey: "engine.api") }
+    get { Settings.d.string(forKey: "engine.api") }
+    set { Settings.d.set(newValue, forKey: "engine.api") }
   }
   /// The version the page gate compares against: the running engine's API version, else the package on disk.
   static var gateVersion: String? { engineApi ?? engineVersion }

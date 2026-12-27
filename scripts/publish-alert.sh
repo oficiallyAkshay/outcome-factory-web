@@ -38,6 +38,7 @@ case "$1" in
     [ -n "$reason" ] || reason="no error line was found in the failed step's log"
     if [ -n "$problem" ]; then
       dir=$(mktemp -d)
+      # shellcheck disable=SC2016 # the script is for node, so its template literals must reach node unexpanded
       node -e 'process.stdout.write(JSON.stringify({what:process.argv[1],text:`The ${process.argv[1]} release is failing on main, so ${process.argv[2]}. Reason: ${process.argv[3]}`.slice(0,300)}))' "$what" "$effect" "$reason" > "$dir/$asset"
       GH_TOKEN="$PROBLEM_TOKEN" gh release upload app "$dir/$asset" -R "$PROBLEM_REPO" --clobber || echo "the notice for the app could not be published"
       rm -rf "$dir"

@@ -73,6 +73,9 @@ export function doneAbout(t, now) {
 // A bare time today, "Yesterday 3:05 PM", or the weekday: "Mon 3:05 PM".
 export const when = (at, now) => { const d = dayLabel(at, now); return d === 'Today' ? clock(at) : `${d === 'Yesterday' ? 'Yesterday' : d.split(',')[0].slice(0, 3)} ${clock(at)}`; };
 
+// A length of time in its shortest words, the step panel's one way: 41s, 32m, 3h, 2d.
+export const short = ms => { const s = Math.max(0, Math.round(ms / 1000)), m = Math.round(s / 60); return s < 60 ? `${s}s` : m <= 90 ? `${m}m` : m < 2880 ? `${Math.round(m / 60)}h` : `${Math.round(m / 1440)}d`; };
+
 // The greeting: the part of the day on the reader's own clock.
 export const greeting = now => {
   const h = new Date(now).getHours();

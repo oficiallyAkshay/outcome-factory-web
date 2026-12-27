@@ -1,6 +1,6 @@
-// The line card's stage track (Build, Prove) keeps a gap between its columns. In a narrow line
-// card a locked proof's "waits for 1 ticket" filled its column to the edge and touched the Met column's dash ("ticket–"). Drawn in
-// headless Chrome with every style the page loads: each stage's words end before the next stage starts. Skips with no Chrome.
+// The step panel's tabs (Work, Proof, Timeline) keep a gap between their words. In a narrow panel words under one tab once filled
+// its column to the edge and touched the next. Drawn in headless Chrome with every style the page loads and the real tab markup:
+// each tab's words end before the next tab's start, and Edit does not lie on the Proof tab's words. Skips with no Chrome.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -9,17 +9,20 @@ import { join, extname, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFile } from 'node:child_process';
 import { tmpdir } from 'node:os';
+import { tabsHtml } from '../web/card/step-head.js';
 
 const repo = fileURLToPath(new URL('..', import.meta.url));
 const chrome = [process.env.CHROME_BIN, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser']
   .find(p => p && existsSync(p));
 const css = readFileSync(join(repo, 'web/index.html'), 'utf8').match(/<link rel="stylesheet" href="[^"]+">/g).map(l => l.replace('href="', 'href="/web/')).join('');
-// The track as card/view.js trackHtml draws a locked line with one open ticket of four.
-const track = '<span class="lc-trk"><button type="button" role="tab" class="lc-sg past"><b>Build</b>3 of 4 done</button><button type="button" role="tab" class="lc-sg sel"><b>Prove</b>waits for 1 ticket</button></span>';
-const page = width => `<!DOCTYPE html><html><head><meta charset="utf-8">${css}</head><body><div class="oc-tip oc-tk-tip oc-lt" style="position:static;width:${width}px;box-sizing:border-box">${track}</div>
+// The longest words the three tabs carry.
+const track = tabsHtml({ selected: 'proof', canEdit: true, tabs: [{ id: 'work', label: 'Work', sub: '13 of 14 done' }, { id: 'proof', label: 'Proof', sub: 'Not checked' }, { id: 'timeline', label: 'Timeline', sub: 'No check shown' }] });
+const page = width => `<!DOCTYPE html><html><head><meta charset="utf-8">${css}</head><body><div class="oc-tip oc-tk-tip oc-lt lx" style="position:static;width:${width}px;box-sizing:border-box">${track}</div>
 <div id="out">pending</div><script>
-const ends = [...document.querySelectorAll('.lc-sg')].map(s => { const r = document.createRange(); r.selectNodeContents(s); const b = [...r.getClientRects()]; return { left: Math.min(...b.map(x => x.left)), right: Math.max(...b.map(x => x.right)) }; });
-document.getElementById('out').textContent = JSON.stringify(ends.slice(1).map((e, i) => e.left - ends[i].right));
+// The words themselves: a name's own box is as wide as its column.
+const ends = [...document.querySelectorAll('.lc-sg')].map(s => { const w = document.createTreeWalker(s, NodeFilter.SHOW_TEXT), b = []; for (let t = w.nextNode(); t; t = w.nextNode()) { const r = document.createRange(); r.selectNodeContents(t); b.push(...r.getClientRects()); } return { left: Math.min(...b.map(x => x.left)), right: Math.max(...b.map(x => x.right)) }; });
+const edit = document.querySelector('.lx-editb').getBoundingClientRect(), proof = ends[1];
+document.getElementById('out').textContent = JSON.stringify([...ends.slice(1).map((e, i) => e.left - ends[i].right), edit.left - proof.right]);
 </script></body></html>`;
 const drawn = async width => {
   const s = await new Promise(ok => {
@@ -42,9 +45,10 @@ const drawn = async width => {
 };
 
 for (const width of [300, 360]) {
-  test(`each stage's words end before the next stage starts in a ${width} px line card`, { skip: !chrome && 'no Chrome' }, async () => {
+  test(`each tab's words end before the next tab starts in a ${width} px panel`, { skip: !chrome && 'no Chrome' }, async () => {
     const gaps = await drawn(width);
-    assert.equal(gaps.length, 1);
-    for (const g of gaps) assert.ok(g >= 8, `a gap of at least 8 px between stages, got ${gaps.map(x => x.toFixed(1)).join(', ')}`);
+    assert.equal(gaps.length, 3);
+    for (const g of gaps.slice(0, 2)) assert.ok(g >= 8, `a gap of at least 8 px between tabs, got ${gaps.map(x => x.toFixed(1)).join(', ')}`);
+    assert.ok(gaps[2] >= 0, `Edit clear of the Proof tab's words, got ${gaps[2].toFixed(1)}`);
   });
 }

@@ -1,0 +1,17 @@
+The Chat tab bundles, each under its own license:
+- ai 7.1.5: Apache-2.0
+- @ai-sdk/react 4.0.201: Apache-2.0
+- streamdown 2.8.2: Apache-2.0
+- react 19.3.1: MIT
+- react-dom 19.3.1: MIT
+- radix-ui 1.8.4: MIT
+- lucide-react 1.90.0: ISC
+- motion 15.0.2: MIT
+- use-stick-to-bottom 1.1.6: MIT
+- nanoid 6.0.2: MIT
+- cmdk 1.1.1: MIT
+- class-variance-authority 0.7.1: Apache-2.0
+- clsx 2.1.1: MIT
+- tailwind-merge 3.7.3: MIT
+- tailwindcss 4.3.5: MIT
+- AI Elements (ai-sdk.dev/elements): Apache-2.0

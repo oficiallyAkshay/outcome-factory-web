@@ -11,6 +11,7 @@ on:
     types: [opened, synchronize, reopened]
 # One run for each pull request head (push to a branch is covered by the pull request run);
 # a newer push cancels the older macOS run (macOS minutes bill at 10 times Linux).
+permissions: { contents: read }
 concurrency:
   group: mac-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: true
@@ -22,8 +23,8 @@ jobs:
     outputs:
       mac: ${{ steps.scope.outputs.mac }}
     steps:
-      - uses: actions/checkout@v4
-        with: { fetch-depth: 0, filter: 'blob:none' }
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { fetch-depth: 0, filter: "blob:none", persist-credentials: false }
       - id: scope
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -45,7 +46,9 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - run: ./mac/test.sh
       - run: ./mac/build.sh
         env: { UNIVERSAL: '1' } # as the release builds it (app.yml, through release.sh)

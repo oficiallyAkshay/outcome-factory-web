@@ -11,7 +11,7 @@
 .wn-cw b { font-size:var(--t2); font-weight:var(--w-semi) }
 .wn-cw span { color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
 .wn-corner .btn.acc { flex:none; height:var(--h-lg); font-size:var(--t3); padding:0 var(--s4) }
-.wn-x { flex:none; font-size:var(--t2) }
+.wn-corner .wn-x { flex:none; font-size:var(--t2); width:32px; height:32px; padding:0; justify-content:center } /* a close target of at least 32 px */
 /* While the card shows, the page ends above it (its height: the 70 px picture, its padding and border, then a gap above and
    below), so no button, row or card of Home, Graph or the questions page is ever under it; closing it gives the room back. A
    narrow window, whose whole page scrolls, keeps the window's height meanwhile, so the page scrolls above the card, not under it. */

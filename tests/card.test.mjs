@@ -622,3 +622,13 @@ test('a child outcome with no tickets reads Not filed, or is a muted row whose h
   assert.doesNotMatch(row('Free'), /data-why|oc-tip/);
   assert.doesNotMatch(html, /No ticket yet/);
 });
+
+test('a met proof icon is bright, a pending one is dim, locked and red stay apart', () => {
+  const css = readFileSync(new URL('../web/card.css', import.meta.url), 'utf8');
+  const color = sel => css.match(new RegExp('^' + sel.replace(/\./g, '\\.') + ' \\{[^}]*?color:(var\\(--[a-z-]+\\))', 'm'))?.[1];
+  assert.equal(color('.oc-fp'), 'var(--faint)', 'pending is dim');
+  assert.equal(color('.oc-fp.fp-ok'), 'var(--text)', 'met is bright');
+  assert.equal(color('.oc-fp.fp-lock'), 'var(--edge)');
+  assert.equal(color('.oc-fp.fp-bad'), 'var(--bg)');
+  assert.equal(new Set([color('.oc-fp'), color('.oc-fp.fp-ok'), color('.oc-fp.fp-lock')]).size, 3);
+});

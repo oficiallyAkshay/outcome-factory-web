@@ -10,5 +10,5 @@ What the run found:
 - The reply named its sources (option number, question, session record) and said it read only part of the session.
 - The same messages showed on the Needs page and in the graph's question box, after an engine restart, and after a new round opened.
 - The answer instruction held the chat under the header that says the answer wins.
-- Fault: the page drew no history and a send did not reach the engine. The engine keeps messages as text with a sender, and the chat reads AI SDK messages. `web/qchat-wire.js` now converts both ways.
+- Fault: the page drew no history and a send did not reach the engine. The engine keeps messages as text with a sender, and the chat reads AI SDK messages. The chat is now the one chat panel (`web/chatpanel.js`), which reads the engine's messages as they are.
 - Fault: an address for a ticket with no open question drew an empty page. It now says so and keeps the closed chat readable.

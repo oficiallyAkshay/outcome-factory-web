@@ -8,7 +8,10 @@ import { shareIcon } from '../ui/icons.js';
 export const stepMark = (mark, ring = null) => markHtml({ proof: mark }, ring);
 
 // The Chat button at the head's top right: amber while the chat is open, lines in its bubble when a chat exists, no count.
-export const chatButtonHtml = ({ open = false, has = false }) => `<button type="button" class="lc-chatb${open ? ' on' : ''}" data-act="pchat:toggle" aria-pressed="${open}" aria-label="Chat" title="Chat">${shareIcon(has ? 'chat-lines' : 'chat', 16)}</button>`;
+export const chatButtonHtml = ({ open = false, has = false, act = 'pchat:toggle', id = '' }) => {
+  const own = id ? ` data-id="${esc(id)}"` : '';
+  return `<button type="button" class="lc-chatb${open ? ' on' : ''}" data-act="${act}"${own} aria-pressed="${open}" aria-label="Chat" title="Chat">${shareIcon(has ? 'chat-lines' : 'chat', 16)}</button>`;
+};
 export const headHtml = ({ mark, ring = null, title, icon = null, n = null, chat = null }) => {
   const num = n != null ? `<span class="lc-n">Proof ${esc(n)}</span>` : '';
   return `<span class="lc-h${chat ? ' lc-hc' : ''}">${icon ?? stepMark(mark, ring)}<span>${num}<b>${esc(title)}</b></span>${chat ? chatButtonHtml(chat) : ''}</span>`;

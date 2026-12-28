@@ -16,6 +16,7 @@ import { ticketPageHtml, ticketModalHtml, sheetHtml } from './views/sheet.js';
 import { paneHtml, paneOn } from './views/pane.js';
 import { needsHtml, askNodeHtml } from './views/question.js';
 import { initCard } from './model/page-card.js';
+const notNowOf = vm => notNowHtml(notNowList(S.preview, vm.detail, { on: settings()['cards.commands'] === true }));
 const pcardOf = id => ({ st: S.pcard[id] ?? initCard(), else: !!S.pcardElse[id], split: S.split });
 import { graphHtml, graphLoadingHtml } from './views/graph-chrome.js';
 import { rowOf } from './model/lanes.js';
@@ -59,7 +60,10 @@ import { flipCheck } from './card/steps.js';
 import { refreshCells } from './slot-cells.js';
 import { wakeScribble } from './card/scribble.js';
 import { wakeTicks } from './card/hover.js';
+import { settings } from './model/owner-settings.js';
 import { drawWires } from './card/wires.js';
+import { notNowHtml } from './views/not-now.js';
+import { notNowList } from './model/not-now.js';
 
 const native = inApp();
 // What the open documents look like, so an open question box is drawn again when one opens, loads or is saved.
@@ -176,7 +180,7 @@ function drawPage() {
   let html = null; // what the view says, written once below, only when it differs from the last write
   if (S.r.view === 'outcomes') html = outcomesHtml(vm);
   else if (S.r.view === 'ticket') html = vm.loaded ? ticketPageHtml(vm.detail[S.r.ticket], { id: S.r.ticket, t: vm.byId[S.r.ticket], now: vm.now, ctx: vm.sheetCtx, note: S.note, why: vm.why[S.r.ticket], redo: S.redo ?? {}, ci: vm.ci?.[S.r.ticket] ?? null, api: base(), docs: S.docs, play: S.play, preview: S.preview, render: paneOn(globalThis.location?.search) ? paneHtml : sheetHtml }) : loadingHtml();
-  else if (S.r.view === 'needs') html = !vm.loaded ? loadingHtml() : needsHtml(vm.asks, { sel: S.r.ticket, detail: vm.detail, pick: pickOf(S.r.ticket), draft: S.draft[S.r.ticket] ?? '', note: !!S.noteOpen[S.r.ticket], sent: S.sent?.id === S.r.ticket ? S.sent : null, answered: vm.answered, api: base(), now: vm.now, copied: S.copied, browse: vm.openIds, docs: S.docs, tabs: S.roundTab, attach: attachView(), mic: micFor('p-ans'), preview: S.preview, fcard: S.fcard, pcard: pcardOf(S.r.ticket), chat: chatOf });
+  else if (S.r.view === 'needs') html = !vm.loaded ? loadingHtml() : needsHtml(vm.asks, { sel: S.r.ticket, detail: vm.detail, pick: pickOf(S.r.ticket), draft: S.draft[S.r.ticket] ?? '', note: !!S.noteOpen[S.r.ticket], sent: S.sent?.id === S.r.ticket ? S.sent : null, answered: vm.answered, api: base(), now: vm.now, copied: S.copied, browse: vm.openIds, docs: S.docs, tabs: S.roundTab, attach: attachView(), mic: micFor('p-ans'), preview: S.preview, fcard: S.fcard, pcard: pcardOf(S.r.ticket), notNow: notNowOf(vm), chat: chatOf });
   else if (S.r.view === 'home') html = homePage(vm);
   else if (S.r.view === 'graph') html = outs ? graphHtml(vm.graph, graphOpts(vm)) + graphSideHtml(vm) : graphLoadingHtml();
   else if (S.r.view === 'learning') html = S.missing.has('lessons') ? tooOldHtml('lessons', S.engine) : learningHtml(vm.lessons, { sel: S.lesson, now: vm.now, tab: S.ltab, scope: S.lscope, edit: S.ledit, msg: S.lmsg, busy: S.lbusy, run: runOf });
@@ -257,7 +261,7 @@ export function outcomeBody(o, tab, ticket, vm = viewModel(), side = false) {
   } else if (tab === 'needs') { // what this outcome asks you, answered here
     const owned = ownedIds(o, vm.outById), mine = vm.ownAsks(o); // the outcome's own question is one of them
     const sel = ticket ?? (side && vm.paneAsks(o).some(a => a.t.id === S.gq) ? S.gq : mine.find(a => !vm.answered.some(x => x.id === a.t.id))?.t.id);
-    body = `<div class="body onds">${needsHtml(mine, { rail: !side, sel, detail: vm.detail, pick: pickOf(sel), draft: S.draft[sel] ?? '', note: !!S.noteOpen[sel], sent: S.sent?.id === sel ? S.sent : null, answered: vm.answered.filter(x => owned.has(x.id)), link: id => makeHash({ view: 'outcomes', id: o.id, tab: 'needs', ticket: id }), api: base(), now, copied: S.copied, browse: vm.openIds, docs: S.docs, tabs: S.roundTab, attach: attachView(), mic: micFor('p-ans'), preview: S.preview, fcard: S.fcard, pcard: pcardOf(sel), chat: chatOf })}</div>`;
+    body = `<div class="body onds">${needsHtml(mine, { rail: !side, sel, detail: vm.detail, pick: pickOf(sel), draft: S.draft[sel] ?? '', note: !!S.noteOpen[sel], sent: S.sent?.id === sel ? S.sent : null, answered: vm.answered.filter(x => owned.has(x.id)), link: id => makeHash({ view: 'outcomes', id: o.id, tab: 'needs', ticket: id }), api: base(), now, copied: S.copied, browse: vm.openIds, docs: S.docs, tabs: S.roundTab, attach: attachView(), mic: micFor('p-ans'), preview: S.preview, fcard: S.fcard, pcard: pcardOf(sel), notNow: notNowOf(vm), chat: chatOf })}</div>`;
   } else if (tab === 'chat') body = chatHtml(o); // a fresh agent session on the outcome; web/chat.js mounts it after the draw
   else if (tab === 'activity') {
     const details = Object.fromEntries(o.kids.map(k => [k.id, vm.detail[k.id]]));

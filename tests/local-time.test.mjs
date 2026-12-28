@@ -2,7 +2,7 @@ process.env.TZ = 'America/New_York'; // before any Date is made: the reader's ow
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeDom } from './helpers/dom.mjs';
-import { localTimes, localHtml } from '../web/model/local-time.js';
+import { localTimes, localHtml, localClock, engineTime } from '../web/model/local-time.js';
 import { cellRows, drawCells } from '../web/slot-cells.js';
 
 const NOW = new Date('2026-12-28T17:40:00Z'), say = s => localTimes(s, NOW);
@@ -43,4 +43,23 @@ test("the header's list of cells and its hovers show no UTC", () => {
     const all = host.textContent + host.querySelectorAll('.tb-cell').map(c => c.title).join(' ');
     assert.doesNotMatch(all, /UTC/); assert.match(all, /until Dec 28, 12:56 PM: at capacity/); assert.match(all, /3:59 PM/);
   } finally { globalThis.document = old; }
+});
+
+test("a time in the engine's words is read in both forms: UTC, and the engine's own zone", () => {
+  const at = (words, now = +NOW) => { const t = engineTime(words, 'at ', now); return t == null ? null : new Date(t).toISOString().slice(0, 16); };
+  assert.equal(at('at 2026-12-29 17:14 UTC'), '2026-12-29T17:14');
+  assert.equal(at('at 2026-12-29 17:14'), '2026-12-29T17:14', 'a date with no zone word is UTC');
+  assert.equal(at('at 18:14 UTC'), '2026-12-28T18:14');
+  assert.equal(at('at 12:14 PM on 29 Dec'), '2026-12-29T17:14');
+  assert.equal(at('at 1:14 PM.'), '2026-12-28T18:14', 'no day: today');
+  assert.equal(at('at 12:05 AM on 2 Jan 2027'), '2027-01-02T05:05');
+  assert.equal(at('at 12:05 PM on 1 Jul'), '2026-07-01T16:05', 'summer time');
+  assert.equal(at('at 11:50 PM', Date.parse('2026-12-29T05:05:00Z')), '2026-12-29T04:50', 'written before midnight, read after it');
+  assert.equal(at('at 00:10 UTC', Date.parse('2026-12-28T23:00:00Z')), '2026-12-29T00:10', 'an older engine past its midnight');
+  for (const words of ['at 17:14', 'at noon', 'at 12:14', '', null]) assert.equal(at(words), null, String(words));
+});
+
+test('a time the page words itself is in the same style, with the day when it is not today', () => {
+  assert.equal(localClock(Date.parse('2026-12-28T17:56:00Z'), NOW), '12:56 PM');
+  assert.equal(localClock(Date.parse('2026-12-29T17:56:00Z'), NOW), 'Dec 29, 12:56 PM');
 });

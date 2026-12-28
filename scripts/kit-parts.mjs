@@ -33,7 +33,7 @@ export const PARTS = [
   { id: 'step-panel', kind: 'panel', name: 'Step panel', pic: '.oc-tk-tip', owns: re('lx|lx-(?!pk)[a-z0-9-]+|tall|cur|bg|none|miss') },
   { id: 'pick-panel', kind: 'panel', name: 'Pick panel', pic: '.lx-pk', owns: re('lx-pk(-[a-z]+)*|image|video|doc|text') },
   { id: 'proof-chart', kind: 'chart', name: 'Proof chart', pic: '.pc-host', owns: re('pc-[a-z]+|lx-c|lx-cd|lx-ch|lx-ct2|lx-cx|lx-axis|lx-bar|lx-days|lx-duel|lx-ends|lx-it') },
-  { id: 'question', kind: 'panel', name: 'Question and answer', pic: '.qdoc', owns: re('q[a-z]*|pg[a-z]+|qsec|qans|qbody|qtext|qnode|qprev|qmore|qasked|qft|qmic|qpics|qnote|qcmd|qcmds|qcode|qcopy|qscroll|qnav|qstep|qtools|qsubmit|qvid|qm|qd|qopts|ql|qx|qadd|qbox|msg|answer|ganswer|npos|pcount|listen|bars|opts|rq') },
+  { id: 'question', kind: 'panel', name: 'Question and answer', pic: '.qdoc', owns: re('q[a-z]*|pg[a-z]+|qsec|qans|qbody|qtext|qnode|qprev|qmore|qasked|qft|qmic|qpics|qnote|qcmd|qcmds|qcode|qcopy|cv|del|hid|cvsum|cvc|cvm|cvparts|cvf|cvh|cvn|cvb|cvr|cvs|cvt|tk|ts|tn|tc|qscroll|qnav|qstep|qtools|qsubmit|qvid|qm|qd|qopts|ql|qx|qadd|qbox|msg|answer|ganswer|npos|pcount|listen|bars|opts|rq') },
   { id: 'attachment', kind: 'row', name: 'Attachment and voice note', pic: '.atchip', owns: re('at[a-z]+|pdf|new|vn|vrec|pft|vrow|vplay|vwave|vtime|vtr|vgrow|vdot|soon|athead|atmsg|attool|attb') },
   // ---- screens ----
   { id: 'home-view', kind: 'screen', name: 'Home view', pic: '.wshome', owns: re('wshome|hbg|hglow|hhero|htitle|hsub|hpulse|hcta|hl|hgrip|hx[a-z-]*|signs|units|lit|ug-hchip|hold|undated|area|was|moved|bent|use|try|zoom|pan|drag|tbtn|home|gl|now|will|stopped|running|wait') },

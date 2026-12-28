@@ -64,6 +64,7 @@ export function installDemo({ mix = false } = {}) {
   const k60 = (o) => add({ outcome: 'OF-60', parent: 'OF-60', repo: 'habit-app', lane: 'main', ...o });
   k60({ id: 'OF-61', title: 'Build the habit list and check-in screen', stage: 'done', rank: 70, updated: ago(17 * HOUR) });
   k60({ id: 'OF-62', title: 'Choose the widget design', stage: 'waiting', rank: 69, blockers: ['OF-61'], updated: ago(2 * HOUR) });
+  k60({ id: 'OF-67', title: 'Let the nightly job reach the repository', stage: 'waiting', rank: 71, updated: ago(1 * HOUR) });
   k60({ id: 'OF-63', title: 'Build the widget', stage: 'ready', rank: 68, blockers: ['OF-62'], updated: ago(17 * HOUR) });
   k60({ id: 'OF-64', title: 'Sync check-ins between app and widget', stage: 'new', rank: 67, blockers: ['OF-63'], updated: ago(17 * HOUR) });
   k60({ id: 'OF-65', title: 'Add streak reminders', stage: 'new', rank: 66, blockers: ['OF-64'], updated: ago(17 * HOUR) });
@@ -215,6 +216,19 @@ export function installDemo({ mix = false } = {}) {
       { name: 'Work left to ship', values: { A: '1 day', B: 'half a day', C: '1 day' } },
     ],
   }, ago(2 * HOUR), 1);
+
+  entry('OF-67', 'question', { text: 'Let this change go out?', body: 'The nightly job now reads the list of habits from the shared store and sends a reminder when a streak is at risk. Two files change. One line was hidden because it looks like a key.',
+    choices: ['Let it go out', 'Hold it', 'Ask me again tomorrow'], suggestion: 'A',
+    code: [
+      { name: 'jobs/remind.js', lines: [
+        { s: ' ', x: "import { habits } from '../store.js';" }, { s: ' ', x: '' },
+        { s: '-', x: 'const at = 20;' }, { s: '+', x: 'const at = Number(process.env.REMIND_HOUR ?? 20);' },
+        { s: ' ', x: 'export async function run(now) {' }, { s: '-', x: '  const list = await habits.all();' },
+        { s: '+', x: '  // only streaks that end tonight' }, { s: '+', x: "  const list = await habits.where({ risk: 'tonight' });" },
+        { s: '+', x: '  for (const h of list) await send(h.owner, `Keep your ${h.days} day streak`);' }, { hidden: 1, why: 'it looks like a key' },
+        { s: ' ', x: '  return list.length;' }, { s: ' ', x: '}' } ] },
+      { name: 'config/reminders.json', lines: [ { s: ' ', x: '{' }, { s: '+', x: '  "remind": { "hour": 20, "retries": 3 },' }, { s: '+', x: '  "quiet": true' }, { s: ' ', x: '}' } ] },
+    ] }, ago(1 * HOUR), 1);
 
   // OF-53: a plan sent back once and asked again as v2, with its build notes (the engine versions each plan file).
   const PLAN = 'cache-plan.md', md = { type: 'text/markdown', title: 'How the site caches fonts and styles' };

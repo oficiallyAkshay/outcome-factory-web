@@ -1,0 +1,25 @@
+/* The code viewer of a question: one folded row, then one part for each file (OSS-9689). Surface steps and hairlines, no shadow. */
+.cv { margin:var(--s3) 0 0; border:1px solid var(--line2); border-radius:var(--r); background:var(--surf); overflow:hidden }
+.cvsum { display:flex; align-items:center; gap:var(--s2); min-height:var(--h-lg); padding:0 var(--s3); cursor:pointer; list-style:none; font-size:var(--t3); color:var(--text) }
+.cvsum::-webkit-details-marker { display:none }
+.cvsum:hover { background:var(--hover) }
+.cvsum:focus-visible { outline:2px solid var(--acc); outline-offset:-2px }
+.cvc { width:6px; height:6px; border-right:1.5px solid var(--muted); border-bottom:1.5px solid var(--muted); transform:rotate(-45deg); transition:transform var(--dur) var(--ease); flex:none; margin:0 var(--s1) 0 var(--s1) }
+.cv[open] .cvc { transform:rotate(45deg) }
+.cvsum b { font-weight:var(--w-semi) }
+.cvm { color:var(--muted); font-size:var(--t4) }
+.cvparts { max-height:272px; overflow:auto; border-top:1px solid var(--line) }
+.cvf + .cvf { border-top:1px solid var(--line) }
+.cvh { position:sticky; top:0; z-index:var(--z-base); display:flex; justify-content:space-between; gap:var(--s3); margin:0; padding:var(--s2) var(--s3); background:var(--surf2); border-bottom:1px solid var(--line); font:var(--w-med) var(--t4) var(--mono); color:var(--dim) }
+.cvh small { color:var(--muted); font:inherit; white-space:nowrap }
+.cvb { overflow-x:auto; padding:var(--s1) 0; background:var(--win); font:var(--t4) var(--mono); line-height:1.55 }
+.cvb:focus-visible { outline:2px solid var(--acc); outline-offset:-2px }
+.cvr { display:flex; min-width:max-content }
+.cvs { flex:none; width:28px; text-align:center; color:var(--faint); user-select:none }
+.cvt { white-space:pre; color:var(--text); padding-right:var(--s3); font:inherit }
+.cvr.add { background:var(--ok-wash) } .cvr.add .cvs { color:var(--ok) }
+.cvr.del { background:var(--bad-wash) } .cvr.del .cvs { color:var(--bad-text) }
+.cvr.hid { background:var(--surf2); font-family:var(--ui); color:var(--muted) } .cvr.hid .cvt { font-style:italic; padding:var(--s1) var(--s3) var(--s1) 0 }
+.cvt i { font-style:normal }
+.tk { color:var(--info) } .ts { color:var(--ok) } .tn { color:var(--acc-pale) } .tc { color:var(--faint) }
+@media (max-width:640px) { .cvparts { max-height:260px } .cvm { white-space:normal } }

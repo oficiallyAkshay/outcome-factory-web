@@ -1,6 +1,7 @@
 // The one chat panel's mount. mountPanel(el, kind, id) reads everything else from the kind's contract (model/chatpanel.js):
 //   contract.history()            -> messages [{ id, from: 'owner' | 'agent', text, action? }]
-//   contract.send({ text, signal }) -> the reply: a string, or an async iterable of text pieces (a reply on its way)
+//   contract.send({ text, signal }) -> the reply: a string, or an async iterable (a reply on its way) of text pieces or of the reply's
+//                                    AI SDK message parts so far (replyParts of the vendored chat reads the engine's stream that way)
 //   contract.act(action)          -> the press of an action a reply carries
 //   contract.press(event)         -> optional: the start and the end of a press go to the engine
 //   contract.words, contract.closed -> optional
@@ -8,6 +9,14 @@
 // moves to another object it shows only that object's chat; the first object's reply is there when the panel comes back.
 import { chatPanelHtml } from './views/chatpanel.js';
 import { PANEL_VERSION, contractOf, makePresses, makeStore, stateOf } from './model/chatpanel.js';
+
+// The vendored chat module (the AI SDK and AI Elements parts): loaded on first use with its styles. A page that has loaded it draws at once.
+let lib = null, loading = null;
+export const panelLib = (doc = globalThis.document) => loading ??= (async () => {
+  if (doc?.head?.append) doc.head.append(Object.assign(doc.createElement('link'), { rel: 'stylesheet', href: new URL('./vendor/chat/chat.css', import.meta.url).href }));
+  lib = await import('./vendor/chat/chat.js');
+  return lib;
+})().catch(e => { loading = null; throw e; });
 
 export const store = makeStore();
 export const presses = makePresses();
@@ -18,6 +27,7 @@ const report = (contract, kind, id, event, extra) => {
 };
 
 export function mountPanel(el, kind, id, { now = Date.now } = {}) {
+  if (!lib) { let off = () => {}, gone = false; panelLib().then(() => { if (!gone) off = mountPanel(el, kind, id, { now }); }).catch(() => { if (!gone) el.innerHTML = '<p class="cp-status" role="alert">The chat could not load. Open it again to retry.</p>'; }); return () => { gone = true; off(); }; }
   const contract = contractOf(kind, id);
   if (!contract) { el.innerHTML = '<p class="cp-status" role="alert">This chat has no contract.</p>'; return () => {}; }
   const chat = store.get(kind, id);
@@ -26,7 +36,7 @@ export function mountPanel(el, kind, id, { now = Date.now } = {}) {
   const draw = () => {
     if (!live) return;
     const t = el.querySelector?.('[data-cp-text]'), had = t && el.ownerDocument?.activeElement === t ? [t.selectionStart, t.selectionEnd] : null;
-    el.innerHTML = chatPanelHtml(kind, id, { ...chat, closed: chat.closed || !!contract.closed }, { words: contract.words, above: contract.above?.(chat) ?? '' });
+    el.innerHTML = chatPanelHtml(lib, kind, id, { ...chat, closed: chat.closed || !!contract.closed }, { words: contract.words, above: contract.above?.(chat) ?? '' });
     if (had) { const n = el.querySelector('[data-cp-text]'); n?.focus(); try { n?.setSelectionRange(had[0], had[1]); } catch { /* a field with no caret */ } }
   };
   const redraw = () => draw();
@@ -45,7 +55,8 @@ export function mountPanel(el, kind, id, { now = Date.now } = {}) {
       if (typeof out === 'string') reply.text = out;
       else for await (const piece of out) {
         if (chat.phase !== 'replying') { chat.phase = 'replying'; if (!chat.messages.includes(reply)) chat.messages.push(reply); }
-        reply.text += piece; redraw();
+        if (typeof piece === 'string') reply.text += piece; else { reply.parts = piece; reply.text = piece.filter(x => x.type === 'text').map(x => x.text).join(''); }
+        redraw();
         if (ac.signal.aborted) break;
       }
       if (!chat.messages.includes(reply)) chat.messages.push(reply);

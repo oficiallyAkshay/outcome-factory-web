@@ -703,3 +703,8 @@
 button.sn:hover { color:var(--text) } button.sn:focus-visible { outline:2px solid var(--text); outline-offset:-2px }
 .sn.edit { padding:0; border:1px solid var(--acc); border-radius:var(--r-sm) } .sn-in { display:block; box-sizing:border-box; width:100%; min-height:48px; padding:var(--s1) var(--s2); resize:none; border:0; outline:0; background:transparent; color:var(--muted); font:inherit; font-size:var(--t3); line-height:1.4 }
 .sn-err { margin:0; padding:var(--s1) var(--s2); border-top:1px solid var(--line2); color:var(--text); font-size:var(--t4); line-height:1.4; overflow-wrap:anywhere }
+/* The npm setup card (model/npm-card.js): its steps are a row list marked with the ticket cell; the rest are the question's own parts. */
+.qnpm { display:grid; gap:var(--s3); margin-top:var(--s3) } .qnpm .qd, .qnpm .qcmds, .qnpm .st-card { margin:0 }
+.qsteps { margin:0; padding:0; list-style:none; display:grid; gap:var(--s2) }
+.qstep { display:grid; grid-template-columns:18px minmax(0,1fr) auto; gap:var(--s2); align-items:center; font-size:var(--t4) } .qstep span:last-child { color:var(--muted) }
+.qwhere { color:var(--dim) } .qft .qghost { visibility:hidden; min-width:var(--h-btn) }

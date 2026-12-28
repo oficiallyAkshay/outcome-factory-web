@@ -22,10 +22,12 @@ async function browser() {
   let n = 0; const wait = new Map();
   sock.onmessage = e => { const m = JSON.parse(e.data); wait.get(m.id)?.(m); wait.delete(m.id); };
   const send = (method, params = {}, sessionId) => new Promise(r => { const id = ++n; wait.set(id, r); sock.send(JSON.stringify({ id, method, params, sessionId })); });
-  const tab = async (url, width = 1440) => {
+  const tab = async (url, width = 1440, phone = false) => {
     const { result: { targetId } } = await send('Target.createTarget', { url: 'about:blank' });
     const { result: { sessionId } } = await send('Target.attachToTarget', { targetId, flatten: true });
-    await send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false }, sessionId);
+    await send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: phone }, sessionId);
+    if (phone) await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 }, sessionId); // a phone: touch, no hover (the card puts the setup away)
+
     await send('Page.navigate', { url }, sessionId);
     const evalIn = async expr => (r => r.result?.result?.value ?? (r.result?.exceptionDetails ? console.error(JSON.stringify(r.result.exceptionDetails.exception?.description)) : undefined))(await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true }, sessionId));
     // Wait until the expression is truthy (the page changes by itself), else fail with what it last said.
@@ -83,15 +85,19 @@ test('a step that fails once shows as failed, and Try again finishes the setup',
   } finally { await b.close(); await sim.close(); }
 });
 
-test('at 390 px the whole setup runs too, and with the setting off the same question still takes an answer', { skip, timeout: 120000 }, async () => {
+test('at 390 px a phone is told to use the Mac and then shows the finished card, and with the setting off the same question still takes an answer', { skip, timeout: 120000 }, async () => {
   const sim = await startSim(), b = await browser();
   try {
-    const pg = await b.tab(sim.url, 390);
-    await pg.until(press('Set up npm'), 'the Set up npm button at 390 px');
+    const touch = await b.tab(sim.url, 390, true);
+    await touch.until(`document.body.innerText.includes('Open this question on the Mac to set up npm.')`, 'a phone is told to open the question on the Mac');
+    assert.equal(await touch.evalIn(`!![...document.querySelectorAll('.qadd')].find(x => x.textContent.includes('Set up npm'))`), false, 'a phone has no Set up npm button');
+    const pg = await b.tab(sim.url);
+    await pg.until(press('Set up npm'), 'the Set up npm button');
     await pg.until(cardIs('approve'), 'the card asks to approve');
     await approveOn(b, sim);
-    await pg.until(cardIs('done'), 'the card says done at 390 px');
-    await pg.close();
+    await pg.until(cardIs('done'), 'the card says done');
+    await touch.until(cardIs('done') + ` && !document.body.innerText.includes('Open this question on the Mac')`, 'the phone shows the finished card at 390 px');
+    await touch.close(); await pg.close();
   } finally { await b.close(); await sim.close(); }
   const off = await startSim({ setting: false }), b2 = await browser();
   try {

@@ -1,3 +1,4 @@
+process.env.TZ = 'America/New_York'; // the reader's own zone in these tests
 // The markup of the step panel's charts (web/card/proof-chart.js chartHtml): the chart stands in data-pc with no clock in it, the host
 // is the page's own island (data-own, so a redraw keeps the drawing), and cells, bars and lists are whole before any library loads.
 import test from 'node:test';

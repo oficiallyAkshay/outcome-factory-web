@@ -48,5 +48,5 @@ export function loosens(was, now) {
   if (was.window && 'window' in now && (!now.window || spanMs(now.window) < spanMs(was.window))) out.window = true;
   return out;
 }
-// The step panel's Proof tab words a clock in Eastern too (card/step-edits.js, model/step-panel.js).
-export { toEastern } from './proof-draft.js';
+// The step panel's Proof tab words a clock in the reader's own time zone too (card/step-edits.js, model/step-panel.js).
+export { toLocal } from './proof-draft.js';

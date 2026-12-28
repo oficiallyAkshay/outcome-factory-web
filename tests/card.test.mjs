@@ -1,3 +1,4 @@
+process.env.TZ = 'America/New_York'; // the reader's own zone in these tests
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { outcomes as engineOutcomes } from '../web/model/outcomes.js';
@@ -194,7 +195,7 @@ test('a cell hover says the ticket and its live time per state, then the title, 
   assert.match(tip('y'), /data-mode="ago"><\/span>/);
   assert.match(tip('y'), /Click to answer/);
   assert.doesNotMatch(html, /\d+ m(in)? ago/, 'no relative time in the markup');
-  assert.match(tip('o'), /Starts when r is done/);
+  assert.match(tip('o'), /Waits on <b[^>]*>r<\/b>/);
   assert.match(tip('d'), /Dec 2, 3:42 pm/);
   assert.match(tip('d'), /class="n">D</, 'title follows the time');
 });
@@ -312,8 +313,8 @@ test('a to-do ticket that waits on another ticket keeps its place in line and sa
   const ts = [T('P', null, 'ready', { body: 'Done when\n- a\n' }), T('run', 'P', 'running', { line: 1 }), T('b', 'P', 'ready', { line: 1, blockers: ['run'], rank: 9 }), T('f', 'P', 'ready', { line: 1, rank: 1 })];
   const by = byOf(ts), cs = Object.fromEntries(cardModel(by.P, by, { place: { f: 2, b: 5 } }).lines[0].cells.map(c => [c.id, c]));
   assert.equal(cs.b.place, 5); assert.equal(cs.b.after, 'run'); assert.equal(cs.f.place, 2, 'the queue place, not a local count');
-  assert.match(cardHtml(cardModel(by.P, by, { place: { b: 5 } })), /data-tk="b"[^>]*>5<span class="oc-tip">[\s\S]*?#5 in line[\s\S]*?Starts when run is done/);
-  assert.match(cardHtml(cardModel(by.P, by)), /data-tk="b"[^>]*><span class="oc-tip">[\s\S]*?Not yet[\s\S]*?Starts when run is done/, 'no place from the order: Not yet');
+  assert.match(cardHtml(cardModel(by.P, by, { place: { b: 5 } })), /data-tk="b"[^>]*>5<span class="oc-tip">[\s\S]*?#5 in line[\s\S]*?Waits on <b[^>]*>run<\/b>/);
+  assert.match(cardHtml(cardModel(by.P, by)), /data-tk="b"[^>]*><span class="oc-tip">[\s\S]*?Not yet[\s\S]*?Waits on <b[^>]*>run<\/b>/, 'no place from the order: Not yet');
 });
 
 test('a ticket that waits on a ticket of another outcome is blocked until that one is done', () => {
@@ -601,6 +602,11 @@ test('under its title a card says how many lines wait for proof, how many are no
   assert.equal(card([plain, waiting, { proof, typedProof: tp('not met'), nextCheck: null }, met]),
     '<div class="oc-pw">2 of 4 lines wait for proof · <b>1 not met</b> · next check Dec 18, 5:35 AM</div>', 'one not met: its count in red');
   assert.equal(card([{ proof, typedProof: tp('waiting') }, plain]), '<div class="oc-pw">1 of 2 lines waits for proof</div>', 'no check due: no time');
+  const placed = (hereLine, recs) => { const body = 'Done when\n- Line 1\n'; const by = byOf([T('P', null, 'ready', { body, hereLine, lines: recs })]); return cardHtml(cardModel(by.P, by)).match(/<div class="oc-pw">[\s\S]*?<\/div>/)?.[0] ?? null; };
+  const wl = [{ line: 1, text: 'Line 1', proof, typedProof: tp('waiting') }];
+  assert.equal(placed({ job: 'proof-check', place: 3 }, wl), '<div class="oc-pw">1 of 1 lines waits for proof · Proof check is #3 in line</div>', 'a proof check in line says its place');
+  assert.equal(placed({ job: 'review', place: 3 }, wl), '<div class="oc-pw">1 of 1 lines waits for proof</div>', 'a review place is not a proof check place');
+  assert.equal(placed(undefined, wl), '<div class="oc-pw">1 of 1 lines waits for proof</div>', 'no field: as before');
   assert.equal(card([plain, met, met]), null, 'all proof lines met: no line');
   assert.equal(card([plain, { state: 'met' }]), null, 'no line needs proof: no line');
   assert.match(readFileSync(new URL('../web/card.css', import.meta.url), 'utf8'), /\.oc-pw b \{ color:var\(--bad-text\)/, 'the not met count is red');

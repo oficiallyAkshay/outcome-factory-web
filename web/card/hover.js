@@ -11,6 +11,7 @@ import { pickOf } from '../model/pick.js';
 import { base } from '../core/api.js';
 import { morph } from '../core/morph.js';
 import { fillTimes } from '../core/mount.js';
+import { localHtml } from '../model/local-time.js';
 import { ticker } from './tick.js';
 import { rotateSteps } from './steps.js';
 import { wakeScribble } from './scribble.js';
@@ -71,7 +72,8 @@ const LINE = '.oc-row[data-line], .dw-r[data-line]';
 // which gives it back when the control is ready again, so a keyboard user stays on Check now.
 const drawn = new WeakMap(), edited = new WeakSet();
 let drawing = false;
-function draw(box, html, edit = false) {
+function draw(box, raw, edit = false) {
+  const html = localHtml(raw);
   if (drawn.get(box) === html) return;
   const a = document.activeElement, had = box.contains(a) ? (a === box ? box.dataset.back ?? '' : a.dataset?.act ?? '') : null;
   drawing = true;
@@ -110,6 +112,11 @@ const TIP_REST_MS = 350;
 const beside = tk => { const c = tk.closest('.oc, .oc-pop, .dwl')?.getBoundingClientRect(); return !c || Math.max(innerWidth - 8 - c.right - 12, c.left - 12 - 8) >= 260; };
 const TIPPED = `.oc-tk[data-tk], .oc-row[data-why], ${LINE}, .oc-kid[data-why]`;
 const NEAR = `.oc-tk, .oc-row[data-why], ${LINE}, .oc-kid[data-why]`;
+// A cell's hover is written inside the cell's own link, where a link cannot sit: a <b data-href> of it becomes a link in the box. A ticket opens
+// as a card's cell does; a web address opens in the browser.
+export const tipLinks = html => html.replace(/<b data-href="([^"]*)"(?: data-tk="([^"]*)")?>([^<]*)<\/b>/g, (_, href, tk, text) => `<a class="tip-go" href="${href}"${tk ? ` data-oc-go data-tk="${tk}"` : ' target="_blank" rel="noopener"'}>${text}</a>`);
+// A box that holds something to press stays while the pointer goes to it.
+const STAYS = '.oc-lt, .oc-go';
 function cellTips() {
   let box = null, src = null, shut = 0, rest = 0;
   const pinned = () => !!box?.classList.contains('editing');
@@ -146,7 +153,9 @@ function cellTips() {
       if (c) return c;
     }
     const t = tk.querySelector(':scope > .oc-tip');
-    return t ? { html: (fillTimes(tk), t.innerHTML), lt: false } : null;
+    if (!t) return null;
+    const html = tipLinks((fillTimes(tk), t.innerHTML));
+    return { html, lt: false, go: html.includes('class="tip-go"') };
   };
   // The tick shuts a card nothing holds, but not inside a pause the pointer is given: on its way from the line to the card (to Check
   // now) it crosses the gap between them, and resting on the next line it waits for the switch. Those timers end the pause themselves.
@@ -172,7 +181,7 @@ function cellTips() {
   };
   const show = tk => {
     const c = content(tk); if (!c) return;
-    ticker.wake(); src = tk; box = document.createElement('div'); box.className = `oc-tip oc-tk-tip${c.lt ? ' oc-lt lx' : ''}`; box.setAttribute('role', 'tooltip'); draw(box, c.html, c.edit); document.body.append(box);
+    ticker.wake(); src = tk; box = document.createElement('div'); box.className = `oc-tip oc-tk-tip${c.lt ? ' oc-lt lx' : c.go ? ' oc-go' : ''}`; box.setAttribute('role', 'tooltip'); draw(box, c.html, c.edit); document.body.append(box);
     if (c.n != null) { box.dataset.of = c.of ?? ''; box.dataset.n = c.n; }
     tall();
     const host = tk.closest('.oc, .oc-pop, .dwl') ?? tk, at = (w = box.offsetWidth) => tipPlace(tk.getBoundingClientRect(), host.getBoundingClientRect(), { width: w, height: box.offsetHeight }, { width: innerWidth, height: innerHeight });
@@ -191,14 +200,14 @@ function cellTips() {
     const tk = e.target.closest?.(TIPPED);
     if (!tk) {
       if (!box) { clearTimeout(rest); rest = 0; }
-      if (src && !e.target.closest?.(NEAR)) { if (box?.classList.contains('oc-lt')) { clearTimeout(shut); shut = setTimeout(hide, POP_CLOSE_MS); } else hide(); }
+      if (src && !e.target.closest?.(NEAR)) { if (box?.matches(STAYS)) { clearTimeout(shut); shut = setTimeout(hide, POP_CLOSE_MS); } else hide(); }
       return;
     }
     clearTimeout(rest); rest = 0;
     if (tk === src) { clearTimeout(shut); shut = 0; return; }
     // An open line card does not give way to what the pointer only crosses on its way to it (the row's ticket cells, the next
     // row): the pointer has to rest there.
-    if (box?.classList.contains('oc-lt')) { clearTimeout(shut); shut = 0; rest = setTimeout(() => { rest = 0; if (tk.isConnected) { hide(); show(tk); } }, TIP_REST_MS); return; }
+    if (box?.matches(STAYS)) { clearTimeout(shut); shut = 0; rest = setTimeout(() => { rest = 0; if (tk.isConnected) { hide(); show(tk); } }, TIP_REST_MS); return; }
     // A line whose card has no room beside its outcome card (a narrow window) opens it only once the pointer rests there: that card
     // lies over the outcome card's other lines, so one opened by a pointer on its way down to a later line would cover the line it aims at.
     hide(); if (tk.matches(LINE) && !beside(tk)) rest = setTimeout(() => { rest = 0; if (tk.isConnected && tk.matches(':hover')) show(tk); }, TIP_REST_MS); else show(tk);
@@ -217,7 +226,7 @@ function cellTips() {
     else if (at >= 0 && at === inBox.length - 1 && !e.shiftKey) { const page = [...document.querySelectorAll(TABBABLE)].filter(x => x === src || (!box.contains(x) && shown(x))); go(page[page.indexOf(src) + 1]); }
   }, { capture: true });
   // Esc shuts the line card first; while it edits, Esc drops the edit and the card shows the proof again.
-  on('keydown', e => { if (e.key !== 'Escape' || !box?.classList.contains('oc-lt')) return; e.stopPropagation(); if (pinned()) { editor.end(); refresh(); } else hide(); }, { capture: true });
+  on('keydown', e => { if (e.key !== 'Escape' || !box?.matches(STAYS)) return; e.stopPropagation(); if (pinned()) { editor.end(); refresh(); } else hide(); }, { capture: true });
   // Work, Proof and Timeline: a press, or the arrow keys, Home and End on a tab, change the tab; the box keeps the choice until it closes.
   const pick = (tab, focus) => { if (!box || pinned() || !tab) return; box.dataset.tab = tab; refresh(); if (focus) box.querySelector(`[data-tab="${tab}"]`)?.focus(); };
   on('click', e => { const b = e.target.closest?.('[data-tab]'); if (b && box?.contains(b)) pick(b.dataset.tab, true); });
@@ -260,7 +269,7 @@ export function attachCards(getModel) {
     { const c0 = kid.closest(HOST)?.getBoundingClientRect(); if (!kid.isConnected || !c0 || !c0.width || !c0.height) return; } // a card with no box (hidden or just redrawn) has nowhere to open beside
     unfocus(p); p._kid = kid; kid.classList.add('focus'); kid.parentElement.classList.add('focusing');
     if (!d) { document.querySelectorAll('.oc-keep').forEach(n => n.classList.remove('oc-keep')); kid.closest('.gn')?.classList.add('oc-keep'); document.body.classList.add('oc-focus'); }
-    p.innerHTML = cardHtml(m); fillTimes(p); const card = kid.closest(HOST).getBoundingClientRect(), r = kid.getBoundingClientRect();
+    p.innerHTML = localHtml(cardHtml(m)); fillTimes(p); const card = kid.closest(HOST).getBoundingClientRect(), r = kid.getBoundingClientRect();
     const x = popSpot(card, p.offsetWidth || 420, innerWidth);
     if (x == null) return keepTo(d - 1);
     p.style.left = `${x}px`; p.style.top = `${Math.max(12, Math.min(r.top - 10, innerHeight - p.offsetHeight - 12))}px`;

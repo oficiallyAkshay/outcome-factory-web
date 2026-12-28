@@ -111,9 +111,8 @@ function kidHtml(k, i, parent, now) {
   return `<div class="oc-kid${k.done ? ' all' : ''}${k.holds ? ' holds' : ''}${wait ? ' wait' : ''}" data-kid="${esc(parent)}" data-kid-id="${esc(k.id)}"${wait ? ' data-why' : ''}><a class="kl" href="${makeHash({ view: 'outcomes', id: k.id })}" data-oc-go><span class="kt">${esc(k.title)}</span>${say}${word}</a>${!k.done && k.cells?.length ? `<span class="tks">${cellsHtml(k.cells, now, KIDC, i)}</span>` : ''}${wait ? whyTip(k) : ''}</div>`;
 }
 
-const ET = { timeZone: 'America/New_York' };
-// The line under a title while lines wait for proof: the count, the ones not met in red when there are any, the next check in Eastern.
-const ET_AT = { ...ET, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' };
+// The line under a title while lines wait for proof: the count, the ones not met in red when there are any, the next check in the reader's own time zone.
+const ET_AT = { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' };
 const proofWaitHtml = p => (p ? `<div class="oc-pw">${p.n} of ${p.of} lines ${p.n === 1 ? 'waits' : 'wait'} for proof${p.bad ? ` · <b>${p.bad} not met</b>` : ''}${p.next ? ` · next check ${new Date(p.next).toLocaleString('en-US', ET_AT)}` : ''}</div>` : '');
 // One line a ticket of another outcome that this card's tickets wait on: its id opens it; "Waits for your answer" when it has an open question.
 const outsideHtml = os => (os?.length ? os.map(w => `<div class="oc-out">Waits on <a href="${makeHash({ view: 'ticket', ticket: w.id })}" data-oc-go data-tk="${esc(w.id)}">${esc(w.id)}</a> ${esc(w.title)}${w.asks ? ' · <b>Waits for your answer</b>' : ''}</div>`).join('') : '');

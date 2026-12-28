@@ -129,15 +129,11 @@ export function loosenings(was, now) {
 export const FIELDS = ['target', 'window', 'trigger', 'source', 'readOn'];
 export const changesOf = (was, now) => [...FIELDS, 'measure'].filter(k => JSON.stringify(was[k] ?? null) !== JSON.stringify(now[k] ?? null)).map(k => ({ field: k, from: was[k] ?? null, to: now[k] ?? null }));
 
-// ---- Eastern time ----
-const ET = 'America/New_York';
-export function etOffset(t) {
-  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: ET, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }).formatToParts(new Date(t)).map(x => [x.type, x.value]));
-  return Math.round((Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute) - Math.floor(t / MIN) * MIN) / MIN);
-}
-// The next time after `now` that an Eastern clock time (and weekly day) falls.
+// ---- the reader's own time ----
+export const localOffset = t => -new Date(t).getTimezoneOffset(); // minutes ahead of UTC at that moment
+// The next time after `now` that a local clock time (and weekly day) falls.
 export function nextEt(at, day, now) {
-  const [h, m] = at.split(':').map(Number), off = etOffset(now) * MIN, local = now + off;
+  const [h, m] = at.split(':').map(Number), off = localOffset(now) * MIN, local = now + off;
   let t = Date.UTC(new Date(local).getUTCFullYear(), new Date(local).getUTCMonth(), new Date(local).getUTCDate(), h, m) - off;
   for (let i = 0; i < 9; i++, t += D) if (t > now && (!day || new Date(t + off).getUTCDay() === DAYS.indexOf(day))) return t;
   return t;

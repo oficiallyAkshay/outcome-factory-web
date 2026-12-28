@@ -1,3 +1,4 @@
+process.env.TZ = 'America/New_York'; // the reader's own zone in these tests
 // The step panel's charts, drawn in headless Chrome with the page's own styles (web/card/proof-chart.js): each of the eight forms draws
 // its readings, and so do one reading, none and a list the engine cut short. Pointing at a reading and the arrow keys write its value,
 // time, result and reason under the chart, never over it, and neither moves or resizes the panel. A drawn chart is drawn again only

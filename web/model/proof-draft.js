@@ -1,5 +1,5 @@
 // The draft of an edit (flat, what the controls hold), the proof it makes, and the words for a proof. Pure.
-import { etOffset, DAYS, SOURCES } from './proof-preview.js';
+import { localOffset, DAYS, SOURCES } from './proof-preview.js';
 
 // The kinds of goal he picks first. `family` = the unit family a kind uses; presets fill the controls (they stay editable).
 export const FAMILY = { yes: [], count: ['count'], percent: ['percent'], time: ['seconds', 'minutes', 'hours', 'days'], size: ['bytes'], money: ['dollars'] };
@@ -25,14 +25,14 @@ const numOf = v => { const s = String(v ?? '').trim(); return s !== '' && Number
 const hhmm = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 function shift(at, by) { const [h, m] = at.split(':').map(Number), t = h * 60 + m + by; return { at: hhmm(((t % 1440) + 1440) % 1440), day: Math.floor(t / 1440) }; }
 const dayMoved = (day, s) => (day && s ? DAYS[(DAYS.indexOf(day) + s + 7) % 7] : day);
-export const toEastern = (at, day, now) => { const r = shift(at, etOffset(now)); return { at: r.at, day: dayMoved(day, r.day) }; };
-export const toUtc = (at, day, now) => { const r = shift(at, -etOffset(now)); return { at: r.at, day: dayMoved(day, r.day) }; };
+export const toLocal = (at, day, now) => { const r = shift(at, localOffset(now)); return { at: r.at, day: dayMoved(day, r.day) }; };
+export const toUtc = (at, day, now) => { const r = shift(at, -localOffset(now)); return { at: r.at, day: dayMoved(day, r.day) }; };
 
 export function familyOf(t) { if (t === 'yes') return 'yes'; return Object.keys(FAMILY).find(f => FAMILY[f].includes(t?.unit)) ?? 'count'; }
 export function draftOf(p, now) {
   const t = p.target, w = p.window, g = p.trigger;
   const clock = 'every' in g ? 'every' : g.day ? 'weekly' : 'daily';
-  const et = g.type === 'clock' && 'at' in g ? toEastern(g.at, g.day, now) : { at: '09:00', day: 'Monday' };
+  const et = g.type === 'clock' && 'at' in g ? toLocal(g.at, g.day, now) : { at: '09:00', day: 'Monday' };
   return { family: familyOf(t), cmp: t === 'yes' ? '<=' : t.comparison, number: t === 'yes' ? '0' : str(t.number), unit: t === 'yes' ? 'count' : t.unit,
     win: !!w, wcount: str(w?.count ?? 3), wunit: w?.unit ?? 'days', wreason: str(w?.reason ?? ''), measure: str(p.measure),
     trig: g.type === 'event' ? 'event' : 'clock', clock, at: et.at, day: et.day ?? 'Monday', every: str(g.every ?? 60), eunit: g.unit ?? 'minutes', event: g.event ?? 'pr-merged', line: str(g.line),
@@ -70,15 +70,14 @@ export function sentence(p) {
 export function rhythm(g) {
   if (g.type === 'event') return EVENT_WORD[g.event];
   if ('every' in g) return `Every ${g.every}${g.unit === 'minutes' ? 'm' : g.unit === 'hours' ? 'h' : 'd'}`;
-  const e = toEastern(g.at, g.day, Date.now()), t = new Date(Date.UTC(2026, 0, 1, +e.at.slice(0, 2), +e.at.slice(3))).toLocaleTimeString('en-US', { timeZone: 'UTC', hour: 'numeric', minute: '2-digit' });
-  return `${e.day ? `${e.day}s` : 'Daily'} at ${t} ET`;
+  const e = toLocal(g.at, g.day, Date.now()), t = new Date(Date.UTC(2026, 0, 1, +e.at.slice(0, 2), +e.at.slice(3))).toLocaleTimeString('en-US', { timeZone: 'UTC', hour: 'numeric', minute: '2-digit' });
+  return `${e.day ? `${e.day}s` : 'Daily'} at ${t}`;
 }
 export const sourceLine = s => `${SOURCE_WORD[s.type] ?? s.type}${s.select ? ` \u2022 ${s.select}` : ''}`;
 // The value as the panel says it.
 
 // ---- time ----
-const Z = { timeZone: 'America/New_York' };
-export const etDay = t => new Date(t).toLocaleDateString('en-US', { ...Z, month: 'short', day: 'numeric' });
-export const etTime = t => new Date(t).toLocaleTimeString('en-US', { ...Z, hour: 'numeric', minute: '2-digit' });
+export const etDay = t => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+export const etTime = t => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 export const etAt = t => `${etDay(t)}, ${etTime(t)}`;
 export const SOURCE_FIELDS = type => { const s = SOURCES[type]; return s ? [...(s.scope ? [s.scope[0]] : []), ...s.fields, ...(s.select ? ['select'] : [])] : []; };

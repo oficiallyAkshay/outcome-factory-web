@@ -770,10 +770,8 @@ final class Faults {
     self.limits = limits; self.sharing = sharing; self.make = make; self.send = send
   }
 
-  /// What the person is told (FaultNotice), once per launch; whether the watcher outcome is live (the notice's second
-  /// sentence); and how the one report they tap Send for goes out, with usage sharing left off.
+  /// What the person is told (FaultNotice), once per launch; and how the one report they tap Send for goes out, with usage sharing left off.
   var tell: (FaultNotice) -> Void = { _ in }
-  var watcherLive: () -> Bool = { false }
   var sendAsked: ([String: Any]) -> Void = { _ in }
   private(set) var told = false
   private var held: (key: String, event: [String: Any])?
@@ -799,7 +797,7 @@ final class Faults {
     guard on else { held = (key, e); tell(.ask(FaultNotice.ask)); return nil }
     sent.insert(key)
     send(e)
-    if seen { tell(.reported(watcherLive() ? FaultNotice.fixing : FaultNotice.reported)) }
+    if seen { tell(.reported(FaultNotice.reported)) }
     return e
   }
 
@@ -831,12 +829,11 @@ enum GuideStart {
 }
 
 /// What the person is told after a fault they saw: a hard crash (on the next launch), an engine crash, an error on
-/// screen. The second sentence waits for the watcher outcome to be live (the faults.watcherLive setting).
+/// screen.
 enum FaultNotice: Equatable {
   case reported(String), ask(String)
   static let seen = ["crash", "engine_crash", "shown"]
   static let reported = "Something went wrong. We've reported it."
-  static let fixing = "Something went wrong. We've reported it, and our own Outcome Factory is already working on a fix. Updates install on their own."
   static let ask = "Send a report so it gets fixed?"
 }
 

@@ -18,6 +18,7 @@ const CASES = [
   [{ holder: 'agent', agent: 'gemini-cli' }, 'gemini', 'Gemini'],
   [{ holder: 'github' }, 'github', 'GitHub'],
   [{ holder: 'spillproof' }, 'spillproof', 'Spillproof'],
+  [{ holder: 'poolshark' }, 'poolshark', 'Pool Shark'],
 ];
 
 for (const [now, key, word] of CASES) {
@@ -56,12 +57,12 @@ test('every holder has a mark in the stylesheet', () => {
 });
 
 // A running cell with a holder is the holder's real logo on its own tile: no tint, no ring, no travelling light, nothing on top.
-const TILES = { claude: '%23D97757', codex: '%23fff', gemini: '%23fff', github: '%238250DF', spillproof: '%23123c35', of: '%23F2EFE9' };
+const TILES = { claude: '%23D97757', codex: '%23fff', gemini: '%23fff', github: '%238250DF', spillproof: '%23123c35', poolshark: '%230e2a33', of: '%23F2EFE9' };
 for (const [key, tile] of Object.entries(TILES)) {
-  test(`${key}: a running cell is its logo tile, with no tint, ring or light`, async () => {
+  test(`${key}: a running cell is its logo tile, with no tint or ring, its light turning outside`, async () => {
     const { cellHtml } = await import('../web/ui/cells.js');
     const html = cellHtml('r', { holder: { key, word: HOLDER_WORD[key] } });
-    assert.doesNotMatch(html, /class="trace"/, 'no travelling light');
+    assert.match(html, /class="trace"/, 'the light stays');
     const css = readFileSync(new URL('../web/cells.css', import.meta.url), 'utf8');
     const rule = css.match(new RegExp(`\\.c\\.r\\.h-${key} \\{([^}]*)\\}`))[1];
     assert.match(rule, new RegExp(`--cell-bg:var\\(--hold-${key}\\) center/100% 100%`), 'the tile fills the cell');
@@ -72,6 +73,21 @@ for (const [key, tile] of Object.entries(TILES)) {
     assert.doesNotMatch(css, new RegExp(`\\.c\\.r\\.h-${key}[^{]*::after`), 'nothing drawn on top');
   });
 }
+test('the light of a logo cell turns outside the logo, 2 px wide', () => {
+  const css = readFileSync(new URL('../web/cells.css', import.meta.url), 'utf8');
+  assert.match(css, /\.c\.r\[class\*=" h-"\] > \.trace rect \{ x:-2px; y:-2px; width:calc\(100% \+ 4px\)/);
+  assert.match(css, /stroke-width:2px/);
+  for (const f of ['app.css', 'graph.css']) assert.match(readFileSync(new URL(`../web/${f}`, import.meta.url), 'utf8'), /overflow:hidden; padding:3px; margin:-3px/);
+});
+test('Pool Shark stays on a cell for 2 seconds, a cell that stops running changes at once', () => {
+  const ps = { id: 'hold1', now: { holder: 'poolshark' } }, cl = { id: 'hold1', now: { holder: 'agent', agent: 'claude' } };
+  assert.equal(holderOf(ps, 'r', 1000).key, 'poolshark');
+  assert.equal(holderOf(cl, 'r', 1800).key, 'poolshark', 'held at 0.8 s');
+  assert.equal(holderOf(cl, 'r', 3100).key, 'claude', 'released after 2 s');
+  assert.equal(holderOf(ps, 'r', 4000).key, 'poolshark');
+  assert.equal(holderOf(cl, 'p', 4100), null, 'stopped: at once');
+  assert.equal(holderOf(cl, 'r', 4200).key, 'claude');
+});
 test('a running cell with no holder keeps its light', async () => {
   const { cellHtml } = await import('../web/ui/cells.js');
   assert.match(cellHtml('r'), /class="trace"/);

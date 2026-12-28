@@ -19,6 +19,7 @@ import { viewModel } from '../core/vm.js';
 import { deepKids } from '../model/tree.js';
 import { holdEdits } from '../model/graph-edit.js';
 import { layoutChanged } from './layout.js';
+import { notePressRoute } from './pagepress.js';
 import { canHold, heldBoard } from '../model/held.js';
 import { homeChanged } from './home.js'; import { caughtUp } from '../core/away.js';
 import { turnWords } from '../model/home-plan.js';
@@ -88,7 +89,7 @@ async function run() {
   // The engine's version: read once, and again after an outage (an upgrade brings routes the page marked missing).
   if (S.engine === undefined || recheckEngine) {
     recheckEngine = false;
-    try { S.engine = await optional('version'); noteEngine(S.engine); } catch { /* the version stays unknown; the next read asks again */ }
+    try { S.engine = await optional('version'); noteEngine(S.engine); notePressRoute(); } catch { /* the version stays unknown; the next read asks again */ }
   }
   // An engine without the lane routes answers 404 or 405: the page keeps today's graph and Setup.
   // A write that lands while these are read makes them older than the engine: they are dropped and read again (a few times at most).

@@ -3,6 +3,7 @@
 import { makeHash } from '../model/route.js';
 import { headWord, CELL_WORD, STAGE_WORD } from '../model/cells.js';
 import { esc } from '../ui/html.js';
+import { isWebUrl } from '../model/text.js';
 import { cellHtml } from '../ui/cells.js';
 import { rel } from '../ui/time.js';
 import { plural } from '../model/words.js';
@@ -26,19 +27,28 @@ function tip(c, now) {
   const time = timed ? rel(c.since, mode, `t live ${c.c}`)
     : `<span class="t">${c.c === 'd' && c.at ? esc(dayAt(c.at)) : c.c === 'n' ? (c.place ? `#${c.place} in line` : c.after ? 'Not yet' : 'Waiting its turn') : ''}</span>`;
   // A held cell says the engine's own reason it waits (model/cells.js), never a guess.
-  const held = c.c === 'p' && !!c.waits?.length; // blocked: its waits line says it all
-  const step = held ? '' : c.why ? `<span class="m ${c.c}">${esc(c.why[0].toUpperCase() + c.why.slice(1))}</span>` : c.c === 'p' ? `<span class="m p">${esc(c.wait ?? 'No job runs it now')}</span>` : c.c === 'r' ? (c.steps?.length ? `<span class="m r"><span data-all="${esc(JSON.stringify(c.steps))}">${esc(c.steps[0])}</span></span>` : '')
-    : `<span class="m ${c.c}">${esc(c.c === 'n' ? (c.after ? startsWhen(c) : 'Click to open the ticket') : HINT[c.c] ?? '')}</span>`;
+  const held = !!c.waits?.length && (c.c === 'p' || (c.c === 'n' && !c.why)); // blocked: its waits line says it all
+  // A wait on its own pull request is said by that pull request's lines; any other reason (no free slot, a stream that is off) stays, above them.
+  const own = !!c.pr && OWN_WAIT.test(c.why ?? '');
+  const step = held || own ? '' : c.why ? `<span class="m ${c.c}">${esc(c.why[0].toUpperCase() + c.why.slice(1))}</span>` : c.c === 'p' ? `<span class="m p">${esc(c.wait ?? 'No job runs it now')}</span>` : c.c === 'r' ? (c.steps?.length ? `<span class="m r"><span data-all="${esc(JSON.stringify(c.steps))}">${esc(c.steps[0])}</span></span>` : '')
+    : `<span class="m ${c.c}">${esc(c.c === 'n' ? (c.after ? `Waits on ${c.after}` : 'Click to open the ticket') : HINT[c.c] ?? '')}</span>`;
   // The agent's own status line (what it does this moment), under the step it is on.
   const act = c.c === 'r' && c.act ? `<span class="act">${esc(c.act)}</span>` : '';
-  return `<span class="oc-tip"><span class="h"><span>${esc(c.id)} <b class="w ${c.c}">${held ? 'Waiting' : c.c === 'p' && c.wait && !c.why ? 'Waiting for a slot' : headWord(c.c, c.why)}${c.holder ? `: ${esc(c.holder.word)}` : ''}</b>${FY(c.fy)}</span>${time}</span><span class="n">${esc(c.title)}</span>${step}${waitsTip(c)}${act}</span>`;
+  return `<span class="oc-tip"><span class="h"><span>${esc(c.id)} <b class="w ${c.c}">${held && c.c === 'p' ? 'Waiting' : c.c === 'p' && c.wait && !c.why ? 'Waiting for a slot' : own ? PR_WORD[c.pr.state] ?? 'Waits to merge' : headWord(c.c, c.why)}${c.holder ? `: ${esc(c.holder.word)}` : ''}</b>${FY(c.fy)}</span>${time}</span><span class="n">${esc(c.title)}</span>${step}${c.pr ? prHtml(c.pr) : ''}${waitsTip(c, linkRef)}${act}</span>`;
 }
-// The one line that says when a held cell can start: every blocker it waits on, by number.
-const startsWhen = c => { const ids = c.waits?.length ? c.waits.map(w => w.id) : [c.after]; return `Starts when ${ids.length > 1 ? `${ids.slice(0, -1).join(', ')} and ${ids.at(-1)} are` : `${ids[0]} is`} done`; };
+// The ticket's own pull request: its name, then each check that is not fine and how many passed. A check says its state in words and by its mark.
+// The hover sits inside the cell's link, so a link in it is a <b data-href> here; card/hover.js makes it a link in the box it draws.
+const OWN_WAIT = /^waits for (checks on )?pull request \d+/i;
+const PR_WORD = { conflict: 'Merge conflict', fail: 'A check failed', cancelled: 'A check was cancelled', run: 'Waits for checks', queued: 'Waits for checks', unknown: 'Waits for checks', none: 'Waits for checks' };
+const CK_WORD = { fail: 'Failed', cancelled: 'Cancelled', run: 'Running', queued: 'Queued', unknown: 'No result' };
+const prName = pr => `PR: <b${isWebUrl(pr.url) ? ` data-href="${esc(pr.url)}"` : ''}>${esc(pr.name)}</b>`;
+const ckRow = (s, name, word) => `<span class="ck ${s}"><i></i><span>${esc(name)}</span><em>${esc(word)}</em></span>`;
+const prHtml = pr => `<span class="prb"><span class="prn">${prName(pr)}</span>${pr.rows.map(x => ckRow(x.s, x.name, CK_WORD[x.s])).join('')}${pr.more ? ckRow('queued', `${plural(pr.more, 'more check')}`, 'Not passed') : ''}${pr.passed ? ckRow('pass', plural(pr.passed, 'check'), 'Passed') : ''}</span>`;
 // What a held cell waits on, one line a blocker: its number, its title and its stage. A hold that comes from the outcome says so.
-const waitWords = w => (w.blocked ? `${w.via ? 'Its outcome is blocked by ' : 'Blocked by '}<b>${esc(w.id)}</b>${w.title ? `: ${esc(w.title)}` : ''}`
-  : `${w.via ? 'Its outcome waits on ' : 'Waits on '}<b>${esc(w.id)}</b>${w.title ? ` ${esc(w.title)}` : ''}${w.stage ? `<i> · ${esc(CELL_WORD[w.stage])}</i>` : ''}`);
-export const waitsTip = c => (c.waits?.length ? `<span class="wts">${c.waits.map(w => `<span class="wt">${waitWords(w)}</span>`).join('')}</span>` : '');
+const waitWords = (w, ref) => (w.blocked ? `${w.via ? 'Its outcome is blocked by ' : 'Blocked by '}${ref(w)}${w.title ? `: ${esc(w.title)}` : ''}${w.stage ? `<i> · ${esc(CELL_WORD[w.stage])}</i>` : ''}`
+  : `${w.via ? 'Its outcome waits on ' : 'Waits on '}${ref(w)}${w.title ? ` ${esc(w.title)}` : ''}${w.stage ? `<i> · ${esc(CELL_WORD[w.stage])}</i>` : ''}`);
+const plainRef = w => `<b>${esc(w.id)}</b>`, linkRef = w => `<b data-href="${esc(makeHash({ view: 'ticket', ticket: w.id }))}" data-tk="${esc(w.id)}">${esc(w.id)}</b>`;
+export const waitsTip = (c, ref = plainRef) => (c.waits?.length ? `<span class="wts">${c.waits.map(w => `<span class="wt">${waitWords(w, ref)}</span>${w.pr ? `<span class="wt">${prName(w.pr)}<i> · ${esc(PR_WORD[w.pr.state] ?? 'Waits to merge')}</i></span>` : ''}`).join('')}</span>` : '');
 // A cell is always a square with one glyph at most. A to-do ticket whose next step comes to the owner carries a dot centred in its square (never
 // outside it, never the chip's .fy class), and no number; a plain to-do cell carries its place in the run order. A ticket that asked him and is now
 // done shows the answered mark in the quiet done grey; the blue question cell stays for one that waits on him.
@@ -120,8 +130,6 @@ const proofWaitHtml = p => (p ? `<div class="oc-pw">${p.n} of ${p.of} lines ${p.
 // The same line once every line is met: when the final review started or is set to run, what holds it, or that it is next.
 const at = t => new Date(t).toLocaleString('en-US', ET_AT);
 const finalReviewHtml = f => (f ? `<div class="oc-pw">Final review ${f.state === 'running' ? (f.at ? `started ${at(f.at)}` : 'runs now') : f.state === 'set' ? `set for ${at(f.at)}` : f.state === 'held' ? `on hold: ${esc(f.why)}` : 'is next'}</div>` : '');
-// One line a ticket of another outcome that this card's tickets wait on: its id opens it; "Waits for your answer" when it has an open question.
-const outsideHtml = os => (os?.length ? os.map(w => `<div class="oc-out">Waits on <a href="${makeHash({ view: 'ticket', ticket: w.id })}" data-oc-go data-tk="${esc(w.id)}">${esc(w.id)}</a> ${esc(w.title)}${w.asks ? ' · <b>Waits for your answer</b>' : ''}</div>`).join('') : '');
 // The review's border spinner (the graph card study): an SVG rect traced by a dash, so it moves at one speed along every edge and corner.
 const REVRING = '<svg class="oc-revring" aria-hidden="true"><rect pathLength="100"/></svg>';
 export function cardHtml(m, now = null) { // now is unused: a time is a span the page fills
@@ -143,5 +151,5 @@ export function cardHtml(m, now = null) { // now is unused: a time is a span the
   const wl = wiresHtml(lines.map(l => l.cells)), wk = m.kids ? kidWires(m.kids) : '', wired = w => (w ? ' wired' : '');
   const rows = m.kids ? `<div class="oc-rows kids${wired(wk)}">${wk}${m.kids.map((k, i) => kidHtml(k, i, m.id, now)).join('')}</div>${lines.length ? `<div class="oc-rows oc-lines${lines.some(l => l.cells.some(c => c.c !== 'd')) ? ' due' : ''}${wired(wl)}">${linesHtml(lines, now, wl)}</div>` : ''}`
     : lines.length ? `<div class="oc-rows${wired(wl)}">${linesHtml(lines, now, wl)}</div>` : '';
-  return `<div class="oc${m.signed ? ' signed' : ''}${m.running ? ' run' : ''}${m.ci || m.proof ? ' ci' : ''}${m.kids ? ' holds' : ''}${badge ? ' has-badge' : ''}${m.review ? ' review' : ''}${m.urgent ? ' ug-urgent' : ''}" data-oc="${esc(m.id)}">${sign}${m.urgent ? urgentMarkHtml(m.urgent) : ''}${badge}<div class="oc-card">${m.review ? REVRING : ''}<div class="oc-hd"><div class="oc-id">${esc(m.id)}</div><div class="oc-tt">${esc(m.title)}</div>${proofWaitHtml(m.proofWait)}${finalReviewHtml(m.finalReview)}${outsideHtml(m.outside)}${FY(m.fy)}</div>${rows}</div></div>`;
+  return `<div class="oc${m.signed ? ' signed' : ''}${m.running ? ' run' : ''}${m.ci || m.proof ? ' ci' : ''}${m.kids ? ' holds' : ''}${badge ? ' has-badge' : ''}${m.review ? ' review' : ''}${m.urgent ? ' ug-urgent' : ''}" data-oc="${esc(m.id)}">${sign}${m.urgent ? urgentMarkHtml(m.urgent) : ''}${badge}<div class="oc-card">${m.review ? REVRING : ''}<div class="oc-hd"><div class="oc-id">${esc(m.id)}</div><div class="oc-tt">${esc(m.title)}</div>${proofWaitHtml(m.proofWait)}${finalReviewHtml(m.finalReview)}${FY(m.fy)}</div>${rows}</div></div>`;
 }

@@ -1,6 +1,7 @@
 // Outcomes: an outcome is a parent ticket; its children are the work. Data in, data out: no DOM, no clock (the time comes in as `now`).
 import { segOf, STAGE_WORD } from './cells.js';
 import { unlink, natural } from './text.js';
+import { isDoneHeading } from './rules.js';
 
 // An outcome is a parent ticket; its children are the work. An engine with no parents groups by the `outcome` field.
 // An outcome is ongoing (never done, kept true) when its job is `ongoing` or its body says `Ongoing: yes`.
@@ -34,7 +35,7 @@ const shown = v => (v == null ? null : plain(v));
 
 export function doneWhen(body = '') {
   const lines = String(body ?? '').split('\n');
-  const at = lines.findIndex(l => /^\s*(#+\s*)?(done when|kept true when)\b/i.test(l));
+  const at = lines.findIndex(isDoneHeading);
   if (at < 0) return [];
   const out = [];
   for (const l of lines.slice(at + 1)) {

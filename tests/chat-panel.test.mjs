@@ -12,11 +12,6 @@ import { makeDom } from './helpers/dom.mjs';
 // The panel draws with the vendored AI SDK and AI Elements parts, which need a document when they load.
 const dom0 = makeDom('<main></main>');
 globalThis.document = dom0.document; globalThis.window = dom0.window;
-// React's renderer keeps a message port open, which would hold the test process; its ports are let go of once they are set up.
-const Channel = globalThis.MessageChannel;
-globalThis.MessageChannel = class extends Channel {
-  constructor() { super(); for (const p of [this.port1, this.port2]) { let h = null; Object.defineProperty(p, 'onmessage', { configurable: true, get: () => h, set(f) { h = f; p.on('message', data => f({ data })); p.unref(); } }); } }
-};
 const lib = await panelLib();
 const wait = () => new Promise(r => setTimeout(r));
 const sample = (over = {}) => ({ history: async () => [], send: async () => 'ok', act: async () => {}, ...over });

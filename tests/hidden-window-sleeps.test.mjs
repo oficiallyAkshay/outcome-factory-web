@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { S, onDraw, invalidate, asleep } from '../web/core/store.js';
-import { load } from '../web/ctl/load.js';
+import { load, loadRunning as reading_ } from '../web/ctl/load.js';
 import { freshen } from '../web/ctl/fresh.js';
 import { setHidden, busy } from '../web/ctl/sleep.js';
 import { uploadAll, uploading } from '../web/ctl/attach.js';
@@ -88,4 +88,20 @@ test('each hide and show sends one reading: ok when nothing was read while hidde
   setHidden(true); S.draft['P-1'] = 'changed while hidden';
   await setHidden(false); await new Promise(r => setTimeout(r, 20));
   assert.equal(sent.length, 2); assert.equal(sent[1].ok, false); assert.equal(sent[1].same, false);
+});
+
+test('a read still running when the window hides keeps it awake until the read ends, so the page it finishes never differs on return', async () => {
+  const env = makeEnv(engineRoutes({ tickets, details }));
+  env.setRoute({ view: 'outcomes', id: 'P', tab: 'tickets', ticket: 'P-1' }, '#/outcomes/P/tickets/P-1');
+  const first = load(); // a read is on its way when the hide arrives
+  assert.equal(reading_(), true);
+  const timers = fakeTimers();
+  setHidden(true, { timers });
+  assert.equal(asleep(), false, 'a running read keeps it awake');
+  assert.equal(timers.q.length, 1, 'it looks again later');
+  await first; env.frame();
+  assert.equal(reading_(), false);
+  timers.q.shift().f();
+  assert.equal(asleep(), true, 'asleep once the read ended');
+  await setHidden(false);
 });

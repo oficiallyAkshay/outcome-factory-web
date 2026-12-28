@@ -134,7 +134,7 @@ test('the recorded page has its clock stopped and its animations off', { skip: !
 
 test('two recordings of the real page in Chrome read the same, and a planted bad case is counted in the real model', { skip: !findChrome() && 'no Chrome here', timeout: 240000 }, async () => {
   const opts = { sizes: { desktop: SIZES.desktop }, screens: { home: SCREENS.home, outcome: SCREENS.outcome }, keys: ['?'], clicks: 2 };
-  const a = await record(opts), b = await record(opts);
+  const [a, b] = await Promise.all([record(opts), record(opts)]); // side by side: each in its own Chrome
   const cells = Object.values(a.sizes.desktop);
   assert.ok(cells.every(c => c.controls.length > 3), 'the page draws its controls');
   assert.equal(compare(a, b).count, 0, compare(a, b).first.join('; '));

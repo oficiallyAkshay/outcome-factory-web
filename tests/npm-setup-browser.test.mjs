@@ -29,7 +29,7 @@ async function browser() {
     await send('Page.navigate', { url }, sessionId);
     const evalIn = async expr => (r => r.result?.result?.value ?? (r.result?.exceptionDetails ? console.error(JSON.stringify(r.result.exceptionDetails.exception?.description)) : undefined))(await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true }, sessionId));
     // Wait until the expression is truthy (the page changes by itself), else fail with what it last said.
-    const until = async (expr, what, ms = 15000) => { const t0 = Date.now(); for (;;) { const v = await evalIn(expr); if (v) return v; if (Date.now() - t0 > ms) assert.fail(`timed out: ${what}`); await new Promise(r => setTimeout(r, 100)); } };
+    const until = async (expr, what, ms = 15000) => { const t0 = Date.now(); for (;;) { const v = await evalIn(expr); if (v) return v; if (Date.now() - t0 > ms) assert.fail(`timed out: ${what} (page: ${String(await evalIn('document.body.innerText.slice(0, 300) + " | " + [...document.querySelectorAll(".qadd")].map(b => b.textContent).join()')).replace(/\s+/g, ' ')})`); await new Promise(r => setTimeout(r, 100)); } };
     return { evalIn, until, close: () => send('Target.closeTarget', { targetId }) };
   };
   return { tab, close: async () => { proc.kill(); await new Promise(r => setTimeout(r, 500)); rmSync(prof, { recursive: true, force: true, maxRetries: 5 }); } };

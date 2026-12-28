@@ -1,6 +1,7 @@
 // The card's data, pure: cardModel(o, outById, { place, depth, ctx }) turns an outcome from model/outcomes.js outcomes() into what the card shows.
 // No module state. What the page knows and the outcome does not (the open questions, the answers being read, a paused factory)
 // comes in as `ctx` = { asking: Set|null, reading: Map, paused: bool }, the same shape model/cells.js cellOf takes.
+import { machineWait } from './machine-wait.js';
 import { prFacts } from './ci.js';
 import { waitIds } from './rules.js';
 import { FILED_SHOW_MS } from '../core/timing.js';
@@ -202,7 +203,15 @@ export function cardModel(o, outById = {}, { place = {}, depth = 0, ctx = noCtx(
   // it sits in, or of an outcome above that one: the engine starts no ticket under an outcome that waits (model/tickets.js), so that hold shows too.
   // The open pull request of a ticket, as GitHub reports it (ctx.ci): its hover, and the hover of a ticket that waits on it, name it.
   const prOf = id => { const pr = prFacts(ctx.ci?.[id]); return pr ? { pr } : {}; };
-  const named = (b, via) => { const t = lookup(b); return { id: b, title: t ? cap(plain(t.title ?? b)) : null, stage: t ? cellOf(t, { ...ctx, live: { has: isLive } }) : null, ...(via ? { via } : {}), ...prOf(b) }; };
+  const named = (b, via) => { const t = lookup(b); return { id: b, title: t ? cap(plain(t.title ?? b)) : null, stage: t ? cellOf(t, { ...ctx, live: { has: isLive } }) : null, ...(via ? { via } : {}), ...prOf(b), ...restOf(t) }; };
+  // What a blocker itself waits on, followed to the last ticket of the chain: that ticket's title and its pull request.
+  const restOf = t => {
+    let at = t; const seen = new Set([t?.id]);
+    for (let n = 0; at && !isLive(at.id) && n < 8; n++) { const next = lookup(openWaits(at, lookup, id => ({ id }))[0]?.id); if (!next || seen.has(next.id)) break; seen.add(next.id); at = next; }
+    if (!at) return {};
+    if (at === t) return isLive(t.id) ? { step: t.now?.label || stepName(t.now?.step) || null, from: began.get(t.id) ?? null } : {};
+    return { last: { title: cap(plain(at.title ?? at.id)), ...prOf(at.id) } };
+  };
   const waitsOf = k => openWaits(k, lookup, named);
   // When each running ticket's run began: the outcomes' live runs carry it.
   const began = { get: id => (idx.live.has(id) ? idx.live.get(id) : me().live.get(id))?.run?.started };
@@ -211,7 +220,7 @@ export function cardModel(o, outById = {}, { place = {}, depth = 0, ctx = noCtx(
     const waits = c === 'n' || (c === 'p' && k.blockedBy?.length) ? waitsOf(k) : [], open = waits[0]?.id ?? null;
     // A ticket marked in progress with no job: why no slot is free for it (ctx.slotWait, from the factory's and its card's stream's slots), else null.
     const wait = c === 'p' && !open ? ctx.slotWait?.(head.lane ?? k.lane ?? null) ?? null : null;
-    return { id: k.id, holder: holderOf(k, c), wait, why: k.stage === 'held' && !open ? k.why ?? null : null, fy: c === 'd' ? null : forYou(k, ctx), asked: c === 'd' && !!forYou(k, ctx), title: cap(plain(k.title ?? k.id)), c, place: c === 'n' ? place[k.id] ?? null : null, now: steps[0] ?? null, steps, act: c === 'r' ? plainAct(k.now?.act) : null,
+    return { id: k.id, holder: holderOf(k, c), wait, why: k.stage === 'held' && !open ? k.why ?? null : null, mach: k.stage === 'held' && !open ? machineWait(k.why, ctx.machines) : null, fy: c === 'd' ? null : forYou(k, ctx), asked: c === 'd' && !!forYou(k, ctx), title: cap(plain(k.title ?? k.id)), c, place: c === 'n' ? place[k.id] ?? null : null, now: steps[0] ?? null, steps, act: c === 'r' ? plainAct(k.now?.act) : null,
       since: c === 'r' ? began.get(k.id) ?? k.updated ?? null : c === 'a' ? ctx.reading.get(k.id)?.at ?? null : c === 'q' || c === 'g' || c === 'x' || (c === 'p' && k.stage === 'held') ? k.updated ?? null : null, at: c === 'd' ? k.updated ?? null : null, after: open, waits, ...('gpx'.includes(c) && !open ? prOf(k.id) : {}) };
   };
   // A child row's one word, for a child whose tickets are all idle (to do or done) or that has none: its cells alone do not say where it

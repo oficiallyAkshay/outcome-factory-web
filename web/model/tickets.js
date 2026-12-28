@@ -109,7 +109,7 @@ export function withParents(ids, tickets = []) {
 // engine takes work (router.mjs): what it can start now, then what that frees, and so on; each of those by Urgent, then the outcome's order, then
 // rank, then id. What starts only after the owner acts (held, paused, no job, unplaced work, a question, a failed run) comes after all of that.
 // /api/next, when it lists any, heads the line. A ticket that shows no number takes none: an outcome (a row, not a cell), a For you cell (it
-// carries a dot), a ticket the engine says is blocked, a ticket outside every outcome.
+// carries a dot), a ticket outside every outcome.
 export function runOrder(tickets = [], next = [], lanes = null) {
   const by = new Map(tickets.map(t => [t.id, t])), kids = new Map();
   for (const t of tickets) if (t.parent) (kids.get(t.parent) ?? kids.set(t.parent, []).get(t.parent)).push(t);
@@ -173,7 +173,7 @@ export function runOrder(tickets = [], next = [], lanes = null) {
   const hidden = t => broken(t) || up.get(t.id).some(a => a.stage === 'done');
   const out = {}, count = new Map();
   for (const t of [...line.filter(t => !hidden(t)), ...line.filter(hidden)]) {
-    if (!['ready', 'new'].includes(t.stage) || !t.parent || kids.has(t.id) || forYou(t) || t.blockedBy?.length) continue; // a blocked ticket is in no line
+    if (!['ready', 'new'].includes(t.stage) || !t.parent || kids.has(t.id) || forYou(t)) continue;
     const s = stream(t);
     count.set(s, (count.get(s) ?? 0) + 1);
     out[t.id] = count.get(s);

@@ -34,8 +34,8 @@ test('a ticket with two blockers gets a wire from each, and its tip names both',
   const html = card([P, T('a', 'P', 'running', { line: 1 }), T('b', 'P', 'stopped', { line: 1, intent: 'failed' }), T('d', 'P', 'ready', { line: 2, blockers: ['a', 'b'] })]);
   assert.deepEqual(wires(html), [['a', 'd'], ['b', 'd']]);
   const tip = cellOf(html, 'd');
-  assert.match(tip, /Waits on <b[^>]*>a<\/b> Title a<i> · running<\/i>/);
-  assert.match(tip, /Waits on <b[^>]*>b<\/b> Title b<i> · failed<\/i>/);
+  assert.match(tip, /Waits for <b[^>]*>a<\/b><\/span><span class="bt">Title a<\/span><span class="cks"><span>Running/);
+  assert.match(tip, /Waits for <b[^>]*>b<\/b><\/span><span class="bt">Title b<\/span><span class="cks"><span>Failed/);
   assert.doesNotMatch(tip, /Starts when/, 'each blocker is named once');
 });
 
@@ -45,14 +45,14 @@ test('a ticket held only because its outcome waits shows that hold: a dashed wel
   const html = card(ts, 'Q');
   assert.deepEqual(wires(html), [[null, 'q1']], 'the blocker is not on this card: a lead with no start cell');
   assert.match(cellOf(html, 'q1'), /class="c n oc-tk wait"/);
-  assert.match(cellOf(html, 'q1'), /Its outcome waits on <b[^>]*>a1<\/b> Title a1<i> · running<\/i>/);
+  assert.match(cellOf(html, 'q1'), /Its outcome waits for <b[^>]*>a1<\/b><\/span><span class="bt">Title a1<\/span><span class="cks"><span>Running/);
 });
 
 test('the tip of a held cell names each blocker by number, title and stage; a blocker on another outcome too', () => {
   const ts = [T('A', null, 'running', { body: 'Done when\n- a\n' }), T('a1', 'A', 'ready', { line: 1, title: 'Make the parser' }),
     T('P', null, 'running', { body: 'Done when\n- one\n' }), T('r', 'P', 'running', { line: 1 }), T('w', 'P', 'ready', { line: 1, blockers: ['a1'] })];
   const html = card(ts);
-  assert.match(cellOf(html, 'w'), /Waits on <b[^>]*>a1<\/b> Make the parser<i> · not started<\/i>/);
+  assert.match(cellOf(html, 'w'), /Waits for <b[^>]*>a1<\/b><\/span><span class="bt">Make the parser<\/span><span class="cks"><span>Not started/);
   assert.deepEqual(wires(html), [[null, 'w']]);
 });
 

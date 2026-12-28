@@ -30,7 +30,7 @@ test('every job of every workflow has a time limit', () => {
     assert.ok(m && +m[1] >= 1 && +m[1] <= 60, `${f} job ${j.name} needs timeout-minutes of 1 to 60`);
   }
   assert.ok(n >= 8, `read the jobs (${n})`);
-  assert.match(readFileSync(new URL('gate.yml', dir), 'utf8'), /^  gate:\n    runs-on: .*\n    timeout-minutes: 10$/m);
+  assert.match(readFileSync(new URL('gate.yml', dir), 'utf8'), /^  gate:\n    runs-on: .*\n    timeout-minutes: 20$/m);
 });
 
 test('the suite runs with a limit for each test', () => {

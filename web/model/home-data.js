@@ -3,6 +3,7 @@
 // Hours come from home-plan.js, the usage lines from usage-plan.js, the pace from pace.js. Every number is derived from the
 // streams and the places, so parts always sum to the whole.
 import { homePlan } from './home-plan.js';
+import { isOpen } from './rules.js';
 import { unitsAhead, creditAhead } from './usage-plan.js';
 import { wsName } from './words.js';
 
@@ -80,7 +81,7 @@ export function livePlaces({ cells, meters, tickets, now }) {
 // ?block=a:b plays the queue as if all work of the first workstream waited for all open work of the second. It changes nothing.
 export function whatIf(tickets, block) {
   const [late, first] = (block ?? '').split(':'); if (!first) return tickets;
-  const open = t => t.intent === 'open' && t.stage !== 'done' && (t.job === 'build' || t.job === 'review'), before = tickets.filter(t => t.lane === first && open(t)).map(t => t.id);
+  const open = t => isOpen(t) && t.stage !== 'done' && (t.job === 'build' || t.job === 'review'), before = tickets.filter(t => t.lane === first && open(t)).map(t => t.id);
   return tickets.map(t => (t.lane === late && open(t) ? { ...t, blockers: [...(t.blockers ?? []), ...before] } : t));
 }
 let memo = { key: null, plan: null };

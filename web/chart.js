@@ -6,7 +6,12 @@ const tok = (n, d = 'currentColor') => getComputedStyle(document.documentElement
 const fmtDate = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
 // A chart is drawn at the width of its box, so it is drawn again when the box changes width: else a chart drawn before the side pane narrowed stays shrunk, with all below it too high.
-const box = globalThis.ResizeObserver && new ResizeObserver(all => draw(all.map(e => e.target).filter(el => el.isConnected)));
+// A box that left the page is let go: the watcher holds every box it is given, with the drawing inside, until it is told to stop.
+const box = globalThis.ResizeObserver && new ResizeObserver(all => {
+  const gone = all.map(e => e.target).filter(el => !el.isConnected);
+  for (const el of gone) box.unobserve(el);
+  draw(all.map(e => e.target).filter(el => el.isConnected));
+});
 
 export function drawCharts(root = document) {
   const els = [...root.querySelectorAll('[data-chart]')];

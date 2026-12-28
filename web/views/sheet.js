@@ -3,7 +3,7 @@
 import { rounds, history, openQuestion } from '../model/questions.js';
 import { whyNot } from '../model/tickets.js';
 import { whyOf } from '../model/why.js';
-import { stageWord, cap, plural, clock, dur } from '../model/words.js';
+import { stageWord, cap, plural, clock, duration } from '../model/words.js';
 import { runEndWord } from '../model/runs.js';
 import { STAGE_WORD } from '../model/cells.js';
 import { checkState, ciState } from '../model/ci.js';
@@ -51,7 +51,7 @@ export function ciHtml(ci) {
 // A stage move or a run's proof has no text of its own.
 function proofText(b) {
   return [`${b.step ? `Step ${b.step}` : 'A run step'} ${b.isError ? 'failed' : 'finished'}`, b.turns ? plural(b.turns, 'turn') : null,
-    b.durationMs ? dur(b.durationMs) : null, b.costUsd ? `$${Number(b.costUsd).toFixed(2)}` : null, b.model ?? null].filter(Boolean).join(' · ');
+    b.durationMs ? duration(b.durationMs) : null, b.costUsd ? `$${Number(b.costUsd).toFixed(2)}` : null, b.model ?? null].filter(Boolean).join(' · ');
 }
 function entryText(e) {
   const b = e.body ?? {};

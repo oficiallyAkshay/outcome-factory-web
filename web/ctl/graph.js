@@ -506,7 +506,6 @@ register('gnote', ({ arg, el }) => { // No Skip: a question is answered, never p
   focusAfterPaint(() => document.querySelector(`${sc} .qnote`));
 });
 register('gfit', () => fitAll());
-register('gneed', () => flyNeeds());
 register('gfind', () => openFind());
 register('gfly', ({ arg }) => findTo(arg));
 register('gq', ({ e, arg }) => { e.preventDefault(); S.gtab = 'needs'; S.gq = arg; invalidate(); }); // a question link in the graph's pane switches the pane in place, the graph stays behind

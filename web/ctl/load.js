@@ -74,6 +74,8 @@ let started = false, history_ = false;
 
 // One full read at a time. A caller that arrives while one is running joins it, unless a write happened since that read began: it would
 // show the data from before the write (M14), so the caller gets a read that starts after the write.
+// A full read is on its way: a window that hides now waits for it (ctl/sleep.js), so the page it finishes is the page it wakes to.
+export const loadRunning = () => loading !== null;
 export function load() {
   if (asleep()) return Promise.resolve(); // a hidden window asleep reads nothing (ctl/sleep.js); it reads once when it wakes
   if (loading && loadGen === dataGen()) return loading;
@@ -282,6 +284,7 @@ function pruneDetail(keep) {
   const drop = id => { delete S.detail[id]; delete S.detailAt[id]; delete S.why[id]; delete S.whyKey[id]; delete S.ci[id]; delete S.waitWhy[id]; delete S.metrics[id]; delete S.metricsAt[id]; delete S.ciAt[id]; }; // everything read about the ticket goes with it (L11)
   const ids = new Set(S.tickets.map(t => t.id));
   for (const id of new Set([...Object.keys(S.detail), ...Object.keys(S.why), ...Object.keys(S.ci), ...Object.keys(S.detailAt), ...Object.keys(S.waitWhy), ...Object.keys(S.metrics)])) if (!ids.has(id) && !keep.has(id)) drop(id);
+  for (const id of Object.keys(S.waitWhy)) if (!keep.has(id) && ticketOf(id)?.stage !== 'waiting') { delete S.waitWhy[id]; delete S.why[id]; delete S.whyKey[id]; } // a ticket that no longer waits on a check keeps no reason for it
   const all = Object.keys(S.detail);
   for (const id of all.slice(0, Math.max(0, all.length - DETAIL_KEEP))) if (!keep.has(id)) drop(id);
 }

@@ -65,7 +65,7 @@ async function measureAll(views, widths) {
         // A blank page first, so each view is a fresh load (two views can share one address, and a change of only the # part
         // does not reload); the older version is kept before the app's first script reads it.
         await s('Page.navigate', { url: 'about:blank' });
-        await s('Page.navigate', { url: `${origin}/index.html?demo${hash}` });
+        await s('Page.navigate', { url: `${origin}/index.html?demo${hash.startsWith('+') ? '&big' : ''}${hash.replace(/^\+/, '')}` });
         // The page settles: the card shows and the view has drawn.
         await evalIn(`new Promise(r => { const t0 = Date.now(); const k = () => (document.querySelector('.wn-corner') && document.querySelector('#main').children.length && Date.now() - t0 > 1500) || Date.now() - t0 > 8000 ? r() : setTimeout(k, 100); k(); })`);
         out[`${name} ${w}`] = await evalIn(`${prep};${MEASURE}`);
@@ -86,5 +86,13 @@ test('the toast and the Graph controls overlap no card or timeline row at 1440 a
     assert.ok(d?.toast, `${at}: the toast shows (${JSON.stringify(d)})`);
     assert.deepEqual(d.hits, [], `${at}: floating parts over cards or rows`);
     assert.ok(d.close[0] >= 32 && d.close[1] >= 32, `${at}: the close mark is ${d.close} px`);
+  }
+});
+
+test('a board as big as a real one opens its Graph with no card under any float at 1440x900 and 700x900', { skip: !chrome && 'no Chrome here', timeout: 180000 }, async () => {
+  const all = await measureAll([['Big Graph', '+#/graph/@games']], [1440, 700]);
+  for (const [at, d] of Object.entries(all)) {
+    assert.ok(d.items > 40, `${at}: the board is big (${d.items} cards)`);
+    assert.deepEqual(d.hits, [], `${at}: floating parts over cards`);
   }
 });

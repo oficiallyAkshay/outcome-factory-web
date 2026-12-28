@@ -4,7 +4,7 @@
 // A row: { at, kind: read | poll | save | restart | draw, ms, jobs, ok, what } and no other field. `what` is the route with its ids as {id};
 // `jobs` is the number of jobs running when the call or click was made. No ticket id, text or name is ever kept.
 import { TIMES_SEND_MS, TIMES_READ_LIMIT_MS, TIMES_STOPPED_MS, TIMES_AWAY_MS, TIMES_CLICK_STALE_MS, TIMES_CLICK_IDLE_MS } from './timing.js';
-import { isAway } from './away.js';
+import { isAway } from './awayflag.js';
 import { KEYS, local, kept, set, remove } from './persist.js';
 
 const KEEP_ROWS = 500; // the window keeps this many unsent rows

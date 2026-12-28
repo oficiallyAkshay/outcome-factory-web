@@ -139,12 +139,17 @@ export function outcomes(tickets = [], { now = 0, avgMs = null, slots = 1, runs 
     const recs = Array.isArray(head.lines) ? head.lines : null;
     const lines = recs?.length ? withParents(recs.map(r => fromRecord({ ...words(r.text), met: false }, r)), recs) : doneWhen(head.body).map(l => (recs ? fromRecord(l) : l));
     const ongoing = isOngoing(head);
-    const reached = !ongoing && (head.stage === 'done' || (n > 0 && d === n && lines.every(l => l.met)));
+    // Every ticket done and every line met is not yet closed: the engine closes an outcome (head stage done) only after its final
+    // review. `reached` means closed; `finalWait` means all met and the review still to come. A head that is no real ticket
+    // (synthetic) or comes from an engine that keeps no line records cannot close by a review, so for those all met is reached.
+    const allMet = n > 0 && d === n && lines.every(l => l.met);
+    const finalWait = !ongoing && head.stage !== 'done' && allMet && !head.synthetic && !!recs;
+    const reached = !ongoing && (head.stage === 'done' || (allMet && !finalWait));
     // A time left is shown only while the engine has a run going; otherwise there is no honest clock to read.
     const left = live.length && open.length && avgMs ? Math.ceil((open.length * avgMs) / Math.max(1, slots)) : null;
     const updated = Math.max(head.updated ?? 0, ...ks.map(k => k.updated ?? 0));
     return { id: head.id, title: bareTitle(head.title || head.id), head, kids: sorted, d, n, seg: segOf(sorted), asks, running, live, held, lines, sample: head.source === 'sample',
-      met: lines.filter(l => l.met).length, ongoing, reached, left, updated, status: status({ asks, running, live, held, reached, ongoing, open, n, byId, now, updated }) };
+      met: lines.filter(l => l.met).length, ongoing, reached, finalWait, left, updated, status: status({ asks, running, live, held, reached, finalWait, ongoing, open, n, byId, now, updated }) };
   }).sort((a, b) => Number(a.reached) - Number(b.reached) || Number(a.ongoing) - Number(b.ongoing) || b.asks.length - a.asks.length || b.live.length - a.live.length || b.running.length - a.running.length || b.updated - a.updated);
 }
 
@@ -152,10 +157,12 @@ export function outcomes(tickets = [], { now = 0, avgMs = null, slots = 1, runs 
 // A ticket named on a card: its id, then its title.
 const tref = t => t.title && t.title !== t.id ? `${t.id} ${t.title}` : t.id;
 
-function status({ asks = [], running, live = [], held, reached, ongoing, open, n = 0, byId, now, updated }) {
+export const FINAL_WAIT = 'All lines met, waiting for final review';
+function status({ asks = [], running, live = [], held, reached, finalWait = false, ongoing, open, n = 0, byId, now, updated }) {
   if (reached) return 'Reached'; // the card says when, from the outcome's own updated time
   if (ongoing) return running.length ? 'Checking now' : 'Holding';
   if (live.length) return `Running ${tref(live[0].t)}`;
+  if (finalWait) return FINAL_WAIT;
   if (held) { const b = open.flatMap(k => k.blockers ?? []).map(id => byId.get(id)).find(t => t && t.stage !== 'done'); return b ? `${STAGE_WORD.held}: ${tref(b)}` : STAGE_WORD.held; }
   if (asks.length) return ''; // the card names its questions
   if (running.length) return `${tref(running[0])} marked in progress, no run`; // marked in the tracker, no engine run

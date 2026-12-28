@@ -3,6 +3,7 @@
 import { makeHash } from '../model/route.js';
 import { headWord, CELL_WORD, STAGE_WORD } from '../model/cells.js';
 import { esc } from '../ui/html.js';
+import { FINAL_WAIT } from '../model/outcomes.js';
 import { cellHtml } from '../ui/cells.js';
 import { rel } from '../ui/time.js';
 import { plural } from '../model/words.js';
@@ -131,6 +132,7 @@ export function cardHtml(m, now = null) { // now is unused: a time is a span the
   if (m.asks) bs.push(`<a class="oc-badge you" href="${makeHash({ view: 'ticket', ticket: m.askId ?? m.id })}" data-oc-go data-kid-id="${esc(m.id)}">${plural(m.asks, 'question')}</a>`);
   if (m.stopped) bs.push('<div class="oc-badge bad">A run failed</div>');
   if (m.review) bs.push(`<div class="oc-badge rev" tabindex="0"><canvas class="oc-anim" aria-hidden="true"></canvas><span>${esc(m.review)}</span>${m.reviews?.some(r => r.steps.length) ? `<div class="oc-tips" role="tooltip">${m.reviews.filter(r => r.steps.length).map(r => `<span class="oc-tip"><span class="m r"><span data-all="${esc(JSON.stringify(r.steps))}">${esc(r.steps[0])}</span></span></span>`).join('')}</div>` : ''}</div>`);
+  if (m.finalWait && !m.review) bs.push(`<div class="oc-badge paused">${esc(FINAL_WAIT)}</div>`);
   if (m.justFiled) bs.push(`<div class="oc-badge paused filed" data-until="${m.justFiled.until}">${esc(m.justFiled.text)}</div>`);
   const badge = bs.length ? `<div class="oc-badges">${bs.join('')}</div>` : '';
   const sign = m.signed ? `<button type="button" class="oc-sign${m.holdsWork ? ' holds' : ''}" data-act="opause:${esc(m.id)}:off" data-tip="Remove sign" aria-label="Remove the stop sign on ${esc(m.id)}">${signSvg()}<i aria-hidden="true"></i></button>` : '';

@@ -1333,6 +1333,28 @@ do {
   check(f.report("crash", CodePlace(file: "mac/core.swift", line: 9)) != nil, "the same kind at another place is a new report")
   check(f.report("engine_crash", here, ["exit_code": 2]) == nil, "another exit code at the same place is the same report")
   check(f.report("made_up", nil) == nil, "a kind outside the list is never sent")
+  // A cause class: the code place and the kind, once an hour.
+  eq(Faults.faultClass("slow", CodePlace(file: "mac/main.swift", line: 4, function: "run")), "mac/main.swift#run:slow", "a class is place and kind")
+  eq(Faults.faultClass("slow", CodePlace(file: "mac/main.swift", line: 4)), "mac/main.swift#line4:slow", "a place with no function says its line")
+  eq(Faults.faultClass("shown", nil), "unplaced:shown", "no place is unplaced")
+  var clockNow = Date(timeIntervalSince1970: 1_800_000_000)
+  let hourly = Faults(limits: limits, sharing: { true },
+                      make: { Telemetry.event($0, $1, installId: ID, appVersion: "0.3.0", osVersion: "15.1") }, send: { _ in })
+  hourly.now = { clockNow }
+  let hp = CodePlace(file: "mac/page.swift", line: 5, function: "draw")
+  let first = hourly.report("slow", hp)
+  eq((first?["properties"] as? [String: Any])?["fault_class"] as? String, "mac/page.swift#draw:slow", "a report carries its class")
+  eq(L.problem("app_fault", (first?["properties"] as? [String: Any]) ?? [:]), nil, "a report with a class is on the allowlist")
+  clockNow += 3599
+  check(hourly.report("slow", hp) == nil, "the same class is not sent again within the hour")
+  clockNow += 2
+  check(hourly.report("slow", hp) != nil, "the same class is sent again after the hour")
+  for bad in ["Cannot read x of ada", "/home/x/a.swift#f:slow", "mac/main.swift#f g:slow", "mac/main.swift#f:Fix the login", "../x.swift#f:slow"] {
+    check(L.problem("app_fault", ["kind": "slow", "fault_class": bad]) != nil, "the allowlist refuses \(bad) as a class")
+  }
+  check(L.problem("app_fault", ["kind": "slow", "message": "x"]) != nil, "a field outside the list is refused")
+  check(L.problem("app_fault", ["kind": "slow", "path": "/a/b"]) != nil, "a path field is refused")
+  check(L.problem("daily_usage", ["diag_schema": 1]) == nil, "the daily event takes diag_schema")
   check(f.report("shown", nil, ["problem": "Fix the login page"]) == nil, "a field that is a title refuses the report")
 
   sharing = false

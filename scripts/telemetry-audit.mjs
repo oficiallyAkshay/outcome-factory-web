@@ -20,6 +20,8 @@ const PERSONAL_VALUE = /[\s/\\@~:]/;
 
 // A file of our own code and a function name: the same patterns the Mac app checks a fault report against.
 const SOURCE = /^[a-z][a-z0-9_-]*(\/[A-Za-z0-9][A-Za-z0-9_-]*)*\.(swift|js|mjs)$/;
+// A cause class: a code place and a kind, `<file>#<function>:<kind>` or `unplaced:<kind>`.
+const FAULT_CLASS = /^(unplaced|[a-z][a-z0-9_-]*(\/[A-Za-z0-9][A-Za-z0-9_-]*)*\.(swift|js|mjs)#[A-Za-z_$][A-Za-z0-9_$.]*):[a-z_]{2,20}$/;
 const SYMBOL = /^[A-Za-z_$][A-Za-z0-9_$]*(\.[A-Za-z_$][A-Za-z0-9_$]*)*$/;
 
 const NIL_PERSON = /^0{8}-0{4}-0{4}-0{4}-0{12}$/;
@@ -34,6 +36,7 @@ export function hasPerson(person) {
 function typeProblem(v, f) {
   switch (f.type) {
     case 'source': case 'app_source': return typeof v === 'string' && v.length <= 120 && SOURCE.test(v) ? null : 'not a file of our own code';
+    case 'fault_class': return typeof v === 'string' && v.length <= 220 && FAULT_CLASS.test(v) ? null : 'not a cause class';
     case 'symbol': return typeof v === 'string' && v.length <= 80 && SYMBOL.test(v) ? null : 'not a function name';
     case 'number': return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? null : 'not a number zero or above';
     case 'boolean': return typeof v === 'boolean' ? null : 'not true or false';
@@ -47,7 +50,7 @@ function typeProblem(v, f) {
 
 // Every problem of one value under one allowlist field, as [path, problem] pairs.
 function check(v, f, at, out) {
-  if (typeof v === 'string' && !['source', 'app_source'].includes(f?.type) && PERSONAL_VALUE.test(v)) out.push([at, 'value holds a path, an email or words']);
+  if (typeof v === 'string' && !['source', 'app_source', 'fault_class'].includes(f?.type) && PERSONAL_VALUE.test(v)) out.push([at, 'value holds a path, an email or words']);
   if (!f) {
     out.push([at, PERSONAL_NAME.test(at.split('.').pop()) ? 'personal field, not on the allowlist' : 'not on the allowlist']);
     return;

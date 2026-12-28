@@ -2,6 +2,7 @@
 # and when the engine's chat code changes on its main (repository_dispatch "engine-chat-changed"). It uses the newest main of the engine,
 # and the result file names the commit of both repositories. A skipped case is not a pass; a case that passes only on a second try is a fail.
 # The result (chat-results.json) is kept as an artifact and as the asset of the release "chat-results".
+# The Chrome, WebKit and Mac app runs of the cases are not built yet: until they are, the result file lists those places as skipped.
 name: chat-cases
 on:
   push:

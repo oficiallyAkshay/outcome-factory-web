@@ -53,7 +53,7 @@ const capacity = (D, nameOf) => {
   return `<section class="hx-cap" aria-label="Slots by machine" data-region="capacity"><p class="hx-busy"><b>${used} of ${all}</b><span>${plural(all, 'slot').replace(/^\d+ /, '')} busy</span></p><div class="hx-places">${D.places.map(p => `<div role="group" aria-label="${esc(p.name)}" data-group="machines" data-id="${esc(p.id)}"><span class="hx-pname">${esc(p.name)}</span><span class="cells">${p.slots.map(x => (x ? cellHtml('r', { attrs: `title="${esc(`${nameOf(x[0])} • ${x[2]}`)}"` }) : cellHtml('n', { attrs: 'title="Free"' }))).join('')}</span>${step(p, p.slots.length - 1, '−', 'One fewer slot', p.slots.length > (p.id === 'local' ? 1 : 0))}${step(p, p.slots.length + 1, '+', 'One more slot', p.slots.length < (p.max ?? 40))}</div>`).join('')}</div>${ctx.slotErr ? `<p class="hx-err" role="alert">${esc(ctx.slotErr)}</p>` : ''}</section>`;
 };
 // The Slots view: one card for each slot, on its machine.
-const slotCard = (x, nameOf) => (x ? `<div class="hx-slot" data-state="running" data-ws="${esc(x[0])}" title="${esc(`${x[2]} (${nameOf(x[0])})`)}">${cellHtml('r')}<span><b>${esc(x[2])}</b><em>${esc(nameOf(x[0]))}${x[1] == null ? '' : ` • ${x[1]} min`}</em></span></div>` : `<div class="hx-slot free" data-state="free">${cellHtml('n')}<span><b>Free</b></span></div>`);
+const slotCard = (x, nameOf) => (x ? `<div class="hx-slot" data-state="running" data-ws="${esc(x[0])}" title="${esc(`${x[2]} (${nameOf(x[0])})`)}">${cellHtml('r')}<span><b>${esc(x[2])}</b><em>${esc(nameOf(x[0]))}${x[1] == null ? '' : ` • ${duration(x[1] * 6e4)}`}</em></span></div>` : `<div class="hx-slot free" data-state="free">${cellHtml('n')}<span><b>Free</b></span></div>`);
 const floor = (D, nameOf) => D.places.filter(p => p.slots.length).map(p => `<div class="hx-mach" data-group="slot-machines"><h3>${esc(p.name)}</h3><div>${p.slots.map(x => slotCard(x, nameOf)).join('')}${ghosts((4 - p.slots.length % 4) % 4, '<div class="hx-slot ghost" aria-hidden="true"></div>')}</div></div>`).join('');
 // What is parked, once: work held by questions, in a paused workstream, or held by something stopped. With the figure of work that
 // runs without you, these add up to all open work. The line is left out when nothing is parked.
@@ -87,7 +87,7 @@ function timeline(D, now) {
   // The end of the furthest bar: a line down the page, its time on the axis in place of any tick too near it.
   const last = D.hours > 0 ? D.hours : null, axisPx = Math.max(200, ctx.width <= 760 ? ctx.width - 232 : Math.min(ctx.width, 1600) - 924), clear = ticks.filter(([h]) => h / seen * axisPx > 100 && (last == null || Math.abs(h - last) > seen * Math.max(.13, 150 / axisPx))); // 924 px of the window is not the axis (the left columns, the work column and the margins); 150 px: half the end label and half the widest tick beside it; 100 px from Now: its 25 px label, half the widest tick and a gap
   const pos = (x, y) => `left:${pct(x)};width:calc(${pct(y - x)} - 2px)`, idx = id => streams.findIndex(s => s.id === id);
-  const Q = icon('message-circle-question-mark', 14), wide = h => h / seen > .075, len = h => (h < 47.5 ? `${hrs(h)}` : `${Math.round(h / 24)} days`);
+  const Q = icon('message-circle-question-mark', 14), wide = h => h / seen > .075, len = h => (h < 47.5 ? `${hrs(h)}` : duration(Math.round(h / 24) * 24 * 36e5, 'days'));
   const when = h => new Date(now + h * H).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric' });
   // Proofs of one lane can run at the same time. They share one band: each is drawn, named and pointed at from where the one before it ends.
   const begins = new Map();
@@ -191,13 +191,13 @@ export const homeLoadingHtml = () => `<div class="wshome hx" aria-busy="true" da
 
 // The pace: work added each hour against what the slots can finish each hour (model/pace.js), over the last 7 days. Under it, a row to try another slot count.
 // The count tried lives in the page's state (ctl/home.js `ptry`), so a redraw keeps it; it changes this figure only.
-const hoursWord = h => `${h.toFixed(1)} h`, slotsWord = n => `${n} ${n === 1 ? 'slot' : 'slots'}`;
+const hoursWord = h => duration(h * 36e5, 'tenths'), slotsWord = n => `${n} ${n === 1 ? 'slot' : 'slots'}`;
 function paceFig(p, tryN) {
   if (!p) return '';
   if (!Number.isFinite(p.cells)) return p.ratio == null ? '' : fig(`${p.ratio.toFixed(p.ratio < 10 ? 2 : 0)}×`, 'work added vs capacity', 'pace', null, `<small><b>${hoursWord(p.added)}</b> added • <b>${hoursWord(p.done)}</b> done per hour</small>`); // the engine gave no cells: its own ratio, nothing to try
   const n = tryN ?? p.slots, q = atSlots(p, n); if (q.ratio == null) return '';
   const days = Math.round(p.hours / 24), x = q.ratio.toFixed(q.ratio < 10 ? 2 : 0), moved = n !== p.slots;
-  const tip = `Over the last ${days} days: ${hoursWord(p.done)} done each hour with ${p.cells.toFixed(1)} cells running on average. At that rate, ${slotsWord(n)} do ${hoursWord(q.capacity)} each hour.`;
+  const tip = `Over the last ${duration(days * 864e5, 'days')}: ${hoursWord(p.done)} done each hour with ${p.cells.toFixed(1)} cells running on average. At that rate, ${slotsWord(n)} do ${hoursWord(q.capacity)} each hour.`;
   const row = `<span class="hx-try${moved ? ' moved' : ''}">${toolButton('slstep', `data-act="ptry:${n - 1}" aria-label="Try one fewer slot" title="Try one fewer slot"${n > 1 ? '' : ' disabled'}`, '−')}<button type="button" class="hx-tryn" data-act="ptry:now" title="${moved ? 'Back to the slots on now' : 'The slots on now'}">${moved ? `if ${slotsWord(n)} <i>${p.slots} now</i>` : `${slotsWord(n)} now`}</button>${toolButton('slstep', `data-act="ptry:${n + 1}" aria-label="Try one more slot" title="Try one more slot"`, `+`)}</span>`;
   return fig(`${x}×`, 'work added vs capacity', 'pace', null, `<small title="${esc(tip)}"><b>${hoursWord(p.added)}</b> added • <b>${hoursWord(q.capacity)}</b> capacity per hour</small>${row}`);
 }
@@ -207,7 +207,7 @@ function paceFig(p, tryN) {
 function selfFig(f) {
   if (!f?.n) return '';
   const days = Math.round(f.hours / 24);
-  return fig(hrs(f.review + f.proof), 'agent-hours filed while judging', 'self', null, `<small title="${esc(`Over the last ${days} days: ${plural(f.n, 'fix ticket')} from reviews of Done-when lines and from proof checks. ${hoursWord(f.open)} of it is still open.`)}"><b>${hoursWord(f.review)}</b> Done-when • <b>${hoursWord(f.proof)}</b> proofs</small><small>last ${days} days</small>`);
+  return fig(hrs(f.review + f.proof), 'agent-hours filed while judging', 'self', null, `<small title="${esc(`Over the last ${duration(days * 864e5, 'days')}: ${plural(f.n, 'fix ticket')} from reviews of Done-when lines and from proof checks. ${hoursWord(f.open)} of it is still open.`)}"><b>${hoursWord(f.review)}</b> Done-when • <b>${hoursWord(f.proof)}</b> proofs</small><small>last ${duration(days * 864e5, 'days')}</small>`);
 }
 
 // opts: { now, tab ('timeline' or 'slots'), pending, msg, moving, busy, slotErr, urgent, when (model/home-data.js whenOf), live (the stream's state), tryN, width (the window's, for the refill labels) }.

@@ -13,14 +13,14 @@ import { optional } from './core/api.js';
 import { viewModel } from './core/vm.js';
 import { ticketCell } from './model/card.js';
 import { cellWord } from './model/cells.js';
+import { duration } from './model/words.js';
 import { asleep } from './core/store.js';
 import { cellHtml, syncTracesSoon } from './ui/cells.js';
 
 const ago = (since, now) => {
   const t = typeof since === 'number' ? since : Date.parse(since ?? '');
   if (!Number.isFinite(t)) return '';
-  const m = Math.max(0, Math.round((now - t) / 60000));
-  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
+  return duration(Math.max(0, now - t));
 };
 
 // One machine's meters as a line, or '' when they are not read: "Processor 40% · load 3.2 of 10 cores · memory 37% free".

@@ -74,7 +74,7 @@
 .oc-met svg { width:9px; height:9px; stroke:currentColor; fill:none; stroke-width:3.5; stroke-linecap:round; stroke-linejoin:round }
 .oc-row.m .lb { color:var(--faint) } .oc-row.loose .lb { color:var(--faint); font-style:italic }
 .oc-row .tks { display:flex; gap:var(--cell-gap); align-items:center; justify-content:flex-end; width:max-content; min-width:calc(6 * var(--cell) + 5 * var(--cell-gap)); flex:none } /* a row with more than six marks widens its own column; it never spills over the line text */
-.oc-tk.more { box-shadow:none; width:auto; min-width:var(--cell); padding:0 4px; background:var(--line2); color:var(--text); font-size:12px; font-weight:600; cursor:default }
+.oc-tk.more { box-shadow:none; width:auto; min-width:var(--cell); padding:0 4px; background-color:var(--line2); color:var(--text); font-size:12px; font-weight:600; cursor:default }
 .oc-all { position:absolute; z-index:var(--z-tip); right:var(--tip-x); bottom:100%; padding-bottom:var(--tip-y); visibility:hidden; cursor:default }
 .oc-all::before { content:""; position:absolute; inset:0 0 var(--tip-y); background:var(--tip-bg); border:1px solid var(--tip-line); border-radius:var(--tip-r); box-shadow:var(--tip-shadow) }
 .oc-all .h, .oc-all .g { position:relative } .oc-all .h { display:block; padding:var(--c-gap) var(--c-pad) 0; font-size:12px; font-weight:400; color:var(--faint); text-align:left }
@@ -174,7 +174,7 @@ body.no-nums .oc-tk.n { font-size:0 } body.no-nums .oc-tk.n .oc-tip { font-size:
 .oc:not(.run):not(.ci):not(.review):hover .oc-hd, .oc:not(.run):not(.ci):not(.review):focus-within .oc-hd { border-bottom-left-radius:0; border-bottom-right-radius:0 }
 .oc-kid .kq.mg { color:var(--dim); border:1px solid var(--line2); border-radius:999px; width:20px; height:18px; padding:0; display:inline-grid; place-items:center } /* the GitHub mark alone, no word; its title and aria-label name it */
 
-.oc-tk.more.done { width:auto; min-width:var(--cell); padding:0 5px; gap:3px; display:inline-flex; align-items:center; justify-content:center; background:var(--done); color:var(--done-ink) }
+.oc-tk.more.done { width:auto; min-width:var(--cell); padding:0 5px; gap:3px; display:inline-flex; align-items:center; justify-content:center; background-color:var(--done); color:var(--done-ink) }
 .oc-tk.more.done svg { width:10px; height:10px; stroke:currentColor; fill:none; stroke-width:3.2; stroke-linecap:round; stroke-linejoin:round }
 
 /* A line's cells take the room they need (up to 5 cells and two chips) and the label shortens, never the other way round. */

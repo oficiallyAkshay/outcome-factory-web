@@ -118,6 +118,7 @@ export const makeState = () => ({
   gmsg: null, // a notice over the graph ("Answered somewhere else first")
 
   // ---- ui: questions and answers ---------------------------------------------------------------------------
+  fcard: {}, // the markdown card of a question by ticket and round: { whole, more, change, empty, opened } (views/filecard.js)
   docs: {}, // a question's documents by hash: { open, text, error, said } (read once; the bytes of a hash never change)
   pick: {}, // the options picked, by ticket (read and written only through core/model.js pickOf and setPick)
   pickRound: {}, // the question round each pick was made for: another round of the ticket does not inherit it

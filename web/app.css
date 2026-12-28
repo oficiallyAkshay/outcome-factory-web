@@ -524,3 +524,6 @@ html.rz-drag .gside { animation:none }
 .plist.ro .op.many { grid-template-columns:minmax(0,1fr) } .plist.ro .op.many .rec { color:var(--acc) }
 /* the question page reads at a width a line can be followed at: text and option cards stop at 960 px, left-aligned */
 .dec.norail .pane > .body > *, .dec.norail .qopts { max-width:960px }
+/* The markdown card (views/filecard.js): changes under the file's head, old text struck, new text under it; words say which, not colour alone */
+.fc-list { margin:0; padding:0; list-style:none; display:grid; gap:var(--s3) } .fc-ch { display:grid; gap:var(--s1); min-width:0; overflow-wrap:anywhere; font-size:var(--t3) } .fc-ch > b { font-size:var(--t4); color:var(--muted); font-weight:var(--w-med) } .fc-ch > small { font-size:var(--t4); color:var(--muted) }
+.fc-old { color:var(--muted); text-decoration:line-through } .fc-new { color:var(--text); text-decoration:none; border-left:2px solid var(--acc); padding-left:var(--s2) }

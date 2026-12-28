@@ -1,5 +1,5 @@
 /* What's new, built to the approved benchmark: a corner card when the
-   app opens after an update, the page of note cards, a note's detail and the walkthrough card. Markup: views/whatsnew.js; each
+   app opens after an update, the page of note cards, and a note's detail. Markup: views/whatsnew.js; each
    note's drawn picture is the feed's .svg, on the card's picture area (16 by 9.6). */
 
 /* ---- corner card ---- */
@@ -53,18 +53,8 @@
 .wn-dtxt h2 { margin:var(--s1) 0 var(--s2); font-size:20px; font-weight:var(--w-semi) }
 .wn-dtxt p { margin:0; color:var(--muted); font-size:var(--t2); line-height:1.55; max-width:62ch }
 .wn-dfoot { display:flex; align-items:center; gap:var(--s2); margin-top:var(--s4) }
-.wn-dfoot .sp, .wn-cfoot .sp { flex:1 }
+.wn-dfoot .sp { flex:1 }
 .wn-of { color:var(--muted); font-size:var(--t3); font-variant-numeric:tabular-nums }
 
-/* ---- the walkthrough (mock 10) ---- */
-.wn-ring { position:fixed; z-index:var(--z-pop); border:2px solid var(--acc); border-radius:var(--r); box-shadow:0 0 0 4px var(--acc-wash), 0 0 0 9999px var(--shade-450); pointer-events:none; transition:all var(--dur2) var(--ease) }
-.wn-coach { position:fixed; right:var(--s5); bottom:var(--s5); z-index:var(--z-hover); width:340px; background:var(--surf2); border:1px solid var(--line2); border-radius:var(--r-lg); box-shadow:var(--elev2); overflow:hidden; animation:wn-up var(--dur2) var(--ease) }
-.wn-coach .wn-stage { aspect-ratio:auto; height:132px }
-.wn-ctxt { padding:var(--s3) var(--s4) var(--s3) }
-.wn-cver { color:var(--acc); font-size:var(--t4); letter-spacing:.06em; font-variant-numeric:tabular-nums }
-.wn-ctxt b { display:block; margin:var(--s0) 0 var(--s1); font-size:15px; font-weight:var(--w-semi) }
-.wn-ctxt p { margin:0; color:var(--muted); font-size:var(--t3); line-height:1.5 }
-.wn-cfoot { display:flex; align-items:center; gap:var(--s2); margin-top:var(--s3) }
-
 @media (max-width: 600px) { .wn-head, .wn-body { padding-left:var(--s4); padding-right:var(--s4) } .wn-thumb { display:none } }
-@media (prefers-reduced-motion:reduce) { .wn-corner, .wn-page, .wn-detail, .wn-coach { animation:none } .wn-ring { transition:none } }
+@media (prefers-reduced-motion:reduce) { .wn-corner, .wn-page, .wn-detail { animation:none } }

@@ -36,7 +36,8 @@ export function meterLine(m) {
 // cellFor(ticket id) is the cell letter of that ticket on its card (model/cells.js); a busy cell takes it as its mark, or 'r' (a run) when the
 // board does not hold the ticket. A Railway cell that is not up yet is 'starting'.
 export function cellRows(data, now = Date.now(), meters = null, cellFor = null) {
-  if (!data || !Array.isArray(data.remote) || !data.remote.length) return null;
+  const each = Number.isInteger(data?.limits?.['local']); // one count for each machine, no total
+  if (!data || !Array.isArray(data.remote) || (!data.remote.length && !each)) return null;
   const held = Number(data.remoteDownUntil ?? 0) > now;
   const group = (id, name, list, mark, meter, wait = () => null) => {
     const cells = (list ?? []).map((c, i) => {
@@ -55,7 +56,7 @@ export function cellRows(data, now = Date.now(), meters = null, cellFor = null) 
   const slots = [...rail].sort((a, b) => rank(a) - rank(b));
   const free = slots.findIndex(c => rank(c) > 0), pad = Math.max(0, limit - slots.length);
   slots.splice(free < 0 ? slots.length : free, 0, ...Array.from({ length: pad }, () => ({ state: 'up', run: null })));
-  const groups = [group('local', 'Local', data['local'], false, meters), group('remote', 'Remote', data.remote, held, meters?.remote),
+  const groups = [group('local', each ? 'This Mac' : 'Local', data['local'], false, meters), group('remote', each ? 'Production Mac' : 'Remote', data.remote, held, meters?.remote),
     ...(slots.length ? [group('burst', 'Railway', slots.map(c => c.run ?? null), false, null, i => (slots[i].state === 'up' ? null : 'Starting'))] : [])];
   // The engine's own sentence for each free slot (data.free: { kind, code, why }, in slot order for each kind) replaces the plain "Free"; an engine
   // that sends none leaves the strip as it was. The app writes no reason of its own.

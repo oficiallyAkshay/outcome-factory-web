@@ -42,8 +42,7 @@ const BELOW_ALL = '0.0.0', ABOVE_ALL = '999999.0.0';
 export const changelog = (entries, api = '') => whatsNew({ last: BELOW_ALL, current: ABOVE_ALL, entries, api }) || { tabs: [], more: 0 };
 
 // One feed entry as the page shows it (the engine's schemas/notes.json): its title (cut from its sentence on a note from before
-// titles), its sentence, its drawn picture (an https link, or the demo's own file; anything else shows no picture), the steps of
-// its walkthrough ({ target, text, until? }: the control a step marks, its words, and what moves it on), and its kind. An older
+// titles), its sentence, its drawn picture (an https link, or the demo's own file; anything else shows no picture) and its kind. A feed entry's `steps` are not read. An older
 // engine's entry is read too: its line is the sentence and its media link the picture. `id` names the note on the page.
 const said = v => typeof v === 'string' && v.trim() !== '';
 const PICTURE = /^(https:\/\/|fixtures\/)/;
@@ -54,10 +53,8 @@ const drawn = (u, api) => { const m = RELEASE_SVG.exec(u ?? ''); return m ? `${a
 function noteOf(e, id, api) {
   const text = String(e.sentence ?? e.line).trim();
   const title = said(e.title) ? e.title.trim() : text.split(/[:,.]/)[0].split(' ').slice(0, 6).join(' ');
-  const steps = (Array.isArray(e.steps) ? e.steps : []).filter(s => said(s?.target) && said(s?.text))
-    .map(({ target, text: words, until }) => ({ target, text: words, ...(said(until) ? { until } : {}) }));
   return { id, version: e.version.replace(/^v/, ''), date: e.date ?? '', title, text, picture: drawn(pictureOf(e), api),
-    steps, kind: KINDS[e.kind] ? e.kind : 'feature' };
+    kind: KINDS[e.kind] ? e.kind : 'feature' };
 }
 
 // The page's groups: the notes by the day they shipped, newest first, each naming its day and its versions ("0.12.0 to 0.20.0").

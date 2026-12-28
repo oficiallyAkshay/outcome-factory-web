@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The note check of an app feature pull request, with the engine's own rules, so an app note reaches the engine's release
 // whole: a title of 2 to 6 words and one plain sentence (the engine's scripts/plain-note.mjs, through its pr-kind.mjs noteGap),
-// a drawn .svg picture and walkthrough steps, and no raster still or motion beside them. Then the engine's
+// a drawn .svg picture, and no raster still or motion beside them. Then the engine's
 // scripts/note-check.mjs draws the note on the What's new page in headless Chrome and holds it to the guide's checks.
 // A fix, or a feature with "No note: <why>" (only a developer feels it), needs nothing.
 // The engine is checked out beside this repository (OF_ENGINE_DIR, default engine/): its rules, never this pull request's.

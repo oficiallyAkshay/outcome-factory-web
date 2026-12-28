@@ -9,7 +9,7 @@ import { S } from '../web/core/store.js';
 import { dispatcher } from '../web/core/dispatch.js';
 import { needsHtml, askNodeHtml, choicesHtml } from '../web/views/question.js';
 import { LOCK_WORDS } from '../web/views/qchat.js';
-import { chatOf } from '../web/model/qchat.js';
+import { chatOf } from '../web/draw.js';
 import { registerContracts } from '../web/chat-contracts.js';
 import { presses } from '../web/chatpanel.js';
 

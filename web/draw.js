@@ -33,7 +33,9 @@ import { drawn } from './core/times.js';
 import { $, setHtml, setCls, setText, keepUi, restoreUi, fillTimes } from './core/mount.js';
 import { drawCharts } from './chart.js';
 import { mountChats } from './chat.js';
-import { chatOf } from './model/qchat.js';
+import { store as chatStore } from './chatpanel.js';
+// The question's chat, as the views read it: whether the one chat panel is open for a question, and whether it holds messages.
+export const chatOf = id => ({ open: S.qchat?.id === id, has: (chatStore.get('question', id).messages?.length ?? 0) > 0 });
 import { syncTracesSoon } from './ui/cells.js';
 import { drawGraph } from './graph/render.js';
 import { planTabHtml } from './views/plan.js';

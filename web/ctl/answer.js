@@ -13,6 +13,7 @@ import { NOTICE_MS, READ_TIMEOUT_MS } from '../core/timing.js';
 import { openQuestion, answerFor, closeKey, multiState, togglePick, answerOptions } from '../model/questions.js';
 import { load, reread } from './load.js';
 import { sendNote } from './notes.js';
+import { cardFor, npmPrimary } from './npm.js';
 import { chase } from './fresh.js';
 import { viewModel } from '../core/vm.js';
 import { uploadAll, hasFiles } from './attach.js';
@@ -79,6 +80,7 @@ const NEEDS_WORDS = new Set(['write-answer', 'write-instead', 'pick-many']);
 
 // where: 'page' (Needs page, an outcome's Needs tab, the graph's pane) or 'box' (the question box on the graph).
 export async function submitAnswer(id, note, { where = 'page' } = {}) {
+  if (cardFor(id)) return; // the npm card answers nothing: its buttons set npm up or add a note
   if (S.sent?.busy && S.sent.id === id) return; // the answer is saving: a second press sends nothing
   const d = S.detail[id], q = openQuestion(d?.entries ?? []), at = here();
   if (S.voice?.key === id) { S.sent = { id, err: true, msg: 'The voice note is not ready yet. Stop it, or wait for its transcript.' }; return invalidate(); }
@@ -128,8 +130,10 @@ export async function submitAnswer(id, note, { where = 'page' } = {}) {
 
 // Command+Enter in a question view (the box, the pane, the page): sends the form's answer once when it can be sent; when nothing
 // can be sent yet it does nothing and shows no error. The Send button still says why.
-export function sendByKey(form) {
-  const id = form.dataset.id || S.r.ticket, note = (form.querySelector('[name="text"]')?.value ?? '').trim();
+export function sendByKey(form, opts = {}) {
+  const id = form.dataset.id || S.r.ticket;
+  if (cardFor(id)) return npmPrimary(id, opts); // the npm card's primary button takes the keys of Send answer (ctl/npm.js)
+  const note = (form.querySelector('[name="text"]')?.value ?? '').trim();
   const q = openQuestion(S.detail[id]?.entries ?? []), said = withTranscripts(note, S.attach[id]);
   if (q ? answerFor(q, pickOf(id), said, true).error : !said) return;
   return submitAnswer(id, note, { where: form.dataset.act === 'ganswer' ? 'box' : 'page' });

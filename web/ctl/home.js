@@ -68,14 +68,14 @@ let narrow = globalThis.innerWidth <= 760;
 globalThis.addEventListener?.('resize', () => { const now = globalThis.innerWidth <= 760; if (now !== narrow) { narrow = now; if (S.r.view === 'home') invalidate(); } });
 
 // ---- The slots of each machine ---------------------------------------------------------------------------------------------------
-// Railway's and the other machine's counts are the owner's cell limits; this Mac's is the machine total less the other machine's share.
+// Each machine's count is its own cell limit. An older engine has no limit for this Mac: it takes the machine total less the other machine's count.
 register('mslot', async ({ e, args }) => {
   e.preventDefault(); const [id, raw] = args, n = Number(raw); if (H.busy || !Number.isInteger(n) || n < 0) return;
   if (isDemo()) { const p = DEMO_PLACES.find(x => x.id === id); if (n < p.slots.length) p.slots.pop(); else p.slots.push(null); return invalidate(); }
   const was = H.cells, far = Math.max(0, (S.laneCfg?.cap ?? 0) - localSet(was));
   H.busy = true; H.slotErr = null; H.cells = withSlots(was, id, n); invalidate(); // the new count shows at once; a refusal puts the old one back, with the reason
   try {
-    if (id !== 'local') await sendSave('cells/limits', { [id]: n }, 'PUT');
+    if (id !== 'local' || Number.isInteger(was?.limits?.['local'])) await sendSave('cells/limits', { [id]: n }, 'PUT');
     else { await sendSave('config/slots', { total: n + far, remote: far }, 'PUT'); }
   } catch (err) { H.cells = was; H.slotErr = `Could not change the slots: ${err?.reason ? `${err.message}: ${err.reason}` : String(err?.message ?? err)}`; }
   H.busy = false; invalidate(); await readHome();

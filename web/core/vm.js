@@ -101,16 +101,16 @@ const placeOf = s => {
 export function buildViewModel(s) {
   counts.builds++;
   const now = Date.now();
-  const depsOn = !!(s.deps && s.depsOn);
   const vm = { now, loaded: !!s.tickets, tv: s.tv, outs: s.outs, detail: s.sending ? { ...s.detail, [s.sending.t.id]: s.sending.d } : s.detail, runs: s.runs, ci: s.ci, why: s.why, metrics: s.metrics, lanes: s.lanes ?? [], laneCfg: s.laneCfg, next: s.next,
-    stats: s.stats, config: s.config, meters: s.meters, meterHist: s.meterHist, roles: s.roles, integrations: s.integrations, lessons: s.lessons, qrows: s.qrows, depsOn, ...perOutcome(s),
-    byId: byIdOf(s.tv), outById: outByIdOf(s.outs),
+    stats: s.stats, config: s.config, meters: s.meters, meterHist: s.meterHist, roles: s.roles, integrations: s.integrations, lessons: s.lessons, qrows: s.qrows, ...perOutcome(s),
     // What the page knows that an outcome does not: the open questions, the answers being read, a paused factory.
     // slotWait: why a ticket marked in progress with no job waits for a slot (model/lanes.js), null when one is free.
     ctx: { asking: s.asking, reading: s.reading, ci: s.ci, paused: !!(s.config?.paused ?? s.stats?.paused), slotWait: slotWaitOf(s.laneCfg, s.stats), get urgent() { return vm.urgent; } },
     avgMs: typicalMs(s.stats?.claim_to_done) ?? s.stats?.claim_to_done?.last5?.avg_ms ?? null, slotsTotal: s.stats?.slots?.total ?? null };
-  vm.sheetCtx = { byId: vm.byId, lanes: vm.lanes, next: s.next, slots: s.stats?.slots ?? null }; // what a ticket's "why" sentence needs
   return lazy(vm, {
+    // The ticket and outcome maps are built when a page reads them (a read of 6,400 tickets made about 2 MB of map for the Home page that never asks).
+    byId: () => byIdOf(s.tv), outById: () => outByIdOf(s.outs),
+    sheetCtx: () => ({ byId: vm.byId, lanes: vm.lanes, next: s.next, slots: s.stats?.slots ?? null }), // what a ticket's "why" sentence needs
     // What changes what you see (SM4): one string over the model, so load() redraws for a check, a "why", a question row, a stat.
     key: () => [s.tv, s.runs, s.lanes, s.laneCfg, s.next, signMap(s.detail), signMap(s.waitWhy), signMap(s.why), signMap(s.ci), signMap(s.metrics), s.stats?.slots, s.stats?.heat ?? null, s.stats?.paused ?? null, s.stats?.machine ?? null, vm.avgMs,
       s.config, s.qrows, s.roles, s.integrations, s.lessons, s.gmsg, s.gundo?.id ?? null, s.live].map(sign).join('|'),
@@ -137,7 +137,7 @@ export function buildViewModel(s) {
     // The all-outcomes graph's data: outcomes as cards, or (with tickets) each outcome as a frame holding its tickets.
     graph: () => {
       counts.graph++;
-      return graphData(s.outs ?? [], { place: vm.place, filter: s.gfilter, hideDone: !!s.hideDone[s.r.ws ?? ''], show: s.gshow, now, nest: s.gnest, odeps: depsOn ? s.deps.outcomes : null, proposed: depsOn ? s.deps.tickets : null, lanes: s.laneCfg, ws: s.r.ws ?? null, ctx: vm.ctx });
+      return graphData(s.outs ?? [], { place: vm.place, filter: s.gfilter, hideDone: !!s.hideDone[s.r.ws ?? ''], show: s.gshow, now, nest: s.gnest, lanes: s.laneCfg, ws: s.r.ws ?? null, ctx: vm.ctx });
     },
     // The Plan tab draws the same graph component, focused on the open outcome.
     planGraph: () => (s.outs && s.r.id ? graphData(s.outs, { focus: s.r.id, now, ctx: vm.ctx }) : null),
@@ -196,8 +196,8 @@ function withPaneAsks(vm) {
 // ---- The memo ---------------------------------------------------------------------------------------------------------
 // The small ui fingerprint: the parts of the page you control that the view model reads. A change here is a new view model
 // even when no invalidate() was said (a test, or a handler that reads before it asks for the draw).
-const uiKey = s => JSON.stringify([s.r, s.gfilter, s.hideDone, s.gshow, s.gnest, s.depsOn, !!s.deps, s.gfind, s.gclosed, s.gshut, s.askOnly, s.askCard, s.gq, s.answered, s.sending?.t.id ?? null, s.reading?.size ?? 0, s.asking?.size ?? null]);
-const inputs = s => [s, s.tv, s.outs, s.runs, s.detail, s.config, s.stats, s.asking, s.laneCfg, s.next, s.deps, s.reading];
+const uiKey = s => JSON.stringify([s.r, s.gfilter, s.hideDone, s.gshow, s.gnest, s.gfind, s.gclosed, s.gshut, s.askOnly, s.askCard, s.gq, s.answered, s.sending?.t.id ?? null, s.reading?.size ?? 0, s.asking?.size ?? null]);
+const inputs = s => [s, s.tv, s.outs, s.runs, s.detail, s.config, s.stats, s.asking, s.laneCfg, s.next, s.reading];
 let memo = null;
 export function viewModel(s = S) {
   const v = version(), ins = inputs(s), uk = uiKey(s);

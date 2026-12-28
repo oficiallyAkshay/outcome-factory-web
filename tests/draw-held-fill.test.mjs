@@ -16,7 +16,9 @@ test('the first frame of each page draws with no read finished, and a part that 
     for (const hash of HELD) {
       clicked();
       const ms = await b.go(hash);
-      assert.ok(b.html().length > 1000 && !/aria-busy/.test(b.html()), `${hash} drew a full first frame with no read answered`);
+      // The graph with no read answered draws its own placeholders, marked busy, never an empty canvas (graph-opens-real.test.mjs).
+      const busy = hash === '#/graph' ? /gskel/.test(b.html()) : !/aria-busy/.test(b.html().replace(/<div class="gskel"[^>]*>/, '')); // a graph kept in the page holds its own placeholders
+      assert.ok(b.html().length > 1000 && busy, `${hash} drew a full first frame with no read answered`);
       assert.ok(ms < 100, `${hash} took ${ms.toFixed(0)} ms`);
     }
     clicked(); await b.go('#/learning');

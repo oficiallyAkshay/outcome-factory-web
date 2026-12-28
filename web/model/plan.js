@@ -1,5 +1,5 @@
 // The plan page's data functions: pure, no clock (now comes in as an option), no markup. The view is web/views/plan.js.
-import { DAY, dur, clock } from './words.js';
+import { DAY, duration, clock } from './words.js';
 import { runEndWord } from './runs.js';
 import { STAGE_WORD } from './cells.js';
 import { ticketFace } from './graph-data.js';
@@ -158,7 +158,7 @@ export function swimlanes(kids = [], runs = [], { now, days = 7, lanes = [] } = 
     const bars = mine.filter(r => (r.lane ?? 'no lane') === lane).sort((a, b) => a.started - b.started).map(r => {
       const a = Math.max(r.started, from), b = Math.min(r.ended ?? now, now), t = by.get(r.ticket);
       return { run: r, t, a, b, left: (a - from) / span, width: Math.max(b - a, min) / span, state: r.state, running: r.ended == null,
-        title: `${t?.id ?? r.ticket} ${t?.title ?? ''} · ${runEndWord(r)} · ${r.ended ? dur(Math.max(0, r.ended - r.started)) : `since ${clock(r.started)}`}` };
+        title: `${t?.id ?? r.ticket} ${t?.title ?? ''} · ${runEndWord(r)} · ${r.ended ? duration(Math.max(0, r.ended - r.started)) : `since ${clock(r.started)}`}` };
     });
     const free = []; // end of the last bar in each sub-row
     for (const bar of bars) {

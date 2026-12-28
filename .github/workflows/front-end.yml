@@ -1,7 +1,8 @@
 # Records every screen and a fixed list of clicks and keys at three sizes (scripts/front-end-check.mjs) and counts the differences
-# against the recording made first, before the front-end changes of this outcome. Free runner, no secret.
-# The recording is the release "front-end-baseline" of this repository (model.json). With none, this run makes it. Run by hand
-# with "rebaseline" to record the page again after a change that was meant to look different.
+# against the recording of the merge before it, so a run counts only what its own merge changed. Free runner, no secret.
+# The recording is the release "front-end-baseline" of this repository (model.json). Each green run replaces it with its own
+# model, for the next run. With none, the first run makes it. Run by hand with "rebaseline" to ignore the old one.
+# Eight runners record the screens at once, an eighth each (--shard), and the last job joins them and compares.
 # The result (result.json: the count and the model) and the pictures are kept as artifacts of the run, never in the repository.
 # `node scripts/front-end-check.mjs fetch` brings the newest result to the Mac, `same` reads it.
 name: front-end
@@ -13,18 +14,40 @@ on:
     inputs:
       rebaseline: { description: 'Record the page again as the new baseline', type: boolean, default: false }
 concurrency: { group: front-end, cancel-in-progress: false }
-permissions: { contents: write }
+permissions: { contents: read }
 jobs:
-  record:
+  shoot:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      matrix: { shard: [1, 2, 3, 4, 5, 6, 7, 8] }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version: 22 }
+      - name: Record
+        env:
+          CHROME_BIN: /usr/bin/google-chrome
+          SHARD: ${{ matrix.shard }}
+        run: node scripts/front-end-check.mjs record "$RUNNER_TEMP/out" --shard "$SHARD/8"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: 'front-end-shard-${{ matrix.shard }}', path: '${{ runner.temp }}/out', retention-days: 1, overwrite: true }
+  record:
+    needs: shoot
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { contents: write } # the baseline release
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with: { pattern: front-end-shard-*, path: '${{ runner.temp }}/shards' }
       - name: Get the baseline
         id: base
         env:
@@ -37,22 +60,24 @@ jobs:
           else
             echo "have=false" >> "$GITHUB_OUTPUT"
           fi
-      - name: Record
+      - name: Join and compare
         env:
-          CHROME_BIN: /usr/bin/google-chrome
           HAVE: ${{ steps.base.outputs.have }}
         run: |
+          set -o pipefail
           base=()
           if [ "$HAVE" = "true" ]; then base=(--baseline "$RUNNER_TEMP/base/model.json"); fi
-          node scripts/front-end-check.mjs record "$RUNNER_TEMP/out" "${base[@]}" 2>&1 | tee "$RUNNER_TEMP/record.log"
+          node scripts/front-end-check.mjs join "$RUNNER_TEMP/out" "$RUNNER_TEMP"/shards/front-end-shard-* "${base[@]}" 2>&1 | tee "$RUNNER_TEMP/record.log"
+          mkdir -p "$RUNNER_TEMP/out/pictures"
+          cp "$RUNNER_TEMP"/shards/front-end-shard-*/pictures/*.png "$RUNNER_TEMP/out/pictures/"
       - name: Keep the baseline
-        if: steps.base.outputs.have != 'true'
+        if: success()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release view front-end-baseline >/dev/null 2>&1 || gh release create front-end-baseline --prerelease --target "$GITHUB_SHA" --title "Front-end baseline" --notes "The page as recorded first: scripts/front-end-check.mjs compares every later run with model.json."
           gh release upload front-end-baseline "$RUNNER_TEMP/out/model.json" --clobber
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: front-end-result, path: '${{ runner.temp }}/out/result.json', retention-days: 30 }
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: front-end-pictures, path: '${{ runner.temp }}/out/pictures', retention-days: 30 }

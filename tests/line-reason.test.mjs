@@ -4,10 +4,10 @@ import { outcomes } from '../web/model/outcomes.js';
 import { cardHtml } from '../web/card/view.js';
 import { overviewHtml } from '../web/views/outcome.js';
 import { cardModel } from './helpers/ctx.mjs';
+import { ticketRow as T } from './helpers/rows.mjs';
 
 // The engine sends why nothing of a line runs (`reason`, src/filing-check.mjs); the card and the outcome page say it in place of
 // Review not reached.
-const T = (id, parent, stage, extra = {}) => ({ id, parent, stage, title: id, body: '', updated: 1, ...extra });
 const body = 'Done when\n- Brand shown\n- Site ships\n- Docs read\n';
 const rec = (line, reason) => ({ line, state: 'open', text: body.split('\n')[line].slice(2), reason });
 const off = { code: 'stream-off', stream: 'of', text: 'work stream of is off: it starts nothing' };

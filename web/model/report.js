@@ -1,25 +1,16 @@
 // A finished outcome's done report (the engine's schemas/report.json, read from GET /api/reports/:outcome), turned into
 // what the outcome pane shows: the head line, the tabs, and each part in groups. Pure: the clock never enters.
-import { shortDay, plural, cap } from './words.js';
+import { shortDay, plural, cap, duration } from './words.js';
 
 // An outcome is finished when it was reached, or when it was cancelled for good. Its pane shows its report.
 export const finished = o => !!o && !o.ongoing && (!!o.reached || !!o.head?.cancelled);
 
 const ms = at => (at == null ? NaN : Date.parse(at));
-// "9 days 4 h", "2 days", "5 h 10 min", "12 min".
-export function span(t) {
-  if (!Number.isFinite(t) || t < 0) return '';
-  const min = Math.round(t / 6e4), h = Math.floor(min / 60), d = Math.floor(h / 24);
-  if (d) return `${plural(d, 'day')}${h % 24 ? ` ${h % 24} h` : ''}`;
-  if (h) return `${h} h${min % 60 ? ` ${min % 60} min` : ''}`;
-  return `${min} min`;
-}
-
 // The word in bold, and the facts after it: "Dec 7 • Took 9 days 4 h • 2 days 8 h of building • Released poolshark 0.1.0".
 export function headFacts(r) {
-  const end = ms(r.ended ?? r.at), took = span(end - ms(r.started));
+  const end = ms(r.ended ?? r.at), took = duration(end - ms(r.started), 'days');
   const rel = r.changed?.releases?.[0];
-  const facts = [Number.isFinite(end) ? shortDay(end) : '', took ? `Took ${took}` : '', r.buildingMs ? `${span(r.buildingMs)} of building` : '',
+  const facts = [Number.isFinite(end) ? shortDay(end) : '', took ? `Took ${took}` : '', r.buildingMs ? `${duration(r.buildingMs, 'days')} of building` : '',
     rel ? `Released ${rel.package} ${rel.version}` : ''].filter(Boolean);
   return { word: r.kind === 'short' ? 'Stopped' : 'Completed', facts };
 }

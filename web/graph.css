@@ -252,8 +252,7 @@
    chrome's corner, never over the cards in the middle of the canvas or the meters strip under the bar. The title card lies over the beacon,
    so the workstream list opens over it. */
 .gleft { position:absolute; left:var(--s3); top:var(--s3); z-index:var(--z-float); display:flex; flex-direction:column; align-items:flex-start; gap:var(--s2); max-width:min(40%, 560px); pointer-events:none }
-.gleft > .gfloat { position:relative; pointer-events:auto } .gleft > .gbeacon { z-index:var(--z-back) }
-.gbeacon { max-width:100%; padding:var(--s1) }
+.gleft > .gfloat { position:relative; pointer-events:auto }
 .gbar .vsep { width:1px; align-self:stretch; margin:var(--s1) 0; background:var(--line2); flex:none }
 .garr, .garr-in { display:inline-flex; align-items:center; gap:var(--s2) }
 .gnav { display:flex; flex-wrap:wrap; justify-content:flex-end; align-self:stretch; align-items:center; gap:var(--s2) } /* the camera tools wrap as one row, never one control alone */
@@ -325,11 +324,6 @@
 .mc-chip.ok { color:var(--ok) } .mc-chip.warn { color:var(--acc) }
 
 /* The beacon: what needs you, one press away. It glows; the card that asks glows with it. */
-.gneed { display:inline-flex; align-items:center; gap:var(--s2); min-height:var(--h-sm); max-width:100%; padding:var(--s0) var(--s2); border-radius:999px; background:none; border:1px solid var(--acc-line); cursor:pointer; color:var(--text); font:inherit; font-size:var(--t4); font-weight:var(--w-med) }
-.gneed kbd { font:var(--t4) var(--mono); color:var(--faint) }
-.gneed > i { flex:none } .gneed > span { line-height:1.25; text-align:left } .gneed > kbd { min-width:0; overflow:hidden } /* a narrow title card: the pill wraps its words, never clips them */
-.gneed i { width:8px; height:8px; border-radius:50%; background:var(--acc); box-shadow:0 0 0 0 color-mix(in srgb, var(--acc) 55%, transparent) }
-.gneed:hover { border-color:var(--acc) }
 /* Work that runs now has a faint warm light under it. */
 .graph.home .gn.live { box-shadow:0 0 0 1px color-mix(in srgb, var(--acc) 28%, transparent), 0 6px 26px color-mix(in srgb, var(--acc) 10%, transparent) }
 .graph.home .gn { box-shadow:0 1px 0 var(--lift-30) inset, 0 4px 14px var(--shade-250) }
@@ -358,7 +352,7 @@
 
 /* Pinned heads: lane names at the left edge, wave labels at the top, over the cards that pass under them. */
 .graph.home .lhead { z-index:var(--z-over) } .gcanvas.pinned-x .lhead { box-shadow:8px 0 16px -8px var(--shade-600) }
-@media (prefers-reduced-motion:reduce) { .gneed i, .graph.home .gn.waiting::after { animation:none } .gcanvas.fly .gworld, .gcanvas.fly .lhead { transition:none } }
+@media (prefers-reduced-motion:reduce) { .graph.home .gn.waiting::after { animation:none } .gcanvas.fly .gworld, .gcanvas.fly .lhead { transition:none } }
 /* A long question scrolls inside its node, and the picked card steps aside while a question is open. */
 .graph.home .gbody:has(.qnode.on) .gins { display:none }
 
@@ -419,9 +413,9 @@
 /* The workstream picker: the graph's title on its title card */
 /* The work stream card: the switcher, a card in the card, over the open stream's controls. One 8 px step around and between them, so both share their
    left and right edges. .wsn::after stretches a name's click area over its box. */
-.gtitle.ws { width:min(296px, calc(100vw - 96px)); height:94px; min-height:0; padding:var(--s2); gap:var(--s2); justify-content:flex-start } .gtitle.ws > .gmsg { position:absolute; top:calc(100% + var(--s1)); left:0; right:0; white-space:normal }
+.gtitle.ws { width:min(296px, calc(100vw - 96px)); height:auto; min-height:94px; padding:var(--s2); gap:var(--s2); justify-content:flex-start } .gtitle.ws > .gmsg { position:absolute; top:calc(100% + var(--s1)); left:0; right:0; white-space:normal }
 .graph:has(.gtitle.ws) { --gt-h:94px }
-@media (max-width:760px) { .graph.home .gtitle.ws { width:min(296px, calc(100vw - 96px)); height:94px; align-self:flex-start } } /* a phone: the card keeps its size, so its handles (32 px a side) stay on the screen */
+@media (max-width:760px) { .graph.home .gtitle.ws { width:min(296px, calc(100vw - 96px)); align-self:flex-start; height:auto; min-height:94px } } /* a phone: the card keeps its size, so its handles (32 px a side) stay on the screen */
 .wssw { position:relative; box-sizing:border-box; display:flex; align-items:center; gap:var(--s2); height:40px; flex:none; padding:0 var(--s3); background:var(--lift-70); border:1px solid var(--line2); border-radius:var(--r-sm) } .wssw:has(> .wsdd > .wsn:hover), .wssw:has(> .wsdd[open]) { background:var(--lift-120); border-color:var(--line3) }
 .wssw > .wsdd { flex:1; min-width:0 } .wssw > .ico { flex:none; color:var(--muted) } .wssw:has(.wsdd[open]) > .ico { transform:rotate(180deg) }
 .wsn { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; list-style:none; cursor:pointer; color:var(--text); font-size:var(--t2); font-weight:var(--w-med); line-height:18px; text-decoration:none } .wsn::-webkit-details-marker { display:none } :is(.wssw.off > .wsdd, .wsr.off > .wnm) > .wsn { color:var(--muted) }
@@ -457,7 +451,6 @@
 
 /* No pulsing rings: a waiting card, the needs-you dot and the Home ping hold still. */
 .graph .gn.waiting::after, .graph.home .gn.waiting::after { animation:none !important; display:none }
-.gneed i { animation:none !important; box-shadow:none }
 
 /* A portal's hover list: what in the other workstream the outcomes here wait on. Hidden until hover, set below the pill, in plain case. */
 .gn.portal { overflow:visible }
@@ -617,7 +610,7 @@
 .qnav { margin-right:auto }
 .qnode .qtools:has(.pcount) { order:-1; flex-basis:100% } /* in the narrow box the pick tools take their own row, so previous and next keep the bottom left corner */
 .qnode .dq h1 { font-size:var(--t2); font-weight:var(--w-med); line-height:1.3; letter-spacing:0 }
-.dq .ql, .dq .ctx, .dq .qtext, .dq h1.long { max-width:none }
+.gside .dq .ql, .gside .dq .ctx, .gside .dq .qtext, .gside .dq h1.long, .qnode .dq .ql, .qnode .dq .ctx, .qnode .dq .qtext, .qnode .dq h1.long { max-width:none }
 .pmulti { gap:0 } .qopts.plist { padding:0 }
 .qans { position:sticky; bottom:0; z-index:var(--z-raised); display:grid; gap:var(--s3); padding:var(--s3) 0; background:var(--surf) }
 .gside .qans, .dec .qans { background:var(--win); margin:auto calc(-1 * var(--s6)) 0; padding:var(--s4) var(--s6) var(--s5) }
@@ -681,3 +674,37 @@
 .micnote .lnk { color:var(--acc); text-decoration:none; font-weight:var(--w-med) }
 /* The question's preview: its button row under the id; a failed start puts its reason and the output under the buttons. */
 .qpv { margin-bottom:var(--s3); display:flex; flex-wrap:wrap; align-items:center; gap:var(--s2); margin-top:var(--s3) } .qpv .msg-err, .qpv .qd { flex-basis:100%; margin:0 } .qpv .pvout { max-height:160px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere }
+
+/* The graph before its first card: placeholders in the shape of the graph (a workstream's head, then outcome cards at their real width, CARD.outcome in
+   graph/layout.js), under the real tools. A drawn canvas (.painted) takes its place. Still under reduced motion (app.css .skel). */
+.gskel { position:absolute; inset:0; overflow:hidden; padding-top:calc(var(--bar-h) + 96px); display:grid; align-content:start; background:var(--win); z-index:var(--z-raised); pointer-events:none }
+.gcanvas.painted ~ .gskel { display:none }
+.gsk-lane { display:flex; gap:var(--s4); align-items:flex-start; padding:var(--s4); border-top:1px solid var(--line) }
+.gsk-h { flex:none; width:168px; display:grid; gap:var(--s2) }
+.gsk-cards { display:flex; flex-wrap:wrap; gap:var(--s5); min-width:0 }
+.gsk-c { box-sizing:border-box; width:420px; max-width:100%; height:132px; padding:var(--s3); display:grid; align-content:start; gap:var(--s2); border:1px solid var(--line); border-radius:var(--r); background:var(--bg) }
+.gsk-t { width:46%; height:14px } .gsk-l { width:84%; height:10px } .gsk-l.s { width:56% } .gsk-title { width:140px; height:18px; display:block }
+.gsk-f { display:flex; gap:var(--s2); margin-top:var(--s2) } .gsk-f i { width:var(--cell); height:var(--cell); border-radius:50% }
+@media (max-width:900px) { .gsk-lane { flex-direction:column } .gsk-h { width:100% } }
+.gempty h2 { margin:0 0 var(--s2); font-size:var(--t2); color:var(--text); font-weight:var(--w-med) } .gempty p { margin:0 0 var(--s3); max-width:46ch }
+.gempty .btn + .btn { margin-left:var(--s2) }
+/* Notes about the open work stream, under its name in the title card. Reading only. Long text wraps; past a few lines the list scrolls inside the card. */
+.sn-add { --sn-h:28px; min-height:var(--sn-h); z-index:var(--z-base); position:absolute; top:100%; left:-1px; right:-1px; box-sizing:border-box; display:none; margin:0; padding:var(--s1) var(--s3); background:var(--float-bg); border:1px solid var(--line2); border-top:0; border-radius:0 0 var(--r) var(--r); color:var(--faint); font:inherit; font-size:12px; text-align:left; cursor:pointer; white-space:nowrap }
+.gtitle:is(:hover, :focus-within) > .sn-add { display:block } .sn-add:hover, .sn-add:focus-visible { color:var(--text) }
+.gtitle { --sn-h:28px } .gtitle:is(:hover, :focus-within):has(> .sn-add) { border-bottom-color:transparent; border-bottom-left-radius:0; border-bottom-right-radius:0 } /* the card squares its bottom corners and the strip carries them: one outline, straight down both sides, curved at the foot */
+.gtitle.ws:is(:hover, :focus-within):has(> .sn-add) > .gmsg { top:calc(100% + var(--sn-h) + var(--s1)) } /* the message hangs under the strip, never over it */
+.wscells { overflow:hidden; padding:var(--trace-room); margin:calc(-1 * var(--trace-room)) 0 calc(-1 * var(--trace-room)) calc(var(--s2) - var(--trace-room)) } .wscells > .wslots { flex-wrap:wrap }
+.snotes { display:flex; flex-direction:column; gap:var(--s1); max-height:calc(5.5 * 1.4em + 4 * var(--s2)); overflow-y:auto; overscroll-behavior:contain; min-width:0 }
+.snotes { margin-top:var(--s1); padding-top:var(--s1); border-top:1px dashed var(--line3) }
+@property --sn-y { syntax:'<percentage>'; inherits:false; initial-value:0% } @property --sn-w { syntax:'<length>'; inherits:false; initial-value:0px } @property --sn-pr { syntax:'<length>'; inherits:false; initial-value:0px } @property --sn-bot { syntax:'<length>'; inherits:false; initial-value:0px }
+@keyframes sn-bar { from { --sn-y:0%; --sn-w:3px; --sn-pr:var(--s3); --sn-bot:14px } 92% { --sn-bot:14px } to { --sn-y:100%; --sn-w:3px; --sn-pr:var(--s3); --sn-bot:0px } }
+.snotes { padding:0 var(--sn-pr) 0 0; scrollbar-width:none; background:linear-gradient(var(--faint), var(--faint)) right 0 top var(--sn-y) / var(--sn-w) 30% no-repeat; -webkit-mask-image:linear-gradient(black calc(100% - var(--sn-bot)), transparent); mask-image:linear-gradient(black calc(100% - var(--sn-bot)), transparent); animation:sn-bar linear both; animation-timeline:scroll(self) } .snotes::-webkit-scrollbar { display:none } /* only while the list overflows: a thin bar, room for it beside the text, and a short fade where more lies below; a list that fits has none of the three */
+.sn { display:block; box-sizing:border-box; width:100%; flex:none; margin:0; padding:var(--s1) 0; text-align:left; background:transparent; border:0; border-bottom:1px solid var(--line2); border-radius:0; color:var(--muted); font:inherit; font-size:var(--t3); line-height:1.4; white-space:normal; overflow-wrap:anywhere; cursor:text }
+button.sn:hover { color:var(--text) } button.sn:focus-visible { outline:2px solid var(--text); outline-offset:-2px }
+.sn.edit { padding:0; border:1px solid var(--acc); border-radius:var(--r-sm) } .sn-in { display:block; box-sizing:border-box; width:100%; min-height:48px; padding:var(--s1) var(--s2); resize:none; border:0; outline:0; background:transparent; color:var(--muted); font:inherit; font-size:var(--t3); line-height:1.4 }
+.sn-err { margin:0; padding:var(--s1) var(--s2); border-top:1px solid var(--line2); color:var(--text); font-size:var(--t4); line-height:1.4; overflow-wrap:anywhere }
+/* The npm setup card (model/npm-card.js): its steps are a row list marked with the ticket cell; the rest are the question's own parts. */
+.qnpm { display:grid; gap:var(--s3); margin-top:var(--s3) } .qnpm .qd, .qnpm .qcmds, .qnpm .st-card { margin:0 }
+.qsteps { margin:0; padding:0; list-style:none; display:grid; gap:var(--s2) }
+.qstep { display:grid; grid-template-columns:18px minmax(0,1fr) auto; gap:var(--s2); align-items:center; font-size:var(--t4) } .qstep span:last-child { color:var(--muted) }
+.qwhere { color:var(--dim) } .qft .qghost { visibility:hidden; min-width:var(--h-btn) }

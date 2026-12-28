@@ -11,10 +11,14 @@ const short = { id: 'T-1', title: full.title, stage: 'done', parent: 'O-9', shor
 test('the switch is off by default and the full read asks for every row whole', async () => {
   const env = makeEnv(engineRoutes({ tickets: [] }));
   env.routes['GET tickets?limit=500&offset=0'] = [full];
+  env.routes['GET tickets?limit=500&offset=0&closed=short'] = [short];
+  S.tickets = null;
   await load();
   assert.equal(S.lightRows, false);
-  assert.ok(env.calls.some(c => c.path === 'tickets?limit=500&offset=0'));
-  assert.ok(!env.calls.some(c => /closed=short/.test(c.path)));
+  // a start with no saved board reads light first and the history in full after the draw (graph-opens-real.test.mjs); the switch stays off
+  await new Promise(r => setTimeout(r, 30));
+  assert.ok(env.calls.some(c => c.path === 'tickets?limit=500&offset=0'), 'the history is read whole');
+  assert.equal(S.lightRows, false);
 });
 
 test('with the switch on, closed rows come short and an opened ticket is read in full again', async () => {

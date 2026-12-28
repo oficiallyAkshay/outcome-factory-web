@@ -110,7 +110,7 @@ a { color:inherit; text-decoration:none; -webkit-user-drag:none } /* a press tha
 .btn.on { color:var(--ok); border-color:var(--ok-line) }
 .chip { display:inline-flex; align-items:center; gap:var(--s2); height:var(--h-sm); font-size:var(--t4); color:var(--dim); border:1px solid var(--line2); border-radius:var(--r-pill); padding:0 var(--s2); background:none; cursor:pointer } .chip:hover { background:var(--hover) } .chip[aria-pressed="true"] { color:var(--text); background:var(--lift-80); border-color:var(--lift-160) }
 .lnk { font-size:var(--t4); color:var(--dim); text-decoration:underline; text-decoration-color:var(--line2); text-underline-offset:3px; background:none; border:0; padding:0; cursor:pointer; justify-self:start }
-.lnk:hover { color:var(--text) }
+.lnk:hover { color:var(--text) } .lnk { position:relative } .lnk::after { content:''; position:absolute; inset:-4px -2px } /* a 24 px hit area round the text */
 .inp, textarea.inp { width:100%; height:var(--h-inp); border:1px solid var(--edge); background:var(--lift-25); border-radius:var(--r-sm); padding:0 var(--s3); font-size:var(--t3); color:var(--text) } .inp::placeholder { color:var(--faint) } .inp:hover { border-color:var(--edge-hi) } .inp:focus, .inp:focus-visible { outline:0; border-color:var(--acc); box-shadow:0 0 0 3px color-mix(in srgb, var(--acc) 16%, transparent) }
 .inp.big { font-size:var(--t2); font-weight:var(--w-med); letter-spacing:-.01em }
 textarea.inp { resize:vertical; height:auto; min-height:56px; padding:var(--s2) var(--s3) }
@@ -119,7 +119,7 @@ textarea.inp { resize:vertical; height:auto; min-height:56px; padding:var(--s2) 
 .id { color:var(--faint); font-size:var(--t4) } .m { color:var(--muted) } .f { color:var(--faint) } .need { color:var(--acc) } .bad { color:var(--bad-text) }
 .lab { font-size:var(--t2); font-weight:var(--w-med); color:var(--text); display:flex; gap:var(--s2); align-items:baseline } .lab span { color:var(--faint); font-weight:400; font-size:var(--t4) }
 /* A row of cells, one square per ticket; the cell itself is in cells.css. */
-.cells { display:flex; flex-wrap:nowrap; gap:var(--s1); align-items:center; min-width:0; overflow:hidden } .cells em { flex:none; font-style:normal; font-size:var(--t4); color:var(--faint); margin-left:var(--s1) }
+.cells { display:flex; flex-wrap:nowrap; gap:var(--s1); align-items:center; min-width:0; overflow:hidden; padding:var(--trace-room); margin:calc(-1 * var(--trace-room)) } /* the room round the cells holds the light of a logo cell; the margin keeps the row where it was */ .cells em { flex:none; font-style:normal; font-size:var(--t4); color:var(--faint); margin-left:var(--s1) }
 :root { --wait-mark:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 3.5h11M6.5 20.5h11'/%3E%3Cpath d='M8 3.5c0 4.5 4 5.5 4 8.5s-4 4-4 8.5M16 3.5c0 4.5-4 5.5-4 8.5s4 4 4 8.5'/%3E%3C/svg%3E"); --chk:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E"); --qmark:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8.5 8.5a3.5 3.5 0 0 1 6.8 1.2c0 2.3-3.3 2.8-3.3 5'/%3E%3Cpath d='M12 18.5h.01'/%3E%3C/svg%3E"); --gh-mark:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='black' d='M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z'/%3E%3C/svg%3E"); --bubble:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 4.5h16v11H10.5L6 19.5v-4H4z'/%3E%3C/svg%3E"); --bang:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 6v8'/%3E%3Cpath d='M12 18h.01'/%3E%3C/svg%3E"); }
 .cells .c { height:auto; aspect-ratio:1 } /* cells shrink to a minimum but stay square */
 /* A review runs one light round its card border (an outline drawn as an svg rect, 100 units round, 4 s a lap). */
@@ -154,8 +154,8 @@ textarea.inp { resize:vertical; height:auto; min-height:56px; padding:var(--s2) 
 .phead { padding:var(--s5) var(--s6) 0; display:grid; gap:var(--s3) }
 .phead h1 { margin:0; font-size:var(--t1); font-weight:var(--w-semi); letter-spacing:-.02em; line-height:1.2 }
 .phead .pr { display:flex; gap:var(--s3); align-items:center; font-size:var(--t4); color:var(--muted); flex-wrap:wrap } .phead .pr b { color:var(--text); font-weight:var(--w-med) }
-.ptabs { display:flex; gap:var(--s5); padding:var(--s4) var(--s6) 0; border-bottom:1px solid var(--line); position:sticky; top:0; background:var(--win); z-index:var(--z-lift) }
-.ptabs a { font-weight:var(--w-med); color:var(--muted); padding:0 0 var(--s3); border-bottom:2px solid transparent } .ptabs a[aria-current="page"] { color:var(--text); border-color:var(--acc) } .ptabs a span { font-size:var(--t5); color:var(--faint); margin-left:var(--s1); font-weight:400 }
+.ptabs { display:flex; flex:none; overflow-x:auto; scrollbar-width:none; gap:var(--s5); padding:var(--s4) var(--s6) 0; border-bottom:1px solid var(--line); position:sticky; top:0; background:var(--win); z-index:var(--z-lift) }
+.ptabs a { white-space:nowrap; flex:none; font-weight:var(--w-med); color:var(--muted); padding:0 0 var(--s3); border-bottom:2px solid transparent } .ptabs a[aria-current="page"] { color:var(--text); border-color:var(--acc) } .ptabs a span { font-size:var(--t5); color:var(--faint); margin-left:var(--s1); font-weight:400 }
 .body { padding:var(--s5) var(--s6) var(--s6); display:grid; gap:var(--s6); align-content:start }
 .ov { display:grid; grid-template-columns:minmax(0,1fr) 296px; gap:var(--s6); align-items:start }
 .col { display:grid; gap:var(--s6); align-content:start; min-width:0 }
@@ -221,7 +221,7 @@ td.sel, th.sel { background:var(--hover) }
 .inbox .it .k { font-size:var(--t4); color:var(--muted); display:flex; justify-content:space-between } .inbox .it .q { font-size:var(--t3); line-height:1.35 } .inbox .it .o { font-size:var(--t4); color:var(--faint) }
 .goal { display:grid; grid-template-columns:1fr auto; gap:var(--s1) var(--s5); padding:var(--s3) var(--s4); border:1px solid var(--line); border-radius:var(--r); background:var(--surf) }
 .goal .o { font-size:var(--t4); color:var(--muted) } .goal .o b { color:var(--text); font-weight:var(--w-med) }
-.dq h1 { font-weight:var(--w-med); font-size:var(--t1); margin:0; letter-spacing:-.01em; line-height:1.25 } .ctx { color:var(--dim); margin-top:var(--s2); max-width:860px; white-space:pre-wrap }
+.dq h1 { font-weight:var(--w-med); font-size:var(--t1); margin:0; letter-spacing:-.01em; line-height:1.25 } .ctx { color:var(--dim); margin-top:var(--s2); max-width:32em; white-space:pre-wrap }
 .att { display:flex; flex-wrap:wrap; gap:var(--s2); margin-top:var(--s3); align-items:center } .att img { border:1px solid var(--line); border-radius:var(--r) }
 .qpic { margin:0; display:flex; flex-direction:column; align-items:start; gap:var(--s1); color:var(--dim) } .qpic img { border:1px solid var(--line); border-radius:8px }
 .opts { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:var(--s3) }
@@ -356,7 +356,7 @@ b, strong, th { font-weight:var(--w-med) }
 .dwl { display:grid; gap:var(--s2) }
 .dw { border:1px solid var(--line); border-radius:var(--r); background:var(--surf); transition:border-color .15s }
 .dw:hover { border-color:var(--line2) }
-.dw > summary { list-style:none; cursor:pointer; display:grid; grid-template-columns:18px minmax(14em,1fr) minmax(0,max-content) auto auto; gap:var(--s3); align-items:start; padding:var(--s3) var(--s4); font-size:var(--t2); line-height:1.45 }
+.dw > summary { list-style:none; cursor:pointer; display:grid; grid-template-columns:18px minmax(8em,1fr) minmax(min-content,max-content) auto auto; gap:var(--s3); align-items:start; padding:var(--s3) var(--s4); font-size:var(--t2); line-height:1.45 }
 .dw > summary::-webkit-details-marker { display:none }
 /* The done report's lines keep their tick (views/report.js); an outcome's own lines draw the card's mark. */
 .dw .tick { width:18px; height:18px; border-radius:5px; border:1.5px solid var(--faint); margin-top:1px; position:relative }
@@ -379,7 +379,7 @@ b, strong, th { font-weight:var(--w-med) }
 .dw-f { margin:0; display:grid; grid-template-columns:repeat(auto-fit, minmax(9em, 1fr)); gap:var(--s3) }
 .dw-f dt { font-size:var(--t4); color:var(--faint) } .dw-f dd { margin:var(--s0) 0 0; font-size:var(--t3); color:var(--text) }
 .dw.met .dw-s { color:var(--ok) } .dw.gap .dw-s { color:var(--muted) }
-.dw .val { font-size:var(--t4); color:var(--text); white-space:normal; max-width:26em; text-align:right; text-wrap:pretty; margin-top:var(--s0) } .dw .val span { color:var(--faint) }
+.dw .val { font-size:var(--t4); color:var(--text); white-space:normal; max-width:26em; text-align:right; text-wrap:pretty; margin-top:var(--s0) } .dw .val span { color:var(--faint); white-space:nowrap }
 .dw-b { padding:0 var(--s4) var(--s4) calc(var(--s4) + 18px + var(--s3)); display:grid; gap:var(--s3) }
 .dw-b p { margin:0; font-size:var(--t3); color:var(--muted); line-height:1.5 } .dw-b p b { color:var(--text); font-weight:var(--w-med) }
 .dw-t { display:grid; gap:var(--s0) }
@@ -414,7 +414,7 @@ b, strong, th { font-weight:var(--w-med) }
 @media (max-width:900px) { .tv-cols { grid-template-columns:minmax(0,1fr) } }
 @media (prefers-reduced-motion:reduce) { .tmodal { animation:none } }
 /* A long question reads as text, not a headline; in an outcome, the question list is a narrow column. */
-.dq h1.long { font-size:15px; font-weight:400; line-height:1.6; letter-spacing:0; color:var(--text); max-width:72ch }
+.dq h1.long { font-size:15px; font-weight:400; line-height:1.6; letter-spacing:0; color:var(--text); max-width:32em }
 .inbox .it .q { display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden }
 .onds { padding:0 } .onds .dec { grid-template-columns:260px minmax(0,1fr); min-height:60vh }
 .lsrc { list-style:none; margin:0; padding:0; display:grid; gap:var(--s1) }
@@ -429,7 +429,7 @@ b, strong, th { font-weight:var(--w-med) }
 @keyframes gs-in { from { transform:translateX(16px); opacity:0 } }
 @media (prefers-reduced-motion:reduce) { .gside { animation:none } }
 .gside .ov { grid-template-columns:minmax(0,1fr) }
-.dq .ql { margin-top:var(--s3); max-width:860px } .dq .qtext { margin:var(--s3) 0 0; max-width:72ch; color:var(--text); white-space:pre-wrap; overflow-wrap:anywhere } .dq h1 { overflow-wrap:anywhere }
+.dq .ql { margin-top:var(--s3); max-width:860px } .dq .qtext { margin:var(--s3) 0 0; max-width:32em; color:var(--text); white-space:pre-wrap; overflow-wrap:anywhere } .dq h1 { overflow-wrap:anywhere }
 .nq .q { overflow-wrap:anywhere }
 .tb-slots { font-size:var(--t4); color:var(--dim); white-space:nowrap; font-variant-numeric:tabular-nums }
 /* The question box: a link beside an option (pick from links), a picture on an option, the files a question carries. */
@@ -503,8 +503,9 @@ html.rz-drag .gside { animation:none }
 .md-t { overflow-x:auto } .md table { border-collapse:collapse; font-size:var(--t4) } .md :is(th, td) { border:1px solid var(--line); padding:var(--s1) var(--s2); text-align:left; vertical-align:top; min-width:64px; overflow-wrap:normal } .md th { color:var(--text); font-weight:var(--w-med) }
 
 /* The header's cell strip (slot-cells.js): one square for each local and remote cell, filled while a run holds it. */
-.tb-cells { position:relative; display:flex; align-items:center; gap:var(--s3); font-size:var(--t4); color:var(--dim); white-space:nowrap; font-variant-numeric:tabular-nums; outline:none; -webkit-app-region:no-drag }
+.tb-cells { position:relative; display:flex; align-items:center; min-height:24px; gap:var(--s3); font-size:var(--t4); color:var(--dim); white-space:nowrap; font-variant-numeric:tabular-nums; outline:none; -webkit-app-region:no-drag }
 .tb-cells[hidden] { display:none }
+@media (max-width:600px) { .tb-cells-g > .tb-cell { display:none } } /* a narrow window keeps each group's count; the list opens the cells */
 .tb-cells-g { display:flex; align-items:center; gap:var(--s1) } .tb-cells-n { margin-right:var(--s1) } .tb-cells-c { margin-left:var(--s1) }
 .tb-cells { --cell:12px; --cell-min:12px; --r-cell:2px }
 .tb-cell { width:var(--cell); height:var(--cell); border-radius:var(--r-cell); border:1px solid var(--line3); box-sizing:border-box; flex:none; display:inline-block }
@@ -513,10 +514,16 @@ html.rz-drag .gside { animation:none }
 .tb-cells:hover .tb-cells-pop, .tb-cells:focus .tb-cells-pop, .tb-cells:focus-within .tb-cells-pop { display:block }
 .tb-cells-m { color:var(--dim); margin-bottom:var(--s1) }
 .tb-cells-h { color:var(--text); margin:var(--s2) 0 var(--s1) } .tb-cells-h:first-child { margin-top:0 }
-.tb-cells-r { display:flex; align-items:baseline; gap:var(--s2); padding:var(--s1) 0 } .tb-cells-r span { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis } .tb-cells-r b { flex:none } .tb-cells-r b { font-weight:var(--w-med); color:var(--text); min-width:64px } .tb-cells-r.free span, .tb-cells-r.held span, .tb-cells-r.starting span { opacity:.7 }
+.tb-cells-r { display:flex; align-items:baseline; gap:var(--s2); padding:var(--s1) 0 } .tb-cells-r span { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis } .tb-cells-r b { flex:none } .tb-cells-r b { font-weight:var(--w-med); color:var(--text); min-width:64px } .tb-cells-w { color:inherit; text-decoration:none } .tb-cells-w:hover span, .tb-cells-w:focus-visible span { text-decoration:underline }
+.tb-cells-r.free span, .tb-cells-r.held span, .tb-cells-r.starting span { opacity:.7 }
 
 /* The rounds of a question: one tab each, the open round last. An earlier round is read only. */
 .rtabs { margin-bottom:var(--s3) }
 .tabs [role=tab] { display:inline-flex; align-items:center; height:var(--h-btn); padding:var(--s1) var(--s3); border:0; border-radius:var(--r-sm); background:none; color:var(--muted); font:inherit; font-weight:var(--w-med); cursor:pointer; white-space:nowrap } .tabs [role=tab]:hover { color:var(--text); background:var(--hover) } .tabs [role=tab][aria-selected=true] { background:var(--lift-70); color:var(--text) } .tabs [role=tab]:focus-visible { outline:2px solid var(--text); outline-offset:1px }
 .dq.rnd.past { border-top:0; padding:0; gap:var(--s2); font-size:inherit } .dq.rnd.past .qopts { margin-top:var(--s3) } .qscroll [data-rounds] { padding-bottom:var(--s6) }
 .plist.ro .op.many { grid-template-columns:minmax(0,1fr) } .plist.ro .op.many .rec { color:var(--acc) }
+/* the question page reads at a width a line can be followed at: text and option cards stop at 960 px, left-aligned */
+.dec.norail .pane > .body > *, .dec.norail .qopts { max-width:960px }
+/* The markdown card (views/filecard.js): changes under the file's head, old text struck, new text under it; words say which, not colour alone */
+.fc-list { margin:0; padding:0; list-style:none; display:grid; gap:var(--s3) } .fc-ch { display:grid; gap:var(--s1); min-width:0; overflow-wrap:anywhere; font-size:var(--t3) } .fc-ch > b { font-size:var(--t4); color:var(--muted); font-weight:var(--w-med) } .fc-ch > small { font-size:var(--t4); color:var(--muted) }
+.fc-old { color:var(--muted); text-decoration:line-through } .fc-new { color:var(--text); text-decoration:none; border-left:2px solid var(--acc); padding-left:var(--s2) }

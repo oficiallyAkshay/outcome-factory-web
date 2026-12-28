@@ -5,6 +5,7 @@ import { layersHtml, paintLanes } from './lanes.js';
 import { wsName, cap } from '../model/words.js';
 import { esc } from '../ui/html.js';
 import { ENTER_MS } from '../core/timing.js';
+import { firstCard } from '../core/times.js';
 import { makeHash } from '../model/route.js';
 import { cellOf, holderOf, segOf, forYou, stateWords, cellWord } from '../model/cells.js';
 import { cardHtml as outcomeCard, waitsTip } from '../card/view.js';
@@ -67,7 +68,7 @@ export function graphCardHtml(n, mini = false, note = null) { // exported for th
   if (n.kind === 'outcome' && n.card) return `<div class="${cls} ocn${n.parked ? ' parked' : ''}${n.card.signed ? ' signed' : ''}" data-id="${esc(n.id)}">${ports}${n.card.signed ? '' : SIGN_GHOST}${outcomeCard(n.card)}${noteHtml(n.id, note)}</div>`;
   if (n.kind === 'outcome') {
     // The pictures it has made so far, when its tickets carry them; the cells are the progress.
-    const pics = n.pics?.length ? `<div class="viz pics">${n.pics.map(u => `<span class="pic"><img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></span>`).join('')}</div>` : '';
+    const pics = n.pics?.length ? `<div class="viz pics">${n.pics.map(u => `<span class="pic"><img data-src="${esc(u)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()"></span>`).join('')}</div>` : '';
     const ask = n.asks ? `<div class="pv ask">${plural(n.asks, 'question')}</div>` : '';
     const live = !ask && n.live?.length && n.status ? `<div class="pv">${esc(n.status)}</div>` : '';
     // Kept plain, since a graph holds many: the ID above the title, then the done-when lines as checkboxes.
@@ -97,7 +98,7 @@ export function graphCardHtml(n, mini = false, note = null) { // exported for th
 function faceHtml(n, f) {
   const out = [];
   if (f.ask) out.push(`<div class="fx q"><b>?</b><span>${esc(f.ask)}</span></div>`);
-  if (f.pics?.length) out.push(`<div class="pics">${f.pics.map(u => `<span class="pic"><img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></span>`).join('')}${f.picsMore ? `<span class="pic more">+${f.picsMore}</span>` : ''}</div>`);
+  if (f.pics?.length) out.push(`<div class="pics">${f.pics.map(u => `<span class="pic"><img data-src="${esc(u)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()"></span>`).join('')}${f.picsMore ? `<span class="pic more">+${f.picsMore}</span>` : ''}</div>`);
   const chips = [];
   if (f.pr) chips.push(`<span class="chip-pr">Pull request #${f.pr.n}</span>`);
   if (f.checks) chips.push(`<span class="chip-ck"><i style="width:${Math.round((f.checks.d / f.checks.n) * 100)}%"></i></span><span class="ckn">${f.checks.d}/${f.checks.n}</span>`);
@@ -210,6 +211,7 @@ export function drawGraph(root, data, { scope = 'all', sel = null, onPick, onOpe
   if (gk) world.style.setProperty('--gk', gk);
   const zoomed = gk && gk !== '1' ? new Map([...els].map(([id, e]) => [id, { w: e.offsetWidth, h: e.offsetHeight }])) : size;
   box.classList.remove('gmeasure');
+  if (data.nodes.length) { box.classList.add('painted'); firstCard({ view: 'graph' }); } // the first card is there: the placeholders behind it go (graph.css .gskel)
   stored.frames = fitFrames(stored.frames, stored.saved, size); // a frame fitted round a card kept open gives the room back when it closes
   // In lane mode each lane is its own node graph, laid out by the same flow as one outcome's tickets.
   // A lane stays a wide band: each group of outcomes joined by wires is its own flow, and the groups sit side by
@@ -331,7 +333,7 @@ export function drawGraph(root, data, { scope = 'all', sel = null, onPick, onOpe
       const at = hot.length ? hot : [...pos].filter(([id]) => STATE[byId.get(id)?.stage] === 'waiting');
       focus = focusOf(at.map(([id, p]) => ({ x: p.x, y: p.y, ...size.get(id) })));
     }
-    st.view = firstView(bb, W, H, st.fit, focus, String(scope).startsWith('plan:') ? undefined : seenTop(box)).view; st.fit = false; st.touched = false; st.edge = edge; // first view keeps card text at its real size; Fit shows it all
+    st.view = firstView(bb, W, H, st.fit, focus, String(scope).startsWith('plan:') ? undefined : seenTop(box), [...pos].map(([id, p]) => ({ x: p.x, y: p.y, h: size.get(id).h }))).view; st.fit = false; st.touched = false; st.edge = edge; // first view keeps card text at its real size; Fit shows it all
   }
   const mm = document.createElement('div');
   mm.className = 'gmini';

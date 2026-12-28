@@ -20,19 +20,35 @@ const sse = chunks => `${chunks.map(c => `data: ${JSON.stringify(c)}\n\n`).join(
 // back as a UI message stream. An answer that is not 200 goes back as it came: its { error } is the words the chat shows. `failed` holds the
 // id of the message the engine said failed, which "Try again" sends again.
 export function questionFetch(fetchFn, { failed = null } = {}) {
-  let again = failed;
+  let again = failed, lost = null; // lost: the words of a send whose connection broke before any answer came
+  // After a lost connection the engine may or may not hold the message: when it does, it is sent again by its id, so it is never kept twice.
+  const kept = async (url, init) => {
+    try {
+      const r = await fetchFn(url, { method: 'GET', headers: Object.fromEntries(Object.entries(init.headers ?? {}).filter(([k]) => k.toLowerCase() !== 'content-type')) });
+      const m = [...((await r.json())?.messages ?? [])].reverse().find(x => x?.from === 'owner' && x.text === lost && x.status !== 'sent');
+      if (m?.id) return { retry: String(m.id) };
+    } catch { /* unreadable: send the words again */ }
+    return { text: lost };
+  };
   return async (url, init = {}) => {
     if (String(init.method ?? 'GET').toUpperCase() !== 'POST') return fetchFn(url, init);
     let b = {};
     try { b = JSON.parse(init.body ?? '{}'); } catch { /* an unreadable body sends no text */ }
     const last = [...(b.messages ?? [])].reverse().find(m => m?.role === 'user');
-    const payload = b.trigger === 'regenerate-message' && again ? { retry: again } : { text: textOf(last) };
-    const r = await fetchFn(url, { ...init, body: JSON.stringify(payload) });
+    const again1 = b.trigger === 'regenerate-message';
+    const payload = again1 && again ? { retry: again } : again1 && lost !== null ? await kept(url, init) : { text: textOf(last) };
+    let r;
+    try { r = await fetchFn(url, { ...init, body: JSON.stringify(payload) }); } catch (e) {
+      if (e?.name === 'AbortError') throw e;
+      // The connection broke (an engine that restarted, a network that dropped): say so in plain words. The browser's own words ("Load failed") tell nothing.
+      if (payload.text !== undefined) lost = payload.text;
+      return new Response(JSON.stringify({ error: 'The connection to the engine was lost. Send again.' }), { status: 503, headers: { 'content-type': 'application/json' } });
+    }
     if (!r.ok) {
       try { const j = await r.clone().json(); if (typeof j?.id === 'string') again = j.id; } catch { /* no id: nothing to send again */ }
       return r;
     }
-    again = null;
+    again = null; lost = null;
     const j = await r.json(), reply = [...(j.messages ?? [])].reverse().find(m => m?.from === 'agent');
     const id = String(reply?.id ?? `reply-${Date.now()}`);
     return new Response(sse([{ type: 'start', messageId: id }, { type: 'start-step' }, { type: 'text-start', id: `${id}-t` },

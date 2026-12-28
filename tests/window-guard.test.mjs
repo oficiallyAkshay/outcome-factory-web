@@ -85,3 +85,12 @@ test('the app turns the page\'s light read on only from its setting, and the pag
   assert.match(main, /if Settings\.shortClosed \{[^\n]*window\.ofLight = true/);
   assert.match(main, /"light": "window\.shortClosed"/);
 });
+
+test('recordAndSwitch records a trial and switches the change on only when it passed', () => {
+  const { g, on } = rig();
+  assert.equal(g.recordAndSwitch('light', { checks: 4, mismatches: 2 }).result, 'failed');
+  assert.equal(g.check('light'), 0);
+  assert.equal(g.recordAndSwitch('light', { checks: 4, mismatches: 0, memory }).result, 'passed');
+  assert.equal(on['window.shortClosed'], true);
+  assert.equal(g.check('light'), 1);
+});

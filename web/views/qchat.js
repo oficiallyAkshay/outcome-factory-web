@@ -20,7 +20,7 @@ export const CHAT_WORDS = {
 export const qChatHtml = (a, { closed = false } = {}) => {
   const id = esc(a.t.id);
   return `${button('qchat-open', `data-qchat-open="${id}" aria-controls="qchat-pane-${id}" aria-expanded="false"`, CHAT_WORDS.button)}
-  <aside class="qchat${closed ? ' closed' : ''}" id="qchat-pane-${id}" data-qchat-pane="${id}" aria-label="${CHAT_WORDS.head}" data-key="qchat-${id}">
+  <aside class="qchat${closed ? ' closed' : ''}" id="qchat-pane-${id}" popover="manual" data-qchat-pane="${id}" aria-label="${CHAT_WORDS.head}" data-key="qchat-${id}">
     <div class="qchat-h"><div><b>${CHAT_WORDS.head}</b><small>${closed ? 'The question is closed. The chat stays here to read.' : CHAT_WORDS.note}</small></div>${button('qchat-close', 'data-qchat-close aria-label="Close the chat"', 'Close')}</div>
     <div class="of-chat qchat-box" id="qchat-${id}" data-own data-chat="${id}" data-chat-kind="question"${closed ? ' data-readonly' : ''} data-title="${esc(bareTitle(a.t.title ?? '') || a.t.id)}"><p class="chat-wait">Opening the chat</p></div></aside>`;
 };

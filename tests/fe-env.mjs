@@ -2,6 +2,7 @@
 // (Not a test file: the tests import it.)
 import { configure, missing } from '../web/core/api.js';
 import { S, makeState, flush, resetDraw } from '../web/core/store.js';
+import { ticketRow } from './helpers/rows.mjs';
 
 // routes: { 'GET tickets/X': json | (body, path) => json | { status, json } }
 // A test file that covers the Outcomes page itself (only the tour still shows it) calls this once.
@@ -42,17 +43,17 @@ export function makeEnv(routes = {}) {
     flush,
   };
 }
-export const T = (id, parent, stage, extra = {}) => ({ id, parent, stage, title: id, body: '', updated: 1, ...extra });
 export const Qe = (round, body = {}) => ({ kind: 'question', round, at: round, body: { text: 'Which?', choices: [{ label: 'Yes' }, { label: 'No' }], ...body } });
 // A fake click event: `target` answers closest() with the elements the test names.
 export const clickOn = (match = {}, extra = {}) => ({ target: { closest: sel => match[sel] ?? null, id: '', ...extra }, preventDefault() { this.prevented = true; }, stopPropagation() {} });
 
 // The routes of an engine that holds these tickets (and each one's read); the full read and the ticket reads need nothing else.
 export const engineRoutes = ({ tickets = [], details = {}, questions = [], extra = {} } = {}) => ({
-  'GET tickets?limit=500&offset=0': tickets, 'GET lanes': [], 'GET next': [], 'GET runs?limit=500': [], 'GET stats': {}, 'GET version': { version: '1.0.0' },
+  'GET tickets?limit=500&offset=0': tickets, 'GET tickets?limit=500&offset=0&closed=short': tickets, 'GET lanes': [], 'GET next': [], 'GET runs?limit=500': [], 'GET stats': {}, 'GET version': { version: '1.0.0' },
   'GET questions?state=open&limit=1000': questions,
   ...Object.fromEntries(Object.entries(details).map(([id, d]) => [`GET tickets/${encodeURIComponent(id)}`, d])),
   ...extra,
 });
 // A promise whose end the test holds: for a read that is answered later than another.
 export const later = () => { let resolve; const p = new Promise(r => { resolve = r; }); return { p, resolve }; };
+export { ticketRow as T };

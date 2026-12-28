@@ -140,3 +140,11 @@ test('send answers a refusal as an error and leaves nothing waiting', async () =
   await assert.rejects(send('config', { x: 1 }, 'PUT'), /no/);
   assert.deepEqual(S.saveWaits, {});
 });
+test('a saved-writes value that is not a list stops nothing', async () => {
+  one({}); await load();
+  mem.set(KEYS.saveQueue, '{"a":1}');
+  await resumeSaves();
+  mem.set(KEYS.saveQueue, '"text"');
+  await resumeSaves();
+  assert.ok(S.tickets, 'the page still reads the engine');
+});

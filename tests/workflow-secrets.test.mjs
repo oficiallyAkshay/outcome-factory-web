@@ -39,7 +39,7 @@ test('no workflow that a pull request can start reads a secret', () => {
 });
 
 test('the traffic job and both alert jobs are in workflows no pull request starts', () => {
-  const need = { 'counter.yml': ['count'], 'app.yml': ['release', 'alert'], 'page.yml': ['release', 'alert'], 'record.yml': ['record'] };
+  const need = { 'counter.yml': ['count'], 'app.yml': ['release', 'alert'], 'page.yml': ['release', 'alert'], 'record.yml': ['record', 'alert'] };
   for (const [f, names] of Object.entries(need)) {
     const { on, jobs } = parse(readFileSync(new URL(f, dir), 'utf8'));
     assert.doesNotMatch(on, pullTriggers, `${f} can be started by a pull request`);

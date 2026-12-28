@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { graphHtml } from '../web/views/graph-chrome.js';
 import { newHtml } from '../web/views/new.js';
+import { ticketRow as T } from './helpers/rows.mjs';
 import { sheetHtml } from '../web/views/sheet.js';
 import { pausedHtml, tooOldHtml } from '../web/views/status.js';
 import { needsHtml } from '../web/views/question.js';
@@ -36,7 +37,7 @@ test('the graph home: tools float over the canvas, a beacon counts what needs yo
   assert.doesNotMatch(h, /: on<|: off</);
   assert.doesNotMatch(h, /<h4>Running<\/h4>/, 'running work shows on its card, not in a list beside the canvas');
   const outcomes = graphHtml({ nodes: [{ id: 'o1', key: 'ABC-1', kind: 'outcome', title: 'Outcome one', asks: 1, askId: 'ABC-4', d: 0, n: 1, live: [] }, { id: 'o2', key: 'ABC-5', kind: 'outcome', title: 'Two', asks: 0, live: [] }], links: [], columns: [] }, { filter: 'open', filters: { open: 'Open' }, runsN: 0 });
-  assert.match(outcomes, /1 outcome needs you/, 'and outcomes on the graph of all outcomes, never a bare number beside the question count of Home');
+  assert.doesNotMatch(outcomes, /needs you|gneed|gbeacon/, 'the graph of all outcomes draws no needs-you pill');
   assert.doesNotMatch(graphHtml({ nodes: [nodes[1]], links: [], columns: [] }, { filter: 'open', filters: { open: 'Open' } }), /gneed/, 'no beacon when nothing needs you');
   const found = graphHtml({ nodes: outcomes ? [{ id: 'o1', key: 'ABC-1', kind: 'outcome', title: 'Outcome one', live: [] }] : [], links: [], columns: [] }, { filter: 'open', filters: { open: 'Open' }, search: 'one', hits: [{ key: 'ABC-1', title: 'Outcome one' }] });
   assert.match(found, /id="g-find"[^]*data-act="gfly:ABC-1"/);
@@ -222,7 +223,6 @@ test('a question draws its pictures whole, with their labels, under the question
 // ---- An outcome that holds outcomes, in the Outcomes tab: what is below it counts, at any depth ----------------------------
 test('a compound outcome rolls up the tickets under its child outcomes: marks, the running group, the questions and the child rows', async () => {
   const { outcomeSeg } = await import('../web/views/shared.js'), { railHtml } = await import('../web/views/rail.js'), { isMoving, asksOf } = await import('../web/model/tree.js'), { headHtml, overviewHtml } = await import('../web/views/outcome.js'), { outcomes } = await import('../web/model/outcomes.js');
-  const T = (id, parent, stage, extra = {}) => ({ id, parent, stage, title: id, body: '', updated: 1, ...extra });
   const ts = [T('P', null, 'ready', { body: 'Done when\n- a\n' }), T('C', 'P', 'ready', { body: 'Done when\n- b\n' }), T('D', 'C', 'ready', { body: 'Done when\n- c\n' }),
     T('k1', 'D', 'running'), T('k2', 'D', 'waiting'), T('k3', 'D', 'done')];
   const outs = outcomes(ts, { now: 5, runs: [{ ticket: 'k1', state: 'running', started: 1, job: 'build' }] }), by = Object.fromEntries(outs.map(o => [o.id, o]));

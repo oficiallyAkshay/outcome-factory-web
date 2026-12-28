@@ -42,7 +42,9 @@ struct Snapshot: Equatable {
   var paused = false
   var tickets: [Ticket] = []
   var questions: [Question] = []
+  var ticketsCut = false // the ticket list stopped at the paging cap (20,000 rows): the board is not whole
   var runs: [Run] = []
+  var runsRead = false // the day's runs were read in this snapshot (only when the usage report is due); without it `runs` is empty, not a day with none
   var slotsUsed = 0, slotsTotal = 0
   var avgClaimToDoneMs: Double? = nil
   var retryable: [RetryAlarm] = [] // the alarms marked `retry: true`; none from an engine that sends no such field
@@ -57,13 +59,66 @@ struct Snapshot: Equatable {
 enum Paging {
   static func all(size: Int, maxPages: Int = 20, wantsMore: ([String: Any]) -> Bool = { _ in true },
                   fetch: (Int) async -> [[String: Any]]?) async -> [[String: Any]] {
+    await allCut(size: size, maxPages: maxPages, wantsMore: wantsMore, fetch: fetch).rows
+  }
+  /// As `all`, and `cut` says the last page allowed was full and wanted more: the list goes on past the cap.
+  static func allCut(size: Int, maxPages: Int = 20, wantsMore: ([String: Any]) -> Bool = { _ in true },
+                     fetch: (Int) async -> [[String: Any]]?) async -> (rows: [[String: Any]], cut: Bool) {
     var out: [[String: Any]] = []
     for n in 0..<maxPages {
       guard let rows = await fetch(n * size) else { break }
       out += rows
       guard rows.count == size, let last = rows.last, wantsMore(last) else { break }
+      if n == maxPages - 1 { return (out, true) }
     }
-    return out
+    return (out, false)
+  }
+}
+
+/// The reads of one tick besides the ticket list: stats and config always. The day's runs (pages of 200, newest first, at most 20 pages)
+/// are read only when `wantRuns` is set: their one reader is the daily usage report.
+enum TickReads {
+  static func read(wantRuns: Bool, now: Date = Date(), get: @escaping (String) async -> (Any?, Int)) async -> (stats: (Any?, Int), config: (Any?, Int), runs: [[String: Any]]?) {
+    async let stats = get("api/stats")
+    async let config = get("api/config")
+    var runs: [[String: Any]]? = nil
+    if wantRuns {
+      // Runs come newest first, so older pages are read only while they can still fall in the last 24 hours.
+      let since = (now.timeIntervalSince1970 - 86_400) * 1000
+      runs = await Paging.all(size: 200, wantsMore: { (Parse.num($0["started"]) ?? 0) >= since }) { await get("api/runs?limit=200&offset=\($0)").0 as? [[String: Any]] }
+    }
+    return (await stats, await config, runs)
+  }
+}
+
+/// The open questions of the waiting tickets: one read of the questions route (`GET /api/questions?state=open`, the page's own),
+/// and for an older engine without it the entries of each waiting ticket (at most 30 reads). No waiting ticket: no read.
+enum OpenQuestions {
+  static let route = "api/questions?state=open&limit=1000"
+  /// `missing`: the engine has no such route (404 or 405), so the next ticks go straight to the old reads.
+  static func read(waiting: [Ticket], routeMissing: Bool, get: @escaping (String) async -> (Any?, Int)) async -> (questions: [Question], routeMissing: Bool) {
+    let waiting = Array(waiting.filter { $0.stage == "waiting" })
+    if waiting.isEmpty { return ([], routeMissing) }
+    var missing = routeMissing
+    if !missing {
+      let (v, code) = await get(route)
+      if code == 200, let rows = v as? [[String: Any]] {
+        let byId = Dictionary(waiting.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        return (rows.compactMap { r in
+          guard let id = Parse.str(r["ticket"]), let t = byId[id] else { return nil }
+          return Question(ticket: id, round: Int(Parse.num(r["round"]) ?? 0), text: Parse.str(r["text"]) ?? "", title: t.title, at: Parse.num(r["at"]) ?? t.updated)
+        }, false)
+      }
+      if code == 404 || code == 405 { missing = true }
+    }
+    let each = Array(waiting.prefix(30))
+    let out = await withTaskGroup(of: Question?.self) { g -> [Question] in
+      for t in each { g.addTask { Parse.openQuestion(ticket: t, entries: ((await get("api/tickets/\(Route.enc(t.id))")).0 as? [String: Any])?["entries"]) } }
+      var out: [Question] = []
+      for await q in g { if let q { out.append(q) } }
+      return out
+    }
+    return (out, missing)
   }
 }
 
@@ -123,6 +178,7 @@ struct Board: Equatable {
   /// Open: one of its tickets is not done. The menu counts these, never tickets, so "2 running" can't read as 2 of 3 outcomes.
   var runningOutcomes = 0, openOutcomes = 0
   var questions: [Question] = []
+  var ticketsCut = false
   /// The urgent fixes the engine runs first: tickets of tracker priority 1 that are ready or running, running ones first, then by id.
   /// The menu bar item and the Dock badge show their count; the page's own list is web/model/urgent.js.
   var urgent: [Ticket] = []
@@ -153,7 +209,8 @@ struct Board: Equatable {
     doneToday = s.tickets.filter { $0.stage == "done" && $0.updated >= midnight }.count
     stopped = s.tickets.filter { $0.stage == "stopped" }.count
     questions = s.questions.sorted { $0.at < $1.at }
-    if s.up { urgent = s.tickets.filter { $0.priority == 1 && ($0.stage == "ready" || $0.stage == "running") && ($0.intent ?? "open") == "open" }.sorted { ($0.stage == "running") != ($1.stage == "running") ? $0.stage == "running" : $0.id.localizedStandardCompare($1.id) == .orderedAscending } }
+    ticketsCut = s.up && s.ticketsCut
+    if s.up { urgent = s.tickets.filter { $0.priority == 1 && ($0.stage == "ready" || $0.stage == "running") && Rules.isOpen($0.intent) }.sorted { ($0.stage == "running") != ($1.stage == "running") ? $0.stage == "running" : $0.id.localizedStandardCompare($1.id) == .orderedAscending } }
     if s.up { claudeAlarm = Parse.claudeAlarm(s.alarms); retryable = s.retryable }
     if !s.up { state = .down; errorCode = s.errorCode; errorReason = s.errorReason }
     else if s.paused { state = .paused }
@@ -221,12 +278,19 @@ enum NoteKind: String, CaseIterable { case question, stopped, outcomeDone, engin
 
 struct Note: Equatable { var kind: NoteKind, id: String, title: String, body: String, route: String? }
 
+/// Rules the page shares (web/model/rules.js); tests/vectors/rules.json holds the answers both give.
+enum Rules {
+  static let doneHeading = #"(?im)^[ \t]*#*[ \t]*(done when|kept true when)[ \t]*:?[ \t]*$"#
+  static func isDoneHeading(_ line: String) -> Bool { line.range(of: doneHeading, options: .regularExpression) != nil }
+  static func isOpen(_ intent: String?) -> Bool { (intent ?? "open") == "open" }
+}
+
 enum Notes {
   /// A ticket is an outcome when another ticket names it as parent, or when it is top-level and has a Done when heading
   /// ("## Done when", or the plain "Done when" line the app's New outcome page writes). A short row has no body: its intent says.
   static func outcomeIds(_ ts: [Ticket]) -> Set<String> {
     let parents = Set(ts.compactMap(\.parent))
-    return Set(ts.filter { parents.contains($0.id) || ($0.parent == nil && ($0.short ? $0.intent == "outcome" : $0.body.range(of: #"(?im)^#*\s*(done when|kept true when)\s*$"#, options: .regularExpression) != nil)) }.map(\.id))
+    return Set(ts.filter { parents.contains($0.id) || ($0.parent == nil && ($0.short ? $0.intent == "outcome" : $0.body.range(of: Rules.doneHeading, options: .regularExpression) != nil)) }.map(\.id))
   }
 
   /// What changed between two reads that a person must hear about. Routine progress (a run started, a ticket moved
@@ -344,6 +408,7 @@ enum Metrics {
     if let a = s.avgClaimToDoneMs { timings["claim_to_done_avg_ms"] = Int(a) }
     var out: [String: Any] = [
       "schema": 2,
+      "diag_schema": 1,
       "install_id": installId,
       "app_version": appVersion,
       "os_version": osVersion,
@@ -723,17 +788,19 @@ final class Faults {
   var sharing: () -> Bool
   var make: (String, [String: Any]) -> [String: Any]?
   var send: ([String: Any]) -> Void
-  private(set) var sent = Set<String>()
+  /// When each cause class was last reported: a class is reported at most once an hour.
+  private(set) var sentAt: [String: Date] = [:]
+  var sent: Set<String> { Set(sentAt.keys) }
+  var now: () -> Date = { Date() }
+  static let hour: TimeInterval = 3600
   private var times: [String: Int] = [:]
 
   init(limits: FaultLimits, sharing: @escaping () -> Bool, make: @escaping (String, [String: Any]) -> [String: Any]?, send: @escaping ([String: Any]) -> Void) {
     self.limits = limits; self.sharing = sharing; self.make = make; self.send = send
   }
 
-  /// What the person is told (FaultNotice), once per launch; whether the watcher outcome is live (the notice's second
-  /// sentence); and how the one report they tap Send for goes out, with usage sharing left off.
+  /// What the person is told (FaultNotice), once per launch; and how the one report they tap Send for goes out, with usage sharing left off.
   var tell: (FaultNotice) -> Void = { _ in }
-  var watcherLive: () -> Bool = { false }
   var sendAsked: ([String: Any]) -> Void = { _ in }
   private(set) var told = false
   private var held: (key: String, event: [String: Any])?
@@ -751,15 +818,16 @@ final class Faults {
     p["kind"] = kind
     if p["origin"] == nil { p["origin"] = place == nil ? "none" : "ours" }
     if let place { p["file"] = place.file; p["line"] = place.line; if let f = place.function { p["function"] = f } }
-    let key = p.filter { $0.key != "exit_code" }.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: "|")
+    let key = Faults.faultClass(kind, place)
     if on { times[key, default: 0] += 1 }
-    guard !sent.contains(key), !on || times[key]! >= Int(limits.value(kind, "count", 1)), let e = make("app_fault", p) else { return nil }
+    let recent = sentAt[key].map { now().timeIntervalSince($0) < Faults.hour } ?? false
+    guard !recent, !on || times[key]! >= Int(limits.value(kind, "count", 1)), let e = make("app_fault", p) else { return nil }
     let seen = !told && FaultNotice.seen.contains(kind)
     if seen { told = true }
     guard on else { held = (key, e); tell(.ask(FaultNotice.ask)); return nil }
-    sent.insert(key)
+    sentAt[key] = now()
     send(e)
-    if seen { tell(.reported(watcherLive() ? FaultNotice.fixing : FaultNotice.reported)) }
+    if seen { tell(.reported(FaultNotice.reported)) }
     return e
   }
 
@@ -768,9 +836,16 @@ final class Faults {
   func sendHeld() -> [String: Any]? {
     guard let h = held else { return nil }
     held = nil
-    sent.insert(h.key)
+    sentAt[h.key] = now()
     sendAsked(h.event)
     return h.event
+  }
+
+  /// The cause class of a fault: its code place and its kind, `<file>:<kind>`,
+  /// or `unplaced:<kind>` with no place. Never a message, a path or a name.
+  static func faultClass(_ kind: String, _ place: CodePlace?) -> String {
+    guard let place else { return "unplaced:\(kind)" }
+    return "\(place.file):\(kind)"
   }
 
   /// A setup step open this long (with the guide on screen) is stuck.
@@ -791,12 +866,11 @@ enum GuideStart {
 }
 
 /// What the person is told after a fault they saw: a hard crash (on the next launch), an engine crash, an error on
-/// screen. The second sentence waits for the watcher outcome to be live (the faults.watcherLive setting).
+/// screen.
 enum FaultNotice: Equatable {
   case reported(String), ask(String)
   static let seen = ["crash", "engine_crash", "shown"]
   static let reported = "Something went wrong. We've reported it."
-  static let fixing = "Something went wrong. We've reported it, and our own Outcome Factory is already working on a fix. Updates install on their own."
   static let ask = "Send a report so it gets fixed?"
 }
 
@@ -1970,6 +2044,8 @@ enum UpdateText {
 
   /// A failed automatic update is retried every 5 minutes with the same cause: report and show it once for each cause.
   static func shouldReportFailure(_ why: String, last: String?) -> Bool { why != last }
+  /// True while the feed still names the build whose install failed: it is not downloaded again until a newer build is out.
+  static func skipsFailedBuild(_ build: String, failed: String?) -> Bool { failed == build }
 
   struct Seen: Equatable { var note: String?, store: String? }
 

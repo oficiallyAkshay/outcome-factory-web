@@ -3,13 +3,13 @@
 import { rounds, history, openQuestion } from '../model/questions.js';
 import { whyNot } from '../model/tickets.js';
 import { whyOf } from '../model/why.js';
-import { stageWord, cap, plural, clock, dur } from '../model/words.js';
+import { stageWord, cap, plural, clock, duration } from '../model/words.js';
 import { runEndWord } from '../model/runs.js';
 import { STAGE_WORD } from '../model/cells.js';
 import { checkState, ciState } from '../model/ci.js';
 import { makeHash } from '../model/route.js';
 import { esc, prose } from '../ui/html.js';
-import { unlink } from '../model/text.js';
+import { unlink, isWebUrl } from '../model/text.js';
 import { rel, runDur } from '../ui/time.js';
 import { choiceCardsHtml, docsHtml, pageBtnHtml, previewHtml } from './question.js';
 import { storedNotes } from '../model/voice.js';
@@ -27,7 +27,8 @@ const CI_WORD = {
 };
 const CK_WORD = { fail: 'failed', cancelled: 'cancelled', run: 'running', queued: 'queued', unknown: 'no result' };
 export { checkState, ciState };
-const extLink = (url, text) => `<a href="${esc(url)}" target="_blank" rel="noopener" class="lnk">${text}</a>`;
+// Only a web address becomes a link: engine text never reaches a javascript:, file: or data: address.
+const extLink = (url, text) => !isWebUrl(url) ? text : `<a href="${esc(url)}" target="_blank" rel="noopener" class="lnk">${text}</a>`;
 const isBad = x => x === 'fail' || x === 'cancelled';
 function checkRows(ci) {
   const rows = (ci.checks ?? []).map(c => [c, checkState(c)]).filter(([, x]) => CK_WORD[x]);
@@ -50,7 +51,7 @@ export function ciHtml(ci) {
 // A stage move or a run's proof has no text of its own.
 function proofText(b) {
   return [`${b.step ? `Step ${b.step}` : 'A run step'} ${b.isError ? 'failed' : 'finished'}`, b.turns ? plural(b.turns, 'turn') : null,
-    b.durationMs ? dur(b.durationMs) : null, b.costUsd ? `$${Number(b.costUsd).toFixed(2)}` : null, b.model ?? null].filter(Boolean).join(' · ');
+    b.durationMs ? duration(b.durationMs) : null, b.costUsd ? `$${Number(b.costUsd).toFixed(2)}` : null, b.model ?? null].filter(Boolean).join(' · ');
 }
 function entryText(e) {
   const b = e.body ?? {};
@@ -110,7 +111,7 @@ function roundHtml(r, { d, now, redo, live, api, docs, rs = [], preview = {} }) 
   const opts = (r.choices ?? []).map(c => (typeof c === 'string' ? c : c?.label)).filter(Boolean);
   const said = r.answer?.body?.text ?? '';
   const tag = `<span class="k ${r.answer ? '' : 'need'}">Round ${r.round}${r.at ? ` · ${rel(r.at, 'ago')}` : ''}${r.answer ? '' : ' · Open'}</span>`;
-  const pg = pageBtnHtml({ body: r }, api);
+  const pg = pageBtnHtml({ body: r }, api, { id: d.id, preview });
   const pv = r.answer ? '' : previewHtml({ t: { id: d.id }, q: { body: r } }, { preview }); // the controls act on the open question
   const reply = !r.answer ? `${button('acc sm', `style="justify-self:start" href="${makeHash({ view: 'needs', ticket: d.id })}"`, `Answer`, { tag: 'a' })}`
     : redo.round === r.round ? changeForm(r, redo, said, live) : answerLine(r, said, now);

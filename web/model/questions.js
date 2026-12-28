@@ -24,7 +24,10 @@ export function pagesOf(q, api = '') {
     if (!href) return [];
     const obj = p && typeof p === 'object', files = obj && Array.isArray(p.files) ? p.files : [];
     const e = obj ? p.entry : null;
-    const named = typeof e === 'string' ? files.find(f => f?.name === e || f?.hash === e) ?? { name: e } : e && typeof e === 'object' ? e : files.find(f => f?.entry);
+    // files may also be a map of path to stored hash (the live shape): the entry is then the path p.entry names, else index.html.
+    const map = obj && p.files && typeof p.files === 'object' && !Array.isArray(p.files) ? p.files : null;
+    const mapKey = map ? (typeof e === 'string' && e in map ? e : 'index.html' in map ? 'index.html' : null) : null;
+    const named = typeof e === 'string' ? files.find(f => f?.name === e || f?.hash === e) ?? { name: e, ...(mapKey ? { hash: map[mapKey] } : {}) } : e && typeof e === 'object' ? e : files.find(f => f?.entry) ?? (mapKey ? { name: mapKey, hash: map[mapKey] } : null);
     const entry = named ? { name: named.name ? String(named.name) : '', hash: named.hash ? String(named.hash) : '' } : null;
     return [{ href, title: String((obj && p.title) || 'Open page'), entry: entry && (entry.name || entry.hash) ? entry : null }];
   });
@@ -43,6 +46,26 @@ export function previewOf(q, { phone = false, busy = null } = {}) {
   const word = busy === 'starting' && state !== 'ready' ? 'starting' : state === 'ready' && !href ? 'starting' : state;
   const away = phone && (p['local'] === true || (href && LOOP.test(host)));
   return { state: word, href, away: !!away, busy, error: String(p.error ?? '').split('\n')[0].trim().slice(0, 200) || 'The preview did not start.', output: String(p.output ?? '').trim().slice(-4000) };
+}
+
+// The sign-in a question asks for (body.cause: { kind: 'sign-in', site, url, state, lookedAt, mac, here }). The engine's own settings name the
+// site and its sign-in address; nothing in the question's text counts. The address must be https. null for any other question.
+// state: signed-out, checking or signed-in. here: false when the engine says this window is not on that Mac. phone: this window is a phone.
+// st: what the page did ({ opened, busy }). The card says one of: out (not opened yet), opened, checking, still (a look found it signed out),
+// done (signed in) or away (not at that Mac: no open button).
+export function signInOf(q, { phone = false, st = {} } = {}) {
+  const c = q?.body?.cause;
+  if (!c || typeof c !== 'object' || c.kind !== 'sign-in') return null;
+  const site = String(c.site ?? '').trim().slice(0, 80);
+  let href = null;
+  try { const u = new URL(String(c.url ?? '')); if (u.protocol === 'https:' && !u.username && !u.password) href = u.href; } catch { /* no address */ }
+  if (!site || !href) return null;
+  const at = typeof c.lookedAt === 'number' ? c.lookedAt : Date.parse(c.lookedAt), lookedAt = Number.isFinite(at) ? at : null;
+  const mac = String(c.mac ?? '').trim().slice(0, 60);
+  const away = phone || c.here === false;
+  const checking = c.state === 'checking' || !!st.busy;
+  const state = away ? 'away' : c.state === 'signed-in' ? 'done' : checking ? 'checking' : lookedAt != null && (st.opened || st.looked) && c.state === 'signed-out' ? 'still' : st.opened ? 'opened' : 'out';
+  return { site, href, state, lookedAt, mac, opened: !!st.opened };
 }
 
 // Question rounds in order, each with its answer (or null).

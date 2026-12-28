@@ -14,9 +14,10 @@ on:
         description: The number of a merged pull request to record again, with the time of now
         required: true
 concurrency: { group: record, cancel-in-progress: false }
-permissions: { contents: write, pull-requests: read } # write: only for the media step at the end
+permissions: { contents: read }
 jobs:
   record:
+    permissions: { contents: write, pull-requests: read } # write: only for the media step at the end
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: release
@@ -61,3 +62,22 @@ jobs:
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit -q -m "Drop note media the engine's release holds"
           git push -q origin HEAD:main || { echo "::warning::main refused the push that drops the note media; it stays until a pull request drops it"; exit 1; }
+  # A red run on main opens one issue the owner sees; the next green run closes it (scripts/publish-alert.sh).
+  alert:
+    needs: record
+    if: always() && github.ref == 'refs/heads/main' && (needs.record.result == 'failure' || needs.record.result == 'success')
+    runs-on: ubuntu-latest
+    environment: release
+    timeout-minutes: 5
+    permissions: { contents: read, issues: write, actions: read }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RUN_ID: ${{ github.run_id }}
+          RESULT: ${{ needs.record.result }}
+        run: sh scripts/publish-alert.sh "$RESULT" record

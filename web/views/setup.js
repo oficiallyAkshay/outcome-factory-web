@@ -78,7 +78,7 @@ function slotsHtml(view) {
   const advice = Number.isInteger(adv?.slots)
     ? `<div class="st-adv"><p>Recommended: ${esc(adv.slots)} ${adv.slots === 1 ? 'slot' : 'slots'}${limit ? `, limited by ${limit}` : ''}.</p>${adv.slots !== total ? `${button('sm acc', `data-act="set:slots:advice" ${view.pending?.slots ? 'disabled' : ''}`, `Use ${esc(adv.slots)}`)}` : ''}</div>`
     : `<p class="st-note">${host ? 'No advice from Outcome Factory yet.' : 'Outcome Factory does not report this machine yet.'}</p>`;
-  const count = total == null ? '' : row('Slots', cells(used, total),
+  const count = total == null || cellCounts(view.cells)?.each ? '' : row('Slots', cells(used, total),
     stepper('Slots', total, 'set:slots:-1', 'set:slots:+1', { id: 'slots', pending: view.pending, canDown: total > 1, canUp: total < MAX_SLOTS, lo: 1, hi: MAX_SLOTS }), result('slots', view.msg));
   return section('Slots', card('st-slots', `${figs}${advice}${count}${cellsRowHtml(view)}`));
 }
@@ -90,8 +90,9 @@ function slotsHtml(view) {
 // With a burst block in the engine a third count, On Railway, is the limit of its cells, and a line under the row says how many
 // are up now (model/setup.js railwayLine).
 const CELL_WHERE = { local: 'on this Mac', remote: 'on the other machine', burst: 'on Railway' };
+const CELL_WHERE_EACH = { local: 'on this Mac', remote: 'on the Production Mac', burst: 'on Railway' };
 function cellStep(which, label, n, c, busy) {
-  const [lo, hi] = cellRange(which, c), where = CELL_WHERE[which];
+  const [lo, hi] = cellRange(which, c), where = (c.each ? CELL_WHERE_EACH : CELL_WHERE)[which];
   const btn = (by, sign, words, ok) => `${button('sm', `data-act="set:cells:${which}:${by}" aria-label="${words}" ${ok ? '' : 'disabled'}`, `${sign}`)}`;
   return `<span class="st-cstep"><span class="st-clab" aria-hidden="true">${esc(label)}</span><span class="st-step" role="group" aria-label="${esc(label)}">
     ${btn('-1', '−', `One fewer cell ${where}`, n > lo)}
@@ -101,11 +102,11 @@ function cellStep(which, label, n, c, busy) {
 function cellsRowHtml(view) {
   const read = cellCounts(view.cells);
   if (!read) return '';
-  const busy = !!view.pending?.cells, c = busy && view.cellsWant ? { ...read, ...view.cellsWant, total: view.cellsWant['local'] + (view.cellsWant.remote ?? 0) } : read;
-  const steps = cellStep('local', 'This Mac', c['local'], c, busy) + (c.remote == null ? '' : cellStep('remote', 'On the other machine', c.remote, c, busy))
-    + (c.burst == null ? '' : cellStep('burst', 'On Railway', c.burst, c, busy));
+  const busy = !!view.pending?.cells, c = busy && view.cellsWant ? { ...read, ...view.cellsWant, total: read.each ? null : view.cellsWant['local'] + (view.cellsWant.remote ?? 0) } : read;
+  const steps = cellStep('local', 'This Mac', c['local'], c, busy) + (c.remote == null ? '' : cellStep('remote', c.each ? 'Production Mac' : 'On the other machine', c.remote, c, busy))
+    + (c.burst == null ? '' : cellStep('burst', c.each ? 'Railway' : 'On Railway', c.burst, c, busy));
   const railway = railwayLine(view.cells);
-  return row('Cells', `Total ${esc(c.total)}`, `<span class="st-cells">${steps}</span>${holdMark(busy)}`,
+  return row('Cells', c.each ? '' : `Total ${esc(c.total)}`, `<span class="st-cells">${steps}</span>${holdMark(busy)}`,
     (railway ? `<p class="st-rail" role="status"><b>Railway</b> ${esc(railway)}</p>` : '') + result('cells', view.msg));
 }
 

@@ -11,7 +11,7 @@ import { homeHtml, homeLoadingHtml } from '../web/views/home.js';
 import { greeting } from '../web/model/words.js';
 
 const HOUR = 36e5, now = Date.UTC(2026, 11, 22, 15, 0);
-const T = (id, lane, o = {}) => ({ id, lane, job: 'build', intent: 'open', stage: 'ready', rank: 0, blockers: [], created: now - HOUR, updated: now - HOUR, ...o });
+const T = (id, lane, o = {}) => ticketRow(id, undefined, 'ready', { lane, job: 'build', rank: 0, blockers: [], created: now - HOUR, updated: now - HOUR, ...o });
 const lanes = (...l) => l.map(([id, slots, off = false]) => ({ id, slots, off }));
 const B = HOURS.build;
 
@@ -281,6 +281,7 @@ test('a slot with a long ticket title carries the whole title on hover', () => {
 
 // ---- probe hooks ----------------------------------------------------------------------------------------------------------------
 import { installDevHooks } from '../web/ui/dev-hooks.js';
+import { ticketRow } from './helpers/rows.mjs';
 test('the Home carries state, group and region markers, and the dev hook loads only behind ?debug', () => {
   const html = homeHtml(demoData(now), { now });
   for (const m of ['data-state="', 'data-group="streams"', 'data-group="machines"', 'data-region="figures"', 'data-region="factory"', 'data-region="capacity"']) assert.ok(html.includes(m), m);

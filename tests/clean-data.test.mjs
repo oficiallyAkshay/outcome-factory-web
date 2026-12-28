@@ -22,3 +22,9 @@ test('the option is documented', () => {
   assert.match(read('docs/reference.md'), /--clean-data <folder>/);
   assert.match(read('docs/reference.md'), /--quit-after-report/);
 });
+
+test('--clean-data names its store with a fixed name, never a per-launch hash', () => {
+  const clean = read('mac/cleandata.swift');
+  assert.doesNotMatch(clean, /hashValue/);
+  assert.match(clean, /let name = "outcome-factory\.clean-data"/);
+});

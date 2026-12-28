@@ -7,8 +7,8 @@ import { readFileSync } from 'node:fs';
 import { outcomes } from '../web/model/outcomes.js';
 import { cardHtml } from '../web/card/view.js';
 import { cardModel } from './helpers/ctx.mjs';
+import { ticketRow as T } from './helpers/rows.mjs';
 
-const T = (id, parent, stage, extra = {}) => ({ id, parent, stage, title: id, body: '', updated: 1, ...extra });
 const byOf = ts => Object.fromEntries(outcomes(ts).map(o => [o.id, o]));
 // An outcome whose lines are records: [text, key, after keys] each; its tickets sit on lines 1 and 3.
 const card = (recs, { parents = false } = {}) => {

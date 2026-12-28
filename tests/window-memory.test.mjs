@@ -1,6 +1,8 @@
 // The window stays small under repeated live updates: held memory stays flat, and each read allocates little.
 // A board of 6,400 tickets with their text is read again and again, as a busy board does while jobs run. Each read used to build
 // a ticket map and a column map for every outcome, and a text-sized signature for every ticket, which a busy window repeats all day.
+// A read also built the outcomes twice (once before the details, once after); it builds them once when the engine lists the open questions.
+// The ticket map and the outcome map of the view model are built when a page reads them, so a read for Home (which asks for neither) builds none.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import inspector from 'node:inspector';
@@ -40,7 +42,7 @@ test('repeated live updates keep held memory flat and allocate little for each r
     await readsOf(2000);
     const held = heldMb();
     assert.ok(held - base < 10, `held memory grew ${(held - base).toFixed(1)} MB over ${READS * 2} reads`);
-    assert.ok(allocated / READS < 45, `each read allocated ${(allocated / READS).toFixed(1)} MB`);
+    assert.ok(allocated / READS < 22.8, `each read allocated ${(allocated / READS).toFixed(1)} MB`);
     assert.deepEqual(b.errors, []);
   } finally { b.stop(); clearInterval(keepAlive); }
 });

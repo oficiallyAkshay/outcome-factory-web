@@ -58,3 +58,12 @@ test('the three places agree on the controls', () => {
   assert.deepEqual(pick(v.box), pick(v.pane));
   assert.deepEqual(pick(v.sheet), pick(v.pane));
 });
+
+test('a page whose files are a path-to-hash map still hides its entry file link', () => {
+  const body = { page: { url: '/p/Map', title: 'Map', entry: 'index.html', files: { 'index.html': 'h-entry', 'style.css': 'h-css' } }, attachments: atts };
+  const fs = attachments({ body }, API);
+  assert.equal(fs.find(f => f.name === 'index.html').entry, true);
+  assert.equal(fs.find(f => f.name === 'notes.html').entry, undefined);
+  const noEntryName = { page: { url: '/p/Map', title: 'Map', files: { 'index.html': 'h-entry' } }, attachments: atts };
+  assert.equal(attachments({ body: noEntryName }, API).find(f => f.name === 'index.html').entry, true);
+});

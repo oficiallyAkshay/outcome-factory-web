@@ -81,8 +81,6 @@ private func onSignal(_ sig: Int32, _ info: UnsafeMutablePointer<__siginfo>?, _ 
 
 enum AppFaults {
   static let signals = [SIGSEGV, SIGBUS, SIGILL, SIGTRAP, SIGABRT, SIGFPE]
-  /// Told after Send report on the ask: the page's What's new walkthrough waits for it (window.of.faultSent).
-  static var sent: () -> Void = {}
 
   /// The reports of this launch: sent only with usage sharing on (the consent file) and a PostHog key in the build.
   static let shared = Faults(
@@ -136,7 +134,6 @@ enum AppFaults {
 
   /// At launch: the crash the last launch left becomes one report (and the notice); then the watchdog starts.
   static func start() {
-    shared.watcherLive = { Settings.d.bool(forKey: "faults.watcherLive") }
     shared.sendAsked = { Usage.sendAsked($0) }
     shared.tell = { n in DispatchQueue.main.async { show(n) } }
     let c = lastCrash()
@@ -156,7 +153,7 @@ enum AppFaults {
       a.messageText = "Something went wrong."
       a.informativeText = text
       a.addButton(withTitle: "Send report"); a.addButton(withTitle: "Not now")
-      Notice.show(a) { shared.sendHeld(); sent() }
+      Notice.show(a) { shared.sendHeld() }
     }
   }
 

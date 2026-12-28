@@ -2,6 +2,7 @@
 // node:assert's own diff of a large value runs synchronously for minutes, so each failing compare runs in a child process the
 // test kills at its timeout: a compare that spins fails this test instead of holding the run.
 import { test } from 'node:test';
+import { ticketRow as T } from './helpers/rows.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -20,7 +21,7 @@ test('a failing compare of a large card\'s rows ends at once, with a short messa
     const { outcomes } = await import('./web/model/outcomes.js');
     const { cardHtml } = await import('./web/card/view.js');
     const { cardModel } = await import('./tests/helpers/ctx.mjs');
-    const T = (id, parent, stage, extra = {}) => ({ id, parent, stage, title: id, body: '', updated: 1, ...extra });
+    const { ticketRow: T } = await import('./tests/helpers/rows.mjs');
     const texts = Array.from({ length: 3000 }, (_, i) => 'Line ' + i);
     const lines = texts.map((text, i) => ({ line: i + 1, state: 'open', text }));
     const by = Object.fromEntries(outcomes([T('P', null, 'ready', { body: 'Done when\\n' + texts.map(t => '- ' + t).join('\\n') + '\\n', lines })]).map(o => [o.id, o]));

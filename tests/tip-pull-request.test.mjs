@@ -22,32 +22,32 @@ const tip = (id, read) => {
 
 test('its own pull request: the name is a link, open checks have a line each, passed ones are counted', () => {
   const h = tipLinks(tip('A', ci([ck('lint', 'completed', 'success'), ck('replay', 'in_progress'), ck('mac', 'completed', 'success')])));
-  assert.match(h, /Waits for checks<\/b>/);
+  assert.match(h, /Waiting <span/); assert.match(h, /Merges when its checks pass/);
   assert.match(h, /PR: <a class="tip-go" href="https:\/\/github\.com\/example\/tool\/pull\/9" target="_blank" rel="noopener">tool#9<\/a>/);
   assert.match(h, /<span>replay<\/span><em>Running<\/em>/);
-  assert.match(h, /<span>2 checks<\/span><em>Passed<\/em>/);
+  assert.match(h, /<span>2 others<\/span><em>Passed<\/em>/);
   assert.doesNotMatch(h, /on pull request 9/, 'the number is said once');
 });
 
 test('a failed check comes first, a merge conflict is named, and passed checks wait to merge', () => {
   const h = tip('A', ci([ck('a', 'in_progress'), ck('b', 'completed', 'failure')]));
-  assert.match(h, /A check failed/);
+  assert.match(h, /Goes back to a run for a fix/);
   assert.ok(h.indexOf('<span>b</span>') < h.indexOf('<span>a</span>'));
-  assert.match(tip('A', ci([], { merge: 'DIRTY' })), /Merge conflict/);
-  assert.match(tip('A', ci([ck('a', 'completed', 'success')])), /Waits to merge/);
+  assert.match(tip('A', ci([], { merge: 'DIRTY' })), /Has a merge conflict/);
+  assert.match(tip('A', ci([ck('a', 'completed', 'success')])), /It merges next/);
 });
 
 test('a ticket with a pull request that waits for another reason keeps that reason, and its pull request under it', () => {
   const was = ts[1].why; ts[1].why = 'waits for a free slot to go on';
   const h = tip('A', ci([ck('a', 'in_progress')])); ts[1].why = was;
   assert.match(h, /Waits for a free slot to go on<\/span><span class="prb">/);
-  assert.doesNotMatch(h, /Waits for checks/);
+  assert.equal(h.match(/Waiting|Waits/g).length, 2, 'the time it has waited, and the reason');
 });
 
 test('a wait on another ticket links that ticket and names its pull request', () => {
   const h = tipLinks(tip('B', ci([ck('a', 'in_progress')])));
-  assert.match(h, /Blocked by <a class="tip-go" href="[^"]*" data-oc-go data-tk="A">A<\/a>: Publish it/);
-  assert.match(h, /PR: <a [^>]*>tool#9<\/a><i> · Waits for checks<\/i>/);
+  assert.match(h, /Waits for <a class="tip-go" href="[^"]*" data-oc-go data-tk="A">A<\/a><\/span><span class="bt">Publish it/);
+  assert.match(h, /PR: <a [^>]*>tool#9<\/a><\/span><em>Checks run<\/em>/);
 });
 
 test('a merged, closed, stale or missing pull request gives no facts; a bad address is no link', () => {
@@ -59,4 +59,18 @@ test('the card of an outcome has no line for a ticket of another outcome it wait
   const two = [...ts, T('Q', null, 'ready', { body: 'Done when\n- two\n' }), T('Q-1', 'Q', 'ready', { line: 1, blockers: ['A'] })];
   const by = Object.fromEntries(outcomes(two, { runs: [] }).map(o => [o.id, o]));
   assert.doesNotMatch(cardHtml(cardModel(by.Q, by, { ctx: noCtx() })), /oc-out|Waits on <a/);
+});
+
+test('a check says how long it has run, and how long it took to fail, when the engine sends its times', () => {
+  const h = tip('A', ci([{ ...ck('a', 'in_progress'), started: '2026-12-28T10:00:00Z', completed: '0001-01-01T00:00:00Z' }, { ...ck('b', 'completed', 'failure'), started: '2026-12-28T10:00:00Z', completed: '2026-12-28T10:12:00Z' }]));
+  assert.match(h, /<em>Running, <span class="tm" data-since="\d+" data-mode="dur">/);
+  assert.match(h, /<em>Failed after 12/);
+});
+
+test('a blocker that waits too says what for by title, with the pull request at the end of the chain', () => {
+  const chain = [...ts, T('C', 'P', 'ready', { line: 1, title: 'Show it', blockers: ['B'], blockedBy: ['B'] })];
+  const by = Object.fromEntries(outcomes(chain, { runs: [] }).map(o => [o.id, o]));
+  const h = cardHtml(cardModel(by.P, by, { ctx: { ...noCtx(), ci: { A: ci([ck('a', 'in_progress')]) } } })).match(/data-tk="C"[^>]*>.*?(<span class="oc-tip">.*?)<\/a>/)[1];
+  assert.match(h, /Waits for <b[^>]*>B<\/b>.*?Not started\. It waits for: Publish it.*?PR: <b[^>]*>tool#9/);
+  assert.doesNotMatch(h, />A</, 'no third ticket number');
 });

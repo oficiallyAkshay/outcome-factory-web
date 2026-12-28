@@ -6,7 +6,7 @@ import { esc } from '../ui/html.js';
 import { isWebUrl } from '../model/text.js';
 import { cellHtml } from '../ui/cells.js';
 import { rel } from '../ui/time.js';
-import { plural } from '../model/words.js';
+import { plural, duration } from '../model/words.js';
 import { signSvg } from '../ui/icons.js';
 import { urgentMarkHtml } from '../ui/urgent-mark.js';
 
@@ -31,24 +31,45 @@ function tip(c, now) {
   // A wait on its own pull request is said by that pull request's lines; any other reason (no free slot, a stream that is off) stays, above them.
   const own = !!c.pr && OWN_WAIT.test(c.why ?? '');
   const step = held || own ? '' : c.why ? `<span class="m ${c.c}">${esc(c.why[0].toUpperCase() + c.why.slice(1))}</span>` : c.c === 'p' ? `<span class="m p">${esc(c.wait ?? 'No job runs it now')}</span>` : c.c === 'r' ? (c.steps?.length ? `<span class="m r"><span data-all="${esc(JSON.stringify(c.steps))}">${esc(c.steps[0])}</span></span>` : '')
-    : `<span class="m ${c.c}">${esc(c.c === 'n' ? (c.after ? `Waits on ${c.after}` : 'Click to open the ticket') : HINT[c.c] ?? '')}</span>`;
+    : c.c === 'n' ? `<span class="m n">${c.after ? `Waits for ${esc(c.after)}` : 'Click to open the ticket'}</span>` : HINT[c.c] ? `<span class="m ${c.c}">${esc(HINT[c.c])}</span>` : '';
   // The agent's own status line (what it does this moment), under the step it is on.
   const act = c.c === 'r' && c.act ? `<span class="act">${esc(c.act)}</span>` : '';
-  return `<span class="oc-tip"><span class="h"><span>${esc(c.id)} <b class="w ${c.c}">${held && c.c === 'p' ? 'Waiting' : c.c === 'p' && c.wait && !c.why ? 'Waiting for a slot' : own ? PR_WORD[c.pr.state] ?? 'Waits to merge' : headWord(c.c, c.why)}${c.holder ? `: ${esc(c.holder.word)}` : ''}</b>${FY(c.fy)}</span>${time}</span><span class="n">${esc(c.title)}</span>${step}${c.pr ? prHtml(c.pr) : ''}${waitsTip(c, linkRef)}${act}</span>`;
+  // The top says which ticket and for how long; the part under it says what matters now. A wait is said there, so the top does not name it too.
+  const word = held || own || (c.c === 'p' && timed) ? '' : ` <b class="w ${c.c}">${c.c === 'p' && c.wait && !c.why ? 'Waiting for a slot' : headWord(c.c, c.why)}${c.holder ? `: ${esc(c.holder.word)}` : ''}</b>`;
+  const at = held || own || (c.c === 'p' && timed) ? (timed ? `<span class="t">Waiting ${rel(c.since, 'dur')}</span>` : c.place ? time : '') : time;
+  const body = `${step}${act}${c.pr ? prHtml(c.pr) : ''}${(c.waits ?? []).map(blockerHtml).join('')}`;
+  return `<span class="oc-tip"><span class="th"><span class="h"><span>${esc(c.id)}${word}${FY(c.fy)}</span>${at}</span><span class="n">${esc(c.title)}</span></span>${body ? `<span class="tb">${body}</span>` : ''}</span>`;
 }
 // The ticket's own pull request: its name, then each check that is not fine and how many passed. A check says its state in words and by its mark.
 // The hover sits inside the cell's link, so a link in it is a <b data-href> here; card/hover.js makes it a link in the box it draws.
 const OWN_WAIT = /^waits for (checks on )?pull request \d+/i;
-const PR_WORD = { conflict: 'Merge conflict', fail: 'A check failed', cancelled: 'A check was cancelled', run: 'Waits for checks', queued: 'Waits for checks', unknown: 'Waits for checks', none: 'Waits for checks' };
+// What happens next to a pull request, and its state in one row of another ticket's hover.
+const PR_NEXT = { conflict: 'Has a merge conflict', fail: 'Goes back to a run for a fix', cancelled: 'A check was cancelled', none: 'No checks yet', pass: 'Every check passed. It merges next.', skipped: 'Every check passed. It merges next.' };
+const PR_WORD = { conflict: 'Merge conflict', fail: 'A check failed', cancelled: 'A check was cancelled', run: 'Checks run', queued: 'Checks are queued', pass: 'Checks passed', skipped: 'Checks passed' };
+const PR_MARK = { conflict: 'fail', fail: 'fail', cancelled: 'cancelled', run: 'run', pass: 'pass', skipped: 'pass' };
 const CK_WORD = { fail: 'Failed', cancelled: 'Cancelled', run: 'Running', queued: 'Queued', unknown: 'No result' };
 const prName = pr => `PR: <b${isWebUrl(pr.url) ? ` data-href="${esc(pr.url)}"` : ''}>${esc(pr.name)}</b>`;
-const ckRow = (s, name, word) => `<span class="ck ${s}"><i></i><span>${esc(name)}</span><em>${esc(word)}</em></span>`;
-const prHtml = pr => `<span class="prb"><span class="prn">${prName(pr)}</span>${pr.rows.map(x => ckRow(x.s, x.name, CK_WORD[x.s])).join('')}${pr.more ? ckRow('queued', `${plural(pr.more, 'more check')}`, 'Not passed') : ''}${pr.passed ? ckRow('pass', plural(pr.passed, 'check'), 'Passed') : ''}</span>`;
-// What a held cell waits on, one line a blocker: its number, its title and its stage. A hold that comes from the outcome says so.
-const waitWords = (w, ref) => (w.blocked ? `${w.via ? 'Its outcome is blocked by ' : 'Blocked by '}${ref(w)}${w.title ? `: ${esc(w.title)}` : ''}${w.stage ? `<i> · ${esc(CELL_WORD[w.stage])}</i>` : ''}`
-  : `${w.via ? 'Its outcome waits on ' : 'Waits on '}${ref(w)}${w.title ? ` ${esc(w.title)}` : ''}${w.stage ? `<i> · ${esc(CELL_WORD[w.stage])}</i>` : ''}`);
-const plainRef = w => `<b>${esc(w.id)}</b>`, linkRef = w => `<b data-href="${esc(makeHash({ view: 'ticket', ticket: w.id }))}" data-tk="${esc(w.id)}">${esc(w.id)}</b>`;
-export const waitsTip = (c, ref = plainRef) => (c.waits?.length ? `<span class="wts">${c.waits.map(w => `<span class="wt">${waitWords(w, ref)}</span>${w.pr ? `<span class="wt">${prName(w.pr)}<i> · ${esc(PR_WORD[w.pr.state] ?? 'Waits to merge')}</i></span>` : ''}`).join('')}</span>` : '');
+const ckRow = (s, name, word) => `<span class="ck ${s}"><i></i><span>${name}</span><em>${word}</em></span>`;
+// A check's state, and how long it has run or how long it took when the engine sends its times.
+const ckWord = x => (x.s === 'run' && x.from ? `Running, ${rel(x.from, 'dur')}` : x.s === 'fail' && x.from && x.to > x.from ? `Failed after ${esc(duration(x.to - x.from))}` : CK_WORD[x.s]);
+const prHtml = pr => {
+  const passed = pr.rows.length ? `${pr.passed} other${pr.passed === 1 ? '' : 's'}` : plural(pr.passed, 'check');
+  // With every check passed, the line under the name says so: no row repeats it.
+  const rows = !pr.rows.length && PR_NEXT[pr.state] ? '' : `${pr.rows.map(x => ckRow(x.s, esc(x.name), ckWord(x))).join('')}${pr.more ? ckRow('queued', `${pr.more} more`, 'Not passed') : ''}${pr.passed ? ckRow('pass', passed, 'Passed') : ''}`;
+  return `<span class="prb"><span class="prn">${prName(pr)}</span><span>${PR_NEXT[pr.state] ?? 'Merges when its checks pass'}</span></span>${rows ? `<span class="cks"><span>Checks</span>${rows}</span>` : ''}`;
+};
+// A ticket a held cell waits for: its ID and title, where it stands, and the pull request that moves it. A blocker that waits too says what
+// for by title, never by another ID.
+const standOf = w => (w.step ? `Running: ${esc(w.step)}${w.from ? `, ${rel(w.from, 'dur')}` : ''}` : w.last ? `${w.stage === 'n' ? 'Not started' : 'Waiting'}. It waits for: ${esc(w.last.title)}` : w.stage ? esc(CELL_WORD[w.stage][0].toUpperCase() + CELL_WORD[w.stage].slice(1)) : '');
+const linkRef = w => `<b data-href="${esc(makeHash({ view: 'ticket', ticket: w.id }))}" data-tk="${esc(w.id)}">${esc(w.id)}</b>`;
+const blockerHtml = w => {
+  const pr = w.pr ?? w.last?.pr, stand = standOf(w);
+  return `<span class="blk"><span>${w.via ? 'Its outcome waits for' : 'Waits for'} ${linkRef(w)}</span>${w.title ? `<span class="bt">${esc(w.title)}</span>` : ''}${stand || pr ? `<span class="cks">${stand ? `<span>${stand}</span>` : ''}${pr ? ckRow(PR_MARK[pr.state] ?? 'queued', prName(pr), PR_WORD[pr.state] ?? 'No checks yet') : ''}</span>` : ''}</span>`;
+};
+// The plan's held node: what it waits on, one line a blocker: its number, its title and its stage. A hold that comes from the outcome says so.
+const waitWords = w => (w.blocked ? `${w.via ? 'Its outcome is blocked by ' : 'Blocked by '}<b>${esc(w.id)}</b>${w.title ? `: ${esc(w.title)}` : ''}${w.stage ? `<i> · ${esc(CELL_WORD[w.stage])}</i>` : ''}`
+  : `${w.via ? 'Its outcome waits on ' : 'Waits on '}<b>${esc(w.id)}</b>${w.title ? ` ${esc(w.title)}` : ''}${w.stage ? `<i> · ${esc(CELL_WORD[w.stage])}</i>` : ''}`);
+export const waitsTip = c => (c.waits?.length ? `<span class="wts">${c.waits.map(w => `<span class="wt">${waitWords(w)}</span>`).join('')}</span>` : '');
 // A cell is always a square with one glyph at most. A to-do ticket whose next step comes to the owner carries a dot centred in its square (never
 // outside it, never the chip's .fy class), and no number; a plain to-do cell carries its place in the run order. A ticket that asked him and is now
 // done shows the answered mark in the quiet done grey; the blue question cell stays for one that waits on him.

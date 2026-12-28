@@ -202,7 +202,15 @@ export function cardModel(o, outById = {}, { place = {}, depth = 0, ctx = noCtx(
   // it sits in, or of an outcome above that one: the engine starts no ticket under an outcome that waits (model/tickets.js), so that hold shows too.
   // The open pull request of a ticket, as GitHub reports it (ctx.ci): its hover, and the hover of a ticket that waits on it, name it.
   const prOf = id => { const pr = prFacts(ctx.ci?.[id]); return pr ? { pr } : {}; };
-  const named = (b, via) => { const t = lookup(b); return { id: b, title: t ? cap(plain(t.title ?? b)) : null, stage: t ? cellOf(t, { ...ctx, live: { has: isLive } }) : null, ...(via ? { via } : {}), ...prOf(b) }; };
+  const named = (b, via) => { const t = lookup(b); return { id: b, title: t ? cap(plain(t.title ?? b)) : null, stage: t ? cellOf(t, { ...ctx, live: { has: isLive } }) : null, ...(via ? { via } : {}), ...prOf(b), ...restOf(t) }; };
+  // What a blocker itself waits on, followed to the last ticket of the chain: that ticket's title and its pull request.
+  const restOf = t => {
+    let at = t; const seen = new Set([t?.id]);
+    for (let n = 0; at && !isLive(at.id) && n < 8; n++) { const next = lookup(openWaits(at, lookup, id => ({ id }))[0]?.id); if (!next || seen.has(next.id)) break; seen.add(next.id); at = next; }
+    if (!at) return {};
+    if (at === t) return isLive(t.id) ? { step: t.now?.label || stepName(t.now?.step) || null, from: began.get(t.id) ?? null } : {};
+    return { last: { title: cap(plain(at.title ?? at.id)), ...prOf(at.id) } };
+  };
   const waitsOf = k => openWaits(k, lookup, named);
   // When each running ticket's run began: the outcomes' live runs carry it.
   const began = { get: id => (idx.live.has(id) ? idx.live.get(id) : me().live.get(id))?.run?.started };

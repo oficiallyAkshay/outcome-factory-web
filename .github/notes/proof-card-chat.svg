@@ -15,7 +15,7 @@
 <text x="328" y="80" font-size="14" font-weight="600" fill="#F7F8F8">Chat</text>
 <rect x="328" y="124" width="140" height="28" rx="6" fill="#0D1117" stroke="#34343A"/>
 <rect x="400" y="164" width="148" height="40" rx="6" fill="#141516" stroke="#34343A"/>
-<rect x="328" y="228" width="68" height="20" rx="5" fill="none" stroke="#454850"/><text x="336" y="242" font-size="10" fill="#AEB3B9">Check now</text>
-<rect x="404" y="228" width="68" height="20" rx="5" fill="none" stroke="#454850"/><text x="412" y="242" font-size="10" fill="#AEB3B9">Mark met</text>
+<rect x="328" y="228" width="84" height="24" rx="5" fill="none" stroke="#454850"/><text x="336" y="245" font-size="14" fill="#AEB3B9">Check now</text>
+<rect x="424" y="228" width="84" height="24" rx="5" fill="none" stroke="#454850"/><text x="414" y="245" font-size="14" fill="#AEB3B9">Mark met</text>
 <rect x="328" y="260" width="220" height="56" rx="6" fill="#010102" stroke="#34343A"/>
 </g></svg>

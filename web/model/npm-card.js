@@ -38,7 +38,7 @@ export function npmCardOf(q, { on = false, phone = false, st = {} } = {}) {
   // Stop goes with the running and approval states, as a quiet button beside Add note; the finished steps stay on the card.
   const secondary = id === 'running' || id === 'approve' ? { act: 'npmstop', label: 'Stop' } : null;
   return {
-    id, title: T[0], text: away ? 'Open this question on the Mac to set up npm.' : T[1], steps, primary, note: true, url, release, secondary: away ? null : secondary,
+    id, title: T[0], text: away ? (id === 'failed' ? `${err} Open this question on the Mac to try again.` : 'Open this question on the Mac to set up npm.') : T[1], pkg, repo, steps, primary, note: true, url, release, secondary: away ? null : secondary,
     where: `The setup runs on ${str(n.where) || 'the Mac that runs Outcome Factory'}. ${repo} gets the right to publish ${pkg}.`,
     commands: splitCommands(q?.body?.text ?? '', q).commands, commandsOpen: id === 'cannot', later: id !== 'done', say: str(st.say),
   };

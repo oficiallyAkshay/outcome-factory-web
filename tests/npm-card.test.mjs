@@ -40,7 +40,7 @@ test('each of the six states shows its title, its steps in words and its buttons
     const rows = [...h.matchAll(/<li class="qstep"[^>]*data-step="([a-z ]+)"/g)].map(m => m[1]);
     assert.deepEqual(rows, s.steps, `${name}: each step says its state in words`);
     assert.match(h, /The setup runs on the Mac in the hall\./, `${name}: where it runs`);
-    assert.match(h, /sample-org\/sample-pkg may publish sample-pkg|gets the right to publish sample-pkg/, `${name}: which repository publishes`);
+    assert.match(h.replace(/<[^>]+>/g, ''), /sample-org\/sample-pkg may publish sample-pkg|gets the right to publish sample-pkg/, `${name}: which repository publishes`);
     if (s.primary) assert.match(h, new RegExp(`class="qadd"[^>]*>${s.primary}`), `${name}: primary`); else assert.doesNotMatch(h, /class="qadd" [^>]*data-act/, `${name}: no primary`);
     assert.doesNotMatch(h, /Send answer/, `${name}: the card replaces Send answer`);
   }
@@ -234,4 +234,12 @@ test('a failed step shows its reason and Try again, which presses the same route
   await startNpm('P-1', { wait: async () => {}, open: () => {} });
   await startNpm('P-1', { wait: async () => {}, open: () => {} });
   assert.equal(env.sent('POST', /npm$/).length, 2);
+});
+
+test('on a phone a failed card keeps the step reason and the names stay whole', () => {
+  on();
+  const card = npmCardOf(ask(SIX.failed.n).q, { on: true, phone: true });
+  assert.ok(card.text.length > 'Open this question on the Mac to try again.'.length, 'the reason comes first');
+  assert.match(card.text, /Open this question on the Mac/);
+  assert.match(draw(SIX.ready.n), /<span class="nb">sample-pkg<\/span>/);
 });

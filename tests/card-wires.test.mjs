@@ -5,8 +5,9 @@ import assert from 'node:assert/strict';
 import { outcomes as engineOutcomes } from '../web/model/outcomes.js';
 import { cardHtml } from '../web/card/view.js';
 import { cardModel } from './helpers/ctx.mjs';
+import { ticketRow } from './helpers/rows.mjs';
 
-const T = (id, parent, stage, extra = {}) => ({ id, parent, stage, title: `Title ${id}`, body: '', updated: 1, ...extra });
+const T = (id, parent, stage, extra = {}) => ticketRow(id, parent, stage, { title: `Title ${id}`, ...extra });
 const byOf = ts => Object.fromEntries(engineOutcomes(ts, { now: 5, runs: ts.filter(t => t.stage === 'running').map(t => ({ ticket: t.id, state: 'running' })) }).map(o => [o.id, o]));
 const card = (ts, id = 'P') => { const by = byOf(ts); return cardHtml(cardModel(by[id], by)); };
 // The wire ends a card's markup holds, one block after another.

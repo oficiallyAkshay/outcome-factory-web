@@ -1,6 +1,9 @@
 // Tracker text as a person reads it: the one place a Markdown link becomes words. Pure, text in and text out, never markup
 // (the views escape it: ui/html.js prose).
 
+// The one test for a web address: only http and https open; javascript:, file: and the like never do.
+export const isWebUrl = url => /^https?:\/\//i.test(String(url ?? ''));
+
 // A bare web address as short words: an issue's id, a pull request's number, else the host and the last part of the path.
 export const shortUrl = url => {
   const [host = '', ...path] = String(url).replace(/^https?:\/\//i, '').split(/[?#]/)[0].split('/').filter(Boolean);

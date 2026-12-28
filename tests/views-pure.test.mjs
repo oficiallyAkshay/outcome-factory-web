@@ -15,10 +15,11 @@ import { outcomeSeg, stageCell } from '../web/views/shared.js';
 import { cells } from '../web/ui/cells.js';
 import { isMoving, asksOf, deepKids } from '../web/model/tree.js';
 import { outcomes } from '../web/model/outcomes.js';
+import { ticketRow } from './helpers/rows.mjs';
 
 
 const now = Date.UTC(2026, 5, 15, 12), H = 36e5;
-const T = (id, stage, more = {}) => ({ id, stage, title: `Ticket ${id} about alpha beta shipping`, rank: 0, updated: now - H, blockers: [], job: 'build', ...more });
+const T = (id, stage, more = {}) => ticketRow(id, undefined, stage, { title: `Ticket ${id} about alpha beta shipping`, rank: 0, updated: now - H, blockers: [], job: 'build', ...more });
 const body = '## Goal\nShip the alpha beta thing.\n\n## Done when\n- alpha beta shipping works (ABC-3)\n- **Label** · second gamma delta line (now 4)\n';
 const tickets = [
   T('P', 'ready', { body }), T('ABC-3', 'done', { parent: 'P', repo: 'r1' }), T('ABC-4', 'waiting', { parent: 'P', repo: 'r2', blockers: ['ABC-5'] }),
@@ -56,7 +57,7 @@ const draws = {
   question: () => [askNodeHtml(asks[0], { pick: ['A'], pos: { n: 1, of: 2 } }), qMedia(asks[0].q), multiPickHtml(entries[2], 'X', ['A']), choiceCardsHtml(choices, 'Blue'),
     questionHeadHtml(asks[0], { link: true }), answerFooterHtml(asks[0], { full: true }), choicesHtml(entries[0], 'X', { page: true }), qHead('x'), qBrief('y'), qLines('z'), qCommand({ body: { command: 'a<b' } })],
   newHtml: () => [newHtml({ title: 't', lines: ['a'], plan: [{ text: 'p', after: ['x'] }] }, { msgs: intake, busy: true }), newHtml({ title: '', lines: [''], plan: [] }, { planner: false })],
-  graphHtml: () => [graphHtml(gdata, { deps: true, sel: 'ABC-4', ws: 'a' }), graphHtml(gdata, {})],
+  graphHtml: () => [graphHtml(gdata, { sel: 'ABC-4', ws: 'a' }), graphHtml(gdata, {})],
   help: () => [helpHtml(), helpHtml({ app: true })],
   status: () => [machineMenuHtml({ name: 'Mac', open: true }), tabsHtml('needs', 1, {}), settingsBarHtml('#/x'), liveHtml('live', 3), missingHtml(['a']), tooOldHtml('x', null), pausedHtml({ error: 'e' }), loadingHtml(), noOutcomesHtml()],
   helpers: () => [goalText(body), JSON.stringify(relatedTo('alpha beta shipping', tickets).map(t => t.id)), JSON.stringify(outs.map(o => [outcomeSeg(o, { byOut }), isMoving(o, { byOut }), asksOf(o, { byOut }).length, deepKids(o, { byOut }).length])), cells('drxpnq', 3), stageCell(tickets[2], true)],
@@ -92,4 +93,10 @@ test('answer footer: add, mic and voice note sit before the pager and the pick t
   assert.ok(add < mic && mic < voice, 'add, then mic, then voice note');
   assert.ok(voice < pager, 'the voice note comes before the pager');
   assert.ok(voice < all, 'the voice note comes before Select all');
+});
+
+test('the live pill says a cut ticket list in plain words, and an offline state still wins', () => {
+  assert.match(liveHtml('live', null, null, null, true), /first 20,000 tickets/);
+  assert.doesNotMatch(liveHtml('live', null, null, null, false), /20,000/);
+  assert.doesNotMatch(liveHtml('offline', 0, null, null, true), /20,000/);
 });

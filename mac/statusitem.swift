@@ -104,6 +104,11 @@ final class StatusItem: NSObject, NSMenuDelegate {
       menu.addItem(action("Sign in to Claude…", #selector(openClaudeSignIn)))
     }
 
+    if b.ticketsCut {
+      menu.addItem(.separator())
+      menu.addItem(info("The ticket list is cut at 20,000: the counts here are not whole.", color: Self.ember))
+    }
+
     if !b.questions.isEmpty {
       menu.addItem(.separator())
       for q in b.questions.prefix(6) {

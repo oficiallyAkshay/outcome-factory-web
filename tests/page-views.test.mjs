@@ -9,10 +9,11 @@ import * as runs from '../web/views/runs.js';
 import * as setup from '../web/views/setup.js';
 import * as learning from '../web/views/learning.js';
 import { demoData } from '../web/model/home-data.js';
+import { ticketRow } from './helpers/rows.mjs';
 
 const now = new Date(2026, 5, 15, 12, 0, 0).getTime();
 const H = 36e5, DAY = 864e5, M = 6e4;
-const T = (id, stage = 'ready', more = {}) => ({ id, stage, title: `Ticket ${id}`, rank: 0, updated: now - H, blockers: [], ...more });
+const T = (id, stage = 'ready', more = {}) => ticketRow(id, undefined, stage, { title: `Ticket ${id}`, rank: 0, updated: now - H, blockers: [], ...more });
 const kids = [T('A', 'done'), T('B', 'running', { blockers: ['A'] }), T('C', 'ready', { blockers: ['B'] }), T('D', 'waiting')];
 const R = (id, ticket, state, ago, took) => ({ id, ticket, job: 'build', lane: 'a', state, started: now - ago, ended: took == null ? null : now - ago + took, owner: 'controller:22711:d403841c' });
 const runList = [R('A#1', 'A', 'done', 3 * H, 10 * M), R('B#1', 'B', 'running', 5 * M, null), R('D#1', 'D', 'failed', H, 4 * M)];

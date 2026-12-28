@@ -110,13 +110,13 @@ export function topOf(outs) {
 export function outcomes(tickets = [], { now = 0, avgMs = null, slots = 1, runs = [], cancelled = new Set() } = {}) {
   // A ticket with an engine run in progress right now; stage 'running' alone can come from the tracker.
   const liveRun = new Map(runs.filter(r => r.state === 'running').map(r => [r.ticket, r]));
-  const byId = Object.fromEntries(tickets.map(t => [t.id, t]));
+  const byId = new Map(tickets.map(t => [t.id, t]));
   const kids = {};
   for (const t of tickets) if (t.parent) (kids[t.parent] ??= []).push(t);
   // A parent the engine does not hold (another team, or not pulled yet) still heads its children, so they are not lost.
   const stub = (id, ks) => ({ id, title: id, outcome: id, stage: ks.every(k => k.stage === 'done') ? 'done' : 'ready', updated: Math.max(...ks.map(k => k.updated ?? 0)), body: '', synthetic: true });
   // A cancelled outcome is not work: it is no outcome at all, never a stub that reads as Reached once its tickets are done.
-  let groups = Object.keys(kids).filter(id => !cancelled.has(id)).map(id => ({ head: byId[id] ?? stub(id, kids[id]), kids: kids[id] }));
+  let groups = Object.keys(kids).filter(id => !cancelled.has(id)).map(id => ({ head: byId.get(id) ?? stub(id, kids[id]), kids: kids[id] }));
   // Top-level tickets that declare done-when lines are outcomes too, even before they have children.
   for (const t of tickets) if (!t.parent && !kids[t.id] && doneWhen(t.body).length) groups.push({ head: t, kids: [] });
   if (!groups.length) {
@@ -131,7 +131,7 @@ export function outcomes(tickets = [], { now = 0, avgMs = null, slots = 1, runs 
     const running = ks.filter(k => k.stage === 'running');
     const live = ks.concat(head.synthetic ? [] : [head]).filter(k => liveRun.has(k.id)).map(k => ({ t: k, run: liveRun.get(k.id) }));
     const open = ks.filter(k => k.stage !== 'done');
-    const held = open.length > 0 && !running.length && open.every(k => (k.blockers ?? []).some(b => byId[b] && byId[b].stage !== 'done' && byId[b].parent !== head.id));
+    const held = open.length > 0 && !running.length && open.every(k => (k.blockers ?? []).some(b => { const x = byId.get(b); return x && x.stage !== 'done' && x.parent !== head.id; }));
     // An engine that keeps Done-when line records sends them on the head: the words, met and the value come from those (the
     // engine has already taken the line's key off), never from the tracker's text. With no records (an older engine, the demo,
     // an outcome not yet read) the text is all there is.
@@ -155,7 +155,7 @@ function status({ asks = [], running, live = [], held, reached, ongoing, open, n
   if (reached) return 'Reached'; // the card says when, from the outcome's own updated time
   if (ongoing) return running.length ? 'Checking now' : 'Holding';
   if (live.length) return `Running ${tref(live[0].t)}`;
-  if (held) { const b = open.flatMap(k => k.blockers ?? []).map(id => byId[id]).find(t => t && t.stage !== 'done'); return b ? `${STAGE_WORD.held}: ${tref(b)}` : STAGE_WORD.held; }
+  if (held) { const b = open.flatMap(k => k.blockers ?? []).map(id => byId.get(id)).find(t => t && t.stage !== 'done'); return b ? `${STAGE_WORD.held}: ${tref(b)}` : STAGE_WORD.held; }
   if (asks.length) return ''; // the card names its questions
   if (running.length) return `${tref(running[0])} marked in progress, no run`; // marked in the tracker, no engine run
   if (!n) return 'No tickets yet';
@@ -164,22 +164,30 @@ function status({ asks = [], running, live = [], held, reached, ongoing, open, n
 
 // Plan order: a ticket comes after what it waits on; then rank, then id.
 export function planOrder(ks) {
-  const col = planColumns(ks);
-  return ks.slice().sort((a, b) => col[a.id] - col[b.id] || (b.rank ?? 0) - (a.rank ?? 0) || natural(a.id, b.id));
+  const col = columnsOf(ks);
+  return ks.slice().sort((a, b) => col.get(a.id) - col.get(b.id) || (b.rank ?? 0) - (a.rank ?? 0) || natural(a.id, b.id));
 }
 
 // Each ticket's column in the plan map: one more than the deepest sibling it waits on. Cycles stop at their first repeat.
-export function planColumns(ks) {
-  const ids = new Set(ks.map(k => k.id)), by = Object.fromEntries(ks.map(k => [k.id, k])), memo = {};
-  const depth = (id, seen = new Set()) => {
-    if (memo[id] != null) return memo[id];
+// Worked out in maps: a read of 6,400 tickets builds the order for every outcome, and an object of each outcome's ids was most of what it allocated.
+function columnsOf(ks) {
+  const by = new Map(ks.map(k => [k.id, k])), memo = new Map(), seen = new Set();
+  const depth = id => {
+    const m = memo.get(id);
+    if (m != null) return m;
     if (seen.has(id)) return 0;
     seen.add(id);
-    const bs = (by[id]?.blockers ?? []).filter(b => ids.has(b));
-    return (memo[id] = bs.length ? 1 + Math.max(...bs.map(b => depth(b, seen))) : 0);
+    let deepest = -1;
+    for (const b of by.get(id)?.blockers ?? []) if (by.has(b)) deepest = Math.max(deepest, depth(b));
+    const d = deepest + 1;
+    memo.set(id, d);
+    return d;
   };
-  return Object.fromEntries(ks.map(k => [k.id, depth(k.id)]));
+  const out = new Map();
+  for (const k of ks) { seen.clear(); out.set(k.id, depth(k.id)); }
+  return out;
 }
+export const planColumns = ks => Object.fromEntries(columnsOf(ks));
 
 // A title without its kind prefix ("Parent: ", "Epic: ", "Outcome: ").
 export const bareTitle = t => plain(t ?? '').replace(/^(parent|epic|outcome):\s*/i, '');

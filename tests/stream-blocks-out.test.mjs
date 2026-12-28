@@ -9,13 +9,14 @@ import { normalizeLanes } from '../web/model/lanes.js';
 import { graphHtml } from '../web/views/graph-chrome.js';
 import { graphCardHtml } from '../web/graph/render.js';
 import { outStubSpots } from '../web/graph/layout.js';
+import { ticketRow } from './helpers/rows.mjs';
 
 const lanes = normalizeLanes({ key: 'repo', lanes: [
   { id: 'alpha', values: ['sys'], slots: 2, used: 0 },
   { id: 'beta', values: ['beta'], slots: 1, used: 0 },
   { id: 'gamma', values: ['gamma'], slots: 1, used: 0 },
 ], pools: [] }).cfg;
-const t = (id, more = {}) => ({ id, title: id, stage: 'ready', rank: 0, updated: 1, blockers: [], job: 'build', ...more });
+const t = (id, more = {}) => ticketRow(id, undefined, 'ready', { rank: 0, blockers: [], job: 'build', ...more });
 // P1 (first outcome) sits in alpha; P2 and P3 wait on it by an outcome link from two other streams. P4 waits on P1 in the same stream.
 const outs = outcomes([
   t('P1', { job: 'outcome', title: 'First outcome', lane: 'alpha', repo: 'sys' }), t('P1-1', { parent: 'P1', repo: 'sys' }),

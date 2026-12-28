@@ -2,10 +2,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { layoutPlan, swimlanes, forecast } from '../web/model/plan.js';
 import { planTabHtml } from '../web/views/plan.js';
+import { ticketRow } from './helpers/rows.mjs';
 
 const now = new Date(2026, 5, 15, 12, 0, 0).getTime();
 const H = 36e5, DAY = 864e5;
-const T = (id, stage = 'ready', more = {}) => ({ id, stage, title: `Ticket ${id}`, rank: 0, updated: now - H, blockers: [], ...more });
+const T = (id, stage = 'ready', more = {}) => ticketRow(id, undefined, stage, { title: `Ticket ${id}`, rank: 0, updated: now - H, blockers: [], ...more });
 const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 test('independent tickets wrap into a grid, not one column', () => {

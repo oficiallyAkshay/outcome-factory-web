@@ -11,8 +11,8 @@ import { stepPanelHtml } from '../web/card/step-panel.js';
 import { fillTimes } from '../web/core/mount.js';
 import { overviewHtml } from '../web/views/outcome.js';
 import { cardModel } from './helpers/ctx.mjs';
+import { ticketRow as T } from './helpers/rows.mjs';
 
-const T = (id, parent, stage, extra = {}) => ({ id, parent, stage, title: id, body: '', updated: 1, ...extra });
 const hold = { target: { comparison: '=', number: 0, unit: 'count' }, window: null, trigger: { type: 'clock', at: '10:30' }, source: { type: 'board-query', query: 'differing ids' }, readOn: 'anywhere' };
 const rec = (text, state, proof, parents = []) => ({ text, state, parents, ...(proof ? { proof: hold, typedProof: { proof: hold, state: proof, reason: null, lock: { locked: proof === 'locked', waitsFor: proof === 'locked' ? 1 : 0 }, checkIns: [], edits: [] } } : {}) });
 function outcome(recs, tickets = []) {

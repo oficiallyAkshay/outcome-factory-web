@@ -11,16 +11,16 @@ const H = 36e5;
 // ---- Sample data ----------------------------------------------------------------------------------------------------------------
 // run: the stretches it works with no answer from you, as clock hours from now; a gap between two is a wait for the work named in `after`
 // (it ends when that workstream's work ends). at: slots busy in them. asks: its own open questions, askHours what they hold.
-// heldBy: the workstream whose question holds heldHours of this one.
+// heldBy: the workstream whose question holds heldHours of this one. signs: the stop signs that hold work in it (one is enough for the scan to draw Remove the sign).
 export const DEMO = [
-  { id: 'iphone-app', name: 'iPhone app', n: 8, slots: 4, used: 4, at: 4, run: [[0, 31]], asks: 1, askHours: 9 },
+  { id: 'iphone-app', name: 'iPhone app', n: 8, slots: 4, used: 4, at: 4, run: [[0, 31]], asks: 1, askHours: 9, signs: [{ id: 'OF-60', title: 'A habit tracker on iPhone with a home-screen widget' }] },
   { id: 'storefront', name: 'Storefront', n: 8, slots: 4, used: 4, at: 4, run: [[0, 18]], asks: 2, askHours: 10 },
   { id: 'open-source', name: 'Open source', n: 6, slots: 3, used: 3, at: 3, run: [[0, 10], [18, 30]], after: 'storefront', asks: 0 },
   { id: 'customer-mail', name: 'Customer mail', n: 3, slots: 2, used: 2, at: 2, run: [[0, 6]], asks: 0, heldBy: 'storefront', heldHours: 12 },
   { id: 'reports', name: 'Reports', n: 4, slots: 2, used: 1, at: 1, run: [[0, 3], [6, 24]], after: 'customer-mail', asks: 1, askHours: 8 },
   { id: 'website', name: 'Website', n: 3, slots: 1, used: 0, at: 1, run: [[0, 9]], asks: 0, paused: true },
 ].map(s => ({ ...s, peak: s.paused ? 0 : s.at, hours: s.run.at(-1)[1], work: s.at * s.run.reduce((n, [x, y]) => n + y - x, 0),
-  waits: s.run.slice(1).map(([x], i) => ({ from: s.run[i][1], to: x, after: s.after })), signs: [], ideas: 0, desc: '',
+  waits: s.run.slice(1).map(([x], i) => ({ from: s.run[i][1], to: x, after: s.after })), signs: s.signs ?? [], ideas: 0, desc: '',
   held: [...(s.askHours ? [{ from: s.id, hours: s.askHours }] : []), ...(s.heldBy ? [{ from: s.heldBy, hours: s.heldHours }] : [])] }));
 // The slots by machine; each busy slot names its workstream, how long its run has gone (minutes) and its outcome.
 export const DEMO_PLACES = [

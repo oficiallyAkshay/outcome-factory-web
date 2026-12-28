@@ -60,3 +60,34 @@ test('a read goes through untouched', async () => {
   const f = questionFetch(async (u, init) => ({ seen: [u, init?.method] }));
   assert.deepEqual(await f('http://e/chat', { method: 'GET' }), { seen: ['http://e/chat', 'GET'] });
 });
+
+test('a lost connection says so in plain words, and Try again sends the message the engine kept, not a second copy', async () => {
+  const calls = [];
+  let n = 0;
+  const f = questionFetch(async (url, init = {}) => {
+    calls.push([init.method ?? 'GET', init.body ? JSON.parse(init.body) : null]);
+    if (init.method === 'POST' && n++ === 0) throw new TypeError('Load failed'); // the engine restarted while the reply was on its way
+    if (!init.method || init.method === 'GET') return new Response(JSON.stringify({ messages: [{ id: 'c1', from: 'owner', text: 'Hi', status: 'waiting' }] }), { status: 200 });
+    return new Response(JSON.stringify({ messages: [{ id: 'c1:reply', from: 'agent', text: 'Here.' }] }), { status: 200 });
+  });
+  const bad = await f('u', post([user('Hi')]));
+  assert.equal(bad.status, 503);
+  const words = (await bad.json()).error;
+  assert.match(words, /connection to the engine was lost/i);
+  assert.doesNotMatch(words, /Load failed/);
+  const ok = await f('u', post([user('Hi')], 'regenerate-message'));
+  assert.deepEqual(calls.filter(c => c[0] === 'POST').map(c => c[1]), [{ text: 'Hi' }, { retry: 'c1' }], 'the second send names the kept message');
+  assert.match(await ok.text(), /Here\./);
+});
+
+test('a lost connection before the engine kept the message sends the text again', async () => {
+  const bodies = [];
+  let n = 0;
+  const f = questionFetch(async (url, init = {}) => {
+    if (init.method === 'POST') { bodies.push(JSON.parse(init.body)); if (n++ === 0) throw new TypeError('Failed to fetch'); return new Response('{"messages":[]}', { status: 200 }); }
+    return new Response(JSON.stringify({ messages: [] }), { status: 200 });
+  });
+  assert.equal((await f('u', post([user('Hi')]))).status, 503);
+  await f('u', post([user('Hi')], 'regenerate-message'));
+  assert.deepEqual(bodies, [{ text: 'Hi' }, { text: 'Hi' }]);
+});

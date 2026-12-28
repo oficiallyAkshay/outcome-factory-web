@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { makeDom } from './helpers/dom.mjs';
 import { outcomes } from '../web/model/outcomes.js';
 import { graphData } from '../web/model/graph-data.js';
+import { ticketRow as T } from './helpers/rows.mjs';
 
 const dom = makeDom('<div id="root"></div>');
 dom.install();
@@ -14,7 +15,6 @@ const { graphState } = await import('../web/graph/camera.js');
 const { setHtml } = await import('../web/core/mount.js');
 const d = dom.document, root = d.getElementById('root');
 
-const T = (id, parent, stage, extra = {}) => ({ id, parent, stage, title: id, body: '', updated: 1, ...extra });
 const tickets = [T('P', null, 'running', { body: 'Done when\n- a\n- b\n' }), T('a', 'P', 'running', { line: 1 }), T('b', 'P', 'ready', { line: 2, blockers: ['a'] })];
 const ctx = { asking: null, reading: new Map(), paused: false };
 const dataAt = (now, ts = tickets) => graphData(outcomes(ts, { now }), { now, focus: 'P', ctx });

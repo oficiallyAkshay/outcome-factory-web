@@ -4,10 +4,11 @@ import assert from 'node:assert/strict';
 import { selfFiled } from '../web/model/self-filed.js';
 import { HOURS } from '../web/model/home-plan.js';
 import { homeHtml } from '../web/views/home.js';
+import { ticketRow } from './helpers/rows.mjs';
 
 const now = Date.UTC(2026, 11, 20, 12), H = 36e5;
 const runs = [['r1', now - 5 * H, now - 4 * H, 'O-1', 'review'], ['r2', now - 3 * H, now - 2 * H, 'O-1', 'proof-check'], ['r3', now - 9 * 24 * H, now - 9 * 24 * H + H, 'O-1', 'review']].map(([, s, e, t, j]) => [s, e, t, j]);
-const fix = (id, at, o = {}) => ({ id, parent: 'O-1', created: at, roles: ['engine'], job: 'build', stage: 'todo', intent: 'open', title: 'Fix a line', body: 'A line fails.', ...o });
+const fix = (id, at, o = {}) => ticketRow(id, 'O-1', 'todo', { created: at, roles: ['engine'], job: 'build', title: 'Fix a line', body: 'A line fails.', ...o });
 
 test('self-filed counts reviews and proof checks apart, and the two parts add up', () => {
   const tickets = [fix('A', now - 4.5 * H), fix('B', now - 2.5 * H), fix('C', now - 2.4 * H, { stage: 'done' })];

@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { graphHtml } from '../web/views/graph-chrome.js';
 import { newHtml } from '../web/views/new.js';
+import { ticketRow as T } from './helpers/rows.mjs';
 import { sheetHtml } from '../web/views/sheet.js';
 import { pausedHtml, tooOldHtml } from '../web/views/status.js';
 import { needsHtml } from '../web/views/question.js';
@@ -222,7 +223,6 @@ test('a question draws its pictures whole, with their labels, under the question
 // ---- An outcome that holds outcomes, in the Outcomes tab: what is below it counts, at any depth ----------------------------
 test('a compound outcome rolls up the tickets under its child outcomes: marks, the running group, the questions and the child rows', async () => {
   const { outcomeSeg } = await import('../web/views/shared.js'), { railHtml } = await import('../web/views/rail.js'), { isMoving, asksOf } = await import('../web/model/tree.js'), { headHtml, overviewHtml } = await import('../web/views/outcome.js'), { outcomes } = await import('../web/model/outcomes.js');
-  const T = (id, parent, stage, extra = {}) => ({ id, parent, stage, title: id, body: '', updated: 1, ...extra });
   const ts = [T('P', null, 'ready', { body: 'Done when\n- a\n' }), T('C', 'P', 'ready', { body: 'Done when\n- b\n' }), T('D', 'C', 'ready', { body: 'Done when\n- c\n' }),
     T('k1', 'D', 'running'), T('k2', 'D', 'waiting'), T('k3', 'D', 'done')];
   const outs = outcomes(ts, { now: 5, runs: [{ ticket: 'k1', state: 'running', started: 1, job: 'build' }] }), by = Object.fromEntries(outs.map(o => [o.id, o]));

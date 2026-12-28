@@ -6,8 +6,8 @@ import { createScribble } from '../web/card/scribble.js';
 import { cardHtml } from '../web/card/view.js';
 import { timeText } from '../web/ui/time.js';
 import { cardModel, ctx, resetCtx } from './helpers/ctx.mjs';
+import { ticketRow as T } from './helpers/rows.mjs';
 
-const T = (id, parent, stage, extra = {}) => ({ id, parent, stage, title: id, body: '', updated: 1, ...extra });
 // A ticket the fixture calls running has an engine run going, unless the test passes its own runs.
 const outcomes = (ts, o = {}) => engineOutcomes(ts, { runs: ts.filter(t => t.stage === 'running').map(t => ({ ticket: t.id, state: 'running' })), ...o });
 const tickets = [
@@ -604,6 +604,17 @@ test('under its title a card says how many lines wait for proof, how many are no
   assert.equal(card([plain, met, met]), null, 'all proof lines met: no line');
   assert.equal(card([plain, { state: 'met' }]), null, 'no line needs proof: no line');
   assert.match(readFileSync(new URL('../web/card.css', import.meta.url), 'utf8'), /\.oc-pw b \{ color:var\(--bad-text\)/, 'the not met count is red');
+});
+
+test('a card with a line that waits for proof shows its lines without a hover, whatever its tickets do', () => {
+  const proof = { target: 'yes' }, line = state => ({ line: 1, text: 'a', state: state === 'met' ? 'met' : 'not met', proof, typedProof: { proof, state, lock: { locked: false, waitsFor: 0 }, checkIns: [] } });
+  const open = (state, ...stages) => {
+    const by = byOf([T('P', null, 'ready', { body: 'Done when\n- a\n', lines: [line(state)] }), ...stages.map((s, i) => T(`K${i}`, 'P', s))]);
+    return / ci[ "]/.test(cardHtml(cardModel(by.P, by)).match(/class="oc[^"]*"/)[0]);
+  };
+  for (const stages of [[], ['ready'], ['waiting'], ['done', 'ready'], ['done']]) assert.equal(open('waiting', ...stages), true, `waiting, tickets: ${stages}`);
+  assert.equal(open('not met', 'ready'), true, 'a proof not met is still in proof');
+  assert.equal(open('met', 'ready'), false, 'every proof met: shut until the hover');
 });
 
 test('a child outcome with no tickets reads Not filed, or is a muted row whose hover names the line it waits on', () => {

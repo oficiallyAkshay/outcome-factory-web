@@ -4,7 +4,7 @@
 // difference is named. The result is { checks, mismatches, first }, the shape the engine's trial record takes.
 //
 //   node scripts/window-compare.mjs <copy.json> [--tickets N] [--no-mac]     compare; exit 0 the same, 1 a difference, 2 not run
-//   (add --record to keep the result in the guard's trial record, scripts/window-guard.mjs)
+//   (add --record to keep the result in the guard's trial record, scripts/window-guard.mjs; --switch records and turns a pass on)
 //   node scripts/window-compare.mjs --capture <engine url> <copy.json>       write a copy of a running engine's board (OF_TOKEN)
 //
 // A copy is the engine's answers at one time: { at, tickets, short, details, questions, runs, lanes, next, stats, config, version,
@@ -152,7 +152,7 @@ if (isMain(import.meta.url)) {
     console.log(firstLine(r));
     const line = { checks: r.checks, mismatches: r.mismatches, first: r.first, memory: r.memory, seconds: Math.round((Date.now() - t0) / 100) / 10 };
     console.log(JSON.stringify(line));
-    if (a.includes('--record')) { const { windowGuard } = await import('./window-guard.mjs'); console.log(`light record: ${windowGuard().record('light', line).result}`); } // the guard keeps the result; a pass is switched on with `window-guard.mjs switch light`
+    if (a.includes('--record') || a.includes('--switch')) { const g = (await import('./window-guard.mjs')).windowGuard(); console.log(`light record: ${(a.includes('--switch') ? g.recordAndSwitch('light', line) : g.record('light', line)).result}`); } // --switch also turns a pass on
     process.exit(r.mismatches ? 1 : 0);
   } catch (e) { console.error(`not run: ${e.message}`); process.exit(2); }
 }

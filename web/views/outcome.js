@@ -16,6 +16,7 @@ import { deepKids, holdsOutcomes, isMoving, asksOf } from '../model/tree.js';
 import { TICKET_GROUPS } from '../model/lists.js';
 import { markHtml, guides } from '../ui/marks.js';
 import { nestLines, bareDetail } from '../model/card.js';
+import { button, chip } from '../ui/parts.js';
 
 // ---- Head -------------------------------------------------------------------------------------------------
 
@@ -39,7 +40,7 @@ const tabLink = (o, side, tab) => ([k, l, n]) => {
   const act = side ? ` data-act="gtab:${k}"` : '';
   return `<a href="${side ? '#' : outHref(o.id, k)}"${act} ${k === tab ? 'aria-current="page"' : ''}>${l}${n ? `<span>${n}</span>` : ''}</a>`;
 };
-export const closeTools = () => `<div class="gside-tools"><button type="button" class="btn sm ghost gside-x" data-act="gside:close" aria-label="Close">${icon('x', 14)}</button></div>`;
+export const closeTools = () => `<div class="gside-tools">${button('sm ghost gside-x', `data-act="gside:close" aria-label="Close"`, `${icon('x', 14)}`)}</div>`;
 
 // side: drawn in the graph's outcome pane, where a tab switches in place (data-act="gtab:…") and Plan is left out,
 // because the graph beside it already is the plan. now: the clock for "Done about"; byOut: outcome id to outcome;
@@ -100,7 +101,7 @@ export function needsSummary(o, detail = {}, now) {
 function needsCard(o, detail, now, side = false) {
   const s = needsSummary(o, detail, now);
   const facts = `<dl class="ns-facts"><div><dt>Oldest wait</dt><dd>${rel(s.since, 'dur')}</dd></div><div><dt>Work held back</dt><dd>${s.blocks ? plural(s.blocks, 'ticket') : 'None'}</dd></div></dl>`;
-  const go = `<a class="btn acc sm" href="${side ? '#' : outHref(o.id, 'needs', s.first)}"${side ? ` data-act="gq:${esc(s.first)}"` : ''}>Start with the oldest <kbd>↩</kbd></a>`;
+  const go = button('acc sm', `href="${side ? '#' : outHref(o.id, 'needs', s.first)}"${side ? ` data-act="gq:${esc(s.first)}"` : ''}`, 'Start with the oldest <kbd>↩</kbd>', { tag: 'a' });
   return `<section class="needs-sum" aria-label="Needs you"><div class="ns-top"><b>${s.n}</b><span>${s.n === 1 ? 'thing needs' : 'things need'} you</span></div>
     <div class="ns-kinds">${s.kinds.map(([k, n]) => `<span><b>${n}</b> ${esc(k.toLowerCase())}</span>`).join('')}</div>
     ${facts}
@@ -249,8 +250,8 @@ export const chatHtml = o => `<div class="body chat"><div class="of-chat" id="ch
 const CHIPS = [['all', 'All'], ['needs', STAGE_WORD.waiting], ['running', STAGE_WORD.running], ['next', STAGE_WORD.ready], ['done', STAGE_WORD.done], ['stopped', STAGE_WORD.stopped]];
 function filterChips(o, filter) {
   const count = k => o.kids.filter(TICKET_GROUPS[k]).length;
-  const chip = ([k, l]) => `<button type="button" class="chip" data-act="tfilter:${k}" aria-pressed="${k === filter}">${l}${k === 'all' ? '' : ` ${count(k)}`}</button>`;
-  return CHIPS.filter(([k]) => k === 'all' || count(k)).map(chip).join('');
+  const one = ([k, l]) => chip(`data-act="tfilter:${k}" aria-pressed="${k === filter}"`, `${l}${k === 'all' ? '' : ` ${count(k)}`}`);
+  return CHIPS.filter(([k]) => k === 'all' || count(k)).map(one).join('');
 }
 function runCell(rs, now) {
   if (!rs.length) return '<span class="f">–</span>';

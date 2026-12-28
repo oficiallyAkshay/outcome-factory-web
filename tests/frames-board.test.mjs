@@ -6,9 +6,10 @@ import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { makeDom } from './helpers/dom.mjs';
+import { boardRow } from './helpers/rows.mjs';
 
 const NOW = Date.now(), H = 36e5;
-const out = (id, title) => ({ id, title, body: 'Done when\n- [ ] It works\n', stage: 'ready', parent: null, blockers: [], rank: 50, updated: NOW - H, job: 'outcome', repo: 'web', lane: 'main' });
+const out = (id, title) => boardRow(id, { title, body: 'Done when\n- [ ] It works\n', updated: NOW - H, job: 'outcome' });
 const tickets = [out('OF-1', 'Billing page'), out('OF-2', 'Invoices'), out('OF-3', 'Receipts'), out('OF-4', 'Sign-in')];
 const read = {
   tickets, lanes: [{ id: 'main', name: 'Main', mode: 'on', slots: 2 }], next: [], runs: [],

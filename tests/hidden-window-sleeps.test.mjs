@@ -73,3 +73,19 @@ test('the app: off at first, hidden only when no part of the window shows, and i
   assert.match(main, /Timer\.scheduledTimer\(withTimeInterval: 5, repeats: true\) \{ \[weak self\] _ in self\?\.monitor\.read\(\) \}/, 'the menu bar and notices keep their own 5-second read');
   assert.doesNotMatch(read('mac/monitor.swift'), /sleeps|occlusion/, 'nothing in the menu bar read waits on the window');
 });
+
+test('each hide and show sends one reading: ok when nothing was read while hidden and the page, place and draft are the same', async () => {
+  const env = makeEnv(engineRoutes({ tickets, details }));
+  const sent = []; env.routes['POST trials/sleep/readings'] = b => { sent.push(b); return {}; };
+  env.setRoute({ view: 'outcomes', id: 'P', tab: 'tickets', ticket: 'P-1' }, '#/outcomes/P/tickets/P-1');
+  await load(); env.frame();
+  S.draft['P-1'] = 'a typed answer';
+  setHidden(true);
+  await load(); // asleep: reads nothing
+  await setHidden(false); await new Promise(r => setTimeout(r, 20));
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].ok, true); assert.equal(sent[0].reads, 0);
+  setHidden(true); S.draft['P-1'] = 'changed while hidden';
+  await setHidden(false); await new Promise(r => setTimeout(r, 20));
+  assert.equal(sent.length, 2); assert.equal(sent[1].ok, false); assert.equal(sent[1].same, false);
+});

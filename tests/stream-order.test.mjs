@@ -6,8 +6,9 @@ import { outcomes } from '../web/model/outcomes.js';
 import { cardModel } from '../web/model/card.js';
 import { graphData } from '../web/model/graph-data.js';
 import { graphHtml } from '../web/views/graph-chrome.js';
+import { ticketRow } from './helpers/rows.mjs';
 
-const T = (id, parent, stage = 'ready', more = {}) => ({ id, parent, outcome: parent ?? id, title: id, stage, intent: stage === 'done' ? 'closed' : 'open', job: 'build', kind: 'work', blockers: [], rank: 0, lane: 'os', updated: 1, body: '', ...more });
+const T = (id, parent, stage = 'ready', more = {}) => ticketRow(id, parent, stage, { outcome: parent ?? id, intent: stage === 'done' ? 'closed' : 'open', job: 'build', kind: 'work', blockers: [], rank: 0, lane: 'os', ...more });
 const O = (id, order, more = {}) => T(id, null, 'ready', { job: 'review', order, body: 'Done when\n- a\n', ...more });
 const lanes = { lanes: [{ id: 'os' }, { id: 'app' }, { id: 'unplaced', catchAll: true }] };
 const inLine = place => Object.entries(place).sort((a, b) => a[1] - b[1]).map(([id]) => id);

@@ -54,7 +54,7 @@ test('a failure wears the bad badge, and the button is a 44 px target', () => {
 
 test('an engine with no press route keeps the plain link, in the same card', () => {
   const c = cardOf(views({}).pane);
-  assert.match(c, /<a class="btn sm acc" data-open-page href=/);
+  assert.match(c, /<a class="btn sm" data-open-page href=/);
 });
 
 test('the card draws no part of its own: its markup comes from parts.js', () => {

@@ -721,9 +721,8 @@ button.sn:hover { color:var(--text) } button.sn:focus-visible { outline:2px soli
 .dq > .qpage { margin:var(--s3) 0 var(--s4) }
 /* The Open page card: the same two lines in every state. Line 1 is the title and the one action (a 44px target); line 2 is a badge and one
    sentence that stays on one line (its full text is the tooltip). The card keeps its height from Ready to Failed, on a phone too. */
-.qpage .st-row { grid-template-columns:minmax(0,1fr) auto; gap:var(--s1) var(--s3) } .qpage .st-t { display:contents }
-.qpage .st-t b { grid-column:1; grid-row:1; align-self:center } .qpage .st-c { grid-column:2; grid-row:1 }
-.qpage .st-t > span { grid-column:1 / -1; grid-row:2; display:flex; align-items:center; gap:var(--s2); min-width:0; min-height:var(--h-sm) }
-.qpage .qsay { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.qpage .st-row { grid-template-columns:minmax(0,1fr) auto; gap:var(--s1) var(--s3); padding:var(--s2) 0 } .qpage .st-t { display:contents }
+.qpage .st-t b { grid-column:1; grid-row:1; align-self:end } .qpage .st-c { grid-column:2; grid-row:1 / 3; align-self:center }
+.qpage .st-t > span { grid-column:1; grid-row:2; display:flex; align-items:flex-start; gap:var(--s2); min-width:0; align-self:start }
+.qpage .qsay { min-width:0; overflow-wrap:anywhere; line-height:var(--h-sm) }
 .qpage .btn { min-height:44px; padding:0 var(--s4) } .qpage .btn:disabled { opacity:1; color:var(--text); background:var(--lift-90) }
-@media (max-width:600px) { .qpage .st-row { padding:var(--s2) 0; row-gap:0 } .qpage .st-t > span { min-height:20px } }

@@ -24,7 +24,7 @@ export async function pressPage(id, href, { open = openSite, timeout = PRESS_TIM
   const round = openQuestion(S.detail[id]?.entries ?? [])?.round ?? null;
   set(key, { busy: true });
   let timer;
-  const late = new Promise(res => { timer = setTimeout(() => res({ ok: false, reason: 'The page did not answer in 10 seconds.' }), timeout); });
+  const late = new Promise(res => { timer = setTimeout(() => res({ ok: false, reason: 'No answer in 10 seconds.' }), timeout); });
   try {
     const res = await Promise.race([post(`tickets/${enc(id)}/page/press`, { round, url: href }), late]);
     if (res?.ok !== true) return set(key, { err: String(res?.reason || 'The page did not open.') });

@@ -54,7 +54,7 @@ test('two pages draw two controls with their titles, in every place', () => {
 
 test('the three places agree on the controls', () => {
   const body = { page: page('First look'), pages: [page('Second look')], attachments: atts };
-  const v = views(body), pick = h => h.match(/<a class="btn sm acc" data-open-page[^>]*>[^<]*<\/a>/g);
+  const v = views(body), pick = h => h.match(/<a class="btn sm" data-open-page[^>]*>[^<]*<\/a>/g);
   assert.deepEqual(pick(v.box), pick(v.pane));
   assert.deepEqual(pick(v.sheet), pick(v.pane));
 });

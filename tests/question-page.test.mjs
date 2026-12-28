@@ -23,7 +23,7 @@ test('a page address is a web address, or a path on the engine; never a script',
 
 test('the head shows Open page as a new-tab link, and only when the question has a page', () => {
   const on = questionHeadHtml({ t, q: withPage('https://e.example/p/abc') }, { api: API });
-  assert.match(on, /<a class="btn sm acc" data-open-page href="https:\/\/e\.example\/p\/abc" target="_blank" rel="noopener"[^>]*>Open<\/a>/);
+  assert.match(on, /<a class="btn sm" data-open-page href="https:\/\/e\.example\/p\/abc" target="_blank" rel="noopener"[^>]*>Open<\/a>/);
   const off = questionHeadHtml({ t, q: { round: 1, body: { text: 'Which look?' } } }, { api: API });
   assert.doesNotMatch(off, /data-open-page|Open page/);
   const old = questionHeadHtml({ t, q: { round: 1, body: { text: 'Which look?', page: 'not a page' } } });
@@ -78,7 +78,7 @@ test('no answer in 10 seconds is a reason', async () => {
   const opened = [];
   await pressPage('X-1', HREF, { open: h => opened.push(h), timeout: 5 });
   assert.deepEqual(opened, []);
-  assert.match(draw(), /did not answer in 10 seconds/);
+  assert.match(draw(), /No answer in 10 seconds/);
   assert.match(draw(), /Try again/);
 });
 
@@ -86,7 +86,7 @@ test('an old engine draws the plain link', () => {
   makeEnv({}); S.engine = { version: '0.9.0', api: '0.13.0' }; notePressRoute();
   assert.equal(canPress(S.engine), false);
   assert.equal(S.preview[PRESS_ROUTE], undefined);
-  assert.match(draw(), /<a class="btn sm acc" data-open-page href="https:\/\/e\.example\/p\/abc" target="_blank"/);
+  assert.match(draw(), /<a class="btn sm" data-open-page href="https:\/\/e\.example\/p\/abc" target="_blank"/);
   assert.doesNotMatch(draw(), /data-act="pageopen"/);
 });
 

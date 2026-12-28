@@ -2,6 +2,7 @@
 // The maths (firstView, fitView, flyView, zoomView, resizeView) is pure: plain numbers in, a view { x, y, k } out.
 // The rest applies a view to the canvas and glides it (flyTo, fitAll).
 import { FLY_MS, FLY_SETTLE_MS, ZOOM_ROOM_MS } from '../core/timing.js';
+import { syncSoon } from './pics.js';
 
 export const TOP = 60; // the floating tools cover the top of the canvas: the graph starts below them
 export const FIT_MIN = 0.25, ZOOM_MAX = 1.6, MIN_SEEN = 160;
@@ -125,6 +126,7 @@ export function apply(cam) {
   const l = 6 + (-x / k - bb.x0) * ms, t = 6 + (-y / k - bb.y0) * ms;
   Object.assign(vw.style, { left: `${l}px`, top: `${t}px`, width: `${(W / k) * ms}px`, height: `${(H / k) * ms}px` });
   if (zoom) zoom.textContent = `${Math.round(k * 100)}%`;
+  syncSoon(box, !cam.synced); cam.synced = true; // pictures near the canvas load, the others are freed: the first pass of a draw at once, a pan or zoom after it once the view rests
   // Notes and frame names keep a floor size on screen, so the room they take changes with the zoom: once a zoom settles away from the
   // one the cards were measured at, the graph is drawn again (render.js makeRoom), told by a 'gzoom' event.
   if (box._roomK !== undefined && Math.abs(box._roomK - k) > 0.01) { clearTimeout(box._zt); box._zt = setTimeout(() => { if (Math.abs(box._roomK - cam.st.view.k) > 0.01) box.dispatchEvent?.(new CustomEvent('gzoom', { bubbles: true })); }, ZOOM_ROOM_MS); }

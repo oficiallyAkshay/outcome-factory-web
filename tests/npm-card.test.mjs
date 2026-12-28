@@ -2,7 +2,7 @@
 // It shows only while the setting cards.npm is on; with it off, or when the engine call fails, the question keeps today's form.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { S } from '../web/core/store.js';
+import { S, version } from '../web/core/store.js';
 import { dispatcher } from '../web/core/dispatch.js';
 import { useSettings } from '../web/model/owner-settings.js';
 import { openQuestion } from '../web/model/questions.js';
@@ -186,4 +186,14 @@ test('the card is one component: page and box both draw it', () => {
   const a = ask(SIX.ready.n), n = needsHtml([{ t: a.t, q: a.q, at: 1 }], { sel: 'P-1', detail: { 'P-1': { entries: [{ kind: 'question', ...a.q }] } }, preview: {} });
   assert.match(n, /qstep/); assert.match(draw(SIX.ready.n), /qstep/);
   off();
+});
+
+test('each read while the setup runs paints the page again, so a new step or the approval page shows with no reload', async () => {
+  on();
+  engine([{ state: 'running', steps: steps('d', 'r', 'n', 'n') }, { state: 'running', url: 'https://npm.example/approve/1', steps: steps('d', 'd', 'r', 'n') }, { state: 'done', steps: steps('d', 'd', 'd', 'd') }]);
+  await load(); await reread('P-1');
+  const painted = [];
+  await startNpm('P-1', { wait: async () => { painted.push(version()); }, open: () => {} });
+  assert.ok(painted.length >= 2, 'the page read again at least twice');
+  painted.forEach((v, i) => { if (i) assert.ok(v > painted[i - 1], `read ${i + 1} asked for a new paint (version ${painted[i - 1]} then ${v})`); });
 });

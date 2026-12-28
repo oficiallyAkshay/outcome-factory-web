@@ -3,9 +3,10 @@
 import { makeHash } from '../model/route.js';
 import { headWord, CELL_WORD, STAGE_WORD } from '../model/cells.js';
 import { esc } from '../ui/html.js';
+import { isWebUrl } from '../model/text.js';
 import { cellHtml } from '../ui/cells.js';
 import { rel } from '../ui/time.js';
-import { plural } from '../model/words.js';
+import { plural, duration } from '../model/words.js';
 import { signSvg } from '../ui/icons.js';
 import { urgentMarkHtml } from '../ui/urgent-mark.js';
 
@@ -26,16 +27,59 @@ function tip(c, now) {
   const time = timed ? rel(c.since, mode, `t live ${c.c}`)
     : `<span class="t">${c.c === 'd' && c.at ? esc(dayAt(c.at)) : c.c === 'n' ? (c.place ? `#${c.place} in line` : c.after ? 'Not yet' : 'Waiting its turn') : ''}</span>`;
   // A held cell says the engine's own reason it waits (model/cells.js), never a guess.
-  const step = c.why ? `<span class="m ${c.c}">${esc(c.why[0].toUpperCase() + c.why.slice(1))}</span>` : c.c === 'p' ? `<span class="m p">${esc(c.wait ?? 'No job runs it now')}</span>` : c.c === 'r' ? (c.steps?.length ? `<span class="m r"><span data-all="${esc(JSON.stringify(c.steps))}">${esc(c.steps[0])}</span></span>` : '')
-    : `<span class="m ${c.c}">${esc(c.c === 'n' ? (c.after ? startsWhen(c) : 'Click to open the ticket') : HINT[c.c] ?? '')}</span>`;
+  const held = !!c.waits?.length && (c.c === 'p' || (c.c === 'n' && !c.why)); // blocked: its waits line says it all
+  // A wait on its own pull request is said by that pull request's lines; any other reason (no free slot, a stream that is off) stays, above them.
+  const own = !!c.pr && OWN_WAIT.test(c.why ?? '');
+  const step = held || own ? '' : c.mach ? machHtml(c.mach) : c.why ? `<span class="m one ${c.c}">${esc(shortWhy(c.why))}</span>` : c.c === 'p' ? `<span class="m p">${esc(c.wait ?? 'No job runs it now')}</span>` : c.c === 'r' ? (c.steps?.length ? `<span class="m r"><span data-all="${esc(JSON.stringify(c.steps))}">${esc(c.steps[0])}</span></span>` : '')
+    : c.c === 'n' ? `<span class="m n">${c.after ? `Waits for ${esc(c.after)}` : 'Click to open the ticket'}</span>` : HINT[c.c] ? `<span class="m ${c.c}">${esc(HINT[c.c])}</span>` : '';
   // The agent's own status line (what it does this moment), under the step it is on.
   const act = c.c === 'r' && c.act ? `<span class="act">${esc(c.act)}</span>` : '';
-  return `<span class="oc-tip"><span class="h"><span>${esc(c.id)} <b class="w ${c.c}">${c.c === 'p' && c.wait && !c.why ? 'Waiting for a slot' : headWord(c.c, c.why)}${c.holder ? `: ${esc(c.holder.word)}` : ''}</b>${FY(c.fy)}</span>${time}</span><span class="n">${esc(c.title)}</span>${step}${waitsTip(c)}${act}</span>`;
+  // The top says which ticket and for how long; the part under it says what matters now. A wait is said there, so the top does not name it too.
+  const word = held || own || c.mach || (c.c === 'p' && timed) ? '' : ` <b class="w ${c.c}">${c.c === 'p' && c.wait && !c.why ? 'Waiting for a slot' : headWord(c.c, c.why)}${c.holder ? `: ${esc(c.holder.word)}` : ''}</b>`;
+  const at = held || own || c.mach || (c.c === 'p' && timed) ? (timed ? `<span class="t">Waiting ${rel(c.since, 'dur')}</span>` : c.place ? time : '') : time;
+  const body = `${step}${act}${c.pr ? prHtml(c.pr) : ''}${(c.waits ?? []).map(blockerHtml).join('')}`;
+  return `<span class="oc-tip"><span class="th"><span class="h"><span>${esc(c.id)}${word}${FY(c.fy)}</span>${at}</span><span class="n">${esc(c.title)}</span></span>${body ? `<span class="tb">${body}</span>` : ''}</span>`;
 }
-// The one line that says when a held cell can start: every blocker it waits on, by number.
-const startsWhen = c => { const ids = c.waits?.length ? c.waits.map(w => w.id) : [c.after]; return `Starts when ${ids.length > 1 ? `${ids.slice(0, -1).join(', ')} and ${ids.at(-1)} are` : `${ids[0]} is`} done`; };
-// What a held cell waits on, one line a blocker: its number, its title and its stage. A hold that comes from the outcome says so.
-export const waitsTip = c => (c.waits?.length ? `<span class="wts">${c.waits.map(w => `<span class="wt">${w.via ? 'Its outcome waits on ' : 'Waits on '}<b>${esc(w.id)}</b>${w.title ? ` ${esc(w.title)}` : ''}${w.stage ? `<i> · ${esc(CELL_WORD[w.stage])}</i>` : ''}</span>`).join('')}</span>` : '');
+// The ticket's own pull request: its name, then each check that is not fine and how many passed. A check says its state in words and by its mark.
+// The hover sits inside the cell's link, so a link in it is a <b data-href> here; card/hover.js makes it a link in the box it draws.
+// The engine's reason in one line: what it waits for or does next, without the detail after it (the ticket's own page has all of it). A first
+// part that says nothing alone ("held: nothing changed ...") gives way to the next one.
+export function shortWhy(why) {
+  const all = String(why).replace(/\s*\([\s\S]*$/, '').replace(/\s+on\s+:/, ':').trim() || String(why).trim(); // "a free slot on :" is a machine the engine did not name
+  const [head, ...rest] = all.split(/:\s+/);
+  const s = /(after a failure|tries again)$/i.test(head) ? all : /^held$/i.test(head) && rest.length ? rest[0] : head; // a failure keeps its cause: the line ends in dots when it is long
+  return s.slice(0, 1).toUpperCase() + s.slice(1);
+}
+// A wait for one machine: which one, why the last machine could not do it, and the line for it (model/machine-wait.js).
+const machHtml = m => `<span class="mw"><span class="bt">${esc(m.head)}</span>${m.why ? `<span class="mr"><i>Why</i><span>${esc(m.why)}</span></span>` : ''}${m.line ? `<span class="mr"><i>Line</i><span>${esc(m.line)}</span></span>` : ''}</span>`;
+const OWN_WAIT = /^waits for (checks on )?pull request \d+/i;
+// What happens next to a pull request, and its state in one row of another ticket's hover.
+const PR_NEXT = { conflict: 'Has a merge conflict', fail: 'Goes back to a run for a fix', cancelled: 'A check was cancelled', none: 'No checks yet', pass: 'Every check passed. It merges next.', skipped: 'Every check passed. It merges next.' };
+const PR_WORD = { conflict: 'Merge conflict', fail: 'A check failed', cancelled: 'A check was cancelled', run: 'Checks run', queued: 'Checks are queued', pass: 'Checks passed', skipped: 'Checks passed' };
+const PR_MARK = { conflict: 'fail', fail: 'fail', cancelled: 'cancelled', run: 'run', pass: 'pass', skipped: 'pass' };
+const CK_WORD = { fail: 'Failed', cancelled: 'Cancelled', run: 'Running', queued: 'Queued', unknown: 'No result' };
+const prName = pr => `PR: <b${isWebUrl(pr.url) ? ` data-href="${esc(pr.url)}"` : ''}>${esc(pr.name)}</b>`;
+const ckRow = (s, name, word) => `<span class="ck ${s}"><i></i><span>${name}</span><em>${word}</em></span>`;
+// A check's state, and how long it has run or how long it took when the engine sends its times.
+const ckWord = x => (x.s === 'run' && x.from ? `Running, ${rel(x.from, 'dur')}` : x.s === 'fail' && x.from && x.to > x.from ? `Failed after ${esc(duration(x.to - x.from))}` : CK_WORD[x.s]);
+const prHtml = pr => {
+  const passed = pr.rows.length ? `${pr.passed} other${pr.passed === 1 ? '' : 's'}` : plural(pr.passed, 'check');
+  // With every check passed, the line under the name says so: no row repeats it.
+  const rows = !pr.rows.length && PR_NEXT[pr.state] ? '' : `${pr.rows.map(x => ckRow(x.s, esc(x.name), ckWord(x))).join('')}${pr.more ? ckRow(pr.moreIs, `${pr.more} more`, CK_WORD[pr.moreIs]) : ''}${pr.passed ? ckRow('pass', passed, 'Passed') : ''}`;
+  return `<span class="prb"><span class="prn">${prName(pr)}</span><span>${PR_NEXT[pr.state] ?? 'Merges when its checks pass'}</span></span>${rows ? `<span class="cks"><span>Checks</span>${rows}</span>` : ''}`;
+};
+// A ticket a held cell waits for: its ID and title, where it stands, and the pull request that moves it. A blocker that waits too says what
+// for by title, never by another ID.
+const standOf = w => (w.step ? `Running: ${esc(w.step)}${w.from ? `, ${rel(w.from, 'dur')}` : ''}` : w.last ? `${w.stage === 'n' ? 'Not started' : 'Waiting'}. It waits for: ${esc(w.last.title)}` : w.stage ? esc(CELL_WORD[w.stage][0].toUpperCase() + CELL_WORD[w.stage].slice(1)) : '');
+const linkRef = w => `<b data-href="${esc(makeHash({ view: 'ticket', ticket: w.id }))}" data-tk="${esc(w.id)}">${esc(w.id)}</b>`;
+const blockerHtml = w => {
+  const pr = w.pr ?? w.last?.pr, stand = standOf(w);
+  return `<span class="blk"><span>${w.via ? 'Its outcome waits for' : 'Waits for'} ${linkRef(w)}</span>${w.title ? `<span class="bt">${esc(w.title)}</span>` : ''}${stand || pr ? `<span class="cks">${stand ? `<span>${stand}</span>` : ''}${pr ? ckRow(PR_MARK[pr.state] ?? 'queued', prName(pr), PR_WORD[pr.state] ?? 'No checks yet') : ''}</span>` : ''}</span>`;
+};
+// The plan's held node: what it waits on, one line a blocker: its number, its title and its stage. A hold that comes from the outcome says so.
+const waitWords = w => (w.blocked ? `${w.via ? 'Its outcome is blocked by ' : 'Blocked by '}<b>${esc(w.id)}</b>${w.title ? `: ${esc(w.title)}` : ''}${w.stage ? `<i> · ${esc(CELL_WORD[w.stage])}</i>` : ''}`
+  : `${w.via ? 'Its outcome waits on ' : 'Waits on '}<b>${esc(w.id)}</b>${w.title ? ` ${esc(w.title)}` : ''}${w.stage ? `<i> · ${esc(CELL_WORD[w.stage])}</i>` : ''}`);
+export const waitsTip = c => (c.waits?.length ? `<span class="wts">${c.waits.map(w => `<span class="wt">${waitWords(w)}</span>`).join('')}</span>` : '');
 // A cell is always a square with one glyph at most. A to-do ticket whose next step comes to the owner carries a dot centred in its square (never
 // outside it, never the chip's .fy class), and no number; a plain to-do cell carries its place in the run order. A ticket that asked him and is now
 // done shows the answered mark in the quiet done grey; the blue question cell stays for one that waits on him.
@@ -111,12 +155,12 @@ function kidHtml(k, i, parent, now) {
   return `<div class="oc-kid${k.done ? ' all' : ''}${k.holds ? ' holds' : ''}${wait ? ' wait' : ''}" data-kid="${esc(parent)}" data-kid-id="${esc(k.id)}"${wait ? ' data-why' : ''}><a class="kl" href="${makeHash({ view: 'outcomes', id: k.id })}" data-oc-go><span class="kt">${esc(k.title)}</span>${say}${word}</a>${!k.done && k.cells?.length ? `<span class="tks">${cellsHtml(k.cells, now, KIDC, i)}</span>` : ''}${wait ? whyTip(k) : ''}</div>`;
 }
 
-const ET = { timeZone: 'America/New_York' };
-// The line under a title while lines wait for proof: the count, the ones not met in red when there are any, the next check in Eastern.
-const ET_AT = { ...ET, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' };
-const proofWaitHtml = p => (p ? `<div class="oc-pw">${p.n} of ${p.of} lines ${p.n === 1 ? 'waits' : 'wait'} for proof${p.bad ? ` · <b>${p.bad} not met</b>` : ''}${p.next ? ` · next check ${new Date(p.next).toLocaleString('en-US', ET_AT)}` : ''}</div>` : '');
-// One line a ticket of another outcome that this card's tickets wait on: its id opens it; "Waits for your answer" when it has an open question.
-const outsideHtml = os => (os?.length ? os.map(w => `<div class="oc-out">Waits on <a href="${makeHash({ view: 'ticket', ticket: w.id })}" data-oc-go data-tk="${esc(w.id)}">${esc(w.id)}</a> ${esc(w.title)}${w.asks ? ' · <b>Waits for your answer</b>' : ''}</div>`).join('') : '');
+// The line under a title while lines wait for proof: the count, the ones not met in red when there are any, the next check in the reader's own time zone.
+const ET_AT = { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' };
+const proofWaitHtml = p => (p ? `<div class="oc-pw">${p.n} of ${p.of} lines ${p.n === 1 ? 'waits' : 'wait'} for proof${p.bad ? ` · <b>${p.bad} not met</b>` : ''}${p.next ? ` · next check ${new Date(p.next).toLocaleString('en-US', ET_AT)}` : ''}${p.place ? ` · Proof check is #${p.place} in line` : ''}</div>` : '');
+// The same line once every line is met: when the final review started or is set to run, what holds it, or that it is next.
+const at = t => new Date(t).toLocaleString('en-US', ET_AT);
+const finalReviewHtml = f => (f ? `<div class="oc-pw">Final review ${f.state === 'running' ? (f.at ? `started ${at(f.at)}` : 'runs now') : f.state === 'set' ? `set for ${at(f.at)}` : f.state === 'line' ? `is #${f.place} in line` : f.state === 'held' ? `on hold: ${esc(f.why)}` : 'is next'}</div>` : '');
 // The review's border spinner (the graph card study): an SVG rect traced by a dash, so it moves at one speed along every edge and corner.
 const REVRING = '<svg class="oc-revring" aria-hidden="true"><rect pathLength="100"/></svg>';
 export function cardHtml(m, now = null) { // now is unused: a time is a span the page fills
@@ -129,6 +173,7 @@ export function cardHtml(m, now = null) { // now is unused: a time is a span the
   if (m.asks) bs.push(`<a class="oc-badge you" href="${makeHash({ view: 'ticket', ticket: m.askId ?? m.id })}" data-oc-go data-kid-id="${esc(m.id)}">${plural(m.asks, 'question')}</a>`);
   if (m.stopped) bs.push('<div class="oc-badge bad">A run failed</div>');
   if (m.review) bs.push(`<div class="oc-badge rev" tabindex="0"><canvas class="oc-anim" aria-hidden="true"></canvas><span>${esc(m.review)}</span>${m.reviews?.some(r => r.steps.length) ? `<div class="oc-tips" role="tooltip">${m.reviews.filter(r => r.steps.length).map(r => `<span class="oc-tip"><span class="m r"><span data-all="${esc(JSON.stringify(r.steps))}">${esc(r.steps[0])}</span></span></span>`).join('')}</div>` : ''}</div>`);
+  if (m.finalWait && !m.review) bs.push(`<div class="oc-badge paused">All lines met</div>`);
   if (m.justFiled) bs.push(`<div class="oc-badge paused filed" data-until="${m.justFiled.until}">${esc(m.justFiled.text)}</div>`);
   const badge = bs.length ? `<div class="oc-badges">${bs.join('')}</div>` : '';
   const sign = m.signed ? `<button type="button" class="oc-sign${m.holdsWork ? ' holds' : ''}" data-act="opause:${esc(m.id)}:off" data-tip="Remove sign" aria-label="Remove the stop sign on ${esc(m.id)}">${signSvg()}<i aria-hidden="true"></i></button>` : '';
@@ -137,5 +182,5 @@ export function cardHtml(m, now = null) { // now is unused: a time is a span the
   const wl = wiresHtml(lines.map(l => l.cells)), wk = m.kids ? kidWires(m.kids) : '', wired = w => (w ? ' wired' : '');
   const rows = m.kids ? `<div class="oc-rows kids${wired(wk)}">${wk}${m.kids.map((k, i) => kidHtml(k, i, m.id, now)).join('')}</div>${lines.length ? `<div class="oc-rows oc-lines${lines.some(l => l.cells.some(c => c.c !== 'd')) ? ' due' : ''}${wired(wl)}">${linesHtml(lines, now, wl)}</div>` : ''}`
     : lines.length ? `<div class="oc-rows${wired(wl)}">${linesHtml(lines, now, wl)}</div>` : '';
-  return `<div class="oc${m.signed ? ' signed' : ''}${m.running ? ' run' : ''}${m.ci || m.proof ? ' ci' : ''}${m.kids ? ' holds' : ''}${badge ? ' has-badge' : ''}${m.review ? ' review' : ''}${m.urgent ? ' ug-urgent' : ''}" data-oc="${esc(m.id)}">${sign}${m.urgent ? urgentMarkHtml(m.urgent) : ''}${badge}<div class="oc-card">${m.review ? REVRING : ''}<div class="oc-hd"><div class="oc-id">${esc(m.id)}</div><div class="oc-tt">${esc(m.title)}</div>${proofWaitHtml(m.proofWait)}${outsideHtml(m.outside)}${FY(m.fy)}</div>${rows}</div></div>`;
+  return `<div class="oc${m.signed ? ' signed' : ''}${m.running ? ' run' : ''}${m.ci || m.proof ? ' ci' : ''}${m.kids ? ' holds' : ''}${badge ? ' has-badge' : ''}${m.review ? ' review' : ''}${m.urgent ? ' ug-urgent' : ''}" data-oc="${esc(m.id)}">${sign}${m.urgent ? urgentMarkHtml(m.urgent) : ''}${badge}<div class="oc-card">${m.review ? REVRING : ''}<div class="oc-hd"><div class="oc-id">${esc(m.id)}</div><div class="oc-tt">${esc(m.title)}</div>${proofWaitHtml(m.proofWait)}${finalReviewHtml(m.finalReview)}${FY(m.fy)}</div>${rows}</div></div>`;
 }

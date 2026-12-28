@@ -1,3 +1,4 @@
+process.env.TZ = 'America/New_York'; // the reader's own zone in these tests
 // The step panel reads one object (model/step-panel.js), built from the engine's lines through the outcome and card models.
 // tests/fixtures/step-panel.json: invented lines in the shape of GET /api/tickets/:id (typedView), one for each case.
 import { test } from 'node:test';

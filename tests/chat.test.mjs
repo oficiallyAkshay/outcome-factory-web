@@ -43,6 +43,7 @@ test('a new box gets one fresh chat on the outcome\'s route; a box that left the
   assert.deepEqual(mounts[0].outcome, { id: 'OF-40', title: 'A runner <game>' });
   assert.equal(mounts[0].api, 'http://engine/api/outcomes/OF-40/chat');
   assert.deepEqual(mounts[0].headers, { authorization: 'Bearer made-up' });
+  assert.doesNotMatch(mounts[0].say('It starts at 2026-12-28 17:56 UTC'), /UTC/, "a time in a message reads in the reader's own zone");
   main.innerHTML = '<p>Overview</p>'; // another tab
   mountChats(main, { doc: document, importChat });
   assert.deepEqual(offs, ['OF-40']);

@@ -16,10 +16,9 @@ import { voiceToolHtml, recordingHtml, recording } from './voice.js';
 import { button } from '../ui/parts.js';
 import { signInHtml } from './signin.js';
 import { qChatHtml } from './qchat.js';
-import { fileCardOf } from '../model/filecard.js';
-import { fileCardHtml, fileCardButtons } from './filecard.js';
+import { tryFileCard, fileCardButtons } from './filecard.js';
+import { npmCard, npmBodyHtml, isPhone } from './npm-card.js';
 export { qChatHtml };
-
 // ---- A question as a headline and short detail lines ------------------------------------------------------
 
 export const qHead = t => esc(readQuestion(t).head);
@@ -46,7 +45,6 @@ export const qCommand = (q, text, copied = null) => {
 };
 
 // ---- Needs you --------------------------------------------------------------------------------------------
-
 // Why an answer was not sent: answerFor (model/questions.js) says a code, these are the words.
 export const ANSWER_WORDS = {
   'no-question': 'There is no open question.',
@@ -272,6 +270,7 @@ function attachmentsHtml(files) {
 // Choices with their own pictures carry the evidence: the loose pictures are not drawn above them.
 const loose = (q, api) => { const own = !!q && options(q).some(o => pictureOf(q, o.image, api)); return attachments(q, api).filter(f => !f.document && !f.entry).filter(f => !(own && f.image)); };
 function decisionHtml(a, { pick, draft, sent, note = false, d, api, graph = false, copied = null, pos = null, docs = {}, tab = null, attach = {}, mic = null, preview = {}, fcard = {} }) {
+  const card = npmCard(a, preview);
   const q = a.q, past = pastRounds(d.entries, q), shown = shownPast(past, q?.round, tab);
   if (shown) return pastPane(a, past, shown, { api, docs });
   const opts = q ? answerOptions(q) : [];
@@ -279,22 +278,19 @@ function decisionHtml(a, { pick, draft, sent, note = false, d, api, graph = fals
   const ts = q ? tests(q) : [], ctxText = q?.body?.context ?? q?.body?.detail ?? '';
   const findings = (d.entries ?? []).filter(e => ['finding', 'proof'].includes(e.kind) && (e.body?.text ?? '').trim()).slice(-3);
   const ticketBody = !q && a.t.body ? `<div class="ctx">${esc(unlink(a.t.body).slice(0, 600))}</div>` : '';
-  const follow = followUp(d.entries, q, api); // The markdown card (cards.reviews on, a versioned file with its changes). Any fault in drawing it leaves the plain question, which can be answered.
-  const fst = fcard[`${a.t.id}#${q?.round}`] ?? {}, hist = { history: questionBodies(d?.entries, q) };
-  let fc = null, docPart = '';
-  try { fc = fileCardOf(q, { api, ...hist }); if (fc) docPart = fileCardHtml(a, fc, { st: fst, doc: docs[fc.hash] ?? {}, api }); } catch { fc = null; }
-  if (!fc) docPart = docsHtml(q, api, docs, hist);
+  const follow = followUp(d.entries, q, api), fst = fcard[`${a.t.id}#${q?.round}`] ?? {}, hist = { history: questionBodies(d?.entries, q) }; // the markdown card: views/filecard.js
+  const { fc, docPart = docsHtml(q, api, docs, hist) } = tryFileCard(a, q, { api, hist, st: fst, docs });
   const extra = `${ticketBody}${ctxText ? `<div class="ctx">${prose(ctxText)}</div>` : ''}${attachmentsHtml(loose(q, api))}${docPart}`;
   const openLink = o => `<a class="lnk" href="${esc(o.url)}" target="_blank" rel="noopener">Open ${esc(o.label)} ↗</a>`, files = opts.some(o => o.url) ? `<div class="qfiles">${opts.filter(o => o.url).map(openLink).join('')}</div>` : '';
   const quote = e => `<div class="quote">${prose(e.body?.text)}</div>`;
   const found = !ts.length && findings.length ? `<section class="sec"><div class="lab">What the run found</div>${findings.map(quote).join('')}</section>` : '';
   return `<div class="body" style="gap:var(--s5)">
-    ${roundTabsHtml(a.t.id, past, q?.round, null)}${questionHeadHtml(a, { link: !graph, extra, copied, follow, api, preview })}
+    ${roundTabsHtml(a.t.id, past, q?.round, null)}${questionHeadHtml(a, { card, link: !graph, extra, copied, follow, api, preview })}
     <form class="answer qbody" data-act="answer" data-id="${esc(a.t.id)}" autocomplete="off">
-      ${fc?.yesNo ? '' : choicesHtml(q, a.t.id, { pick, api, page: true })}${files}${testsTable(ts, opts, chosenAll)}
+      ${fc?.yesNo || card ? '' : choicesHtml(q, a.t.id, { pick, api, page: true })}${files}${testsTable(ts, opts, chosenAll)}
     ${found}
       ${picsHtml(q?.body?.images)}
-      ${fc?.yesNo ? fileCardButtons(a, fc, { st: fst, draft, sent, noteOpen: note || !!draft }) : answerFooterHtml(a, { pick, draft, sent, note: note || !!follow, pos, fid: 'p-ans', follow: !!follow, attach, mic })}
+      ${fc?.yesNo ? fileCardButtons(a, fc, { st: fst, draft, sent, noteOpen: note || !!draft }) : answerFooterHtml(a, { card, pick, draft, sent, note: note || !!follow, pos, fid: 'p-ans', follow: !!follow, attach, mic })}
     </form>${qChatHtml(a)}</div>`;
 }
 
@@ -309,7 +305,6 @@ export const pageBtnHtml = (q, api = '') => pagesOf(q, api).map(p =>
 // The preview button: Start preview; while it starts the same button says so; ready shows Open and Stop; a failed start shows its reason in
 // one line, the output behind a press, and Try again. On a phone whose address is out of reach it says to open it on the Mac.
 // busy: what the page itself is doing (S.preview[id]): { busy: 'starting' | 'stopping', err }.
-export const isPhone = () => !!globalThis.matchMedia?.('(max-width: 700px) and (hover: none)').matches;
 export function previewHtml(a, { preview = {}, phone = isPhone() } = {}) {
   const st = preview[a.t.id] ?? {}, p = previewOf(a.q, { phone, busy: st.busy });
   if (!p) return '';
@@ -321,10 +316,12 @@ export function previewHtml(a, { preview = {}, phone = isPhone() } = {}) {
   const why = p.state === 'failed' || st.err ? `<p class="msg-err" role="status">${esc(st.err ?? p.error)}</p>${p.state === 'failed' && p.output ? `<details class="qd"><summary>Show the output</summary><pre class="pvout"><code>${esc(p.output)}</code></pre></details>` : ''}` : '';
   return `<div class="qpv" data-preview="${why ? 'failed' : 'idle'}">${btn('previewstart', why ? 'Try again' : 'Start preview', 'btn sm')}${why}</div>`;
 }
-export function questionHeadHtml(a, { link = false, long = false, extra = '', copied = null, follow = null, api = '', preview = null } = {}) {
+export function questionHeadHtml(a, { link = false, long = false, extra = '', copied = null, follow = null, api = '', preview = null, card = undefined } = {}) {
+  card = card === undefined ? npmCard(a, preview ?? {}) : card;
   const q = a.q, raw = q?.body?.text ?? a.t.title ?? 'This ticket waits, but no question came with it.', id = esc(a.t.id), text = splitCommands(raw, q).plain; // the title keeps the sentence, the commands get blocks
   const idHtml = link ? `<a class="lnk" href="${makeHash({ view: 'ticket', ticket: a.t.id })}">${id}</a>` : `<span>${id}</span>`;
   const longCls = long || readQuestion(text).head.length > 160 ? 'long' : '';
+  if (card) return `<div class="dq"><div class="id">${idHtml}${pageBtnHtml(q, api)}</div><h1 class="">${esc(card.title)}</h1>${npmBodyHtml(a, card, qCommand(q, null, copied))}${extra}</div>`;
   return `<div class="dq"><div class="id">${idHtml}${pageBtnHtml(q, api)}</div>${preview ? previewHtml(a, { preview }) : ''}<h1 class="${longCls}">${qHead(text)}</h1>${qLines(text)}${askedHtml(follow)}${qText(q)}${preview ? signInHtml(a, { preview, phone: isPhone() }) : ''}${qCommand(q, raw, copied)}${extra}</div>`;
 }
 // The question's body under its title, above the choices: the engine's detail (what is asked, why, what each answer changes),
@@ -354,12 +351,12 @@ function notePlaceholder({ many, mw, kind, chosenAll, follow }) {
   if (kind === 'text') return 'Write your answer';
   return chosenAll.some(o => o.other) ? 'Write what to do instead' : chosenAll[0] ? 'Anything to add' : 'Write your answer';
 }
-export function answerFooterHtml(a, { pick, draft = '', sent = null, note = false, full = false, pos = null, fid = 'g-ans', follow = false, attach = {}, mic = null }) {
+export function answerFooterHtml(a, { pick, draft = '', sent = null, note = false, full = false, pos = null, fid = 'g-ans', follow = false, attach = {}, mic = null, card = null }) {
   const q = a.q, id = esc(a.t.id), many = manyQ(q), kind = q ? kindOf(q) : 'text', chosenAll = chosenOf(ownOpts(q, many), pick, many);
   const mw = many ? multiWords(q, pick, !!draft.trim()) : null, ms = many ? multiState(q, pick) : null;
   const key = a.t.id, drag = attach.drag === key ? ' atdrag' : '';
   // Attaching lives with the note: the + tool shows only with the note field, and a box holding files keeps the field open.
-  const open = note || !!draft || (kind === 'text' && !ownOpts(q, many).length) || chosenAll.some(o => o.other) || !!attach.items?.[key]?.length || attach.rec?.key === key;
+  const open = note || !!draft || (!card && kind === 'text' && !ownOpts(q, many).length) || chosenAll.some(o => o.other) || !!attach.items?.[key]?.length || attach.rec?.key === key;
   const all = many && ms.cards.length
     ? `<button type="button" class="qsec" data-act="mall:${id}:all"${ms.on.length === ms.cards.length ? ' disabled' : ''}>Select all</button><button type="button" class="qsec" data-act="mall:${id}:none"${ms.on.length ? '' : ' disabled'}>Select none</button>`
       + `<span class="pcount" role="status" aria-live="polite">${ms.on.length} of ${ms.cards.length} selected</span>` : '';
@@ -367,14 +364,16 @@ export function answerFooterHtml(a, { pick, draft = '', sent = null, note = fals
   const err = sent?.err && !sent.attach ? `<span class="msg-err">${esc(sent.code ? ANSWER_WORDS[sent.code] ?? ANSWER_WORDS.unknown : sent.msg)}</span>` : '';
   const rec = recording(key, attach.rec), voiced = attach.rec?.key === key || (attach.items?.[key] ?? []).some(f => f.voice);
   const ph = rec ? 'Recording a voice note' : voiced && !draft ? 'Add text, or send the note as it is' : listeningHint(mic, notePlaceholder({ many, mw, kind, chosenAll, follow }));
-  const addNote = open ? '' : `<button type="button" class="qsec" data-act="gnote:${id}">Add note</button>`;
-  const send = sent?.busy ? '<button type="submit" class="qadd" disabled aria-busy="true">Sending…</button>' : `<button type="submit" class="qadd">${many ? mw.send : 'Send answer'}</button>`;
+  const p = card?.primary;
+  const addNote = card ? `<button type="button" class="qsec" data-act="npmnote:${id}">Add note</button>` : open ? '' : `<button type="button" class="qsec" data-act="gnote:${id}">Add note</button>`;
+  const send = card ? (p ? `<button type="button" class="qadd" data-act="${p.act}" data-id="${id}"${p.busy ? ' disabled aria-busy="true"' : ''}>${esc(p.label)}</button>` : '<span class="qadd qghost" aria-hidden="true"></span>')
+    : sent?.busy ? '<button type="submit" class="qadd" disabled aria-busy="true">Sending…</button>' : `<button type="submit" class="qadd">${many ? mw.send : 'Send answer'}</button>`;
   // Files go with the answer (views/attach.js). With the note open, the chips, the field and the footer sit in one bordered box, the
   // tools inside its border, as the picked pictures draw it; the drop zone
   // covers that box. With the note shut, the footer stands alone. A paste or drop on a shut note finds its key from the form's
   // data-id (ctl/attach.js opens the note).
   const foot = rec ? `<div class="qft">${recordingHtml(key, attach.rec, attach.now)}</div>` // a voice note records: stop, its time and bars, and Cancel (views/voice.js)
-    : `<div class="qft">${open ? attachToolHtml(key, attach) : ''}${micHtml(fid, mic)}${voiceToolHtml(key, attach.voice)}${navHtml(id, pos)}<div class="qtools">${all}${fullBtn}${err}</div>${addNote}${send}</div>`;
+    : `<div class="qft">${open && !card ? attachToolHtml(key, attach) : ''}${micHtml(fid, mic)}${voiceToolHtml(key, attach.voice)}${navHtml(id, pos)}<div class="qtools">${all}${fullBtn}${err}</div>${addNote}${send}</div>`;
   const field = `<textarea class="field qnote" id="${fid}" name="text" rows="3" ${open ? '' : 'hidden'} placeholder="${ph}" aria-label="Answer">${esc(draft)}</textarea>`;
   const body = `${attachHeadHtml(key, attach)}${field}
       ${foot}`;
@@ -386,6 +385,7 @@ export function answerFooterHtml(a, { pick, draft = '', sent = null, note = fals
 // The ticket's other question bodies, for a plan's earlier versions.
 const questionBodies = (entries = [], q = null) => (entries ?? []).filter(e => e.kind === 'question' && e.round !== q?.round).map(e => e.body ?? {});
 export function askNodeHtml(a, { pick, draft = '', sent = null, note = false, pos = null, api = '', split = 50, copied = null, docs = {}, entries = [], tab = null, attach = {}, mic = null, preview = {} }) {
+  const card = npmCard(a, preview);
   const q = a.q, many = manyQ(q), kind = q ? kindOf(q) : 'text';
   const chosen = chosenOf(ownOpts(q, many), pick, many)[0] ?? null;
   const id = esc(a.t.id);
@@ -393,8 +393,8 @@ export function askNodeHtml(a, { pick, draft = '', sent = null, note = false, po
   if (shown) return `<form class="qbody" data-act="ganswer" data-id="${id}" data-kind="${kind}" autocomplete="off"><div class="qscroll">${pastPane(a, past, shown, { api, docs })}</div></form>`;
   const media = qMedia(q, api, chosen, split), follow = followUp(entries, q, api);
   return `<div class="qwrap"><form class="qbody" data-act="ganswer" data-id="${id}" data-kind="${kind}" autocomplete="off">
-      <div class="qscroll">${roundTabsHtml(a.t.id, past, q?.round, null)}${questionHeadHtml(a, { copied, follow, api, preview })}${docsHtml(q, api, docs, { history: questionBodies(entries, q) })}${media}
-      ${choicesHtml(q, a.t.id, { pick, api, media })}</div>
-      ${answerFooterHtml(a, { pick, draft, sent, note: note || !!follow, pos, full: true, follow: !!follow, attach, mic })}
+      <div class="qscroll">${roundTabsHtml(a.t.id, past, q?.round, null)}${questionHeadHtml(a, { card, copied, follow, api, preview })}${docsHtml(q, api, docs, { history: questionBodies(entries, q) })}${media}
+      ${card ? '' : choicesHtml(q, a.t.id, { pick, api, media })}</div>
+      ${answerFooterHtml(a, { card, pick, draft, sent, note: note || !!follow, pos, full: true, follow: !!follow, attach, mic })}
     </form>${qChatHtml(a)}</div>`;
 }

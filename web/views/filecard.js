@@ -4,7 +4,7 @@
 import { esc, prose } from '../ui/html.js';
 import { markdown } from '../ui/markdown.js';
 import { dateWord } from '../model/words.js';
-import { FIRST_CHANGES } from '../model/filecard.js';
+import { FIRST_CHANGES, fileCardOf } from '../model/filecard.js';
 
 const part = (label, html) => `<span class="vh">${label}: </span>${html}`;
 function changeHtml(c) {
@@ -51,4 +51,9 @@ export function fileCardButtons(a, fc, { st = {}, draft = '', sent = null, noteO
   return `<div class="qans">${field}<div class="qft"><div class="qtools">${err}</div>${noteOpen || st.change ? '' : `<button type="button" class="qsec" data-act="gnote:${id}">Add note</button>`}`
     + `${st.change ? '' : `<button type="button" class="qsec" data-act="fchange:${id}">Change it first</button>`}${send}`
     + `<button type="button" class="qadd" data-act="fapprove:${id}"${busy ? ' disabled aria-busy="true"' : ''}>${busy ? 'Sending…' : `Approve v${fc.version}`}</button></div></div>`;
+}
+
+// The card and its document part, or { fc: null } when there is no card or drawing it faults: the plain question then stands.
+export function tryFileCard(a, q, { api, hist, st, docs }) {
+  try { const fc = fileCardOf(q, { api, ...hist }); return fc ? { fc, docPart: fileCardHtml(a, fc, { st, doc: docs[fc.hash] ?? {}, api }) } : { fc: null }; } catch { return { fc: null }; }
 }

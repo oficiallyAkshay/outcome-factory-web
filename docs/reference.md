@@ -46,6 +46,8 @@ An outcome is a parent ticket; its children carry `parent`. The page reads the p
   "for 7 days" or "daily" do not make a line watched.
 - An ongoing outcome has job `ongoing` or a body line `Ongoing: yes`. Its heading is `Kept true when` instead of `Done when`.
 
+- The npm setup card. A question that asks you to set npm up carries `body.npm`: `package`, `repo`, `workflow`, `environment`, `where` (the machine that runs the setup), `state` (`idle`, `running`, `done` or `failed`), `url` (npm's https approval page), `error`, `canRun` and `why` (`false` and the reason when this machine cannot run the setup), and `steps` (`label` and `state`: `done`, `running`, `todo` or `failed`). The page draws one card in six states (ready, running, approve, done, failed, cannot run here) only while the setting `cards.npm` in `web/settings.json` is `true`; it ships `false`. Set up npm posts `POST /api/tickets/{id}/npm` with the round, opens `url` once in the default browser, and reads the ticket again until `state` is `done` or `failed`. Add note posts to `/api/tickets/{id}/notes` and answers nothing. With the setting off, no `npm` field, or a failed call, the question shows in its plain form.
+
 ### Engine routes
 
 Required: `/api/tickets`, `/api/tickets/:id`, `/api/tickets/:id/why`, `/api/runs`, `/api/lanes`, `/api/next`, `/api/stats`, `/api/stream`, `POST /api/tickets/:id/notes`, `POST /api/events`.

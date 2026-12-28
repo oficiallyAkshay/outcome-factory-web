@@ -26,20 +26,17 @@ test('at 1100 px or less the separators and the 100% readout are hidden', () => 
   assert.ok(m, 'one media rule hides both');
 });
 
-test('Find opens in the bar, under it; the beacon is not drawn while Find is open', () => {
+test('Find opens in the bar, under it', () => {
   const open = graphHtml(data, { ws: 'outcome-factory', search: '', hits: [] });
   assert.match(bar(open), /<div class="gfloat gfind" role="search">/, 'Find is a child of the bar');
-  assert.doesNotMatch(open, /gbeacon|gneed/, 'no beacon while Find is open');
   const shut = graphHtml(data, { ws: 'outcome-factory' });
-  assert.match(shut, /gbeacon/, 'the beacon is back when Find is shut');
   assert.doesNotMatch(shut, /class="gfloat gfind"/);
   assert.match(rule('.gbar > .gfind'), /top:calc\(100% \+ var\(--s2\)\)/, 'under the bar');
   assert.match(css, /\.gbar:has\(> \.gfind\) > \.gmtrs \{ visibility:hidden \}/, 'the meters strip gives way to it');
 });
 
-test('the needs pill lies under the meters strip: the bar follows the title column at one level, the pill sits at the back', () => {
+test('the bar follows the title column at one level', () => {
   assert.doesNotMatch(rule('.gbar'), /z-index/, 'the bar keeps the floats\' level, under an open card line');
-  assert.match(rule('.gleft > .gbeacon'), /z-index:var\(--z-back\)/);
   assert.ok(graphHtml(data, { ws: 'outcome-factory' }).indexOf('gleft') < graphHtml(data, { ws: 'outcome-factory' }).indexOf('gfloat gcam gbar'), 'the bar is drawn after the title column');
   assert.match(css, /\.gleft:has\(\.wsdd\[open\]\) \{ z-index:var\(--z-open\) \}/, 'the open stream list still lies over the bar');
 });

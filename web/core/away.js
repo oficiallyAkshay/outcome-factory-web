@@ -5,7 +5,7 @@
 // `what`: update when the app was updating, restart when the engine was away less than TIMES_CRASH_MS, else crash.
 import { record, now } from './times.js';
 import { TIMES_CRASH_MS } from './timing.js';
-import { setAway, isAway } from './awayflag.js';
+import { setAway } from './awayflag.js';
 
 let ep = null;
 let updating = false; // the app is downloading, installing or restarting for an update
@@ -18,8 +18,6 @@ export function settled(ok, ms) {
   ep.slowest = Math.max(ep.slowest, Math.round(ms));
   if (ok) ep.back = true; else ep.failed++;
 }
-// True while the engine is away: a read waiting then is not a timeout (core/times.js), the span's one row tells it.
-export { isAway };
 export function noteUpdate(on = true) { updating = on; if (ep && on) ep.update = true; }
 // The window read what changed after the engine came back: the span ends and its row is written, once.
 export function caughtUp() {

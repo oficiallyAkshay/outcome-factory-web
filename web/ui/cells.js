@@ -9,13 +9,13 @@ export const trace = () => '<svg class="trace" aria-hidden="true"><rect pathLeng
 
 // One cell, the same string everywhere: the letter (model/cells.js CELLS) is its class, a running cell, a reading cell and a GitHub cell hold the light. A label makes it
 // a named image; with none it is decoration (the row beside it says the state in words). num is text inside (a place in line).
-// holder ({key, word}, from model/cells.js holderOf) draws the holder's mark inside a running cell and names it on hover.
+// holder ({key, word}, from model/cells.js holderOf) makes a running cell the holder's logo tile (cells.css; the light turns outside it) and names it on hover.
 // asked marks a done ticket that asked the owner. A surface that makes the cell a link passes tag 'a', its attributes (attrs, built and
 // escaped by the caller), its own hook classes (cls) and what sits inside it (inner); then the cell is not marked as decoration.
 export const cellHtml = (letter, { label = null, num = null, asked = false, tag = 'i', cls = '', attrs = '', inner = '', holder = null } = {}) => {
   const tip = holder && !inner && !/\btitle=/.test(attrs) ? ` title="${esc(`Running: ${holder.word}`)}"` : '';
   const role = label ? ` role="img" aria-label="${esc(label)}"` : attrs ? '' : ' aria-hidden="true"';
-  return `<${tag} class="c ${letter}${asked ? ' asked' : ''}${holder ? ` h-${holder.key}` : ''}${cls ? ` ${cls}` : ''}"${tip}${role}${attrs ? ` ${attrs}` : ''}>${num ?? ''}${'rag'.includes(letter) ? trace() : ''}${inner}</${tag}>`;
+  return `<${tag} class="c ${letter}${asked ? ' asked' : ''}${holder ? ` h-${holder.key}` : ''}${cls ? ` ${cls}` : ''}"${tip}${role}${attrs ? ` ${attrs}` : ''}>${num ?? ''}${'ag'.includes(letter) || letter === 'r' ? trace() : ''}${inner}</${tag}>`;
 };
 
 // Progress as square cells, one per ticket, done first: filled green done, a travelling light for running, ember for needs you,

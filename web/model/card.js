@@ -11,10 +11,16 @@ import { isCancelled } from './tickets.js';
 // The step a run is on, in words, when the engine sends no label for it.
 const STEPS = { 'build/make': 'Making the change', 'build/push': 'Pushing the branch', 'build/pr': 'Opening the pull request', 'build/arm': 'Setting up the merge',
   'build/merged': 'Waiting for the merge', 'build/report': 'Writing the report', 'review/review': 'Checking the done-when lines', 'review/children': 'Filing tickets',
-  'review/apply': 'Applying the review', 'review/filing': 'Filing', 'filing/review': 'Planning the tickets', 'filing/filing': 'Filing', 'filing/apply': 'Filing the tickets' };
+  'review/apply': 'Applying the review', 'review/filing': 'Filing', 'filing/review': 'Planning the tickets', 'filing/filing': 'Filing', 'filing/apply': 'Filing the tickets',
+  'build/pagebrief': 'Writing the page brief', 'build/check': 'Running the checks', 'build/pagereview': 'Reviewing the page change', 'build/pagecheck': 'Checking the page method',
+  'build/look': 'Waiting for your look', 'build/land': 'Getting the change merged', 'build/landed': 'Checking the merge', 'build/deployed': 'Waiting for the deploy', 'build/live-check': 'Checking it live',
+  'design/brief': 'Writing the design brief', 'design/draw': 'Drawing the look', 'design/review': 'Reviewing the drawing', 'design/seal': 'Saving the reviewed pictures', 'design/ask': 'Asking you',
+  'design/build': 'Building the picked look', 'design/check': 'Running the checks', 'design/match': 'Checking the built page', 'design/matched': 'Comparing the page with the look', 'design/look': 'Waiting for your look',
+  'design/land': 'Getting the change merged', 'design/landed': 'Checking the merge', 'design/deployed': 'Waiting for the deploy', 'design/report': 'Writing the report',
+  'audit/read': 'Reading the repository', 'audit/report': 'Writing the report' };
 export const stepName = id => (id ? STEPS[id] ?? String(id).split('/').pop().replace(/^./, c => c.toUpperCase()) : null);
-// The agent's status line, never a raw command: a command with no description arrives as "Running <command>".
-export const plainAct = a => (!a || /^Running (a command$|.*[$\/|<>=;&'"{}\\]|.* --?\w)/.test(a) ? null : a);
+// The agent's status line, never a raw command: a command with no description arrives as "Running <command>" or "Bash: <command>".
+export const plainAct = a => (!a || /^Bash: /.test(a) || /^Running (a command$|.*[$\/|<>=;&'"{}\\]|.* --?\w)/.test(a) ? null : a);
 
 // A ticket cancelled on the tracker is not work: it shows nowhere. Only a stopped ticket that was not cancelled failed.
 const live = ks => ks.filter(k => !isCancelled(k));
@@ -71,6 +77,12 @@ export function openWaits(k, lookup, named) {
 export function ticketCell(id, outById = {}, ctx = noCtx()) {
   const idx = indexOf(outById), t = idx.tickets.get(id);
   return t ? cellOf(t, { ...ctx, live: { has: x => idx.live.has(x) } }) : null;
+}
+// What the engine says a running ticket does now, for the header's list of cells: { step, label, who, act }, or null when the board does not hold
+// the ticket or says nothing of a run. who is the holder's name; act is its status line, never a raw command.
+export function ticketNow(id, outById = {}) {
+  const t = indexOf(outById).tickets.get(id), n = t?.now;
+  return n ? { step: n.step ?? null, label: n.label ?? null, who: holderOf(t, 'r')?.word ?? null, act: plainAct(n.act) } : null;
 }
 const own = o => ({ tickets: new Map([o.head, ...o.kids].filter(Boolean).map(t => [t.id, t])), live: new Map((o.live ?? []).map(l => [l.t.id, l])) });
 // Why a Done-when line no ticket serves has none, from its outcome's lines: Watched, After the lines it waits on or After your pick

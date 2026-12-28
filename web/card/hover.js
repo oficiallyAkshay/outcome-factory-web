@@ -11,6 +11,7 @@ import { pickOf } from '../model/pick.js';
 import { base } from '../core/api.js';
 import { morph } from '../core/morph.js';
 import { fillTimes } from '../core/mount.js';
+import { localHtml } from '../model/local-time.js';
 import { ticker } from './tick.js';
 import { rotateSteps } from './steps.js';
 import { wakeScribble } from './scribble.js';
@@ -71,7 +72,8 @@ const LINE = '.oc-row[data-line], .dw-r[data-line]';
 // which gives it back when the control is ready again, so a keyboard user stays on Check now.
 const drawn = new WeakMap(), edited = new WeakSet();
 let drawing = false;
-function draw(box, html, edit = false) {
+function draw(box, raw, edit = false) {
+  const html = localHtml(raw);
   if (drawn.get(box) === html) return;
   const a = document.activeElement, had = box.contains(a) ? (a === box ? box.dataset.back ?? '' : a.dataset?.act ?? '') : null;
   drawing = true;
@@ -260,7 +262,7 @@ export function attachCards(getModel) {
     { const c0 = kid.closest(HOST)?.getBoundingClientRect(); if (!kid.isConnected || !c0 || !c0.width || !c0.height) return; } // a card with no box (hidden or just redrawn) has nowhere to open beside
     unfocus(p); p._kid = kid; kid.classList.add('focus'); kid.parentElement.classList.add('focusing');
     if (!d) { document.querySelectorAll('.oc-keep').forEach(n => n.classList.remove('oc-keep')); kid.closest('.gn')?.classList.add('oc-keep'); document.body.classList.add('oc-focus'); }
-    p.innerHTML = cardHtml(m); fillTimes(p); const card = kid.closest(HOST).getBoundingClientRect(), r = kid.getBoundingClientRect();
+    p.innerHTML = localHtml(cardHtml(m)); fillTimes(p); const card = kid.closest(HOST).getBoundingClientRect(), r = kid.getBoundingClientRect();
     const x = popSpot(card, p.offsetWidth || 420, innerWidth);
     if (x == null) return keepTo(d - 1);
     p.style.left = `${x}px`; p.style.top = `${Math.max(12, Math.min(r.top - 10, innerHeight - p.offsetHeight - 12))}px`;

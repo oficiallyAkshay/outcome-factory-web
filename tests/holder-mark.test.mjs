@@ -78,13 +78,21 @@ test('a running cell with no holder keeps its light', async () => {
   assert.match(cellHtml('r'), /class="trace"/);
 });
 
-test('the light of a logo cell turns 3 px outside the logo: a 2 px line, 1 px off it, never on top', () => {
+test('the Outcome Factory mark fills the middle of its tile, as the other logos do', () => {
+  const css = readFileSync(new URL('../web/cells.css', import.meta.url), 'utf8');
+  const [, k, x, y] = css.match(/--hold-of:[^;]*?translate\(12 12\) scale\(([\d.]+)\) translate\(-([\d.]+) -([\d.]+)\)/).map(Number);
+  const box = [10, 110, 7.5, 112].map((v, i) => 12 + (v - (i < 2 ? x : y)) * k); // the mark's own left, right, top and bottom, on the 24 unit tile
+  assert.ok(Math.abs(box[0] + box[1] - 24) < .1 && Math.abs(box[2] + box[3] - 24) < .1, 'centred');
+  assert.ok(box[3] - box[2] > 15 && box[3] - box[2] < 17.5, 'the size of the other marks (0.66 of the tile)');
+});
+
+test('the light of a logo cell turns round the logo: a 2 px line that touches it, with no gap', () => {
   const css = readFileSync(new URL('../web/cells.css', import.meta.url), 'utf8');
   const rule = css.match(/\.c\.r\[class\*="h-"\] > \.trace rect \{([^}]*)\}/)?.[1];
   assert.ok(rule, 'a rule for the light of a logo cell');
-  assert.match(rule, /x:-2px/); assert.match(rule, /y:-2px/);
-  assert.match(rule, /width:calc\(100% \+ 4px\)/); assert.match(rule, /height:calc\(100% \+ 4px\)/);
-  assert.match(rule, /rx:calc\(var\(--r-cell\) \+ 2px\)/);
+  assert.match(rule, /x:-\.5px/); assert.match(rule, /y:-\.5px/);
+  assert.match(rule, /width:calc\(100% \+ 1px\)/); assert.match(rule, /height:calc\(100% \+ 1px\)/);
+  assert.match(rule, /rx:calc\(var\(--r-cell\) \+ \.5px\)/);
   assert.doesNotMatch(css, /stroke-width:(?!2px)\d/, 'the line stays 2 px');
   assert.match(css, /--trace-room:3px/);
 });

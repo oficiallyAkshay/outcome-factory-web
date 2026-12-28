@@ -11,9 +11,10 @@
 // its hover says Starting); its total is the Railway limit (limits.burst) while a burst is open, so the strip adds up to the header.
 import { optional } from './core/api.js';
 import { viewModel } from './core/vm.js';
-import { ticketCell } from './model/card.js';
+import { localTimes } from './model/local-time.js';
+import { ticketCell, ticketNow, stepName } from './model/card.js';
 import { cellWord } from './model/cells.js';
-import { duration } from './model/words.js';
+import { cap, duration } from './model/words.js';
 import { asleep } from './core/store.js';
 import { cellHtml, syncTracesSoon } from './ui/cells.js';
 
@@ -30,12 +31,17 @@ export function meterLine(m) {
   return [m.cpu?.busy == null ? '' : `Processor ${m.cpu.busy}%`, m.load?.one == null ? '' : `load ${Math.round(m.load.one * 10) / 10} of ${m.host.cores} cores`, `memory ${pct}% free`].filter(Boolean).join(' · ');
 }
 
+// A busy cell's letter. The engine says the cell holds a run, and the page's copy of the ticket can be older than that (after an engine restart,
+// or while the engine answers slowly). So a letter that says no run is there (not started, failed, done; waiting too, while a step runs) gives
+// way to running: a cell in use never looks free. A question, an answer being read and a wait on GitHub stay.
+const busyMark = (c, cellFor) => { const l = c.ticket ? cellFor?.(c.ticket) : null; return !l || 'nxd'.includes(l) || (l === 'p' && c.step) ? 'r' : l; };
+
 // The strip as data: null when there is nothing to tell apart (no remote cells), else
-// { groups: [{ id, name, used, total, held, meter, cells: [{ label, state: 'free' | 'busy' | 'held' | 'starting', line, mark? }] }] }.
+// { groups: [{ id, name, used, total, held, meter, cells: [{ label, state: 'free' | 'busy' | 'held' | 'starting', line, ticket?, mark?, what?, info?, act? }] }] }.
 // A remote cell is 'held' when it is free and the engine places no run there now (its last job was not taken).
 // cellFor(ticket id) is the cell letter of that ticket on its card (model/cells.js); a busy cell takes it as its mark, or 'r' (a run) when the
 // board does not hold the ticket. A Railway cell that is not up yet is 'starting'.
-export function cellRows(data, now = Date.now(), meters = null, cellFor = null) {
+export function cellRows(data, now = Date.now(), meters = null, cellFor = null, nowFor = null) {
   const each = Number.isInteger(data?.limits?.['local']); // one count for each machine, no total
   if (!data || !Array.isArray(data.remote) || (!data.remote.length && !each)) return null;
   const held = Number(data.remoteDownUntil ?? 0) > now;
@@ -43,9 +49,12 @@ export function cellRows(data, now = Date.now(), meters = null, cellFor = null) 
     const cells = (list ?? []).map((c, i) => {
       const label = `${name} ${i + 1}`;
       if (!c) return wait(i) ? { label, state: 'starting', line: wait(i) } : mark ? { label, state: 'held', line: 'Free, but the other machine took no job: no run goes there for now' } : { label, state: 'free', line: 'Free' };
-      const title = String(c.title ?? ''), what = [c.ticket, title.length > 48 ? `${title.slice(0, 47).trimEnd()}…` : title].filter(Boolean).join(' ');
-      // The step is the last part of its id (build/make is the step make of the build job).
-      return { label, state: 'busy', mark: (c.ticket && cellFor?.(c.ticket)) || 'r', line: [what || 'A run', c.step ? `step ${String(c.step).split('/').pop()}` : 'between steps', ago(c.since, now)].filter(Boolean).join(' · ') };
+      const title = String(c.title ?? ''), cut = title.length > 48 ? `${title.slice(0, 47).trimEnd()}…` : title;
+      // The board's words for the ticket count only while they are about the step the cell runs: an older copy would name the wrong worker.
+      const n = c.ticket ? nowFor?.(c.ticket) : null, same = n && c.step && n.step === c.step ? n : null;
+      const info = [c.step ? same?.label || stepName(c.step) : 'Between steps', ago(c.since, now), same?.who].filter(Boolean).join(' · ');
+      const act = same?.act && !/^Running on the other machine\b/.test(same.act) ? cap(same.act) : null;
+      return { label, state: 'busy', ...(c.ticket ? { ticket: c.ticket } : {}), mark: busyMark(c, cellFor), what: [c.ticket, title].filter(Boolean).join(' ') || 'A run', info, ...(act ? { act } : {}), line: [[c.ticket, cut].filter(Boolean).join(' ') || 'A run', info].join(' · ') };
     });
     return { id, name, used: cells.filter(c => c.state === 'busy').length, total: cells.length, held: !!mark, meter: meterLine(meter), cells };
   };
@@ -70,13 +79,27 @@ export function cellRows(data, now = Date.now(), meters = null, cellFor = null) 
   return { groups, ...(waiting.length ? { waiting } : {}) };
 }
 
-const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = localTimes(text); return n; };
+// A row's words: the ticket on the first line; then the step, its time and who works on it (or what it waits for), and what it does now. Those wrap and are never cut.
+const words = (what, info, act) => { const box = el('span', 'tb-cells-t'); if (what) box.append(el('span', 'tb-cells-what', what)); for (const t of [info, act]) if (t) box.append(el('span', 'tb-cells-info', t)); return box; };
 // One square: a busy cell is the page's one cell with its ticket's letter; a free or held cell is the strip's own well.
 const square = c => {
   if (c.state !== 'busy') return el('i', `tb-cell ${c.state}`);
   const box = document.createElement('span'); box.innerHTML = cellHtml(c.mark, { label: cellWord(c.mark), cls: 'tb-cell busy' });
   return box.firstChild;
 };
+
+// The slot a hovered or focused ticket cell on a card runs in stands out here and the other squares fade. A ticket with no slot now changes nothing.
+let lit = null;
+export function lightSlot(host, ticket = lit) {
+  lit = ticket;
+  const all = [...host.querySelectorAll('.tb-cells-g > .tb-cell')], mine = all.filter(c => ticket && c.dataset.slotOf === ticket);
+  for (const c of all) c.classList.toggle('lit', mine.includes(c));
+  host.classList.toggle('finding', mine.length > 0);
+  return mine.length;
+}
+// The ticket of the card cell under the pointer or the focus: a cell on a card, or a ticket's row on the card's step panel.
+export const slotTicket = t => { const c = t?.closest?.('.oc-tk[data-tk], [data-tk-link]'); return c?.dataset.tk ?? c?.dataset.tkLink ?? null; };
 
 export function drawCells(host, rows) {
   host.hidden = !rows;
@@ -86,21 +109,22 @@ export function drawCells(host, rows) {
   for (const g of rows.groups) {
     const part = el('span', `tb-cells-g${g.held ? ' held' : ''}`);
     part.append(el('span', 'tb-cells-n', g.name));
-    for (const c of g.cells) { const sq = square(c); sq.title = `${c.label}: ${c.mark ? `${cellWord(c.mark)} · ` : ''}${c.line}`; part.append(sq); }
+    for (const c of g.cells) { const sq = square(c); sq.title = localTimes(`${c.label}: ${c.mark ? `${cellWord(c.mark)} · ` : ''}${c.line}`); if (c.ticket) sq.dataset.slotOf = c.ticket; part.append(sq); }
     part.append(el('span', 'tb-cells-c', `${g.used}/${g.total}`));
     host.append(part);
     list.append(el('div', 'tb-cells-h', `${g.name}: ${g.used} of ${g.total} in use`));
     if (g.meter) list.append(el('div', 'tb-cells-m', g.meter));
-    for (const c of g.cells) { const row = el('div', `tb-cells-r ${c.state}`); row.append(square(c), el('b', '', c.label), el('span', '', c.line)); list.append(row); }
+    for (const c of g.cells) { const row = el('div', `tb-cells-r ${c.state}`); row.append(square(c), el('b', '', c.label), c.what ? words(c.what, c.info, c.act) : words('', c.line)); list.append(row); }
   }
   if (rows.waiting?.length) {
     list.append(el('div', 'tb-cells-h', `Waiting: ${rows.waiting.length}`));
     for (const w of rows.waiting) {
       const row = el('a', 'tb-cells-r tb-cells-w'); row.href = `#/ticket/${encodeURIComponent(w.ticket)}`;
-      row.append(el('b', '', w.ticket), el('span', '', [w.title, w.why].filter(Boolean).join(' · '))); list.append(row);
+      row.append(el('b', '', w.ticket), words(w.title, w.why)); list.append(row);
     }
   }
   host.append(list);
+  lightSlot(host);
   syncTracesSoon(host.ownerDocument);
 }
 
@@ -108,11 +132,11 @@ export function drawCells(host, rows) {
 let last = null, shown = null, strip = null, onRead = null;
 // The other place that shows the cells (Settings > Capacity, ctl/setup.js) is told of each read, so its row follows the strip.
 export const watchCells = fn => { onRead = fn; };
-const cardCell = () => { const vm = viewModel(); return id => ticketCell(id, vm.outById, vm.ctx); };
+const cardCell = () => { const vm = viewModel(); return [id => ticketCell(id, vm.outById, vm.ctx), id => ticketNow(id, vm.outById)]; };
 // Draw the strip from the last read with the board as it is now; the top bar's draw calls it, so a busy cell's mark follows its card.
 export function refreshCells() {
   if (!strip || !last) return;
-  const rows = cellRows(last.cells, Date.now(), last.meters, cardCell()), key = JSON.stringify(rows);
+  const rows = cellRows(last.cells, Date.now(), last.meters, ...cardCell()), key = JSON.stringify(rows);
   if (key !== shown) { shown = key; drawCells(strip, rows); }
 }
 
@@ -128,6 +152,9 @@ export function startCells(host = globalThis.document?.getElementById('cells'), 
   if (!host) return;
   host.tabIndex = 0; strip = host;
   const doc = host.ownerDocument, napping = () => doc?.visibilityState === 'hidden' || asleep(); // a hidden or sleeping window reads nothing
+  const point = e => { const id = slotTicket(e.target); if (id !== lit) lightSlot(host, id); }, clear = () => { if (lit) lightSlot(host, null); };
+  for (const t of ['pointerover', 'focusin']) doc?.addEventListener?.(t, point, { capture: true });
+  doc?.documentElement?.addEventListener?.('pointerleave', clear); doc?.addEventListener?.('focusout', clear, { capture: true });
   const tick = () => { if (!napping()) readCells().catch(() => { /* the next read tries again */ }); };
   tick();
   const timer = setInterval(tick, every);

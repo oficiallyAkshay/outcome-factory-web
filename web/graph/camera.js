@@ -43,7 +43,8 @@ export function fitView(bb, W, H, floor = FIT_MIN, top = TOP) {
 // The first view of a level. Fit when it fits; a big graph starts at its top left at 100% and pans, so card text stays
 // readable (`fit`: true shows it all down to 25%, a number is the zoom floor). `focus` is the middle of the cards that
 // run or wait for you: a big graph opens there. `top`: where the canvas the eye sees starts (seenTop), so no card opens under a float.
-export function firstView(bb, W, H, fit = false, focus = null, top = TOP) {
+// `cards`: the placed cards ({x, y, h}); a tall graph opened on a card slides to the nearest height where no card lies across the band above `top`, and opens at its top when no height does (cards in rows fill that band at any height).
+export function firstView(bb, W, H, fit = false, focus = null, top = TOP, cards = []) {
   const kw = (W - 80) / (bb.x1 - bb.x0), kh = (H - 80) / (bb.y1 - bb.y0);
   const k = Math.min(1, Math.max(Math.min(kw, kh), fit === true ? FIT_MIN : fit || 1));
   const wide = (bb.x1 - bb.x0) * k > W - 80;
@@ -52,7 +53,17 @@ export function firstView(bb, W, H, fit = false, focus = null, top = TOP) {
   // the floats, and a tall one centres the card in the canvas under them (the tools and meters can be ~200 px high at 1000 px).
   const tall = (bb.y1 - bb.y0) * k > H - top;
   if (wide && focus) view = { k, x: Math.min(40 - bb.x0 * k, W / 2 - focus.cx * k), y: tall ? Math.min(top - bb.y0 * k, (top + H) / 2 - focus.cy * k) : view.y };
+  if (wide && focus && tall && cards.length) view.y = clearBand(view.y, k, top, H, focus, cards) ?? top - bb.y0 * k;
   return { view, wide };
+}
+
+// The nearest y (a tall graph's view) at which no card lies across the band from 0 to `top` (where the floating title, tools and meters
+// cover the canvas) and the focus card still shows under it. Cards pile in rows, so a card edge laid on the band's edge clears it.
+// null when no height does.
+function clearBand(y, k, top, H, focus, cards) {
+  const lies = v => cards.some(c => v + c.y * k < top && v + (c.y + c.h) * k > 0), keeps = v => v + focus.cy * k >= top && v + focus.cy * k <= H;
+  const tries = cards.flatMap(c => [top - c.y * k, -(c.y + c.h) * k]).filter(v => keeps(v) && !lies(v));
+  return tries.length ? tries.reduce((a, b) => (Math.abs(b - y) < Math.abs(a - y) ? b : a)) : null;
 }
 
 // Where a big graph opens: the middle of the card nearest the middle of the given cards ({x, y, w, h}). The plain mean of

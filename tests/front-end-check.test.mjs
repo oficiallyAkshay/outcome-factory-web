@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { PART_APPS, PART_CLASSES, partCopies, plants, plantsCounted, parts, readApp, clickable, compare, plantsCaught, same, needsFetch, stable, record, findChrome, openChrome, STATE, ASSETS, agreed, FAIL, SIZES, SCREENS } from '../scripts/front-end-check.mjs';
+import { PART_APPS, PART_CLASSES, partCopies, plants, plantsCounted, parts, readApp, clickable, compare, plantsCaught, same, needsFetch, stable, record, findChrome, openChrome, STATE, ASSETS, agreed, FAIL, SIZES, SCREENS, inShard, joinShards } from '../scripts/front-end-check.mjs';
 
 const model = () => ({ sizes: {
   desktop: { home: { controls: [{ k: 'button|go|Go#0', x: 10, y: 10, w: 80, h: 30 }, { k: 'a||Docs#0', x: 100, y: 10, w: 50, h: 30 }], actions: { 'key ?': { changed: true }, 'key Escape': { changed: false }, 'click button|go|Go#0': { changed: true } } } },
@@ -139,6 +139,33 @@ test('two recordings of the real page in Chrome read the same, and a planted bad
   assert.ok(cells.every(c => c.controls.length > 3), 'the page draws its controls');
   assert.equal(compare(a, b).count, 0, compare(a, b).first.join('; '));
   assert.ok(plantsCaught(a), 'a moved and a dead button are counted in the real model');
+});
+
+test('the shards hold every cell once and join into the model of one recording', () => {
+  const cells = Object.keys(SIZES).flatMap(size => Object.keys(SCREENS).map(screen => [size, screen]));
+  const part = i => ({ sizes: Object.fromEntries(Object.keys(SIZES).map(size => [size, Object.fromEntries(Object.keys(SCREENS).filter(screen => inShard(size, screen, [i, 8])).map(screen => [screen, `${size}/${screen}`]))])) });
+  const parts8 = [1, 2, 3, 4, 5, 6, 7, 8].map(part);
+  for (const [size, screen] of cells) assert.equal(parts8.filter(p => p.sizes[size][screen]).length, 1, `${size}/${screen}`);
+  assert.deepEqual(Object.values(joinShards(parts8).sizes).flatMap(Object.values), cells.map(c => c.join('/')));
+  assert.throws(() => joinShards(parts8.slice(1)), /no shard recorded/);
+});
+
+// A shard records a screen with other screens before it than a single recording does, so nothing an earlier screen leaves may show.
+test('a screen reads the same whatever was recorded before it', { skip: !findChrome() && 'no Chrome here', timeout: 240000 }, async () => {
+  const root = mkdtempSync(join(tmpdir(), 'fec-root-')) + '/';
+  // The page shows one more button for each thing an earlier load of it left behind, and leaves all of them.
+  writeFileSync(join(root, 'index.html'), `<!doctype html><body><div id="main"></div><script>
+    const left = { local: localStorage.getItem('k'), session: sessionStorage.getItem('k'), cookie: document.cookie };
+    localStorage.setItem('k', '1'); sessionStorage.setItem('k', '1'); document.cookie = 'k=1';
+    document.getElementById('main').innerHTML = '<button data-act="go">Go</button>' + Object.keys(left).filter(n => left[n]).map(n => '<button>' + n + '</button>').join('');
+  </script>`);
+  try {
+    const opts = { root, sizes: { desktop: SIZES.desktop }, keys: ['?'], clicks: 1 };
+    const after = await record({ ...opts, screens: { first: '#/a', second: '#/b' } });
+    const alone = await record({ ...opts, screens: { first: '#/a', second: '#/b' }, shard: [2, 2] });
+    assert.deepEqual(after.sizes.desktop.second, alone.sizes.desktop.second);
+    assert.deepEqual(after.sizes.desktop.second, after.sizes.desktop.first);
+  } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
 test('a recording waits for the page fonts and pictures before it measures any control', async () => {

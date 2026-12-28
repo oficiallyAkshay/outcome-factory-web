@@ -20,7 +20,7 @@ const views = preview => ({
   sheet: qaHtml(rounds([{ kind: 'question', round: 1, body }]), { d: { id: 'X-1' }, now: Date.now(), redo: {}, live: false, api: API, docs: {}, preview }),
 });
 const cardOf = h => h.match(/<div class="st-card qpage[^"]*">[\s\S]*?<\/div><\/div><\/div>/)?.[0];
-const SHARED = new Set(['st-card', 'st-row', 'st-t', 'st-c', 'btn', 'sm', 'acc', 'msg-err']);
+const SHARED = new Set(['st-card', 'st-row', 'st-t', 'st-c', 'btn', 'sm', 'acc', 'msg-err', 'pill', 'warn', 'bad']);
 
 for (const [name, st] of Object.entries(STATES)) {
   test(`${name}: one card in each place, shared parts only, one action, no address`, () => {
@@ -40,10 +40,16 @@ for (const [name, st] of Object.entries(STATES)) {
 
 test('each state says its own thing, and a failure shows its reason', () => {
   const text = st => cardOf(views({ [PRESS_ROUTE]: { on: true }, [pressKey('X-1', href)]: st }).pane).replace(/<[^>]*>/g, ' ');
-  assert.match(text(STATES.ready), /Open/); assert.match(text(STATES.opening), /Opening…/);
-  assert.match(text(STATES.opened), /Opened in your browser[\s\S]*Open again/);
-  assert.match(text(STATES.failed), /did not answer in 10 seconds[\s\S]*Try again/);
+  assert.match(text(STATES.ready), /Open/); assert.match(text(STATES.opening), /Opening[\s\S]*Opening…/);
+  assert.match(text(STATES.opened), /Opened[\s\S]*Open again/);
+  assert.match(text(STATES.failed), /Did not open[\s\S]*did not answer in 10 seconds[\s\S]*Try again/);
   assert.match(cardOf(views({ [PRESS_ROUTE]: { on: true }, [pressKey('X-1', href)]: STATES.opening }).pane), /disabled aria-busy="true"/);
+});
+
+test('a failure wears the bad badge, and the button is a 44 px target', () => {
+  const c = cardOf(views({ [PRESS_ROUTE]: { on: true }, [pressKey('X-1', href)]: STATES.failed }).pane);
+  assert.match(c, /class="pill bad"/);
+  assert.match(readFileSync(new URL('../web/graph.css', import.meta.url), 'utf8'), /\.qpage \.btn \{ min-height:44px/);
 });
 
 test('an engine with no press route keeps the plain link, in the same card', () => {

@@ -719,3 +719,6 @@ button.sn:hover { color:var(--text) } button.sn:focus-visible { outline:2px soli
 .qstep { display:grid; grid-template-columns:18px minmax(0,1fr) auto; gap:var(--s2); align-items:center; font-size:var(--t4) } .qstep span:last-child { color:var(--muted) }
 .qwhere { color:var(--dim) } .qft .qghost { visibility:hidden; min-width:var(--h-btn) }
 .dq > .qpage { margin:var(--s3) 0 var(--s4) }
+/* The Open page card's one action is a full-size touch target; opening keeps its text readable; on a phone it spans the card. */
+.qpage .btn { min-height:44px; padding:0 var(--s4) } .qpage .btn:disabled { opacity:1; color:var(--muted) }
+@media (max-width:860px) { .qpage .st-c .btn { width:100%; justify-content:center } }

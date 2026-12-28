@@ -19,8 +19,8 @@ export const headHtml = ({ mark, ring = null, title, icon = null, n = null, chat
 
 // Edit belongs to the proof: an icon button on the Proof tab, seen while the pointer or the keyboard is on that tab.
 const EDIT = `<button type="button" class="lx-editb" data-act="pedit:open" aria-label="Edit proof" title="Edit proof">${shareIcon('pen', 14)}</button>`;
-// A sub line is words, or words and a day: { text: 'Since', at }. The day is Eastern, so it is the same at any clock.
-const etDay = t => new Date(t).toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric' });
+// A sub line is words, or words and a day: { text: 'Since', at }. The day is the reader's own.
+const etDay = t => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 const subHtml = s => (typeof s === 'string' ? esc(s) : `${esc(s.text)} ${esc(etDay(s.at))}`);
 // data-tab is what a press and the arrow keys read (card/hover.js).
 // disabled: the proof editor shows the tabs and takes no press on them.

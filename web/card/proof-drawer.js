@@ -84,7 +84,7 @@ function rhythmHtml(d) {
   const kind = d.trig === 'event' ? 'event' : d.clock;
   let more = '';
   if (kind === 'every') more = `<span class="ep-row">${inp('every', d.every, 'Every', { cls: 'ep-n', mode: 'numeric' })}${sel('eunit', d.eunit, SPANS.map(u => [u, u]), 'Every unit')}</span>`;
-  else if (kind === 'daily' || kind === 'weekly') more = `<span class="ep-row">${kind === 'weekly' ? sel('day', d.day, DAYS.map(x => [x, x]), 'Day') : ''}${inp('at', d.at, 'Time, Eastern', { type: 'time', cls: 'ep-t' })}<span class="ep-unit">Eastern</span></span>`;
+  else if (kind === 'daily' || kind === 'weekly') more = `<span class="ep-row">${kind === 'weekly' ? sel('day', d.day, DAYS.map(x => [x, x]), 'Day') : ''}${inp('at', d.at, 'Time', { type: 'time', cls: 'ep-t' })}</span>`;
   else more = sel('event', d.event, EVENTS.map(e => [e, EVENT_WORD[e]]), 'Event', 'ep-grow') + (d.event === 'proof-met' ? (E().others?.length ? sel('line', d.line, [['', 'Pick a step'], ...E().others.map(o => [o.key, o.text])], 'The step it waits for', 'ep-grow') : inp('line', d.line, 'The step it waits for', { ph: 'Step key' })) : '');
   const help = '';
   return `<section class="ep-s" aria-labelledby="h-r"><h3 id="h-r">How often</h3>${field('trigger', 'Checked', chips('rk', kind, [['every', 'Every'], ['daily', 'Daily'], ['weekly', 'Weekly'], ['event', 'When something happens']], 'How often') + more, help)}</section>`;

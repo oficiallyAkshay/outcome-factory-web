@@ -4,13 +4,16 @@
 import { timeText } from '../ui/time.js';
 import { afterDraw } from './store.js';
 import { morph } from './morph.js';
+import { localHtml } from '../model/local-time.js';
 
 export const $ = id => globalThis.document.getElementById(id);
 
 // A write that would put in the same HTML is skipped, so a background load that changes nothing replaces no node: an open question
 // keeps its hover, focus and scroll, and nothing flickers. Markup holds no clock (a time is an empty span), so a
 // plain string compare is the whole test.
-export function setHtml(el, html) {
+export function setHtml(el, raw) {
+  if (el._raw === raw && el._html != null) return false;
+  const html = localHtml(raw); el._raw = raw; // a UTC time in the engine's words reads in the reader's own time zone
   if (el._html === html) return false;
   if (el._html == null) el.innerHTML = html; else morph(el, html); // a changed page is patched in place: the same nodes stay, so a click does not rebuild the pane
   el._html = html;

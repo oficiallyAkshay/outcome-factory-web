@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cellRows, meterLine, drawCells } from '../web/slot-cells.js';
-import { ticketCell } from '../web/model/card.js';
+import { cellRows, meterLine, drawCells, lightSlot, slotTicket } from '../web/slot-cells.js';
+import { ticketCell, ticketNow } from '../web/model/card.js';
 import { makeDom } from './helpers/dom.mjs';
 import { readFileSync } from 'node:fs';
 import { summary, slotsText } from '../web/model/tickets.js';
@@ -21,9 +21,9 @@ test('each local and remote cell is free or holds a run, with its ticket, the st
   }, NOW);
   assert.deepEqual(rows.groups.map(g => [g.id, g.used, g.total, g.held]), [['local', 1, 2, false], ['remote', 2, 3, false]]);
   assert.deepEqual(rows.groups.map(g => g.meter), ['', '']);
-  assert.deepEqual(rows.groups[0].cells, [{ label: 'Local 1', state: 'busy', mark: 'r', line: 'A-1 Fix the login · step build · 12 min' }, { label: 'Local 2', state: 'free', line: 'Free' }]);
-  assert.deepEqual(rows.groups[1].cells[0], { label: 'Remote 1', state: 'busy', mark: 'r', line: 'B-2 · between steps · 1 h 35 min' });
-  assert.equal(rows.groups[1].cells[1].line, 'C-3 Add a file named proof/batch-3.txt that holds o… · step make · 0 s', 'a long title is cut, and the step is the last part of its id');
+  assert.deepEqual(rows.groups[0].cells, [{ label: 'Local 1', state: 'busy', ticket: 'A-1', mark: 'r', what: 'A-1 Fix the login', info: 'Build · 12 min', line: 'A-1 Fix the login · Build · 12 min' }, { label: 'Local 2', state: 'free', line: 'Free' }]);
+  assert.deepEqual(rows.groups[1].cells[0], { label: 'Remote 1', state: 'busy', ticket: 'B-2', mark: 'r', what: 'B-2', info: 'Between steps · 1 h 35 min', line: 'B-2 · Between steps · 1 h 35 min' });
+  assert.equal(rows.groups[1].cells[1].line, 'C-3 Add a file named proof/batch-3.txt that holds o… · Making the change · 0 s', 'the hover cuts a long title, and the step is in plain words');
 });
 
 test('while the other machine takes no job, its free cells are held and its busy cells stay busy', () => {
@@ -45,7 +45,7 @@ test('the Railway cells that are up or starting are a third group; with none, or
   const base = { local: [null], remote: [null] };
   const rows = cellRows({ ...base, burstCells: [{ cell: 'c1', state: 'up', run: { run: 'D#1', ticket: 'D-4', title: 'Add a page', step: 'build/make', since: NOW } }, { cell: 'c2', state: 'up', run: null }, { cell: 'c3', state: 'starting', run: null }] }, NOW);
   assert.deepEqual(rows.groups.map(g => [g.id, g.name, g.used, g.total]), [['local', 'Local', 0, 1], ['remote', 'Remote', 0, 1], ['burst', 'Railway', 1, 3]]);
-  assert.deepEqual(rows.groups[2].cells, [{ label: 'Railway 1', state: 'busy', mark: 'r', line: 'D-4 Add a page · step make · 0 s' }, { label: 'Railway 2', state: 'free', line: 'Free' }, { label: 'Railway 3', state: 'starting', line: 'Starting' }]);
+  assert.deepEqual(rows.groups[2].cells, [{ label: 'Railway 1', state: 'busy', ticket: 'D-4', mark: 'r', what: 'D-4 Add a page', info: 'Making the change · 0 s', line: 'D-4 Add a page · Making the change · 0 s' }, { label: 'Railway 2', state: 'free', line: 'Free' }, { label: 'Railway 3', state: 'starting', line: 'Starting' }]);
   assert.equal(cellRows({ ...base, burstCells: [] }, NOW).groups.length, 2);
   assert.equal(cellRows(base, NOW).groups.length, 2);
 });
@@ -64,6 +64,50 @@ test("each busy cell's mark is its ticket's cell on the outcome card: running, C
   assert.deepEqual(rows.groups.flatMap(g => g.cells.map(c => c.mark ?? c.state)), ['r', 'g', 'q', 'r', 'free']);
   assert.deepEqual(['R-1', 'C-2', 'Q-3'].map(id => ticketCell(id, by, ctx)), ['r', 'g', 'q'], 'the same letters the card model gives');
   assert.equal(ticketCell('Z-9', by, ctx), null);
+});
+
+test("a cell in use never looks free when the page's copy of the ticket is behind the engine", () => {
+  const mark = (letter, step = 'build/make') => cellRows({ local: [{ ticket: 'A-1', step }], remote: [null] }, NOW, null, () => letter).groups[0].cells[0].mark;
+  assert.deepEqual([...'nxdp'].map(l => mark(l)), ['r', 'r', 'r', 'r'], 'a running step is running, whatever the older copy says');
+  assert.deepEqual([...'rgqa'].map(l => mark(l)), ['r', 'g', 'q', 'a'], 'GitHub, a question and an answer being read stay');
+  assert.deepEqual(['n', 'p'].map(l => mark(l, null)), ['r', 'p'], 'between steps: never empty, and a wait stays a wait');
+});
+
+test("a ticket cell hovered on a card lights the slot its ticket runs in, through a redraw, and one with no slot lights nothing", () => {
+  const { document } = makeDom(), old = globalThis.document; globalThis.document = document;
+  try {
+    const host = document.createElement('div'), on = () => host.querySelectorAll('.tb-cell.lit').map(c => c.dataset.slotOf);
+    const draw = () => drawCells(host, cellRows(CELLS, NOW, null, id => ticketCell(id, board(), ctx)));
+    draw(); assert.deepEqual(on(), []);
+    assert.equal(lightSlot(host, 'C-2'), 1); assert.deepEqual(on(), ['C-2']); assert.ok(host.classList.contains('finding'));
+    draw(); assert.deepEqual(on(), ['C-2'], 'the light stays when the strip is drawn again');
+    assert.equal(lightSlot(host, 'NONE-1'), 0); assert.ok(!host.classList.contains('finding'), 'nothing fades');
+    lightSlot(host, null); assert.deepEqual(on(), []);
+    const card = document.createElement('div'); card.innerHTML = '<a class="c r oc-tk" data-tk="C-2"><svg></svg></a>';
+    assert.equal(slotTicket(card.querySelector('svg')), 'C-2'); assert.equal(slotTicket(card), null);
+  } finally { globalThis.document = old; }
+});
+
+test('a free slot says why in short plain words, and a paused machine says until when', () => {
+  const until = Date.UTC(2026, 11, 28, 18, 4), at = new Date(until).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  const say = (code, remoteDownReason, why = 'the engine sentence') => cellRows({ local: [null], remote: [null], remoteDownUntil: until, remoteDownReason, free: [{ kind: 'remote', code, why }] }, until - 60000).groups[1].cells[0].line;
+  assert.equal(say('machine-down', '[cell] the job service is at capacity: at capacity'), `Paused until ${at}: the machine was full`);
+  assert.equal(say('machine-down', '[cell] the disk is read only: read only'), `Paused until ${at}: the disk is read only`, 'no mark, and no part said twice');
+  assert.equal(say('machine-down', null), `Paused until ${at}`);
+  assert.equal(say('over-load'), 'Paused: the machine is too busy');
+  for (const [code, why] of [['none-may-run-here', 'Free: No this-mac-only tickets waiting'], ['none-may-run-here', 'Free: None of the 17 ready tickets can run here'], ['no-ready-ticket', 'Free: No ticket is ready'], ['machine-down', 'Full: it runs 4 jobs. Tries again in 30 seconds']])
+    assert.equal(say(code, '[cell] the job service is at capacity: at capacity', why), why, "the engine's own words, exactly");
+  assert.equal(say('starts-next', null, 'A-1 starts here next'), 'A-1 starts here next', "every other reason is the engine's own");
+});
+
+test('a running cell names its worker and what it does now, only while the board is about the same step, and never a raw command', () => {
+  const cell = (now, step = 'build/land') => cellRows({ local: [{ ticket: 'R-1', title: 'Fix it', step, since: NOW - 60000 }], remote: [null] }, NOW, null, null, id => ticketNow(id, board({ 'R-1': { stage: 'running', now } }))).groups[0].cells[0];
+  const now = { step: 'build/land', holder: 'agent', agent: 'claude-code', act: 'reading the red check' };
+  assert.deepEqual([cell(now).info, cell(now).act], ['Getting the change merged · 1 min · Claude', 'Reading the red check']);
+  assert.equal(cell({ ...now, label: 'Landing it' }).info, 'Landing it · 1 min · Claude', "the engine's own label comes first");
+  for (const act of ['Bash: grep -n "x" a.js', 'Running git status --short', 'Running on the other machine (job 94191cf28e36)', null]) assert.equal(cell({ ...now, act }).act, undefined, String(act));
+  const old = cell({ ...now, step: 'build/make' });
+  assert.deepEqual([old.info, old.act], ['Getting the change merged · 1 min', undefined], 'an older copy names no worker');
 });
 
 test('the strip and its list draw the one shared cell with that mark, and the mark follows the board when the state changes', () => {
@@ -146,6 +190,11 @@ test("a free slot shows the engine's sentence, a waiting ticket is listed with i
     assert.match(text, /No ready ticket fits this slot/); assert.match(text, /The other machine is hot/);
     assert.match(text, /W-7/); assert.match(text, /Waits its turn to open a pull request/);
     assert.equal(host.querySelector('a.tb-cells-w').getAttribute('href'), '#/ticket/W-7');
+    const row = host.querySelector('a.tb-cells-w .tb-cells-t');
+    assert.equal(row.children.length, 2, 'the title and the reason are on two lines');
+    assert.equal(row.lastElementChild.textContent, rows.waiting[0].why, 'the reason is whole, with no title in front');
+    const busy = [...host.querySelectorAll('.tb-cells-r.busy .tb-cells-info')].map(n => n.textContent);
+    assert.ok(busy.length && busy.every(t => !/step (make|land)/.test(t)), 'a running cell says its step in plain words');
     drawCells(host, cellRows(base, NOW));
     assert.equal(host.querySelector('a.tb-cells-w'), null, 'no lists: no waiting section');
     assert.deepEqual(cellRows(base, NOW).groups[0].cells.map(c => c.line).slice(-1), ['Free']);

@@ -5,7 +5,6 @@
 // Slot hours a finished ticket took: the time its agent steps ran, all its runs added, each step cut at 2 h so a step that only
 // waited does not count as work. Measured on a live board over 7 days.
 import { lineProof } from './proof-time.js';
-import { isOpen } from './rules.js';
 export const HOURS = { build: 0.34, review: 0.23 };
 const WORK = new Set(Object.keys(HOURS));
 
@@ -15,7 +14,7 @@ const WORK = new Set(Object.keys(HOURS));
 // real work, but it takes no slot from what can run and does not keep the factory busy.
 // It is a ticket of the outcome, so the outcome closes after it.
 function expectedRows(tickets, each) {
-  const kids = new Map(), out = [], shut = t => ['done', 'stopped', 'cancelled'].includes(t.stage) || !isOpen(t);
+  const kids = new Map(), out = [], shut = t => ['done', 'stopped', 'cancelled'].includes(t.stage) || t.intent !== 'open';
   for (const t of tickets) if (t.parent && t.kind !== 'gate') (kids.get(t.parent) ?? kids.set(t.parent, []).get(t.parent)).push(t);
   for (const o of tickets) {
     if (o.parent || !kids.has(o.id) || shut(o)) continue;
@@ -87,14 +86,14 @@ export function homePlan(filed, { asking = new Set(), lanes = [], total = 1, now
   const kidsOf = id => (kids.get(id) ?? []).filter(k => !shut(k));
   // An outcome's review is work while tickets under it are open, and it runs after them. After that only its proofs are left.
   const outcome = t => !t.parent && ((t.lines?.length ?? 0) > 0 || kids.has(t.id));
-  const work = tickets.filter(t => !shut(t) && isOpen(t) && WORK.has(t.job) && lane.has(t.lane) && (!outcome(t) || known(kidsOf(t.id)).length));
+  const work = tickets.filter(t => !shut(t) && t.intent === 'open' && WORK.has(t.job) && lane.has(t.lane) && (!outcome(t) || known(kidsOf(t.id)).length));
   // What a ticket waits on: its open blockers; an outcome is closed when its own tickets are.
   const own = t => (t.blockers ?? []).filter(b => !(t.closedBlockers ?? []).includes(b) && !shut(byId.get(b)));
   // A ticket also waits on what its outcome waits on.
   const waited = new Map(), waits = t => waited.get(t.id) ?? waited.set(t.id, [...new Set([...own(t), ...(t.parent && byId.has(t.parent) ? own(byId.get(t.parent)) : [])])].filter(b => b !== t.id && b !== t.parent)).get(t.id);
   const proofs = new Map(); // outcome → the soonest each unmet line's proof can be met
   const proofsOf = t => proofs.get(t.id) ?? proofs.set(t.id, (t.lines ?? []).map(l => ({ line: l, ...lineProof(l, clock, known(kidsOf(t.id)).length > 0) }))).get(t.id);
-  const stuck = (t, off) => !isOpen(t) || !!(holds.get(t.id)?.sign || holds.get(t.id)?.far || holds.get(t.id)?.problem) || t.stage === 'stopped' || t.stage === 'new' || t.job === 'owner' || (WORK.has(t.job) && !off && !!lane.get(t.lane)?.off);
+  const stuck = (t, off) => t.intent !== 'open' || !!(holds.get(t.id)?.sign || holds.get(t.id)?.far || holds.get(t.id)?.problem) || t.stage === 'stopped' || t.stage === 'new' || t.job === 'owner' || (WORK.has(t.job) && !off && !!lane.get(t.lane)?.off);
   // The questions a ticket waits on, itself included, through everything before it; null when something else holds it for good.
   const memo = new Map();
   const roots = id => {
@@ -211,7 +210,7 @@ export function homePlan(filed, { asking = new Set(), lanes = [], total = 1, now
   // while a question or a stopped ticket holds it: no time is made up). A pair a pause or a proof already draws gets no second line.
   const pairs = new Map();
   for (const h of tickets) {
-    if (!outcome(h) || shut(h) || h.parent || !isOpen(h) || !lane.has(h.lane)) continue;
+    if (!outcome(h) || shut(h) || h.parent || h.intent !== 'open' || !lane.has(h.lane)) continue;
     for (const b of own(h)) {
       const bt = byId.get(b), o = bt && (bt.parent ? byId.get(bt.parent) : bt);
       if (!o || o === h || shut(o) || !outcome(o) || o.parent || o.lane === h.lane || !lane.has(o.lane)) continue;

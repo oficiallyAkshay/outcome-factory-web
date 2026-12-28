@@ -3,7 +3,6 @@
 // workstream's own rate rests on too few outcomes to be better. A later ticket is one created more than
 // an hour after the outcome's first; cancelled ones do not count. Each open line then stands for that many tickets still to come.
 // Pure: data in, data out. The board's list gives a finished ticket without its lines, so those come in on their own (facts).
-import { isOpen } from './rules.js';
 const HOUR = 36e5, LATER = HOUR;
 export const MIN_OUTCOMES = 10; // finished outcomes the rate needs; with fewer there is no estimate
 
@@ -29,7 +28,7 @@ export function expectedExtra(tickets, facts, now, { ticketHours, hours = 168 } 
       const work = all.filter(k => !kids.has(k.id) && k.job !== 'owner'); if (!work.length) continue;
       const first = Math.min(...work.map(k => k.created));
       later += work.filter(k => k.created > first + LATER && !cut(k)).length; lines += Math.max(1, f.lines); outcomes++;
-    } else if (isOpen(t) && !cut(t)) open.set(t.lane, (open.get(t.lane) ?? 0) + (t.lines ?? []).filter(l => l.state !== 'met').length);
+    } else if (t.intent === 'open' && !cut(t)) open.set(t.lane, (open.get(t.lane) ?? 0) + (t.lines ?? []).filter(l => l.state !== 'met').length);
   }
   if (outcomes < MIN_OUTCOMES || !(ticketHours > 0)) return null;
   const perLine = later / lines;

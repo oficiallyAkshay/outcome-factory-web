@@ -1,19 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 270" width="480" height="270" role="img" aria-label="Three slot counts, each with its own minus and plus">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 270" width="480" height="270" role="img" aria-label="Slot counts">
   <defs><pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#2a2d33"/></pattern></defs>
   <rect width="480" height="270" fill="#121316"/><rect width="480" height="270" fill="url(#dots)"/>
   <rect x="40" y="70" width="400" height="130" rx="12" fill="#1a1c21" stroke="#2f3239"/>
   <g font-family="Inter, Helvetica, Arial, sans-serif" text-anchor="middle">
     <g transform="translate(106 0)"><text y="104" font-size="13" fill="#9aa0aa">This Mac</text>
-      <rect x="-48" y="120" width="26" height="26" rx="6" fill="#262930"/><text x="-35" y="138" font-size="16" fill="#e6e8ec">−</text>
-      <text y="140" font-size="20" fill="#e6e8ec">4</text>
-      <rect x="22" y="120" width="26" height="26" rx="6" fill="#262930"/><text x="35" y="138" font-size="16" fill="#e6e8ec">+</text></g>
+      <rect x="-48" y="120" width="26" height="26" rx="6" fill="#262930"/><rect x="-41" y="132" width="12" height="2" fill="#e6e8ec"/>
+      <rect x="-10" y="126" width="20" height="14" rx="3" fill="#e6e8ec"/>
+      <rect x="22" y="120" width="26" height="26" rx="6" fill="#262930"/><rect x="29" y="132" width="12" height="2" fill="#e6e8ec"/><rect x="34" y="127" width="2" height="12" fill="#e6e8ec"/></g>
     <g transform="translate(240 0)"><text y="104" font-size="13" fill="#9aa0aa">Production Mac</text>
-      <rect x="-48" y="120" width="26" height="26" rx="6" fill="#262930"/><text x="-35" y="138" font-size="16" fill="#e6e8ec">−</text>
-      <text y="140" font-size="20" fill="#f2a93b">6</text>
-      <rect x="22" y="120" width="26" height="26" rx="6" fill="#262930"/><text x="35" y="138" font-size="16" fill="#e6e8ec">+</text></g>
+      <rect x="-48" y="120" width="26" height="26" rx="6" fill="#262930"/><rect x="-41" y="132" width="12" height="2" fill="#e6e8ec"/>
+      <rect x="-10" y="126" width="20" height="14" rx="3" fill="#f2a93b"/>
+      <rect x="22" y="120" width="26" height="26" rx="6" fill="#262930"/><rect x="29" y="132" width="12" height="2" fill="#e6e8ec"/><rect x="34" y="127" width="2" height="12" fill="#e6e8ec"/></g>
     <g transform="translate(374 0)"><text y="104" font-size="13" fill="#9aa0aa">Railway</text>
-      <rect x="-48" y="120" width="26" height="26" rx="6" fill="#262930"/><text x="-35" y="138" font-size="16" fill="#e6e8ec">−</text>
-      <text y="140" font-size="20" fill="#e6e8ec">2</text>
-      <rect x="22" y="120" width="26" height="26" rx="6" fill="#262930"/><text x="35" y="138" font-size="16" fill="#e6e8ec">+</text></g>
+      <rect x="-48" y="120" width="26" height="26" rx="6" fill="#262930"/><rect x="-41" y="132" width="12" height="2" fill="#e6e8ec"/>
+      <rect x="-10" y="126" width="20" height="14" rx="3" fill="#e6e8ec"/>
+      <rect x="22" y="120" width="26" height="26" rx="6" fill="#262930"/><rect x="29" y="132" width="12" height="2" fill="#e6e8ec"/><rect x="34" y="127" width="2" height="12" fill="#e6e8ec"/></g>
   </g>
 </svg>

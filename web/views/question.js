@@ -20,9 +20,7 @@ import { qChatButton, lockHtml } from './qchat.js';
 import { pageCardFor, pageRound } from './page-card.js';
 import { tryFileCard, fileCardButtons } from './filecard.js';
 import { npmCard, npmBodyHtml, isPhone } from './npm-card.js';
-export { pageBtnHtml };
-const none = () => ({});
-// ---- A question as a headline and short detail lines ------------------------------------------------------
+export { pageBtnHtml }; const none = () => ({});
 export const qHead = t => esc(readQuestion(t).head);
 export const qBrief = t => {
   const r = readQuestion(t);

@@ -150,11 +150,14 @@ export function readApp(app, root = fileURLToPath(new URL('../', import.meta.url
 
 // ---- the fixed pair: this outcome's own screens, not the merges of other outcomes ----
 // The release `front-end-pair` keeps two recordings (model.json files of the record step): before.json is the page just before the shared-parts merge
-// and after.json the page at it. `gh` finds the repository from GH_REPO (a fresh copy of main has no git folder to read it from). `same --pair` counts their differences, so a later merge of another outcome never moves the number.
+// and after.json the page at it; each file names its `commit`, and a pair with the same bytes or the same or a missing commit reads 999. `gh` finds the repository from GH_REPO (a fresh copy of main has no git folder to read it from). `same --pair` counts their differences, so a later merge of another outcome never moves the number.
 export const PAIR = { release: 'front-end-pair', files: ['before.json', 'after.json'] };
 export function samePair(beforeText, afterText, { count = compare } = {}) {
   try {
+    // One recording twice is no pair: the same bytes, or commits that are the same or not named, read 999 (never 0).
+    if (beforeText === afterText) return FAIL;
     const a = JSON.parse(beforeText), b = JSON.parse(afterText);
+    if (!a?.commit || !b?.commit || a.commit === b.commit) return FAIL;
     const drawn = m => Object.values(m?.sizes ?? {}).reduce((n, s) => n + Object.keys(s).length, 0);
     if (!drawn(a) || !drawn(b) || !plantsCaught(b, count)) return FAIL;
     return count(a, b).count;
@@ -354,6 +357,7 @@ async function main(argv) {
     const dir = rest[0], bi = rest.indexOf('--baseline');
     if (!dir) { console.error('usage: front-end-check.mjs record <dir> [--baseline model.json]'); process.exit(2); }
     const model = await record({ picturesDir: join(dir, 'pictures') });
+    model.commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(); // the commit this recording drew, so a pair of two recordings of one commit is refused
     const base = bi > 0 ? JSON.parse(readFileSync(rest[bi + 1], 'utf8')) : null, { count, first } = base ? compare(base, model) : { count: 0, first: [] };
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, 'model.json'), JSON.stringify(model));

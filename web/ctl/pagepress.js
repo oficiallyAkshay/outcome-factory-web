@@ -6,9 +6,14 @@ import { post, noRoute } from '../core/api.js';
 import { register } from '../core/dispatch.js';
 import { openQuestion } from '../model/questions.js';
 import { PRESS_TIMEOUT_MS, PRESS_ROUTE, canPress, pressKey } from '../model/pagepress.js';
-import { openSite } from './preview.js';
 
 const enc = encodeURIComponent;
+// One link out, as the plain Open page link does: the app's webview hands a new-tab link to the system browser.
+function openSite(href) {
+  const a = globalThis.document?.createElement?.('a');
+  if (!a) return false;
+  Object.assign(a, { href, target: '_blank', rel: 'noopener' }); a.click(); return true;
+}
 const set = (key, v) => { if (v) S.preview[key] = v; else delete S.preview[key]; invalidate(); };
 // The route flag follows the engine's version (ctl/load.js calls this after it reads the version).
 export function notePressRoute() { if (canPress(S.engine)) S.preview[PRESS_ROUTE] = { on: true }; else delete S.preview[PRESS_ROUTE]; }

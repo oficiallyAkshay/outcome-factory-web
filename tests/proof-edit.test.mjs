@@ -1,3 +1,4 @@
+process.env.TZ = 'America/New_York'; // the reader's own zone in these tests
 // The Edit proof drawer edits a proof beside its live preview:
 // Edit opens the typed proof as a form and a preview drawn from the engine's rules; Save goes through the engine's edit route; a refused save shows the engine's
 // named fault beside its field; a saved one shows the recount at once (met when the edit closes the line); a looser target or window

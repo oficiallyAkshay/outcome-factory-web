@@ -1,6 +1,6 @@
+process.env.TZ = 'America/New_York'; // the reader's own zone, here the engine's too
 // The panel reads "held since" once: when it has been good since, and when it is met if it stays good, come from that one time, and a
 // counted miss after the engine's "held since" makes both out of date.
-process.env.TZ = 'America/New_York'; // before any Date is made: the reader's own zone, here the engine's too
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

@@ -3,7 +3,7 @@
 // time is a number (ms) the view words. Every fact is the engine's; only words are made here. An engine that sends none of the new
 // fields (waitsOn, baseline, stalled, goalDate, kind, items, phase, pick) gives the same panel from what it does send.
 import { plural, cap, duration } from './words.js';
-import { toEastern } from './proof-edit.js';
+import { toLocal } from './proof-edit.js';
 import { engineTime } from './local-time.js';
 
 const MS = { minutes: 6e4, hours: 36e5, days: 864e5 };
@@ -26,9 +26,9 @@ const measureWords = sp => {
   if (t === 'yes' || !t.unit || t.unit === 'count') return m;
   return m.replace(t.unit === 'percent' ? /^(%|percent)\s+/i : t.unit === 'dollars' ? /^(\$|dollars?)\s+/i : new RegExp(`^${t.unit.replace(/s$/, '')}s?\\s+`, 'i'), '');
 };
-// A daily or weekly time is the engine's UTC HH:MM, said in Eastern. `ref` (a time the engine sent) picks summer or winter time.
+// A daily or weekly time is the engine's UTC HH:MM, said in the reader's own time zone. `ref` (a time the engine sent) picks summer or winter time.
 function clockWords(trigger, ref) {
-  const { at, day } = toEastern(trigger.at, trigger.day ? cap(trigger.day.toLowerCase()) : null, ref), [h, m] = at.split(':').map(Number);
+  const { at, day } = toLocal(trigger.at, trigger.day ? cap(trigger.day.toLowerCase()) : null, ref), [h, m] = at.split(':').map(Number);
   return `${day ? `Every ${day}` : 'Daily'} at ${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
 }
 

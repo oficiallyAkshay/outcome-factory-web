@@ -18,6 +18,9 @@ export function placeChat(card, view, w = PANEL_W, edge = 8) {
   if (room >= w) return { mode: 'side', left: card.right, top: card.top, width: w, height: card.height };
   // A wide card with no room beside it (the Needs page): the panel takes its right side, the question stays readable on the left.
   if (card.width >= w + 280) return { mode: 'over', left: card.right - w, top: card.top, width: w, height: card.height };
+  // A narrow window with room under the card: the panel joins the card's bottom edge, the card's width, and the card stays whole above it.
+  const below = view.height - edge - card.bottom;
+  if (below >= 300 && card.width <= view.width - 2 * edge) return { mode: 'below', left: Math.max(edge, Math.min(card.left, view.width - edge - card.width)), top: card.bottom, width: card.width, height: below };
   // Over the card, and never past the window: a card that sits partly off a narrow window gets its panel pulled back inside it.
   const width = Math.max(0, Math.min(card.width, view.width - 2 * edge)), left = Math.max(edge, Math.min(card.left, view.width - edge - width));
   return { mode: 'over', left, top: card.top, width, height: card.height };

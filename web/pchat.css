@@ -52,3 +52,5 @@
 .oc-lt .lc-hc { align-items:center }
 .cp-wrap .cp-box button[type="submit"]:focus-visible { outline:2px solid var(--acc); outline-offset:2px }
 .cp-wrap .cp-box [data-slot="input-group-addon"] .attb { margin-right:var(--s1) }
+.oc-chatp[data-mode="below"] { border-left:1px solid var(--tip-line, var(--line3)); border-top:0; border-radius:0 0 var(--r-sm) var(--r-sm) }
+.oc-chatp[data-mode="below"] .pc-hd { min-height:var(--h-lg) }

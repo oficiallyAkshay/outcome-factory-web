@@ -57,7 +57,7 @@ export const stateWords = (t, ctx) => (t?.stage === 'held' && t.why ? t.why[0].t
 // question is the blue cell and has no mark. No holder (an older engine) or an agent with no logo on hand: no mark, the running cell as it was.
 export const HOLDER_WORD = { of: 'Outcome Factory', claude: 'Claude', codex: 'ChatGPT (Codex)', gemini: 'Gemini', github: 'GitHub', spillproof: 'Spillproof' };
 const HOLDER_KEY = { 'outcome-factory': 'of', engine: 'of', github: 'github', spillproof: 'spillproof' };
-const AGENT_KEY = { claude: 'claude', codex: 'codex', chatgpt: 'codex', openai: 'codex', gemini: 'gemini' };
+const AGENT_KEY = { 'claude-code': 'claude', claude: 'claude', codex: 'codex', chatgpt: 'codex', openai: 'codex', 'gemini-cli': 'gemini', gemini: 'gemini' };
 export function holderOf(t, c) {
   const n = t?.now;
   if (c !== 'r' || !n?.holder) return null;

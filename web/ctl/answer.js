@@ -2,7 +2,7 @@
 // box; only what happens after the send differs (`where`). Also: picking options, the draft text and the compare line.
 import { KEYS, setJson, session } from '../core/persist.js';
 import { S, invalidate } from '../core/store.js';
-import { getText, fail, writeErr, noRoute } from '../core/api.js';
+import { getText, post, fail, writeErr, noRoute } from '../core/api.js';
 import { send as sendSave } from '../core/save.js';
 import { send, TYPES, inApp, canSave } from '../core/bridge.js';
 import { go, here, still } from '../core/router.js';
@@ -10,6 +10,7 @@ import { register, on } from '../core/dispatch.js';
 import { nextAskAfter, pickOf, setPick } from '../core/model.js';
 import { focusAfterPaint } from '../core/mount.js';
 import { NOTICE_MS, READ_TIMEOUT_MS } from '../core/timing.js';
+import { fileCardOf } from '../model/filecard.js';
 import { openQuestion, answerFor, closeKey, multiState, togglePick, answerOptions } from '../model/questions.js';
 import { load, reread } from './load.js';
 import { sendNote } from './notes.js';
@@ -79,7 +80,7 @@ function listAsked() {
 const NEEDS_WORDS = new Set(['write-answer', 'write-instead', 'pick-many']);
 
 // where: 'page' (Needs page, an outcome's Needs tab, the graph's pane) or 'box' (the question box on the graph).
-export async function submitAnswer(id, note, { where = 'page', made: given = null } = {}) {
+export async function submitAnswer(id, note, { where = 'page', card = null, made: given = null } = {}) {
   if (cardFor(id)) return; // the npm card answers nothing: its buttons set npm up or add a note
   if (S.sent?.busy && S.sent.id === id) return; // the answer is saving: a second press sends nothing
   const d = S.detail[id], q = openQuestion(d?.entries ?? []), at = here();
@@ -93,6 +94,7 @@ export async function submitAnswer(id, note, { where = 'page', made: given = nul
     if (where === 'box' && NEEDS_WORDS.has(made.error)) focusAfterPaint(() => document.getElementById('g-ans'));
     return;
   }
+  if (card) made.body = { ...made.body, by: 'owner', card }; // the owner pressed this card (docs/api.md: the answer keeps both)
   const text = saidOf(made.body), row = S.tv?.find(t => t.id === id);
   // The question stays drawn as it was, with the button busy, until the page after it is ready: the answered ticket is never
   // drawn in between as a waiting ticket with no question (its raw text), nor as a blank or skeleton screen.
@@ -176,6 +178,46 @@ register('docsave', ({ e, args: [hash, ...rest] }) => {
   };
   if (d.text != null) save();
   else readDoc(hash, name).then(save);
+});
+
+// ---- The markdown card (views/filecard.js) -----------------------------------------------------------------------
+const cardOf = id => {
+  const entries = S.detail[id]?.entries ?? [], q = openQuestion(entries);
+  const history = entries.filter(e => e.kind === 'question' && e.round !== q?.round).map(e => e.body ?? {});
+  try { const fc = fileCardOf(q, { history }); return fc ? { fc, q, st: (S.fcard[`${id}#${q.round}`] ??= {}) } : null; } catch { return null; }
+};
+register('fmore', ({ args: [id] }) => {  const c = cardOf(id); if (c) { c.st.more = true; invalidate(); } });
+// Show the whole file (read in place; that counts as opening it) or the changes again.
+register('fview', ({ args: [id, mode] }) => {
+  const c = cardOf(id); if (!c) return;
+  c.st.whole = mode === 'whole';
+  if (c.st.whole) { c.st.opened = true; readDoc(c.fc.hash, c.fc.name); }
+  invalidate();
+});
+register('fchange', ({ args: [id] }) => { const c = cardOf(id); if (!c) return; c.st.change = true; c.st.empty = false; invalidate(); focusAfterPaint(() => document.getElementById('p-ans'), { end: true }); });
+// Approve vN: the question's yes, or the words "Approve vN" when it has no yes to press.
+register('fapprove', ({ args: [id] }) => {
+  const c = cardOf(id); if (!c) return;
+  const note = (S.draft[id] ?? '').trim();
+  if (c.fc.yes) setPick(id, c.fc.yes);
+  return submitAnswer(id, c.fc.yes ? note : note || `Approve v${c.fc.version}`, { where: 'page', card: 'file' });
+});
+// Change it first sends what should change; with no words it sends nothing and says so.
+register('fsend', ({ args: [id] }) => {
+  const c = cardOf(id); if (!c) return;
+  const words = (S.draft[id] ?? '').trim();
+  if (!words) { c.st.empty = true; invalidate(); focusAfterPaint(() => document.getElementById('p-ans')); return; }
+  c.st.empty = false;
+  const opts = answerOptions(c.q);
+  if (c.fc.no || opts.length) setPick(id, c.fc.no ?? 'other');
+  return submitAnswer(id, words, { where: 'page', card: 'file' });
+});
+// Closing the card tells the engine the file was read, only when its text was opened. Drawing or reloading the card never does.
+register('fclose', ({ args: [id] }) => {
+  const c = cardOf(id);
+  if (c?.st.opened) post(`tickets/${enc(id)}/files/read`, { round: c.q.round, name: c.fc.name }).catch(() => {});
+  if (c) delete S.fcard[`${id}#${c.q.round}`]; // opened again, the card starts at its changes
+  goOn(here(), null);
 });
 
 // A click on option `key` of a ticket's open question: the pick it makes is kept per ticket (the one togglePick). Returns the question.

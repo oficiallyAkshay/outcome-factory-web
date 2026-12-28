@@ -66,7 +66,6 @@ A CSS class is dead when no other file names it; a JS export is dead when only i
 | web/chat.js | 28 | clean | clean | clean | clean |
 | web/core/api.js | 138 | clean | clean | clean | clean |
 | web/core/bridge.js | 35 | clean | clean | clean | clean |
-| web/core/did.js | 23 | clean | clean | clean | clean |
 | web/core/dispatch.js | 86 | clean | clean | clean | clean |
 | web/core/live.js | 56 | clean | clean | clean | clean |
 | web/core/model.js | 74 | 1 lines over 300 characters | clean | clean | clean |

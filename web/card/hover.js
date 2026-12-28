@@ -16,7 +16,6 @@ import { rotateSteps } from './steps.js';
 import { wakeScribble } from './scribble.js';
 import { syncTracesSoon } from '../ui/cells.js';
 import { drawWires, lightBlockers } from './wires.js';
-import { did } from '../core/did.js';
 
 // What the one tick works on: a timed text, a rotating step, an open pop or tip, a review canvas. With none on the page the tick stops.
 const TICKED = '[data-since], span[data-all], .oc-pop.on, .oc-tk-tip, canvas.oc-anim, .oc-badge.filed';
@@ -176,8 +175,6 @@ function cellTips() {
     if (p.width !== box.offsetWidth) { box.style.width = `${p.width}px`; tall(); p = at(p.width); } // narrowed to fit beside the card: placed again at its new height
     box.style.left = `${p.left}px`; box.style.top = `${p.top}px`; box.style.visibility = 'visible';
     if (c.lt && c.of) readDetail([c.of, c.asked].filter(Boolean)); // once, as it opens
-    if (tk.matches('.oc-row.wait')) did('wait-why'); // what a muted Done when line waits on shows
-    if (tk.matches(LINE) && [...tk.children].some(x => x.classList.contains('oc-fp'))) did('line-card'); // a proof line's card shows
   };
   // A card that grew when text was opened stays inside the window.
   // A picture or a video has its height once it is read.

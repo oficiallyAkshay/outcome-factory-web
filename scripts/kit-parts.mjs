@@ -44,7 +44,7 @@ export const PARTS = [
   { id: 'setup-view', kind: 'screen', name: 'Setup guide', pic: '.set', owns: re('set|st-[a-z-]+|sp-[a-z-]+|us-[a-z-]+|tpick|tlogo|tl|tn|tmenu|tmono|trec|sm|idle|err|warn|st|stat|asks|live') },
   { id: 'new-goal', kind: 'screen', name: 'New goal box', pic: '.nw', owns: re('nw|nw-[a-z-]+|soon[a-z-]*|goal-empty|empty|nw-say-p|sk|port|ghostw') },
   { id: 'tour', kind: 'overlay', name: 'Welcome tour', pic: '.tour', owns: re('tour[a-z-]*|tl|tr|bl|br|l|t|b|r|tour-e|end|sk|big|wait|past|on|err|tour-boot') },
-  { id: 'whats-new', kind: 'overlay', name: 'What is new', pic: '.wn-page', owns: re('wn-[a-z]+|wn|wn-corner|wn-thumb|wn-pic|wn-cw|wn-x|wn-of|wn-ring|wn-coach|wn-ctxt|wn-cver') },
+  { id: 'whats-new', kind: 'overlay', name: 'What is new', pic: '.wn-page', owns: re('wn-[a-z]+|wn|wn-corner|wn-thumb|wn-pic|wn-cw|wn-x|wn-of') },
   { id: 'urgent', kind: 'badge', name: 'Urgent mark and lane', pic: '.ug-lane', owns: re('ug-[a-z]+|ug-bolt|ug-id|ug-urgent|ug-mk|ug-host|ug-pop|ug-run|ug-hot|ug-wait|ug-fx|hrow|use|res|ug-r|ug-f|ug-o|ug-j|ug-s|ug-t|ug-sp|ug-nm|ug-hd|ug-eta|ug-n|ug-meter|ug-cells|ug-cell') },
   { id: 'update', kind: 'overlay', name: 'Update window', pic: '.upd', owns: re('upd[a-z-]*|upd-[a-z]+|mm-ver|busy') },
   { id: 'chat', kind: 'panel', name: 'Chat', pic: '.chat', owns: re('chat|of-chat|chat-wait|msg|me|saved|qchat(-[a-z]+)?|cp|cp-[a-z]+|agent') },

@@ -1,5 +1,5 @@
 // An app feature pull request is held to the engine's note rules (scripts/note-gate.mjs), so its note reaches the engine's
-// release with a title, a drawn picture and steps. The rules are the engine's own, read from its checkout (OF_ENGINE_DIR,
+// release with a title, a drawn picture and a note. The rules are the engine's own, read from its checkout (OF_ENGINE_DIR,
 // default engine/, as the gate check has it); a run outside CI with no checkout skips the rule tests.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,7 +11,7 @@ const engine = engineDir();
 const skip = !process.env.CI && !existsSync(resolve(engine, 'scripts/pr-kind.mjs')) && 'no engine checkout: set OF_ENGINE_DIR';
 const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 const whole = 'Title: Group cards in a frame\nNote: You can put a named frame round cards on a work stream graph.\n'
-  + 'Picture: .github/notes/frames.svg\nSteps: [{"target": "#frames", "text": "Pick two cards."}]\n\nKind: feature';
+  + 'Picture: .github/notes/frames.svg\n\nKind: feature';
 
 test('a whole feature note passes, and a fix or a feature with "No note" needs nothing', { skip }, async () => {
   assert.equal(await noteGap(whole, { engine }), null);

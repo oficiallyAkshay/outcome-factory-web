@@ -25,7 +25,6 @@ import { load, readReport, readFound } from './load.js';
 import { readMeters } from './meters-read.js';
 import { loopReason, linkEdit, unlinkEdit, orderEdit, columnOrderEdit, editFields } from '../model/graph-edit.js';
 import { signPick, justSigned } from './pause.js';
-import { did } from '../core/did.js';
 
 // ---- Picking and opening a node -----------------------------------------------------------------------------------
 // A pick replaces the address, so Back leaves the graph instead of walking every click.
@@ -294,7 +293,7 @@ const keepLayout = (scope, next, draw = drawNow, moved = null) => { rememberLayo
 export function arrangeMove(id, xy, size, into = null) {
   if (!S.garr.on) return;
   const scope = S.garr.scope, { ws, frames } = savedLayout(scope);
-  if (!ws || !String(id).startsWith('o:')) { keepLayout(scope, prev => ({ ...prev, [id]: xy }), drawNow, { [id]: size }); return did('card-move'); }
+  if (!ws || !String(id).startsWith('o:')) { keepLayout(scope, prev => ({ ...prev, [id]: xy }), drawNow, { [id]: size }); return; }
   // On a work stream's graph the drop may put the card in a frame or take it out (model/frames.js); a refused drop goes back.
   const v = asDrawn(scope, ws, frames), r = dropCard(id, xy, { frames: v.drawn, boxes: cardBoxes(size && { [id]: size }) }, into);
   if (r.err) return refuse(`Could not move the card: ${r.err}.`);
@@ -306,14 +305,12 @@ export function arrangeMove(id, xy, size, into = null) {
   for (const f of r.after) sendFrame(ws, f.id, v.back(f));
   keepOrder({ [id]: xy });
   drawNow();
-  did('card-move');
 }
 // Several selected cards dropped together, at any time: one change, one Cmd+Z. moves: { id: [x, y] }.
 export function arrangeGroup(scope, moves, sizes = null) {
   if (!scope || !Object.keys(moves).length) return;
   keepLayout(scope, prev => ({ ...prev, ...moves }), drawNow, sizes);
   if (savedLayout(scope).ws) keepOrder(moves);
-  did('card-move');
 }
 // ---- Frames (look B): on a work stream's graph only --------
 // Every outcome card on the graph now, as a box: the frame rules (model/frames.js) read it. sizes: { id: size } just measured.
@@ -406,7 +403,7 @@ export function sizeFrame(id, sz) {
   if (!ws || !f || textSize(f.size) === textSize(sz)) return;
   rememberLayout(scope);
   sendFrame(ws, id, { ...f, size: textSize(sz) });
-  invalidate(); did('text-size');
+  invalidate();
 }
 register('gframe', ({ e, args: [verb, id, sz] }) => {
   if (verb === 'new') return newFrame();
@@ -452,7 +449,6 @@ export function keepNote(el) {
   const card = el.closest('.gn'), slip = el.closest('.gnote');
   writeNote(gscope(), id, el.value, { w: card?.offsetWidth || 0, h: slip?.offsetHeight || 0 });
   drawNow();
-  if (el.value.trim()) did('note-save');
 }
 register('cnote', ({ e, data }) => { e.preventDefault(); openNote(data.id); });
 // A note about the work stream, in its graph header: a click on it (or on Add note) opens it for typing in place; Enter keeps it,
@@ -471,14 +467,13 @@ export async function keepStreamNote(el) {
   S.snote = null; // shut at once, so Enter and the click away save once
   const r = await writeStreamNote(ws, id, text);
   if (!r.ok) S.snote = { id, fresh: cur.fresh, text, err: r.why || 'The note was not saved.' };
-  else if (text.trim()) did('note-save');
   drawNow();
 }
 register('snote', ({ e, data }) => { e.preventDefault(); openStreamNote(data.id); });
 on('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && e.target.classList?.contains('sn-in')) { e.preventDefault(); keepStreamNote(e.target); } });
 on('focusout', e => { if (e.target.classList?.contains('sn-in')) keepStreamNote(e.target); });
 // A kept note's text size (S, M, L or XL), picked under its card on hover.
-export function sizeNote(id, sz) { if (writeNoteSize(gscope(), id, sz)) did('text-size'); invalidate(); }
+export function sizeNote(id, sz) { writeNoteSize(gscope(), id, sz); invalidate(); }
 register('nsize', ({ e, args: [sz], data }) => { e.preventDefault(); sizeNote(data.id, sz); });
 register('graph:note', id => openNote(id), 'call');
 on('keydown', e => { if (e.key === 'Enter' && e.target.classList?.contains('gnote-in')) { e.preventDefault(); keepNote(e.target); } });
@@ -491,12 +486,12 @@ on('pointerdown', e => { if (e.target.closest?.('.gnote.edit, .gnote.add, .tsz')
 // so the key falls through to the page when there was not.
 export function undoGraph() {
   const m = S.garr.undo.at(-1), u = S.gundo;
-  if (u && (!m || u.at > m.at)) { undoEdit(); did('undo'); return true; }
+  if (u && (!m || u.at > m.at)) { undoEdit(); return true; }
   if (!m) return false;
   S.garr.undo.pop();
   if (m.order) applyEdit({ run: m.order }, 'Could not undo', false);
   if (m.snap) { restoreLayout(streamOf(m.scope), m.snap, m.touched); if (m.nodes) writeLayout(local(), nodeScope(m.scope), m.nodes); } else writeSaved(m.scope ?? S.garr.scope, m.prev);
-  invalidate(); did('undo'); return true;
+  invalidate(); return true;
 }
 // Hide done: kept per workstream, so each workstream's graph remembers its own choice.
 register('ghidedone', () => { const w = S.r.ws ?? ''; const next = { ...S.hideDone }; if (next[w]) delete next[w]; else next[w] = true; S.hideDone = next; S.gshow = null; setJson(KEYS.hideDone, next); invalidate(); });

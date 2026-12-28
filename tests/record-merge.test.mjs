@@ -35,15 +35,13 @@ test('a feature gets a note tag whose message holds the note and its motion as a
   assert.deepEqual(r.note.upload, { path: '.github/notes/whats-new.gif', name: 'note-91-whats-new.gif' });
 });
 
-test('a feature with a title, a drawn picture and steps gets them in its note tag, the picture uploaded and linked', () => {
-  const steps = '[{"target": "#frames", "text": "Pick two cards.", "until": "click"}]';
-  const body = `Title: Group cards in a frame\nNote: You can put a frame round cards.\nPicture: .github/notes/frames.svg\nSteps: ${steps}\n\nKind: feature`;
+test('a feature with a title and a drawn picture gets them in its note tag, the picture uploaded and linked', () => {
+  const body = `Title: Group cards in a frame\nNote: You can put a frame round cards.\nPicture: .github/notes/frames.svg\n\nKind: feature`;
   const r = records({ number: 148, merged_at: at, body }, { download });
   const line = label => ENGINE_LINE(label).exec(r.note.message)?.[1];
   assert.equal(line('Title'), 'Group cards in a frame');
   assert.equal(line('Note'), 'You can put a frame round cards.');
   assert.equal(line('Picture'), `${download}/note-148-frames.svg`);
-  assert.deepEqual(JSON.parse(line('Steps')), [{ target: '#frames', text: 'Pick two cards.', until: 'click' }]);
   assert.deepEqual(r.note.upload, { path: '.github/notes/frames.svg', name: 'note-148-frames.svg' });
   const both = records({ number: 9, merged_at: at, body: `${body}\nMotion: .github/notes/f.gif` }, { download });
   assert.equal(ENGINE_LINE('Motion').exec(both.note.message), null, 'a drawn picture is the picture; a motion beside it is left out');

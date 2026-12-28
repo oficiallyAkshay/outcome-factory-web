@@ -17,7 +17,7 @@ import { graphCardHtml as graphCard } from '../web/graph/render.js';
 import { outcomes } from '../web/model/outcomes.js';
 import { graphData } from '../web/model/graph-data.js';
 import { answerFor } from '../web/model/questions.js';
-import { ago, dur, greeting, doneAbout } from '../web/model/words.js';
+import { ago, duration, greeting, doneAbout } from '../web/model/words.js';
 import { timeText, rel, liveTotal } from '../web/ui/time.js';
 import { fillTimes } from '../web/core/mount.js';
 import { makeDom } from './helpers/dom.mjs';
@@ -94,7 +94,7 @@ test('the ticker fills "Just now", "12 min" and "3 h ago" and counts them on', (
   assert.deepEqual([...r.querySelectorAll('.tm')].map(x => x.textContent), ['3 h ago', '3 h 0 min', '3:00:00']);
   assert.equal(fillTimes(r, 1000 + 3 * H), 0, 'nothing changed: nothing written');
   assert.equal(timeText(0, 'ago', 12 * M), '12 min ago');
-  assert.equal(ago(10 * 1000), 'Just now'); assert.equal(dur(12 * M), '12 min');
+  assert.equal(ago(10 * 1000), 'Just now'); assert.equal(duration(12 * M), '12 min');
 });
 
 test('a total over runs that still go counts on; one that ended is plain text', () => {

@@ -68,7 +68,7 @@ export function graphCardHtml(n, mini = false, note = null) { // exported for th
   if (n.kind === 'outcome' && n.card) return `<div class="${cls} ocn${n.parked ? ' parked' : ''}${n.card.signed ? ' signed' : ''}" data-id="${esc(n.id)}">${ports}${n.card.signed ? '' : SIGN_GHOST}${outcomeCard(n.card)}${noteHtml(n.id, note)}</div>`;
   if (n.kind === 'outcome') {
     // The pictures it has made so far, when its tickets carry them; the cells are the progress.
-    const pics = n.pics?.length ? `<div class="viz pics">${n.pics.map(u => `<span class="pic"><img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></span>`).join('')}</div>` : '';
+    const pics = n.pics?.length ? `<div class="viz pics">${n.pics.map(u => `<span class="pic"><img data-src="${esc(u)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()"></span>`).join('')}</div>` : '';
     const ask = n.asks ? `<div class="pv ask">${plural(n.asks, 'question')}</div>` : '';
     const live = !ask && n.live?.length && n.status ? `<div class="pv">${esc(n.status)}</div>` : '';
     // Kept plain, since a graph holds many: the ID above the title, then the done-when lines as checkboxes.
@@ -98,7 +98,7 @@ export function graphCardHtml(n, mini = false, note = null) { // exported for th
 function faceHtml(n, f) {
   const out = [];
   if (f.ask) out.push(`<div class="fx q"><b>?</b><span>${esc(f.ask)}</span></div>`);
-  if (f.pics?.length) out.push(`<div class="pics">${f.pics.map(u => `<span class="pic"><img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></span>`).join('')}${f.picsMore ? `<span class="pic more">+${f.picsMore}</span>` : ''}</div>`);
+  if (f.pics?.length) out.push(`<div class="pics">${f.pics.map(u => `<span class="pic"><img data-src="${esc(u)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()"></span>`).join('')}${f.picsMore ? `<span class="pic more">+${f.picsMore}</span>` : ''}</div>`);
   const chips = [];
   if (f.pr) chips.push(`<span class="chip-pr">Pull request #${f.pr.n}</span>`);
   if (f.checks) chips.push(`<span class="chip-ck"><i style="width:${Math.round((f.checks.d / f.checks.n) * 100)}%"></i></span><span class="ckn">${f.checks.d}/${f.checks.n}</span>`);

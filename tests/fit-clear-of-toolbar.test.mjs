@@ -16,16 +16,20 @@ const chrome = [process.env.CHROME_BIN, '/Applications/Google Chrome.app/Content
 const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp' };
 const nap = ms => `new Promise(r => setTimeout(r, ${ms}))`;
 const R = 'const R = e => e.getBoundingClientRect();';
-// Open the graph; with `sign`, switch the Stop sign mode on and name where the top card is.
-const OPEN = sign => `(async () => {
+// Wait until the graph's top card stands still, then name a point on a card. A slow machine draws late, so each step waits for
+// what it needs, never for a fixed time.
+const STILL = `(async () => {
   ${R}
-  for (let i = 0; i < 100 && !document.querySelector('.gn.outcome'); i++) await ${nap(100)};
-  await ${nap(600)};
-  if (!${sign}) return null;
-  document.querySelector('[data-act="gsign"]').click(); await ${nap(100)};
-  const top = [...document.querySelectorAll('.gn.outcome')].sort((a, b) => R(a).top - R(b).top)[0], r = R(top);
-  return { x: (r.left + r.right) / 2, y: r.top + 20 };
+  const top = () => { const e = [...document.querySelectorAll('.gn.outcome')].sort((a, b) => R(a).top - R(b).top)[0]; return e && R(e); };
+  let was = '', same = 0;
+  for (let i = 0; i < 300 && same < 5; i++) { const r = top(), now = r ? [r.left, r.top, r.width].join() : ''; same = now && now === was ? same + 1 : 0; was = now; await ${nap(100)}; }
+  // A point where a press reaches a card: before Fit, a card can lie under the toolbar, and a press there hits the toolbar.
+  for (const e of document.querySelectorAll('.gn.outcome')) { const r = R(e);
+    for (let y = r.top + 12; y < r.bottom - 4; y += 12) { const x = (r.left + r.right) / 2; if (document.elementFromPoint(x, y)?.closest('.gn.outcome') === e) return { x, y }; } }
+  return null;
 })()`;
+const SIGN_ON = `document.querySelector('[data-act="gsign"]').click()`;
+const HELD = `(async () => { for (let i = 0; i < 40 && !document.querySelector('.gsignz b'); i++) await ${nap(100)}; return !!document.querySelector('.gsignz b'); })()`;
 // Press Fit (key 0) and read every rectangle that must stay clear of the panels.
 const FIT = `(async () => {
   ${R}
@@ -59,9 +63,15 @@ async function read(width, height, sign) {
     await s('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
     await s('Page.navigate', { url: `http://127.0.0.1:${srv.address().port}/index.html?demo#/graph/@games` });
     const evalIn = async expression => (await s('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })).result?.result?.value;
-    const at = await evalIn(OPEN(sign));
-    if (at) for (const type of ['mousePressed', 'mouseReleased']) { await s('Input.dispatchMouseEvent', { type, x: at.x, y: at.y, button: 'left', clickCount: 1 }); await new Promise(r => setTimeout(r, 50)); }
-    if (at) await new Promise(r => setTimeout(r, 1000));
+    await evalIn(STILL);
+    if (sign) await evalIn(SIGN_ON);
+    // A press that lands while the card still moves misses it: the place is read again and pressed again, until the sign holds.
+    for (let k = 0, held = !sign; k < 5 && !held; k++) {
+      const at = await evalIn(STILL);
+      assert.ok(at, 'a card can be pressed');
+      for (const type of ['mousePressed', 'mouseReleased']) { await s('Input.dispatchMouseEvent', { type, x: at.x, y: at.y, button: 'left', clickCount: 1 }); await new Promise(r => setTimeout(r, 50)); }
+      held = await evalIn(HELD);
+    }
     return await evalIn(FIT);
   } finally { proc.kill(); srv.close(); try { rmSync(prof, { recursive: true, force: true, maxRetries: 5 }); } catch { /* the profile is left to the temp folder */ } }
 }

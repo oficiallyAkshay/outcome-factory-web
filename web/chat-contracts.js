@@ -21,6 +21,9 @@ function routed(path, words = {}) {
     press: body => authedFetch(`${url(id)}/press`, { method: 'POST', headers: json, body: JSON.stringify(body) }),
   });
 }
+// The kinds and the routes each one answers: the case list (tests/chat-cases/cases.mjs) is built from these, so a new one with no test shows at once.
+export const CONTRACT_KINDS = ['question', 'proof'];
+export const CONTRACT_ROUTES = ['history', 'send', 'act', 'press'];
 export const registerContracts = () => {
   registerContract('question', routed(id => `/api/questions/${encodeURIComponent(id)}/chat`));
   registerContract('proof', routed(id => `/api/proofs/${encodeURIComponent(id)}/chat`, { neverText: 'Ask about this proof. The reply comes from a separate agent that only reads.' }));

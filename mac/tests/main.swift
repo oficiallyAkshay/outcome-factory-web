@@ -18,6 +18,13 @@ func Q(_ t: String, _ r: Int, at: Double = ms) -> Question { Question(ticket: t,
 
 // The bundled telemetry allowlist (mac/test.sh passes its path): every event below is checked against it.
 let allowPath = CommandLine.arguments.dropFirst().first ?? "telemetry-allowlist.json"
+do { // the vectors the page also answers (tests/vectors/rules.json)
+  let vp = CommandLine.arguments.dropFirst(2).first ?? "../tests/vectors/rules.json"
+  if let d = FileManager.default.contents(atPath: vp), let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any] {
+    for c in j["doneHeading"] as? [[String: Any]] ?? [] { eq(Rules.isDoneHeading(c["line"] as! String), c["heading"] as! Bool, "heading vector \(c["line"]!)") }
+    for c in j["intentOpen"] as? [[String: Any]] ?? [] { eq(Rules.isOpen(c["intent"] as? String), c["open"] as! Bool, "intent vector \(c["intent"]!)") }
+  } else { check(false, "vector file not readable at \(vp)") }
+}
 guard let L0 = Allowlist(data: FileManager.default.contents(atPath: allowPath)) else { print("FAIL: no telemetry allowlist at \(allowPath)"); exit(1) }
 // As the app reads it: the given list (the engine's, when there is one), with the events only the app's own copy has.
 let L = L0.adding(Allowlist(data: FileManager.default.contents(atPath: "telemetry-allowlist.json")))

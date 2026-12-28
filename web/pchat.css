@@ -9,9 +9,9 @@
 .oc-chatp { position:fixed; z-index:var(--z-hover); box-sizing:border-box; display:flex; flex-direction:column; min-height:0; background:var(--surf2); color:var(--text); border:1px solid var(--tip-line, var(--line3)); border-left:0; border-radius:0 var(--r-sm) var(--r-sm) 0; box-shadow:0 10px 28px var(--shade-550); font-size:12px; line-height:1.45 }
 .oc-chatp[data-mode="over"] { border-left:1px solid var(--line3); border-radius:var(--r-sm) }
 .pc-hd { display:flex; align-items:center; gap:var(--s2); flex:none; box-sizing:border-box; min-height:var(--pc-hh, var(--h-lg)); padding:0 var(--s3); border-bottom:1px solid var(--line2) }
-.pc-hd b { flex:1; font-size:13px; font-weight:560 }
-.pc-t { display:none; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; font-weight:560 }
-.oc-chatp[data-mode="over"] .pc-t { display:block } .oc-chatp[data-mode="over"] .pc-hd b { flex:none; color:var(--acc) }
+.pc-hd b { flex:none; font-size:13px; font-weight:560 }
+.pc-t { display:block; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; font-weight:560 }
+.pc-t { color:var(--muted); font-weight:400 } .oc-chatp[data-mode="over"] .pc-hd b { color:var(--acc) }
 .pc-x { all:unset; box-sizing:border-box; width:var(--h-sm); height:var(--h-sm); display:grid; place-items:center; border-radius:var(--r-sm); color:var(--muted); cursor:pointer }
 .pc-x:hover { background:var(--lift-120); color:var(--text) } .pc-x:focus-visible { outline:2px solid var(--acc); outline-offset:-2px }
 .pc-body { flex:1; min-height:0; display:flex; flex-direction:column; padding:var(--s3) }

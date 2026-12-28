@@ -21,13 +21,16 @@ function place() {
   const r = box.getBoundingClientRect(), p = placeChat(r, { width: window.innerWidth || 1440, height: window.innerHeight || 900 });
   el.dataset.mode = p.mode; box.inert = false;
   Object.assign(el.style, { left: `${p.left}px`, top: `${p.top}px`, width: `${p.width}px`, height: `${p.height}px` });
-  el.style.setProperty('--pc-hh', `${box.querySelector('.dq .id')?.offsetHeight ?? 0}px`);
+  // The panel's header is as tall as the question's: from the box's top to the foot of the title and its padding.
+  const h1 = box.querySelector('.dq h1');
+  el.style.setProperty('--pc-hh', `${h1 ? Math.round(h1.getBoundingClientRect().bottom - r.top + 12) : 0}px`);
 }
 export function openChat(id) {
   if (S.qchat || !id) return false;
   S.qchat = { id, from: document.activeElement ?? null };
   const el = document.createElement('aside'); el.id = 'qchat'; el.className = 'oc-chatp'; el.setAttribute('role', 'complementary'); el.setAttribute('aria-label', 'Chat about this question');
-  el.innerHTML = `${head(id, 'qchat:close')}<div class="pc-body" data-pc-body></div>`;
+  const title = boxOf(id)?.querySelector('.dq h1')?.textContent ?? '';
+  el.innerHTML = `${head(title, 'qchat:close')}<div class="pc-body" data-pc-body></div>`;
   el.popover = 'manual'; document.body.append(el); try { el.showPopover(); } catch { /* a browser without popovers keeps the fixed place the style gives it */ }
   off = mountPanel(el.querySelector('[data-pc-body]'), 'question', id);
   invalidate(); // the answer is drawn locked

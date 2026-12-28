@@ -9,3 +9,8 @@
 .cp-fail span { flex:1 }
 .cp-box { display:flex; flex-direction:column; gap:var(--s2); padding:var(--s2); border:1px solid var(--line2); border-radius:var(--r-sm); background:var(--bg) }
 .cp-closed { margin:0; padding:var(--s2) var(--s3); border:1px solid var(--line2); border-radius:var(--r-sm); color:var(--muted) }
+/* The vendored parts' utility classes lose to the app's own element rules (a file input shows, the box shrinks), so the panel says the few that matter. */
+.cp-wrap { display:flex; flex-direction:column; flex:1; min-height:0 }
+.cp-wrap .hidden { display:none }
+.cp-wrap .cp-box { margin-top:var(--s3) }
+.cp-wrap .cp-box textarea { box-sizing:border-box; width:100%; min-height:var(--h-lg); background:transparent; border:0; outline:0; resize:none; color:inherit; font:inherit; padding:var(--s2) var(--s3) }

@@ -42,7 +42,7 @@ registerContract('proofline', id => {
 
 // ---- the panel ----
 let off = null;
-export const head = (title, act = 'pchat:close') => `<div class="pc-hd"><span class="pc-t">${esc(title)}</span><b>Chat</b><button type="button" class="pc-x" data-act="${act}" aria-label="Close the chat" title="Close the chat">${shareIcon('x', 14)}</button></div>`;
+export const head = (title, act = 'pchat:close') => `<div class="pc-hd"><b>Chat</b><span class="pc-t">${esc(title)}</span><button type="button" class="pc-x" data-act="${act}" aria-label="Close the chat" title="Close the chat">${shareIcon('x', 14)}</button></div>`;
 function place() {
   const el = root(), box = lineBox(); if (!el || !box) return;
   const r = box.getBoundingClientRect(), p = placeChat(r, { width: innerWidth, height: innerHeight });

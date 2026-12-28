@@ -425,7 +425,7 @@ const framedOnly = scope => prev => { const { frames } = savedLayout(scope); ret
 register('garr', ({ arg, data }) => {
   const scope = data.scope;
   if (!scope) return false;
-  if (arg === 'on') S.garr = { scope, on: true, undo: S.garr.undo };
+  if (arg === 'on') { S.gsign = false; S.garr = { scope, on: true, undo: S.garr.undo }; } // Move cards ends the Stop sign mode
   else if (arg === 'off') return endArrange();
   else if (arg === 'reset') { if (S.garr.scope !== scope || !hasLayout(scope)) return; forgetPlaces(scope); return keepLayout(scope, framedOnly(scope), invalidate); }
   else return false;

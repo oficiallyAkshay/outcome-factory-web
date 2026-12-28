@@ -75,8 +75,9 @@ final class Monitor {
     guard !reading else { again = true; return }
     reading = true
     let old = last, down = downFor, wasUp = wasUpOnce
+    let wantRuns = Usage.reportDue // the day's runs are read only for the usage report
     Task.detached(priority: .utility) {
-      let s = await self.snapshot()
+      let s = await self.snapshot(wantRuns: wantRuns)
       let downFor = s.up ? 0 : down + 1, wasUpOnce = wasUp || s.up
       Usage.milestones(old: old, new: s)
       let notes = Notes.diff(old: old, new: s, downFor: downFor, wasUpOnce: wasUpOnce) { Settings.notify($0) }
@@ -103,19 +104,16 @@ final class Monitor {
     return await Paging.allCut(size: 1000) { await self.get("api/tickets?limit=1000&offset=\($0)\(short)").0 as? [[String: Any]] }
   }
 
-  func snapshot() async -> Snapshot {
-    async let stats = get("api/stats")
+  func snapshot(wantRuns: Bool = false) async -> Snapshot {
     // With the switch on, a closed ticket comes as a short row (no body, no job): the board and the notices need neither.
     let short = Settings.shortClosed ? "&closed=short" : ""
     // A whole held board is the ticket list: the full read after each change stops (the stream keeps it, see watch()).
     let held = HeldRows.canHold(api: Runtime.engineApi) ? self.held.whole : nil
     let began = self.held.begin()
     async let tickets: (rows: [[String: Any]], cut: Bool) = readTickets(held: held, short: short)
-    // Runs come newest first, so older pages are read only while they can still fall in the last 24 hours.
-    let since = (Date().timeIntervalSince1970 - 86_400) * 1000
-    async let runs = Paging.all(size: 200, wantsMore: { (Parse.num($0["started"]) ?? 0) >= since }) { await self.get("api/runs?limit=200&offset=\($0)").0 as? [[String: Any]] }
-    async let config = get("api/config")
-    let (st, stCode) = await stats
+    async let reads = TickReads.read(wantRuns: wantRuns) { await self.get($0) }
+    let r = await reads
+    let (st, stCode) = r.stats
     // The engine's own API version, for the page gate (the package on disk can differ from the engine that runs).
     // Read on a change only: the first read, and the first after the engine did not answer (a restart or an upgrade).
     if stCode == 200, !versionKnown {
@@ -139,14 +137,14 @@ final class Monitor {
     if held == nil { self.held.full(rows, began: began, hold: streaming); heldCut = cut }
     s.ticketsCut = cut
     s.tickets = Parse.tickets(rows)
-    s.runs = Parse.runs(await runs)
+    if let day = r.runs { s.runs = Parse.runs(day); s.runsRead = true }
     let slots = st["slots"] as? [String: Any]
     s.slotsUsed = Int(Parse.num(slots?["used"]) ?? 0); s.slotsTotal = Int(Parse.num(slots?["total"]) ?? 0)
     s.avgClaimToDoneMs = Parse.num(((st["claim_to_done"] as? [String: Any])?["last5"] as? [String: Any])?["avg_ms"])
     s.totals = st["totals"] as? NSDictionary
     s.alarms = Parse.alarms(st["alarms"])
     s.retryable = Parse.retryable(st["alarms"])
-    let (cfg, cfgCode) = await config
+    let (cfg, cfgCode) = r.config
     s.paused = cfgCode == 200 ? ((cfg as? [String: Any])?["paused"] as? Bool ?? false) : Self.pausedInFile()
     // The questions: one read of the questions route, when a ticket waits (older engines: the entries of each, at most 30 reads).
     let q = await OpenQuestions.read(waiting: s.tickets, routeMissing: questionsRouteMissing) { await self.get($0) }

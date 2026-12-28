@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { PART_APPS, PART_CLASSES, partCopies, plants, plantsCounted, parts, readApp, clickable, compare, plantsCaught, same, stable, record, findChrome, openChrome, STATE, ASSETS, agreed, FAIL, SIZES, SCREENS } from '../scripts/front-end-check.mjs';
+import { PART_APPS, PART_CLASSES, partCopies, plants, plantsCounted, parts, readApp, clickable, compare, plantsCaught, same, needsFetch, stable, record, findChrome, openChrome, STATE, ASSETS, agreed, FAIL, SIZES, SCREENS } from '../scripts/front-end-check.mjs';
 
 const model = () => ({ sizes: {
   desktop: { home: { controls: [{ k: 'button|go|Go#0', x: 10, y: 10, w: 80, h: 30 }, { k: 'a||Docs#0', x: 100, y: 10, w: 50, h: 30 }], actions: { 'key ?': { changed: true }, 'key Escape': { changed: false }, 'click button|go|Go#0': { changed: true } } } },
@@ -134,7 +134,7 @@ test('the recorded page has its clock stopped and its animations off', { skip: !
 
 test('two recordings of the real page in Chrome read the same, and a planted bad case is counted in the real model', { skip: !findChrome() && 'no Chrome here', timeout: 240000 }, async () => {
   const opts = { sizes: { desktop: SIZES.desktop }, screens: { home: SCREENS.home, outcome: SCREENS.outcome }, keys: ['?'], clicks: 2 };
-  const a = await record(opts), b = await record(opts);
+  const [a, b] = await Promise.all([record(opts), record(opts)]); // side by side: each in its own Chrome
   const cells = Object.values(a.sizes.desktop);
   assert.ok(cells.every(c => c.controls.length > 3), 'the page draws its controls');
   assert.equal(compare(a, b).count, 0, compare(a, b).first.join('; '));
@@ -213,4 +213,14 @@ test('parts: prints 999, never 0, when an app cannot be read or a planted copy i
   assert.equal(parts(() => { throw new Error('unreadable'); }), FAIL);
   assert.equal(parts(read, { count: () => ({ count: 0, first: [] }) }), FAIL, 'a counter that misses the planted copies');
   assert.equal(parts(app => files(app).filter(f => f.path !== app.home)), FAIL, 'no parts file');
+});
+
+test('same fetches first when the saved result is missing, unreadable or over an hour old', () => {
+  const d = mkdtempSync(join(tmpdir(), 'fe-fetch-')), f = join(d, 'r.json'), now = Date.now();
+  try {
+    assert.equal(needsFetch(f, now), true, 'missing');
+    writeFileSync(f, 'not json'); assert.equal(needsFetch(f, now), true, 'unreadable');
+    writeFileSync(f, JSON.stringify({ at: now - 36e5 - 1000 })); assert.equal(needsFetch(f, now), true, 'old');
+    writeFileSync(f, JSON.stringify({ at: now - 60e3 })); assert.equal(needsFetch(f, now), false, 'fresh');
+  } finally { rmSync(d, { recursive: true, force: true }); }
 });

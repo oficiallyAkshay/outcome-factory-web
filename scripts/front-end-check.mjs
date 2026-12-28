@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // The front-end check: does the page look and act the same as it did when it was recorded?
 //   node scripts/front-end-check.mjs same [result.json]      prints ONE number: the differences counted, and nothing else
+//   node scripts/front-end-check.mjs same --pair [before.json after.json]   prints ONE number: the differences between one fixed pair of recordings (the screens before this
+//                                                           outcome's first change and at its last merge, kept as the release front-end-pair), never the newest result of main
 //   node scripts/front-end-check.mjs parts                  prints ONE number: the second copies of a button, card, row, dialog or badge in the page and the Mac app
 //                                                           (reads the sources, under a second); 999 when it cannot read an app or a planted restyled copy of any part is not counted
 //   node scripts/front-end-check.mjs audit [result.json]     prints ONE number: the files-and-topics of the structure audit that hold a finding
@@ -70,6 +72,11 @@ export function plantsCaught(model, count = compare) {
 }
 
 // What `same` prints. A result is { at, count, first, model }; the number is its count, or FAIL.
+// True when `same` should bring the newest result first: the saved file is missing, unreadable or over an hour old.
+export function needsFetch(file, now = Date.now()) {
+  try { const r = JSON.parse(readFileSync(file, 'utf8')); return !(now - r.at <= MAX_AGE && r.at - now <= 6e4); } catch { return true; }
+}
+
 export function same(resultText, { now = Date.now(), count = compare } = {}) {
   try {
     const r = JSON.parse(resultText);
@@ -139,6 +146,23 @@ export function parts(read, { count = partCopies, apps = PART_APPS } = {}) {
 export function readApp(app, root = fileURLToPath(new URL('../', import.meta.url))) {
   const out = [], walk = d => { for (const e of readdirSync(join(root, d), { withFileTypes: true })) { const p = `${d}/${e.name}`; if (e.isDirectory()) walk(p); else if (/\.(m?js|css)$/.test(e.name)) out.push({ path: p, text: readFileSync(join(root, p), 'utf8') }); } };
   walk(app.dir); return out;
+}
+
+// ---- the fixed pair: this outcome's own screens, not the merges of other outcomes ----
+// The release `front-end-pair` keeps two recordings (model.json files of the record step): before.json is the page just before the shared-parts merge
+// and after.json the page at it. `gh` finds the repository from GH_REPO (a fresh copy of main has no git folder to read it from). `same --pair` counts their differences, so a later merge of another outcome never moves the number.
+export const PAIR = { release: 'front-end-pair', files: ['before.json', 'after.json'] };
+export function samePair(beforeText, afterText, { count = compare } = {}) {
+  try {
+    const a = JSON.parse(beforeText), b = JSON.parse(afterText);
+    const drawn = m => Object.values(m?.sizes ?? {}).reduce((n, s) => n + Object.keys(s).length, 0);
+    if (!drawn(a) || !drawn(b) || !plantsCaught(b, count)) return FAIL;
+    return count(a, b).count;
+  } catch { return FAIL; }
+}
+function fetchPair(dir) { // the two recordings of the release, into a folder
+  execFileSync('gh', ['release', 'download', PAIR.release, ...PAIR.files.flatMap(f => ['-p', f]), '-D', dir, '--clobber'], { stdio: ['ignore', 'ignore', 'inherit'] });
+  return PAIR.files.map(f => join(dir, f));
 }
 
 export const resultPath = (env = process.env) => join(env.OF_HOME || join(homedir(), '.outcome-factory'), 'front-end-result.json');
@@ -272,12 +296,38 @@ export async function record({ sizes = SIZES, screens = SCREENS, keys = KEYS, cl
   return model;
 }
 
+function fetchResult(to) { // newest green run of the workflow, its result artifact, into the place `same` reads
+  const tmp = mkdtempSync(join(tmpdir(), 'front-end-result-'));
+  try {
+    const id = execFileSync('gh', ['run', 'list', '--workflow', 'front-end.yml', '--branch', 'main', '--status', 'success', '--limit', '1', '--json', 'databaseId', '-q', '.[0].databaseId'], { encoding: 'utf8' }).trim();
+    if (!id) throw new Error('no finished run yet');
+    execFileSync('gh', ['run', 'download', id, '-n', 'front-end-result', '-D', tmp], { stdio: ['ignore', 'ignore', 'inherit'] });
+    mkdirSync(dirname(to), { recursive: true }); writeFileSync(to, readFileSync(join(tmp, 'result.json')));
+    console.error(`saved run ${id} to ${to}`);
+  } finally { rmSync(tmp, { recursive: true, force: true }); }
+}
+
 async function main(argv) {
   const [part, ...rest] = argv;
+  if (part === 'same' && rest[0] === '--pair') { // the fixed pair: two named files, else the release's
+    const stop = setTimeout(() => { process.stdout.write(`${FAIL}\n`); process.exit(0); }, 55e3);
+    let out = FAIL, tmp;
+    try {
+      let files = rest.slice(1, 3);
+      if (files.length < 2) { tmp = mkdtempSync(join(tmpdir(), 'front-end-pair-')); files = fetchPair(tmp); }
+      out = samePair(readFileSync(files[0], 'utf8'), readFileSync(files[1], 'utf8'));
+    } catch { /* unreadable: FAIL */ }
+    if (tmp) rmSync(tmp, { recursive: true, force: true });
+    clearTimeout(stop); process.stdout.write(`${out}\n`); return;
+  }
   if (part === 'same') { // one number and nothing else, in under a minute, whatever goes wrong
     const stop = setTimeout(() => { process.stdout.write(`${FAIL}\n`); process.exit(0); }, 55e3);
     let out = FAIL;
-    try { out = same(readFileSync(rest[0] || resultPath(), 'utf8')); } catch { /* unreadable: FAIL */ }
+    try {
+      const file = rest[0] || resultPath();
+      if (!rest[0] && needsFetch(file)) { try { fetchResult(file); } catch { /* no fetch: the read below gives FAIL */ } }
+      out = same(readFileSync(file, 'utf8'));
+    } catch { /* unreadable: FAIL */ }
     clearTimeout(stop); process.stdout.write(`${out}\n`); return;
   }
   if (part === 'parts') { // one number and nothing else, in under a minute, whatever goes wrong
@@ -311,14 +361,7 @@ async function main(argv) {
     console.log(`${new Date().toISOString()} recorded ${Object.values(model.sizes).reduce((a, s) => a + Object.keys(s).length, 0)} screens, ${count} differences${first.length ? `: ${first.join('; ')}` : ''}`);
     return;
   }
-  if (part === 'fetch') { // newest green run of the workflow, its result artifact, into the place `same` reads
-    const to = resultPath(), tmp = mkdtempSync(join(tmpdir(), 'front-end-result-'));
-    const id = execFileSync('gh', ['run', 'list', '--workflow', 'front-end.yml', '--branch', 'main', '--status', 'success', '--limit', '1', '--json', 'databaseId', '-q', '.[0].databaseId'], { encoding: 'utf8' }).trim();
-    if (!id) throw new Error('no finished run yet');
-    execFileSync('gh', ['run', 'download', id, '-n', 'front-end-result', '-D', tmp], { stdio: 'inherit' });
-    mkdirSync(dirname(to), { recursive: true }); writeFileSync(to, readFileSync(join(tmp, 'result.json'))); rmSync(tmp, { recursive: true, force: true });
-    console.log(`saved run ${id} to ${to}`); return;
-  }
+  if (part === 'fetch') { fetchResult(resultPath()); return; }
   console.error('usage: front-end-check.mjs same [result.json] | parts | audit [result.json] | record <dir> [--baseline model.json] | fetch'); process.exit(2);
 }
 

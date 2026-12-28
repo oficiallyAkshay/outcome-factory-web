@@ -34,34 +34,51 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 export const dateWord = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s ?? '')); return m ? `${MONTHS[+m[2] - 1]} ${+m[3]}, ${m[1]}` : String(s ?? ''); };
 export const weekdayDay = at => { const d = new Date(at); return `${d.toLocaleDateString('en-US', { weekday: 'short' })} ${d.getDate()}`; };
 
-// "Just now", "5 min ago", "3 h ago", "2 days ago".
-export function ago(ms) {
-  if (ms < 0 || !Number.isFinite(ms)) return '–';
-  const s = Math.round(ms / 1000);
-  if (s < 45) return 'Just now';
-  const m = Math.round(s / 60);
-  if (m < 60) return `${m} min ago`;
-  const h = Math.round(m / 60);
-  if (h < 36) return `${h} h ago`;
-  const d = Math.round(h / 24);
-  return d === 1 ? '1 day ago' : `${d} days ago`;
-}
+// "Just now", "5 min ago", "3 h ago", "2 days ago": the 'ago' form of duration().
+export const ago = ms => duration(ms, 'ago');
 
-// "40 s", "12 min", "1 h 5 min".
-export function dur(ms) {
-  if (!Number.isFinite(ms) || ms < 0) return '–';
+// The one duration formatter. The form picks the words; the number is the same milliseconds in every form.
+//   clock: "40 s", "12 min", "1 h 5 min"     days: "9 days 4 h", "2 days", "5 h 10 min"
+//   short: "41s", "32m", "3h", "2d"          hours: "40 min", "3 h" (rounded; for sums of agent hours), tenths: "2.5 h"
+//   ago: "Just now", "5 min ago", "2 days ago"   timer: "1:05", "1:02:09"   left: "Under a minute", "About 5 h", "About 2 days"
+// A length that is not a number gives "–" ("" in the days form, so a caller can leave it out).
+export function duration(ms, form = 'clock') {
+  const bad = !Number.isFinite(ms) || ms < 0;
+  if (form === 'timer') { const sec = Math.max(0, Math.round(ms / 1000)), h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, r = sec % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}` : `${m}:${String(r).padStart(2, '0')}`; }
+  if (form === 'left') {
+    if (!Number.isFinite(ms) || ms <= 0) return 'Under a minute';
+    const h = ms / 36e5;
+    if (h < 1) return `About ${Math.max(1, Math.round(ms / 6e4))} min`;
+    if (h < 20) return `About ${Math.round(h)} h`;
+    return `About ${plural(Math.round(h / 24) || 1, 'day')}`;
+  }
+  if (form === 'ago') {
+    if (bad) return '–';
+    const s = Math.round(ms / 1000);
+    if (s < 45) return 'Just now';
+    const m = Math.round(s / 60);
+    if (m < 60) return `${m} min ago`;
+    const h = Math.round(m / 60);
+    return h < 36 ? `${h} h ago` : `${plural(Math.round(h / 24), 'day')} ago`;
+  }
+  if (form === 'tenths') return bad ? '–' : `${(ms / 36e5).toFixed(1)} h`;
+  if (form === 'short') { const s = Math.max(0, Math.round(ms / 1000)), m = Math.round(s / 60); return s < 60 ? `${s}s` : m <= 90 ? `${m}m` : m < 2880 ? `${Math.round(m / 60)}h` : `${Math.round(m / 1440)}d`; }
+  if (form === 'days') {
+    if (bad) return '';
+    const min = Math.round(ms / 6e4), h = Math.floor(min / 60), d = Math.floor(h / 24);
+    if (d) return `${plural(d, 'day')}${h % 24 ? ` ${h % 24} h` : ''}`;
+    return h ? `${h} h${min % 60 ? ` ${min % 60} min` : ''}` : `${min} min`;
+  }
+  if (bad) return '–';
+  if (form === 'hours') return ms < 59.5 * 6e4 ? `${Math.round(ms / 6e4)} min` : `${Math.round(ms / 36e5)} h`;
   const s = Math.round(ms / 1000);
   if (s < 60) return `${s} s`;
   const m = Math.floor(s / 60);
-  if (m < 60) return `${m} min`;
-  return `${Math.floor(m / 60)} h ${m % 60} min`;
+  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
 }
 
 // A running cell's timer: "1:05", "1:02:09".
-export function counter(ms) {
-  const sec = Math.max(0, Math.round(ms / 1000)), h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, s = sec % 60;
-  return h ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
-}
+export const counter = ms => duration(ms, 'timer');
 
 // A clock time for a moment: "4:30 PM" the same day as now, "Thu 2 PM" on another day. In the reader's own zone.
 export function doneAbout(t, now) {
@@ -73,23 +90,14 @@ export function doneAbout(t, now) {
 // A bare time today, "Yesterday 3:05 PM", or the weekday: "Mon 3:05 PM".
 export const when = (at, now) => { const d = dayLabel(at, now); return d === 'Today' ? clock(at) : `${d === 'Yesterday' ? 'Yesterday' : d.split(',')[0].slice(0, 3)} ${clock(at)}`; };
 
-// A length of time in its shortest words, the step panel's one way: 41s, 32m, 3h, 2d.
-export const short = ms => { const s = Math.max(0, Math.round(ms / 1000)), m = Math.round(s / 60); return s < 60 ? `${s}s` : m <= 90 ? `${m}m` : m < 2880 ? `${Math.round(m / 60)}h` : `${Math.round(m / 1440)}d`; };
-
 // The greeting: the part of the day on the reader's own clock.
 export const greeting = now => {
   const h = new Date(now).getHours();
   return h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
 };
 
-export function eta(ms) {
-  if (!Number.isFinite(ms) || ms <= 0) return 'Under a minute';
-  const h = ms / 36e5;
-  if (h < 1) return `About ${Math.max(1, Math.round(ms / 6e4))} min`;
-  if (h < 20) return `About ${Math.round(h)} h`;
-  const d = Math.round(h / 24) || 1;
-  return `About ${d} day${d > 1 ? 's' : ''}`;
-}
+// How long is left: "About 5 h".
+export const eta = ms => duration(ms, 'left');
 
 // A ticket's stage and a run's state in the one word the page uses for each.
 // Titles that share a long start or end say it once: the shared words go, the rest stays. Only for three titles or more, only on whole words, and never so far that a title goes empty.

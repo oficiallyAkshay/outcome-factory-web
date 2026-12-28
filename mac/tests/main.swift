@@ -18,6 +18,20 @@ func Q(_ t: String, _ r: Int, at: Double = ms) -> Question { Question(ticket: t,
 
 // The bundled telemetry allowlist (mac/test.sh passes its path): every event below is checked against it.
 let allowPath = CommandLine.arguments.dropFirst().first ?? "telemetry-allowlist.json"
+do { // the vectors the page also answers (tests/vectors/rules.json)
+  let vp = CommandLine.arguments.dropFirst(2).first ?? "../tests/vectors/rules.json"
+  if let d = FileManager.default.contents(atPath: vp), let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any] {
+    for c in j["doneHeading"] as? [[String: Any]] ?? [] { eq(Rules.isDoneHeading(c["line"] as! String), c["heading"] as! Bool, "heading vector \(c["line"]!)") }
+    for c in j["intentOpen"] as? [[String: Any]] ?? [] { eq(Rules.isOpen(c["intent"] as? String), c["open"] as! Bool, "intent vector \(c["intent"]!)") }
+    for c in j["waitingQuestions"] as? [[String: Any]] ?? [] { // the waiting-questions list, read the way an engine without the questions route is
+      let name = c["name"] as! String
+      let r = await OpenQuestions.read(waiting: [T("V-1", c["stage"] as! String)], routeMissing: true) { _ in (["entries": c["entries"] as Any] as [String: Any], 200) }
+      let want = c["open"] as? [String: Any]
+      eq(r.questions.count, want == nil ? 0 : 1, "waiting vector \(name): count")
+      if let w = want, let q = r.questions.first { eq(q.round, w["round"] as! Int, "waiting vector \(name): round"); eq(q.text, w["text"] as! String, "waiting vector \(name): text") }
+    }
+  } else { check(false, "vector file not readable at \(vp)") }
+}
 guard let L0 = Allowlist(data: FileManager.default.contents(atPath: allowPath)) else { print("FAIL: no telemetry allowlist at \(allowPath)"); exit(1) }
 // As the app reads it: the given list (the engine's, when there is one), with the events only the app's own copy has.
 let L = L0.adding(Allowlist(data: FileManager.default.contents(atPath: "telemetry-allowlist.json")))
@@ -212,6 +226,46 @@ do {
   let again = Reads()
   _ = await OpenQuestions.read(waiting: [T("W-1", "waiting")], routeMissing: true) { p in await again.add(p); return (nil, 200) }
   eq(await again.paths, ["api/tickets/W-1"], "a missing route is not asked again")
+}
+
+// ---- The tick's reads: the day's runs only for the usage report ----
+do {
+  let nowD = Date(), nowMs = nowD.timeIntervalSince1970 * 1000
+  // A fake engine with 11,000 runs in the last 24 hours, newest first, a fifth of them failed and the rest done.
+  var day: [[String: Any]] = []
+  for i in 0..<11_000 {
+    let started: Double = nowMs - Double(i) * 1000
+    day.append(["id": "r\(i)", "state": i % 5 == 0 ? "failed" : "done", "started": started, "ended": started + 500])
+  }
+  func engine(_ log: Reads) -> (String) async -> (Any?, Int) {
+    { p in
+      await log.add(p)
+      if p == "api/stats" { return (["slots": ["used": 0, "total": 2]] as [String: Any], 200) }
+      if p == "api/config" { return (["paused": false] as [String: Any], 200) }
+      if p.hasPrefix("api/runs?limit=200&offset=") {
+        let off = Int(p.split(separator: "=").last ?? "0") ?? 0
+        return (Array(day.dropFirst(off).prefix(200)), 200)
+      }
+      return (nil, 404)
+    }
+  }
+  // A held board (no ticket read) and no waiting ticket (no question read): an idle tick is at most 4 reads, and it takes no run page.
+  let idle = Reads()
+  let quiet = await TickReads.read(wantRuns: false, now: nowD, get: engine(idle))
+  let qq = await OpenQuestions.read(waiting: [T("D-1", "done")], routeMissing: false, get: engine(idle))
+  let idlePaths = await idle.paths
+  check(idlePaths.count <= 4, "an idle tick makes at most 4 reads (made \(idlePaths.count))")
+  check(!idlePaths.contains { $0.hasPrefix("api/runs") }, "an idle tick reads no run page")
+  check(quiet.runs == nil && qq.questions.isEmpty, "an idle tick holds no runs")
+  // The report is due: the same engine gives the runs, and the report counts them as before.
+  let due = Reads()
+  let full = await TickReads.read(wantRuns: true, now: nowD, get: engine(due))
+  eq(full.runs?.count, 4_000, "the due read takes the pages it always took: 20 of 200")
+  var snap = Snapshot(up: true); snap.runs = Parse.runs(full.runs); snap.runsRead = true
+  let p = Metrics.payload(snap, installId: "i", appVersion: "0.3.0", osVersion: "15.1", now: nowD)
+  let r24 = p["runs_24h"] as? [String: Any]
+  eq(r24?["total"] as? Int, 4_000, "the report's runs_24h total is what its own read gave")
+  eq((r24?["by_state"] as? [String: Int]) ?? [:], ["failed": 800, "done": 3_200], "the report's by_state counts")
 }
 
 // ---- Metrics ----

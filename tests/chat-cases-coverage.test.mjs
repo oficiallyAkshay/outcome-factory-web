@@ -36,3 +36,11 @@ test('[coverage] the result file never counts a skip as a pass, nor a retried pa
   assert.deepEqual([r.pass, r.fail, r.skipped], [1, 0, 1]);
   assert.equal(r.rows.find(x => x.place === 'webkit').result, 'skipped');
 });
+
+test('[coverage] the runner reads a test line by its key and a retried pass stays a fail', async () => {
+  const { readTap, outcomesOf } = await import('../scripts/chat-run.mjs');
+  const tap = 'ok 1 - [flow.answer] a\nnot ok 2 - [state.never] b\nok 3 - [flow.keys] c # SKIP\nok 4 - no key here';
+  assert.deepEqual(readTap(tap), [{ key: 'flow.answer', attempt: 'pass' }, { key: 'state.never', attempt: 'fail' }, { key: 'flow.keys', attempt: 'skip' }]);
+  const o = outcomesOf([[{ key: 'k', attempt: 'fail' }], [{ key: 'k', attempt: 'pass' }]]);
+  assert.equal(verdict(o[0].attempts), 'fail');
+});

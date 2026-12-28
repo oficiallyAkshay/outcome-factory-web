@@ -4,8 +4,10 @@
 
 // Slot hours a finished ticket took: the time its agent steps ran, all its runs added, each step cut at 2 h so a step that only
 // waited does not count as work. Measured on a live board over 7 days.
+import { waitIds } from './rules.js';
 import { lineProof } from './proof-time.js';
 import { duration } from './words.js';
+import { engineTime, localClock } from './local-time.js';
 export const HOURS = { build: 0.34, review: 0.23 };
 const WORK = new Set(Object.keys(HOURS));
 
@@ -50,10 +52,10 @@ export function turnWait(t, clock) {
 // What the card says of a wait for a turn: a short wait in its own words, a long one as a problem with its cause.
 export function turnWords(t, clock) {
   if (!t?.wait) return null; // no wait: the clock is not read
-  const w = turnWait(t, clock ?? Date.now());
+  const now = clock ?? Date.now(), w = turnWait(t, now);
   if (!w) return null;
-  const hhmm = new Date(w.at).toISOString().slice(11, 16), len = w.length != null ? ` (${duration(w.length * 36e5, 'hours')} wait)` : '';
-  return w.long ? `waits too long for its turn, until ${hhmm} UTC${len}${w.cause ? `: ${w.cause}` : ''}` : `waits for its turn at ${hhmm} UTC${len}`;
+  const at = localClock(w.at, new Date(now)), len = w.length != null ? ` (${duration(w.length * 36e5, 'hours')} wait)` : '';
+  return w.long ? `waits too long for its turn, until ${at}${len}${w.cause ? `: ${w.cause}` : ''}` : `waits for its turn at ${at}${len}`;
 }
 export function holdNow(t, clock, turn) {
   if (t.stage === 'running') return {};
@@ -61,10 +63,11 @@ export function holdNow(t, clock, turn) {
   if (w) return w.long ? { from: w.from, turn: true, problem: w.cause ?? 'a long wait for its turn' } : { from: w.from, turn: true };
   const e = String((typeof t.explain === 'object' ? t.explain?.text : t.explain) ?? '');
   if (/^held: the stop sign/.test(e)) return { sign: true };
-  const day = /(\d{4}-\d\d-\d\d) (\d\d:\d\d) UTC/.exec(e);
-  if (/^Watching until/.test(e) && day) { const from = Math.max(0, (Date.parse(`${day[1]}T${day[2]}Z`) - clock) / 36e5); return from > 168 ? { far: true } : { from }; } // a watch past a week is no work of this plan
-  const time = /(?:next try is at|looks again at) (\d\d):(\d\d) UTC/.exec(e);
-  if (time) { const d = new Date(clock); d.setUTCHours(+time[1], +time[2], 0, 0); const h = (d - clock) / 36e5; return { from: h < -12 ? h + 24 : Math.max(0, h) }; }
+  // No field of the row gives these times, so they are read from the words (engineTime reads the old and the new form).
+  const till = engineTime(e, '^Watching until ', clock);
+  if (till != null) { const from = Math.max(0, (till - clock) / 36e5); return from > 168 ? { far: true } : { from }; } // a watch past a week is no work of this plan
+  const next = engineTime(e, '(?:next try is at|looks again at) ', clock);
+  if (next != null) return { from: Math.max(0, (next - clock) / 36e5) };
   return /only on this machine|free slot on this machine/.test(e) ? { from: turn } : {};
 }
 // The scheduler's order, for the page's own play: what runs now holds its slot, then urgent work and all it needs, then the outcome's turn.
@@ -88,7 +91,7 @@ export function homePlan(filed, { asking = new Set(), lanes = [], total = 1, now
   const outcome = t => !t.parent && ((t.lines?.length ?? 0) > 0 || kids.has(t.id));
   const work = tickets.filter(t => !shut(t) && t.intent === 'open' && WORK.has(t.job) && lane.has(t.lane) && (!outcome(t) || known(kidsOf(t.id)).length));
   // What a ticket waits on: its open blockers; an outcome is closed when its own tickets are.
-  const own = t => (t.blockers ?? []).filter(b => !(t.closedBlockers ?? []).includes(b) && !shut(byId.get(b)));
+  const own = t => waitIds(t).filter(b => !(t.closedBlockers ?? []).includes(b) && !shut(byId.get(b)));
   // A ticket also waits on what its outcome waits on.
   const waited = new Map(), waits = t => waited.get(t.id) ?? waited.set(t.id, [...new Set([...own(t), ...(t.parent && byId.has(t.parent) ? own(byId.get(t.parent)) : [])])].filter(b => b !== t.id && b !== t.parent)).get(t.id);
   const proofs = new Map(); // outcome → the soonest each unmet line's proof can be met

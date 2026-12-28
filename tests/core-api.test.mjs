@@ -92,6 +92,8 @@ test('the token goes in the header of a call and in the stream address, and is l
 test('errors read one way: "Could not <verb>: <reason>."; a 401 says a token is needed', () => {
   assert.equal(fail('save', new Error('web is in lane A.')), 'Could not save: web is in lane A.');
   assert.equal(writeErr(Object.assign(new Error('x'), { status: 401 })), 'Could not send: Outcome Factory needs a token for writes.');
+  assert.equal(writeErr(Object.assign(new Error('only the owner answers a question: this token opens no owner route'), { status: 401, code: 'owner_only' })),
+    'Could not send: only the owner answers a question: this token opens no owner route.');
   assert.equal(writeErr(new Error('down')), 'Could not send: down.');
 });
 

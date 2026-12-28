@@ -257,6 +257,9 @@ export async function record({ sizes = SIZES, screens = SCREENS, keys = KEYS, cl
     }).listen(0, '127.0.0.1', () => ok(s));
   });
   const b = await openChrome(chrome), model = { sizes: {} };
+  // Each new document starts with empty storage: a pick kept from an earlier screen would make a later click do nothing, so a
+  // screen would read differently by what was recorded before it, and the shards would not join into one recording's model.
+  await b.s('Page.addScriptToEvaluateOnNewDocument', { source: 'try { localStorage.clear(); sessionStorage.clear(); } catch {}' });
   const url = hash => `http://127.0.0.1:${srv.address().port}/index.html?demo${hash}`;
   const load = async hash => { // a fresh page each time, so no action leaves anything behind for the next
     await b.s('Page.navigate', { url: 'about:blank' });

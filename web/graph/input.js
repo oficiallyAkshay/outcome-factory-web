@@ -14,7 +14,6 @@ import { DOUBLE_CLICK_MS } from '../core/timing.js';
 import { graphState, apply, zoomView, edgePan } from './camera.js';
 import { snap8, canLink, curveD, freeSpot } from './layout.js';
 import { SIGN_ROOM } from '../model/signs.js';
-import { did } from '../core/did.js';
 
 // A press that travels less than this is a click, not a pan: a trackpad press moves a few pixels.
 const CLICK_SLOP = 6;
@@ -321,7 +320,7 @@ function boxSelect(box, c, e) {
     const hit = [...c.pos].filter(([k, p]) => { const z = c.size.get(k), h = (z?.h ?? 0) + (held && box._room?.id === k ? box._room.dy : 0); return c.els.has(k) && z && p.x < r.x + r.w && r.x < p.x + z.w && p.y < r.y + r.h && r.y < p.y + h; }).map(([k]) => k); // the held card with its open lines
     box._sel = new Set([...keep, ...hit]); markSel(box);
   };
-  const up = () => { box.removeEventListener('pointermove', move); box.removeEventListener('pointerup', up); box.classList.remove('selecting'); rect?.remove(); held?.classList.remove('roomopen'); shutRoom(box); if (box._sel?.size) did('select'); };
+  const up = () => { box.removeEventListener('pointermove', move); box.removeEventListener('pointerup', up); box.classList.remove('selecting'); rect?.remove(); held?.classList.remove('roomopen'); shutRoom(box); };
   box.addEventListener('pointermove', move); box.addEventListener('pointerup', up);
 }
 // Each selected card follows the pointer by the same step, snapped to 8px, so the group keeps its shape; its lines follow.

@@ -313,7 +313,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     Settings.register()
     Usage.syncConsent() // the consent file the engine reads: usage sharing on or off, and the one install id
     Usage.track("app_opened")
-    AppFaults.sent = { [weak self] in self?.js("window.of?.faultSent()") } // a walkthrough step waits for Send report
     AppFaults.start() // the last launch's crash, if any, then the watchdog
     NSApp.appearance = NSAppearance(named: .darkAqua)
 

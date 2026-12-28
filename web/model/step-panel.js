@@ -4,6 +4,7 @@
 // fields (waitsOn, baseline, stalled, goalDate, kind, items, phase, pick) gives the same panel from what it does send.
 import { plural, cap, duration } from './words.js';
 import { toEastern } from './proof-edit.js';
+import { engineTime } from './local-time.js';
 
 const MS = { minutes: 6e4, hours: 36e5, days: 864e5 };
 const PASS = { '=': (a, b) => a === b, '!=': (a, b) => a !== b, '<': (a, b) => a < b, '<=': (a, b) => a <= b, '>': (a, b) => a > b, '>=': (a, b) => a >= b };
@@ -126,12 +127,12 @@ function pointsOf(t, checks, cells) {
     return { t: x.made, v: Number(x.value), ok, kind: ok ? 'ok' : fixing ? 'wait' : 'miss', ...(x.manual ? { manual: true } : {}) };
   });
 }
-// The time the engine says the count has held since (its reason, UTC to the minute). A counted miss at or after it means the reason
+// The time the engine says the count has held since (read from its reason: no field gives it). A counted miss at or after it means the reason
 // is out of date: then none.
 function heldSince(sp, card, checks) {
-  const m = sp.window && /^held since (\d{4}-\d\d-\d\d) (\d\d:\d\d)/.exec(card.reason ?? '');
-  if (!m) return null;
-  const at = Date.parse(`${m[1]}T${m[2]}Z`);
+  // A year the words leave out is the year of the newest check-in.
+  const at = sp.window ? engineTime(card.reason, '^held since ', checks.at(-1)?.made) : null;
+  if (at == null) return null;
   return checks.some(x => x.kind === 'value' && x.counts !== false && x.made >= at && !meets(sp.target, x.value)) ? null : at;
 }
 // The list read sends only the newest check-ins. A count held since before the oldest counted one shown, with every counted one

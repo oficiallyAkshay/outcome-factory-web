@@ -90,3 +90,10 @@ test('card, rail, graph and plan show the same look and the same words for the s
     assert.ok(plain(b.row('W-1')).includes(words), `row: ${form}`);
   }
 });
+
+test('a merged pull request that the engine has still to finish is no merge wait: the still waiting look', () => {
+  const words = 'pull request merged, waiting for the engine to finish it';
+  const b = board(words);
+  assert.equal(b.card.lines[0].cells.find(c => c.id === 'W-1').c, 'p');
+  assert.match(plain(b.tip('W-1')), /Waiting .*Pull request merged, waiting for the engine to finish it/i);
+});

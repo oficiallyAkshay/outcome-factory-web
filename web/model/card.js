@@ -5,7 +5,7 @@ import { waitIds } from './rules.js';
 import { FILED_SHOW_MS } from '../core/timing.js';
 import { cellOf, holderOf, cellWord, noCtx, forYou, onMerge, STAGE_WORD } from './cells.js';
 import { cap } from './words.js';
-import { plain, bareTitle, namedTickets, proofNow } from './outcomes.js';
+import { plain, bareTitle, namedTickets, proofNow, finalReview } from './outcomes.js';
 import { deepKids, outcomesBelow } from './tree.js';
 import { isCancelled } from './tickets.js';
 
@@ -286,6 +286,6 @@ export function cardModel(o, outById = {}, { place = {}, depth = 0, ctx = noCtx(
     const rest = live(o.kids).filter(k => !used.has(k.id));
     if (rest.length) lines.push({ text: o.lines.length ? 'Not tied to a line' : 'Tickets', met: false, cells: rest.map(cell), loose: true });
   }
-  return { id: o.id, ...(urgent ? { urgent } : {}), title: cap(bareTitle(o.title)), done: o.reached && !o.ongoing, finalWait: !!o.finalWait && !o.ongoing, doneAt: o.reached ? (o.updated || null) : null,
+  return { id: o.id, ...(urgent ? { urgent } : {}), title: cap(bareTitle(o.title)), done: o.reached && !o.ongoing, finalWait: !!o.finalWait && !o.ongoing, finalReview: o.finalWait && !o.ongoing ? finalReview(head.explain, reviews.find(r => r.id === head.id)?.since) : null, doneAt: o.reached ? (o.updated || null) : null,
     fy: forYou(head.synthetic ? null : head, ctx), asks, askId: all.find(k => asks_(k, ctx))?.id ?? heads[0]?.id ?? null, stopped, running, ci, proof, proofWait, outside, review: lineNow, lines, ...(byN ? { byN } : {}), kids, reviews: [...reviews, ...readings], held: !!o.held, signed: !!head.signed, holdsWork: !!head.holdsWork, filed: filed.length, justFiled };
 }

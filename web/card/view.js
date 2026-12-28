@@ -3,7 +3,6 @@
 import { makeHash } from '../model/route.js';
 import { headWord, CELL_WORD, STAGE_WORD } from '../model/cells.js';
 import { esc } from '../ui/html.js';
-import { FINAL_WAIT } from '../model/outcomes.js';
 import { cellHtml } from '../ui/cells.js';
 import { rel } from '../ui/time.js';
 import { plural } from '../model/words.js';
@@ -118,6 +117,9 @@ function kidHtml(k, i, parent, now) {
 // The line under a title while lines wait for proof: the count, the ones not met in red when there are any, the next check in the reader's own time zone.
 const ET_AT = { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' };
 const proofWaitHtml = p => (p ? `<div class="oc-pw">${p.n} of ${p.of} lines ${p.n === 1 ? 'waits' : 'wait'} for proof${p.bad ? ` · <b>${p.bad} not met</b>` : ''}${p.next ? ` · next check ${new Date(p.next).toLocaleString('en-US', ET_AT)}` : ''}</div>` : '');
+// The same line once every line is met: when the final review started or is set to run, what holds it, or that it is next.
+const at = t => new Date(t).toLocaleString('en-US', ET_AT);
+const finalReviewHtml = f => (f ? `<div class="oc-pw">Final review ${f.state === 'running' ? (f.at ? `started ${at(f.at)}` : 'runs now') : f.state === 'set' ? `set for ${at(f.at)}` : f.state === 'held' ? `on hold: ${esc(f.why)}` : 'is next'}</div>` : '');
 // One line a ticket of another outcome that this card's tickets wait on: its id opens it; "Waits for your answer" when it has an open question.
 const outsideHtml = os => (os?.length ? os.map(w => `<div class="oc-out">Waits on <a href="${makeHash({ view: 'ticket', ticket: w.id })}" data-oc-go data-tk="${esc(w.id)}">${esc(w.id)}</a> ${esc(w.title)}${w.asks ? ' · <b>Waits for your answer</b>' : ''}</div>`).join('') : '');
 // The review's border spinner (the graph card study): an SVG rect traced by a dash, so it moves at one speed along every edge and corner.
@@ -132,7 +134,7 @@ export function cardHtml(m, now = null) { // now is unused: a time is a span the
   if (m.asks) bs.push(`<a class="oc-badge you" href="${makeHash({ view: 'ticket', ticket: m.askId ?? m.id })}" data-oc-go data-kid-id="${esc(m.id)}">${plural(m.asks, 'question')}</a>`);
   if (m.stopped) bs.push('<div class="oc-badge bad">A run failed</div>');
   if (m.review) bs.push(`<div class="oc-badge rev" tabindex="0"><canvas class="oc-anim" aria-hidden="true"></canvas><span>${esc(m.review)}</span>${m.reviews?.some(r => r.steps.length) ? `<div class="oc-tips" role="tooltip">${m.reviews.filter(r => r.steps.length).map(r => `<span class="oc-tip"><span class="m r"><span data-all="${esc(JSON.stringify(r.steps))}">${esc(r.steps[0])}</span></span></span>`).join('')}</div>` : ''}</div>`);
-  if (m.finalWait && !m.review) bs.push(`<div class="oc-badge paused">${esc(FINAL_WAIT)}</div>`);
+  if (m.finalWait && !m.review) bs.push(`<div class="oc-badge paused">All lines met</div>`);
   if (m.justFiled) bs.push(`<div class="oc-badge paused filed" data-until="${m.justFiled.until}">${esc(m.justFiled.text)}</div>`);
   const badge = bs.length ? `<div class="oc-badges">${bs.join('')}</div>` : '';
   const sign = m.signed ? `<button type="button" class="oc-sign${m.holdsWork ? ' holds' : ''}" data-act="opause:${esc(m.id)}:off" data-tip="Remove sign" aria-label="Remove the stop sign on ${esc(m.id)}">${signSvg()}<i aria-hidden="true"></i></button>` : '';
@@ -141,5 +143,5 @@ export function cardHtml(m, now = null) { // now is unused: a time is a span the
   const wl = wiresHtml(lines.map(l => l.cells)), wk = m.kids ? kidWires(m.kids) : '', wired = w => (w ? ' wired' : '');
   const rows = m.kids ? `<div class="oc-rows kids${wired(wk)}">${wk}${m.kids.map((k, i) => kidHtml(k, i, m.id, now)).join('')}</div>${lines.length ? `<div class="oc-rows oc-lines${lines.some(l => l.cells.some(c => c.c !== 'd')) ? ' due' : ''}${wired(wl)}">${linesHtml(lines, now, wl)}</div>` : ''}`
     : lines.length ? `<div class="oc-rows${wired(wl)}">${linesHtml(lines, now, wl)}</div>` : '';
-  return `<div class="oc${m.signed ? ' signed' : ''}${m.running ? ' run' : ''}${m.ci || m.proof ? ' ci' : ''}${m.kids ? ' holds' : ''}${badge ? ' has-badge' : ''}${m.review ? ' review' : ''}${m.urgent ? ' ug-urgent' : ''}" data-oc="${esc(m.id)}">${sign}${m.urgent ? urgentMarkHtml(m.urgent) : ''}${badge}<div class="oc-card">${m.review ? REVRING : ''}<div class="oc-hd"><div class="oc-id">${esc(m.id)}</div><div class="oc-tt">${esc(m.title)}</div>${proofWaitHtml(m.proofWait)}${outsideHtml(m.outside)}${FY(m.fy)}</div>${rows}</div></div>`;
+  return `<div class="oc${m.signed ? ' signed' : ''}${m.running ? ' run' : ''}${m.ci || m.proof ? ' ci' : ''}${m.kids ? ' holds' : ''}${badge ? ' has-badge' : ''}${m.review ? ' review' : ''}${m.urgent ? ' ug-urgent' : ''}" data-oc="${esc(m.id)}">${sign}${m.urgent ? urgentMarkHtml(m.urgent) : ''}${badge}<div class="oc-card">${m.review ? REVRING : ''}<div class="oc-hd"><div class="oc-id">${esc(m.id)}</div><div class="oc-tt">${esc(m.title)}</div>${proofWaitHtml(m.proofWait)}${finalReviewHtml(m.finalReview)}${outsideHtml(m.outside)}${FY(m.fy)}</div>${rows}</div></div>`;
 }

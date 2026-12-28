@@ -39,7 +39,7 @@ test('the card shows the words, no tick, no Reached, and no proof wait', () => {
   assert.equal(m.finalWait, true);
   assert.equal(m.proof, false);
   const html = cardHtml(m);
-  assert.ok(html.includes(WORDS));
+  assert.ok(html.includes('All lines met') && html.includes('Final review')); // the badge says the state, the line under the title the review
   assert.ok(!html.includes('Reached') && !html.includes('class="chk"'));
 });
 
@@ -62,4 +62,14 @@ test('a closed outcome in the rail and card says Reached with the tick', () => {
 test('Home counts it among the open outcomes, and a closed one not', () => {
   assert.equal(homeData([one(head())]).streams[0].open, 1);
   assert.equal(homeData([one(head({ stage: 'done' }))]).streams[0].open, 0);
+});
+
+test('the card says when the final review runs, or what holds it', () => {
+  const says = over => { const o = one(head({ stage: 'ready', ...over })); return cardHtml(cardModel(o, { W: o })); };
+  assert.ok(says({}).includes('Final review is next'));
+  assert.ok(says({ explain: 'held: O-2 waits out a fault' }).includes('Final review on hold: O-2 waits out a fault'));
+  assert.ok(says({ explain: 'waits for 1 open child ticket' }).includes('Final review on hold: waits for 1 open child ticket'));
+  assert.match(says({ explain: 'Watching until 2026-12-29 20:00 UTC' }), /Final review set for Dec (29|30)/);
+  assert.ok(says({ explain: 'running now' }).includes('Final review runs now'));
+  assert.ok(!says({ stage: 'done' }).includes('Final review'));
 });

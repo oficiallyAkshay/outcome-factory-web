@@ -514,7 +514,8 @@ html.rz-drag .gside { animation:none }
 .tb-cells:hover .tb-cells-pop, .tb-cells:focus .tb-cells-pop, .tb-cells:focus-within .tb-cells-pop { display:block }
 .tb-cells-m { color:var(--dim); margin-bottom:var(--s1) }
 .tb-cells-h { color:var(--text); margin:var(--s2) 0 var(--s1) } .tb-cells-h:first-child { margin-top:0 }
-.tb-cells-r { display:flex; align-items:baseline; gap:var(--s2); padding:var(--s1) 0 } .tb-cells-r span { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis } .tb-cells-r b { flex:none } .tb-cells-r b { font-weight:var(--w-med); color:var(--text); min-width:64px } .tb-cells-r.free span, .tb-cells-r.held span, .tb-cells-r.starting span { opacity:.7 }
+.tb-cells-r { display:flex; align-items:baseline; gap:var(--s2); padding:var(--s1) 0 } .tb-cells-r span { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis } .tb-cells-r b { flex:none } .tb-cells-r b { font-weight:var(--w-med); color:var(--text); min-width:64px } .tb-cells-w { color:inherit; text-decoration:none } .tb-cells-w:hover span, .tb-cells-w:focus-visible span { text-decoration:underline }
+.tb-cells-r.free span, .tb-cells-r.held span, .tb-cells-r.starting span { opacity:.7 }
 
 /* The rounds of a question: one tab each, the open round last. An earlier round is read only. */
 .rtabs { margin-bottom:var(--s3) }

@@ -13,8 +13,6 @@ enum Settings {
       // Both opt-ins start off: onboarding pre-selects them, and the person confirms there.
       "metrics.enabled": false,
       "updates.enabled": true, // owner: the app keeps itself and the engine updated; the person can turn it off
-      // Turned on once the PostHog watcher outcome is live: the fault notice then says a fix is under way.
-      "faults.watcherLive": false,
       // The hidden window sleeps: the page stops reading and drawing while the window is minimized, covered or on another Space.
       // Ships off; `defaults write <bundle id> window.sleeps -bool true` turns it on.
       "window.sleeps": false,

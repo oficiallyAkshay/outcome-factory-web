@@ -1364,12 +1364,11 @@ do {
 
 // ---- What the person is told: once per launch, about a fault they saw; with sharing off, one tap sends that one ----
 do {
-  var sharing = true, watcher = false
+  var sharing = true
   var told: [FaultNotice] = [], sent: [[String: Any]] = [], asked: [[String: Any]] = []
   func launch() -> Faults {
     let f = Faults(limits: FaultLimits([FileManager.default.contents(atPath: "fault-thresholds.json")]), sharing: { sharing },
                    make: { Telemetry.event($0, $1, installId: ID, appVersion: "0.3.0", osVersion: "15.1") }, send: { sent.append($0) })
-    f.watcherLive = { watcher }
     f.tell = { told.append($0) }
     f.sendAsked = { asked.append($0) }
     return f
@@ -1393,13 +1392,10 @@ do {
   f.report("crash", b)
   eq(told.count, 1, "and only once")
 
-  // The second sentence waits for the watcher flag.
-  check(!FaultNotice.reported.contains("Outcome Factory"), "the second sentence is hidden while the watcher flag is off")
-  watcher = true; told = []
-  launch().report("shown", a)
-  eq(told, [.reported(FaultNotice.fixing)], "the watcher flag on adds the second sentence")
-  eq(FaultNotice.fixing, "Something went wrong. We've reported it, and our own Outcome Factory is already working on a fix. Updates install on their own.", "the notice text")
-  watcher = false
+  // One text for every fault, and no promise of a fix.
+  eq(FaultNotice.reported, "Something went wrong. We've reported it.", "the notice text")
+  check(!FaultNotice.reported.lowercased().contains("working on a fix"), "the notice never promises a fix")
+  for k in FaultNotice.seen { told = []; launch().report(k, a); eq(told, [.reported(FaultNotice.reported)], "\(k) shows the one text") }
 
   // Sharing off: ask; one tap sends exactly that one error, a second tap nothing; sharing stays off.
   sharing = false; told = []; sent = []

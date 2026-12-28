@@ -162,6 +162,7 @@ export const streamUrl = () => `${base()}/api/stream${token() ? `?token=${encode
 
 // Errors read one way: "Could not <verb>: <reason>."
 export const fail = (verb, err) => `Could not ${verb}: ${String(err.message ?? err).replace(/[.\s]+$/, '')}.`;
-export const writeErr = err => (err.status === 401 ? 'Could not send: Outcome Factory needs a token for writes.' : fail('send', err));
+// A 401 is a token the engine refuses; `owner_only` is its refusal of a token that opens no owner route, said in its own words.
+export const writeErr = err => (err.status === 401 && err.code !== 'owner_only' ? 'Could not send: Outcome Factory needs a token for writes.' : fail('send', err));
 // The engine does not have the route (an older one): 404, or 405 for a route that only takes other methods.
 export const noRoute = err => err?.status === 404 || err?.status === 405;

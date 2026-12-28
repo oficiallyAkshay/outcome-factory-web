@@ -1,13 +1,6 @@
 /* The one chat panel (views/chatpanel.js): a message list that scrolls and a box that stays at the bottom. Every state reads from
    data-state on .cp: never, asked, reading, replying, failed, closed. Tokens only. */
 .cp { display:flex; flex-direction:column; flex:1; min-height:0; gap:var(--s2); font:400 var(--t3)/1.5 var(--ui); color:var(--text) }
-.cp-list { flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column; gap:var(--s2) }
-.cp-empty { margin:auto; display:flex; flex-direction:column; gap:var(--s1); text-align:center; color:var(--muted) }
-.cp-empty b { color:var(--text) }
-.cp-msg { max-width:88%; padding:var(--s2) var(--s3); border:1px solid var(--line2); border-radius:var(--r-sm) }
-.cp-msg p { margin:0; white-space:pre-wrap }
-.cp-msg.me { align-self:flex-end; background:var(--bg) }
-.cp-msg.agent { align-self:flex-start }
 .cp-act { display:flex; align-items:center; gap:var(--s2); margin-top:var(--s2) }
 .cp-done { color:var(--muted); font-size:var(--t4) }
 .cp-status { margin:0; color:var(--muted); font-size:var(--t4) }
@@ -15,8 +8,4 @@
 .cp-fail { display:flex; align-items:center; gap:var(--s2); padding:var(--s2) var(--s3); border:1px solid var(--bad-line); border-radius:var(--r-sm); color:var(--bad-text) }
 .cp-fail span { flex:1 }
 .cp-box { display:flex; flex-direction:column; gap:var(--s2); padding:var(--s2); border:1px solid var(--line2); border-radius:var(--r-sm); background:var(--bg) }
-.cp-box textarea { width:100%; resize:vertical; min-height:var(--s6); font:inherit; color:inherit; background:transparent; border:0; outline-offset:2px }
-.cp-ft { display:flex; align-items:center; gap:var(--s2) }
-.cp-ft > :last-child { margin-left:auto }
 .cp-closed { margin:0; padding:var(--s2) var(--s3); border:1px solid var(--line2); border-radius:var(--r-sm); color:var(--muted) }
-.cp[data-state="closed"] .cp-list { opacity:.8 }

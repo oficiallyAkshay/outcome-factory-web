@@ -18,7 +18,7 @@ import { lanesDirty } from '../model/setup.js';
 import { viewModel } from '../core/vm.js';
 import { deepKids } from '../model/tree.js';
 import { holdEdits } from '../model/graph-edit.js';
-import { layoutChanged } from './layout.js';
+import { layoutChanged } from './layout.js'; import { notePressRoute } from './pagepress.js';
 import { canHold, heldBoard } from '../model/held.js';
 import { homeChanged } from './home.js'; import { caughtUp } from '../core/away.js';
 import { turnWords } from '../model/home-plan.js';
@@ -90,7 +90,7 @@ async function run() {
   // The engine's version: read once, and again after an outage (an upgrade brings routes the page marked missing).
   if (S.engine === undefined || recheckEngine) {
     recheckEngine = false;
-    try { S.engine = await optional('version'); noteEngine(S.engine); } catch { /* the version stays unknown; the next read asks again */ }
+    try { S.engine = await optional('version'); noteEngine(S.engine); notePressRoute(); } catch { /* the version stays unknown; the next read asks again */ }
   }
   // An engine without the lane routes answers 404 or 405: the page keeps today's graph and Setup.
   // A write that lands while these are read makes them older than the engine: they are dropped and read again (a few times at most).
@@ -199,12 +199,12 @@ export function applyHeld(row) {
 const ROWS_MIN_MS = 250, ROWS_MAX_MS = 1500, BURST_ROWS = 5; let recent = [], rowsTimer = null, rebuiltAt = 0;
 const burst = () => { const t = Date.now(); recent = recent.filter(x => t - x < ROWS_MIN_MS); recent.push(t); return recent.length; };
 const rowsGap = () => Math.min(ROWS_MAX_MS, Math.max(ROWS_MIN_MS, Math.round((S.tickets?.length ?? 0) / 4)));
-function rebuildRows() { rebuiltAt = Date.now(); placeRows(board.rows); fillShort(); derive(); invalidate(); }
+function rebuildRows() { if (!board.whole()) return; rebuiltAt = Date.now(); placeRows(board.rows); fillShort(); derive(); invalidate(); }
 function startRowsTimer() {
   const t = setTimeout(() => { rowsTimer = null; if (asleep()) return; if (pressed()) { rowsTimer = startRowsTimer(); return; } rebuildRows(); }, rowsGap());
   t.unref?.(); return t;
 }
-export function heldGap() { board.gap(); }
+export function heldGap() { board.gap(); clearTimeout(rowsTimer); rowsTimer = null; } // a gap leaves no held board: a waiting rebuild is dropped, the full read rebuilds
 
 // A short row (a closed ticket the engine sent without its text) that has been read in full, opened, searched for or linked to, is that full
 // ticket again: the page shows the whole of it. The rows of closed tickets nobody opened stay short.

@@ -1,10 +1,10 @@
 // What's new, built to the approved benchmark: a corner card when the app
 // opens after an update; the What's new page with the notes grouped by the day they shipped, two equal cards across (one on a
-// narrow window), each the note's drawn picture, its title, its sentence, its version and Show me; the note's detail; and the
-// walkthrough card that Show me in the app opens over the real page. Every word, picture and step comes from the engine's notes
+// narrow window), each the note's drawn picture, its title, its sentence, its version and Show me; and the note's detail. Every
+// word and picture comes from the engine's notes
 // feed (GET /api/notes). Pure: the plan (model/whatsnew.js) comes in.
 import { esc } from '../ui/html.js';
-import { cornerWords, noteGroups, planNotes } from '../model/whatsnew.js';
+import { cornerWords, noteGroups } from '../model/whatsnew.js';
 import { settings } from '../model/owner-settings.js';
 import { button } from '../ui/parts.js';
 
@@ -35,12 +35,11 @@ const cardHtml = n => `<li class="wn-card">
     </div>
   </li>`;
 
-// The note's detail: the big picture, its version and day, the title and sentence, Show me in the app, and the way to the next note.
+// The note's detail: the big picture, its version and day, the title and sentence, and the way to the next note.
 function detailHtml(notes, id) {
   const i = notes.findIndex(n => n.id === id);
   if (i < 0) return '';
   const n = notes[i], eyebrow = [n.version, n.day].filter(Boolean).join(' · ');
-  const tour = n.steps.length ? `${button('acc', `data-act="wn:tour:${esc(n.id)}"`, `Show me in the app`)}` : '';
   const prev = notes[i - 1], next = notes[i + 1];
   return `<div class="wn-scrim" data-act="wn:note:"></div>
   <div class="wn-detail" role="dialog" aria-modal="true" aria-labelledby="wn-dt">
@@ -50,7 +49,7 @@ function detailHtml(notes, id) {
       <div class="wn-eye">${esc(eyebrow)}</div>
       <h2 id="wn-dt">${esc(n.title)}</h2>
       <p>${esc(n.text)}</p>
-      <div class="wn-dfoot">${tour}<span class="sp"></span><span class="wn-of">${i + 1} of ${notes.length}</span>
+      <div class="wn-dfoot"><span class="sp"></span><span class="wn-of">${i + 1} of ${notes.length}</span>
         ${button('sm', `data-act="wn:note:${esc(prev?.id ?? '')}" ${prev ? '' : 'disabled'} aria-label="Previous"`, `‹`)}
         ${button('sm', `data-act="wn:note:${esc(next?.id ?? '')}" ${next ? '' : 'disabled'} aria-label="Next"`, `›`)}</div>
     </div>
@@ -74,27 +73,8 @@ export function pageHtml(plan, { from = '', note = null } = {}) {
   </div>`;
 }
 
-// The walkthrough card over the real page: the note's picture, its version and title, this step's words, and Skip and Next.
-// The ring that marks the step's part is placed by the controller once the page has drawn.
-export function tourHtml(n, step) {
-  const s = n.steps[step], last = step === n.steps.length - 1;
-  return `<div class="wn-ring" id="wn-ring" aria-hidden="true"></div>
-  <aside class="wn-coach" id="wn-coach" role="dialog" aria-label="${esc(n.title)}">
-    ${stage(n)}
-    <div class="wn-ctxt">
-      <div class="wn-cver">${esc(n.version)}</div>
-      <b>${esc(n.title)}</b>
-      <p>${esc(s.text)}</p>
-      <div class="wn-cfoot"><span class="wn-of">${step + 1} of ${n.steps.length}</span><span class="sp"></span>
-        ${button('sm', `data-act="wn:tourend"`, `${last ? 'Close' : 'Skip'}`)}
-        ${last ? '' : button('sm acc', 'data-act="wn:tournext"', 'Next')}</div>
-    </div>
-  </aside>`;
-}
-
-// What the What's new layer holds: nothing, the walkthrough, the corner card, or the page.
+// What the What's new layer holds: nothing, the corner card, or the page.
 export function whatsNewHtml(wn) {
   if (!wn?.plan) return '';
-  if (wn.tour) { const n = planNotes(wn.plan).find(x => x.id === wn.tour.id); return n ? tourHtml(n, wn.tour.step) : ''; }
   return wn.open ? pageHtml(wn.plan, { from: wn.from ?? '', note: wn.note ?? null }) : cornerHtml(wn.plan);
 }

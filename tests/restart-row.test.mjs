@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { get, configure } from '../web/core/api.js';
-import { configureTimes, heldRows, clearRows } from '../web/core/times.js';
+import { configureTimes, heldRows, clearRows, record, flushTimes } from '../web/core/times.js';
 import { noteUpdate, caughtUp, resetAway } from '../web/core/away.js';
 
 // A clock the test moves; the engine is away for `awayMs` of it, then answers.
@@ -50,6 +50,53 @@ test('a read that gave up makes the row not ok; an update names the row update; 
   r = rig(5000); noteUpdate();
   await get('stats'); caughtUp();
   assert.equal(r.rows()[0].what, 'update');
+});
+
+test('an update of 124 s and a crash of 32 s each give one ok row: the read keeps asking and never gives up', async () => {
+  for (const [ms, what, update] of [[124203, 'update', true], [32493, 'crash', false]]) {
+    const r = rig(ms); if (update) noteUpdate();
+    assert.deepEqual(await get('stats'), { ok: 1 });
+    caughtUp(); caughtUp();
+    assert.equal(r.rows().length, 1);
+    assert.equal(r.rows()[0].what, what);
+    assert.equal(r.rows()[0].ok, true, `${what} answered`);
+  }
+});
+
+test('a read that waits while the engine is away is no timeout row', async () => {
+  const mem = new Map(); let fire = null, t = 0, n = 0;
+  configureTimes({ now: () => t, wall: () => 5, hidden: () => false, after: f => { fire = f; return { unref() {} }; }, raf: f => f(), pause: async ms => { t += ms; },
+    store: () => ({ getItem: k => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v), removeItem: k => mem.delete(k) }) });
+  clearRows(); resetAway();
+  configure({ base: '', token: '', retryReads: true, fetch: async () => { n++; if (t < 40000) { if (n === 2 && fire) { const f = fire; fire = null; t = 31000; f(); } throw new TypeError('x'); } return { ok: true, status: 200, json: async () => ({}) }; } });
+  await get('stats');
+  assert.equal(heldRows().filter(x => x.kind === 'read' && !x.ok).length, 0);
+});
+
+test('the same restart written twice, or held twice in the storage, is sent once', async () => {
+  clearRows(); resetAway();
+  configureTimes({ wall: () => 7, hidden: () => false, after: () => ({ unref() {} }) });
+  record('restart', 'update', 124203, false); record('restart', 'update', 124203, false);
+  assert.equal(heldRows().filter(x => x.kind === 'restart').length, 1);
+  const row = { at: 9, kind: 'restart', ms: 5, jobs: 0, ok: false, what: 'crash' };
+  clearRows();
+  const mem = new Map([['of.window-times', JSON.stringify(Array(5).fill(row))]]);
+  configureTimes({ store: () => ({ getItem: k => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v), removeItem: k => mem.delete(k) }) });
+  const sent = [];
+  await flushTimes(async rows => { sent.push(...rows); return true; });
+  assert.equal(sent.length, 1);
+});
+
+test('50 rounds of restart, update, kill and hang leave no failed read and no not-ok row', async () => {
+  const kinds = ['restart', 'update', 'kill', 'hang'];
+  for (let i = 0; i < 50; i++) {
+    const k = kinds[i % 4], away = { restart: 4000, update: 124000, kill: 32000, hang: 20000 }[k];
+    const r = rig(away); if (k === 'update') noteUpdate();
+    await get('stats'); caughtUp();
+    assert.equal(r.rows().length, 1, `${k} ${i}`);
+    assert.equal(r.rows()[0].ok, true, `${k} ${i}`);
+    assert.equal(heldRows().filter(x => x.kind === 'read' && !x.ok).length, 0);
+  }
 });
 
 test('an engine that never went away gives no row', async () => {

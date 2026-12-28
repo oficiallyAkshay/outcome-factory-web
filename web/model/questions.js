@@ -395,3 +395,5 @@ export function splitCommands(text, q = null) {
   const colon = m.index + m[0].indexOf(':'), end = m.index + m[0].length;
   return { plain: `${plain.slice(0, colon)}${plain.slice(end)}`.replace(/\s+$/, '').trim(), commands: parts(m[1]) };
 }
+// The ticket's other question bodies, for a plan's earlier versions.
+export const questionBodies = (entries = [], q = null) => (entries ?? []).filter(e => e.kind === 'question' && e.round !== q?.round).map(e => e.body ?? {});

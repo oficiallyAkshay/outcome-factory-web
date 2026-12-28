@@ -9,7 +9,6 @@ Kind: fix
 Title: <2 to 6 words on what the user can now do>
 Note: <one plain sentence on what the user can now do>
 Picture: <a drawn .svg of it, committed under .github/notes/; no still or motion>
-Steps: [{"target": "<the control>", "text": "<what the step says>", "until": "<the action that moves it on, optional>"}]
 A feature only a developer feels gives one line "No note: <why>" in place of all of them. -->
 
 <!-- A fix adds no control (no button, link or menu item). The gate check (scripts/new-controls.mjs) fails a fix that adds one.

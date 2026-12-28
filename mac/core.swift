@@ -408,6 +408,7 @@ enum Metrics {
     if let a = s.avgClaimToDoneMs { timings["claim_to_done_avg_ms"] = Int(a) }
     var out: [String: Any] = [
       "schema": 2,
+      "diag_schema": 1,
       "install_id": installId,
       "app_version": appVersion,
       "os_version": osVersion,
@@ -787,7 +788,11 @@ final class Faults {
   var sharing: () -> Bool
   var make: (String, [String: Any]) -> [String: Any]?
   var send: ([String: Any]) -> Void
-  private(set) var sent = Set<String>()
+  /// When each cause class was last reported: a class is reported at most once an hour.
+  private(set) var sentAt: [String: Date] = [:]
+  var sent: Set<String> { Set(sentAt.keys) }
+  var now: () -> Date = { Date() }
+  static let hour: TimeInterval = 3600
   private var times: [String: Int] = [:]
 
   init(limits: FaultLimits, sharing: @escaping () -> Bool, make: @escaping (String, [String: Any]) -> [String: Any]?, send: @escaping ([String: Any]) -> Void) {
@@ -813,13 +818,14 @@ final class Faults {
     p["kind"] = kind
     if p["origin"] == nil { p["origin"] = place == nil ? "none" : "ours" }
     if let place { p["file"] = place.file; p["line"] = place.line; if let f = place.function { p["function"] = f } }
-    let key = p.filter { $0.key != "exit_code" }.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: "|")
+    let key = Faults.faultClass(kind, place)
     if on { times[key, default: 0] += 1 }
-    guard !sent.contains(key), !on || times[key]! >= Int(limits.value(kind, "count", 1)), let e = make("app_fault", p) else { return nil }
+    let recent = sentAt[key].map { now().timeIntervalSince($0) < Faults.hour } ?? false
+    guard !recent, !on || times[key]! >= Int(limits.value(kind, "count", 1)), let e = make("app_fault", p) else { return nil }
     let seen = !told && FaultNotice.seen.contains(kind)
     if seen { told = true }
     guard on else { held = (key, e); tell(.ask(FaultNotice.ask)); return nil }
-    sent.insert(key)
+    sentAt[key] = now()
     send(e)
     if seen { tell(.reported(FaultNotice.reported)) }
     return e
@@ -830,9 +836,16 @@ final class Faults {
   func sendHeld() -> [String: Any]? {
     guard let h = held else { return nil }
     held = nil
-    sent.insert(h.key)
+    sentAt[h.key] = now()
     sendAsked(h.event)
     return h.event
+  }
+
+  /// The cause class of a fault: its code place and its kind, `<file>:<kind>`,
+  /// or `unplaced:<kind>` with no place. Never a message, a path or a name.
+  static func faultClass(_ kind: String, _ place: CodePlace?) -> String {
+    guard let place else { return "unplaced:\(kind)" }
+    return "\(place.file):\(kind)"
   }
 
   /// A setup step open this long (with the guide on screen) is stuck.

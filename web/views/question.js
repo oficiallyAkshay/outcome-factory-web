@@ -1,6 +1,6 @@
 // Questions: the Needs you page (inbox and decision), the choices, the pick of several, the question node's body, the answer footer
 // and the media a question carries. One component each, used by the graph's box and pane and by the full pages.
-import { splitCommands, manyQ, readQuestion, options, answerOptions, tests, attachments, planGroups, kindOf, pagesOf, previewOf, pictureOf, multiState, multiWords, readable, pickedKeys, answeredLabels, picturesOf, ownOpts, followUp, pastRounds } from '../model/questions.js';
+import { splitCommands, manyQ, readQuestion, options, answerOptions, tests, attachments, planGroups, kindOf, pagesOf, previewOf, pictureOf, multiState, multiWords, readable, pickedKeys, answeredLabels, picturesOf, ownOpts, followUp, pastRounds, questionBodies } from '../model/questions.js';
 import { markdown } from '../ui/markdown.js';
 import { makeHash } from '../model/route.js';
 import { bareTitle } from '../model/outcomes.js';
@@ -15,11 +15,14 @@ import { attachHeadHtml, attachToolHtml, dropHtml } from './attach.js';
 import { voiceToolHtml, recordingHtml, recording } from './voice.js';
 import { button } from '../ui/parts.js';
 import { signInHtml } from './signin.js';
+import { pageBtnHtml } from './pagebtn.js';
 import { qChatButton, lockHtml } from './qchat.js';
+import { pageCardFor, pageRound } from './page-card.js';
+import { tryFileCard, fileCardButtons } from './filecard.js';
 import { npmCard, npmBodyHtml, isPhone } from './npm-card.js';
+export { pageBtnHtml };
 const none = () => ({});
 // ---- A question as a headline and short detail lines ------------------------------------------------------
-
 export const qHead = t => esc(readQuestion(t).head);
 export const qBrief = t => {
   const r = readQuestion(t);
@@ -71,8 +74,7 @@ function answeredHtml(x, open, link, graph = false, chat = none) {
     <p class="${x.pending ? 'f' : 'msg-ok'}" role="status" style="margin:0">${answeredWhere(x)}</p>
     <div style="display:flex;gap:var(--s2)">${nextBtn}${openBtn}</div></div>`;
 }
-
-export function needsHtml(list, { sel, detail, pick, draft = '', sent, note = false, answered = [], api = '', rail = true, now, copied = null, browse = null, docs = {}, tabs = {}, attach = {}, mic = null, preview = {}, chat = none, link = id => makeHash({ view: 'needs', ticket: id }) }) {
+export function needsHtml(list, { sel, detail, pick, draft = '', sent, note = false, answered = [], api = '', rail = true, now, copied = null, browse = null, docs = {}, tabs = {}, attach = {}, mic = null, preview = {}, fcard = {}, pcard = null, chat = none, link = id => makeHash({ view: 'needs', ticket: id }) }) {
   const open = list.filter(a => !answered.some(x => x.id === a.t.id));
   const a = open.find(x => x.t.id === sel), ans = answered.find(x => x.id === sel);
   const pos = posOf(browse ?? open.map(x => x.t.id), sel); // browse: every open question, in the order Previous and Next walk
@@ -81,7 +83,7 @@ export function needsHtml(list, { sel, detail, pick, draft = '', sent, note = fa
   else if (!open.length) main = `<div class="center calm"><h2>Nothing waits for you</h2><p>The factory asks here when a ticket needs your call.</p>${button('lg', `href="#/home"`, `Back to Home`, { tag: 'a' })}</div>`;
   else if (!a) main = `<div class="center calm"><h2>This question is not open</h2><p>${esc(sel ?? '')} has no question that waits for you now.</p>${button('lg', `href="${link(open[0].t.id)}"`, `Show the oldest open question`, { tag: 'a' })}${sel ? `<div style="display:flex;justify-content:center">${qChatButton(sel, chat(sel))}</div>` : ''}</div>`;
   else if (!detail[a.t.id]) main = '<div class="body"><div class="skel" style="width:50%;height:20px"></div><div class="skel" style="width:80%"></div></div>';
-  else main = decisionHtml(a, { pick, draft, sent, note, d: detail[a.t.id], api, graph: !rail, copied, pos, docs, tab: tabs[a.t.id], attach, mic, preview, chat });
+  else main = decisionHtml(a, { pick, draft, sent, note, d: detail[a.t.id], api, graph: !rail, copied, pos, docs, tab: tabs[a.t.id], attach, mic, preview, fcard, pcard, chat });
   // The question is drawn alone: no inbox of other questions beside it (Previous and Next walk them).
   return `<div class="dec norail"><section class="pane">${main}</section></div>`;
 }
@@ -185,7 +187,7 @@ export function pastRoundHtml(r, { api = '', docs = {}, id = '' } = {}) {
   const marked = answeredLabels(labels, r.answer?.body);
   const own = marked.length ? said.split('\n').slice(1).join('\n').trim() : said.trim();
   const ans = r.answer && own ? `<p class="qasked">You answered: &quot;${prose(own)}&quot;</p>` : '';
-  return `<div class="dq rnd past">${id ? `<div class="id"><span>${esc(id)}</span></div>` : ''}<h1>${qHead(splitCommands(b.text ?? '', q).plain)}</h1>${qText(q)}${all.length ? `<div class="ogrid qpics">${all.map(p => fig(p)).join('')}</div>` : ''}${others ? `<div class="qfiles">${others}</div>` : ''}${docsHtml(q, api, docs, { earlier: false })}${opts}${ans}</div>`;
+  return `<div class="dq rnd past">${id ? `<div class="id"><span>${esc(id)}</span></div>` : ''}<h1>${qHead(splitCommands(b.text ?? '', q).plain)}</h1>${qText(q)}${all.length ? `<div class="ogrid qpics">${all.map(p => fig(p)).join('')}</div>` : ''}${others ? `<div class="qfiles">${others}</div>` : ''}${docsHtml(q, api, docs, { earlier: false })}${opts}${ans}${pageRound(r, api)}</div>`;
 }
 // The tabs of a question with earlier rounds: one for each round, the newest (open) one last. Nothing for a question with one round.
 export function roundTabsHtml(id, past, cur, sel) {
@@ -268,29 +270,30 @@ function attachmentsHtml(files) {
 }
 // Choices with their own pictures carry the evidence: the loose pictures are not drawn above them.
 const loose = (q, api) => { const own = !!q && options(q).some(o => pictureOf(q, o.image, api)); return attachments(q, api).filter(f => !f.document && !f.entry).filter(f => !(own && f.image)); };
-function decisionHtml(a, { pick, draft, sent, note = false, d, api, graph = false, copied = null, pos = null, docs = {}, tab = null, attach = {}, mic = null, preview = {}, chat = none }) {
+function decisionHtml(a, { pick, draft, sent, note = false, d, api, graph = false, copied = null, pos = null, docs = {}, tab = null, attach = {}, mic = null, preview = {}, fcard = {}, pcard = null, chat = none }) {
   const card = npmCard(a, preview);
   const q = a.q, lock = !!chat(a.t.id).open, past = pastRounds(d.entries, q), shown = shownPast(past, q?.round, tab);
   if (shown) return pastPane(a, past, shown, { api, docs });
   const opts = q ? answerOptions(q) : [];
   const chosenAll = chosenOf(opts, pick, manyQ(q));
-  const ts = q ? tests(q) : [];
-  const ctxText = q?.body?.context ?? q?.body?.detail ?? '';
+  const ts = q ? tests(q) : [], ctxText = q?.body?.context ?? q?.body?.detail ?? '';
   const findings = (d.entries ?? []).filter(e => ['finding', 'proof'].includes(e.kind) && (e.body?.text ?? '').trim()).slice(-3);
   const ticketBody = !q && a.t.body ? `<div class="ctx">${esc(unlink(a.t.body).slice(0, 600))}</div>` : '';
-  const follow = followUp(d.entries, q, api);
-  const extra = `${ticketBody}${ctxText ? `<div class="ctx">${prose(ctxText)}</div>` : ''}${attachmentsHtml(loose(q, api))}${docsHtml(q, api, docs, { history: questionBodies(d?.entries, q) })}`;
-  const openLink = o => `<a class="lnk" href="${esc(o.url)}" target="_blank" rel="noopener">Open ${esc(o.label)} ↗</a>`;
-  const files = opts.some(o => o.url) ? `<div class="qfiles">${opts.filter(o => o.url).map(openLink).join('')}</div>` : '';
+  const follow = followUp(d.entries, q, api), fst = fcard[`${a.t.id}#${q?.round}`] ?? {}, hist = { history: questionBodies(d?.entries, q) }; // the markdown card: views/filecard.js
+  const { fc, docPart = docsHtml(q, api, docs, hist) } = tryFileCard(a, q, { api, hist, st: fst, docs });
+  const extra = `${ticketBody}${ctxText ? `<div class="ctx">${prose(ctxText)}</div>` : ''}${attachmentsHtml(loose(q, api))}${docPart}`;
+  const openLink = o => `<a class="lnk" href="${esc(o.url)}" target="_blank" rel="noopener">Open ${esc(o.label)} ↗</a>`, files = opts.some(o => o.url) ? `<div class="qfiles">${opts.filter(o => o.url).map(openLink).join('')}</div>` : '';
   const quote = e => `<div class="quote">${prose(e.body?.text)}</div>`;
   const found = !ts.length && findings.length ? `<section class="sec"><div class="lab">What the run found</div>${findings.map(quote).join('')}</section>` : '';
+  const pageCard = pageCardFor(a, { pcard, note, draft, sent, api });
+  if (pageCard) return `<div class="body" style="gap:var(--s5)">${roundTabsHtml(a.t.id, past, q?.round, null)}${questionHeadHtml(a, { link: !graph, extra, copied, follow, api, preview, chat: chat(a.t.id) })}${pageCard}</div>`;
   return `<div class="body" style="gap:var(--s5)">
     ${roundTabsHtml(a.t.id, past, q?.round, null)}${questionHeadHtml(a, { card, link: !graph, extra, copied, follow, api, preview, chat: chat(a.t.id) })}
     <form class="answer qbody" data-act="answer" data-id="${esc(a.t.id)}" autocomplete="off">
-      ${card ? '' : choicesHtml(q, a.t.id, { pick, api, page: true, lock })}${files}${testsTable(ts, opts, chosenAll)}
+      ${fc?.yesNo || card ? '' : choicesHtml(q, a.t.id, { pick, api, page: true, lock })}${files}${testsTable(ts, opts, chosenAll)}
     ${found}
       ${picsHtml(q?.body?.images)}
-      ${answerFooterHtml(a, { card, pick, draft, sent, note: note || !!follow, pos, fid: 'p-ans', follow: !!follow, attach, mic, lock })}
+      ${fc?.yesNo ? fileCardButtons(a, fc, { st: fst, draft, sent, noteOpen: note || !!draft }) : answerFooterHtml(a, { card, pick, draft, sent, note: note || !!follow, pos, fid: 'p-ans', follow: !!follow, attach, mic, lock })}
     </form></div>`;
 }
 
@@ -300,8 +303,6 @@ function decisionHtml(a, { pick, draft, sent, note = false, d, api, graph = fals
 // link: the Needs page links the id to its ticket; the graph's pane and box never leave the graph.
 // Open page: one press opens the question's page in the Mac's default browser (a link out: the app's webview hands it to the system;
 // the page holds no engine token). The question and the typed answer stay as they are.
-export const pageBtnHtml = (q, api = '') => pagesOf(q, api).map(p =>
-  button('sm', `data-open-page href="${esc(p.href)}" target="_blank" rel="noopener" title="${esc(p.title)}"`, `${p.title === 'Open page' ? 'Open page' : `Open ${esc(p.title)}`} ↗`, { tag: 'a' })).join('');
 // The preview button: Start preview; while it starts the same button says so; ready shows Open and Stop; a failed start shows its reason in
 // one line, the output behind a press, and Try again. On a phone whose address is out of reach it says to open it on the Mac.
 // busy: what the page itself is doing (S.preview[id]): { busy: 'starting' | 'stopping', err }.
@@ -321,8 +322,8 @@ export function questionHeadHtml(a, { link = false, long = false, extra = '', co
   const q = a.q, raw = q?.body?.text ?? a.t.title ?? 'This ticket waits, but no question came with it.', id = esc(a.t.id), text = splitCommands(raw, q).plain; // the title keeps the sentence, the commands get blocks
   const idHtml = link ? `<a class="lnk" href="${makeHash({ view: 'ticket', ticket: a.t.id })}">${id}</a>` : `<span>${id}</span>`;
   const longCls = long || readQuestion(text).head.length > 160 ? 'long' : '';
-  if (card) return `<div class="dq"><div class="id">${idHtml}${pageBtnHtml(q, api)}${chat ? qChatButton(a.t.id, chat) : ''}</div><h1 class="">${esc(card.title)}</h1>${npmBodyHtml(a, card, qCommand(q, null, copied))}${extra}</div>`;
-  return `<div class="dq"><div class="id">${idHtml}${pageBtnHtml(q, api)}${chat ? qChatButton(a.t.id, chat) : ''}</div>${preview ? previewHtml(a, { preview }) : ''}<h1 class="${longCls}">${qHead(text)}</h1>${qLines(text)}${askedHtml(follow)}${qText(q)}${preview ? signInHtml(a, { preview, phone: isPhone() }) : ''}${qCommand(q, raw, copied)}${extra}</div>`;
+  if (card) return `<div class="dq"><div class="id">${idHtml}${pageBtnHtml(q, api, { id: a.t.id, preview: preview ?? {} })}${chat ? qChatButton(a.t.id, chat) : ''}</div><h1 class="">${esc(card.title)}</h1>${npmBodyHtml(a, card, qCommand(q, null, copied))}${extra}</div>`;
+  return `<div class="dq"><div class="id">${idHtml}${pageBtnHtml(q, api, { id: a.t.id, preview: preview ?? {} })}${chat ? qChatButton(a.t.id, chat) : ''}</div>${preview ? previewHtml(a, { preview }) : ''}<h1 class="${longCls}">${qHead(text)}</h1>${qLines(text)}${askedHtml(follow)}${qText(q)}${preview ? signInHtml(a, { preview, phone: isPhone() }) : ''}${qCommand(q, raw, copied)}${extra}</div>`;
 }
 // The question's body under its title, above the choices: the engine's detail (what is asked, why, what each answer changes),
 // whole and wrapped. An older question with no body shows its first evidence item instead, except a pick question: there each
@@ -383,9 +384,7 @@ export function answerFooterHtml(a, { pick, draft = '', sent = null, note = fals
     : `<div class="qans${drag}">${body}${micNoteHtml(fid, mic)}${dropHtml(key, attach)}</div>`;
 }
 
-// The ticket's other question bodies, for a plan's earlier versions.
-const questionBodies = (entries = [], q = null) => (entries ?? []).filter(e => e.kind === 'question' && e.round !== q?.round).map(e => e.body ?? {});
-export function askNodeHtml(a, { pick, draft = '', sent = null, note = false, pos = null, api = '', split = 50, copied = null, docs = {}, entries = [], tab = null, attach = {}, mic = null, preview = {}, chat = none }) {
+export function askNodeHtml(a, { pick, draft = '', sent = null, note = false, pos = null, api = '', split = 50, copied = null, docs = {}, entries = [], tab = null, attach = {}, mic = null, preview = {}, pcard = null, chat = none }) {
   const card = npmCard(a, preview);
   const q = a.q, lock = !!chat(a.t.id).open, many = manyQ(q), kind = q ? kindOf(q) : 'text';
   const chosen = chosenOf(ownOpts(q, many), pick, many)[0] ?? null;
@@ -393,6 +392,8 @@ export function askNodeHtml(a, { pick, draft = '', sent = null, note = false, po
   const past = pastRounds(entries, q), shown = shownPast(past, q?.round, tab);
   if (shown) return `<form class="qbody" data-act="ganswer" data-id="${id}" data-kind="${kind}" autocomplete="off"><div class="qscroll">${pastPane(a, past, shown, { api, docs })}</div></form>`;
   const media = qMedia(q, api, chosen, split), follow = followUp(entries, q, api);
+  const pageCard = pageCardFor(a, { pcard: pcard && { ...pcard, split }, note, draft, sent, api });
+  if (pageCard) return `<div class="qwrap"><div class="qbody"><div class="qscroll">${roundTabsHtml(a.t.id, past, q?.round, null)}${questionHeadHtml(a, { copied, follow, api, preview, chat: chat(a.t.id) })}${pageCard}</div></div></div>`;
   return `<div class="qwrap"><form class="qbody" data-act="ganswer" data-id="${id}" data-kind="${kind}" autocomplete="off">
       <div class="qscroll">${roundTabsHtml(a.t.id, past, q?.round, null)}${questionHeadHtml(a, { card, copied, follow, api, preview, chat: chat(a.t.id) })}${docsHtml(q, api, docs, { history: questionBodies(entries, q) })}${media}
       ${card ? '' : choicesHtml(q, a.t.id, { pick, api, media, lock })}</div>

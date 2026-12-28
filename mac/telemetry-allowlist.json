@@ -36,6 +36,7 @@
       "kind": "usage", "sender": "app", "summary": "A summary of counts and timings, at most every 6 hours.",
       "fields": {
         "schema": { "type": "number", "summary": "The version of this summary's shape." },
+        "diag_schema": { "type": "number", "summary": "The version of the fault report's shape." },
         "engine_up": { "type": "boolean", "summary": "Whether the engine answered when the summary was made." },
         "paused": { "type": "boolean", "summary": "Whether the engine was paused." },
         "questions_open": { "type": "number", "summary": "How many questions wait for an answer." },
@@ -140,7 +141,7 @@
       "origin": { "type": "word", "values": ["ours", "outside", "none", "unplaced"], "summary": "Where a thrown error came from: ours (a file of our code is named), outside (no frame of ours), none (nothing was thrown) or unplaced (thrown, but the program could not record where)." },
       "mac_version": { "type": "version", "summary": "The version of the Mac app that runs the engine." }
     } },
-    "app_fault": { "kind": "error", "sender": "app", "summary": "The Mac app or its pages met a fault.", "fields": {
+    "app_fault": { "kind": "error", "sender": "app", "summary": "The Mac app or its pages met a fault: at most one report for each cause class in an hour.", "fields": {
       "kind": { "type": "word", "values": ["crash", "uncaught", "shown", "onboarding", "slow", "engine_crash", "engine_exit", "node", "start", "port", "missing", "update"], "summary": "The kind of fault." },
       "file": { "type": "app_source", "summary": "The file of the app's own code where the fault was met." },
       "line": { "type": "number", "summary": "The line in that file." },

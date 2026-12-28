@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Records a merged pull request on the engine repository, so the engine's release counts it (the engine's
 // release reads its own repository only). Its kind goes there as a ref refs/app-kinds/<merged at>-<number>-<kind>, and a feature's
-// note as an annotated tag refs/app-notes/<merged at>-<number>, whose message holds its Title, Note, Picture and Steps lines
+// note as an annotated tag refs/app-notes/<merged at>-<number>, whose message holds its Title, Note and Picture lines
 // (an older note: Motion, or Still and Motion failed, and Audience) (merged at as 20261211T031254Z). A picture, motion or
 // still committed here is uploaded to the engine's "app" release and the message links it there, so the release and the
 // What's new pages can show it.
@@ -42,8 +42,8 @@ export function records(pr, { download, at = pr.merged_at }) {
   };
   // A drawn picture is the note's picture; a motion or still is only for a note that has none.
   const picture = media('Picture'), motion = picture ? null : media('Motion'), still = picture || motion ? null : media('Still');
-  const title = one(pr.body, 'Title'), steps = one(pr.body, 'Steps');
-  const lines = [title && `Title: ${title}`, `Note: ${note}`, picture && `Picture: ${picture}`, steps && `Steps: ${steps}`,
+  const title = one(pr.body, 'Title');
+  const lines = [title && `Title: ${title}`, `Note: ${note}`, picture && `Picture: ${picture}`,
     motion && `Motion: ${motion}`, still && `Still: ${still}`,
     !picture && !motion && one(pr.body, 'Motion failed') && `Motion failed: ${one(pr.body, 'Motion failed')}`,
     one(pr.body, 'Audience') && `Audience: ${one(pr.body, 'Audience')}`].filter(Boolean);

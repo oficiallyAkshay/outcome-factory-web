@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { get, post, optional, getText, postFile, configure, sendTimes } from '../web/core/api.js';
-import { configureTimes, heldRows, clearRows, clicked, drawn, LEFT_OUT, leftOut, routeOf, flushTimes, sendFaults } from '../web/core/times.js';
+import { configureTimes, heldRows, clearRows, clicked, drawn, LEFT_OUT, leftOut, routeOf, flushTimes, sendFaults, cleanRow } from '../web/core/times.js';
 import { send, retryNow, closeWindow } from '../web/core/save.js';
 import { scan } from '../scripts/api-routes.mjs';
 
@@ -35,7 +35,7 @@ test('a slow fake engine gives one row for each read, save and click, with the r
     { kind: 'save', what: 'POST config', ms: 400, ok: true },
     { kind: 'poll', what: 'GET meters', ms: 30, ok: true },
     { kind: 'read', what: 'GET meters', ms: 30, ok: true },
-    { kind: 'draw', what: 'page home', ms: 120, ok: true },
+    { kind: 'draw', what: 'page/home', ms: 120, ok: true },
   ]);
 });
 
@@ -46,7 +46,7 @@ test('a click row holds exactly at, kind, ms, jobs, ok and what, with the jobs r
   await get('stats');
   const [draw, read] = heldRows();
   assert.deepEqual(Object.keys(draw).sort(), ['at', 'jobs', 'kind', 'ms', 'ok', 'what']);
-  assert.deepEqual({ ...draw }, { at: 5, kind: 'draw', ms: 90, jobs: 3, ok: true, what: 'page home' });
+  assert.deepEqual({ ...draw }, { at: 5, kind: 'draw', ms: 90, jobs: 3, ok: true, what: 'page/home' });
   assert.equal(read.jobs, 7, 'a read counts the jobs running when it ends');
   configureTimes({ jobs: () => { throw new Error('no count'); } });
   clicked(); r.tick(10); drawn({ view: 'home' }); r.frames();
@@ -117,7 +117,7 @@ test('a time taken while the window is hidden is not kept', async () => {
 test('a click draws its row at the first frame, also over data not read yet, and a page that cannot draw is not ok', async () => {
   const r = rig();
   clicked(); r.tick(50); drawn({ view: 'graph', placeholder: true }); r.frames();
-  assert.deepEqual(r.rows(), [{ kind: 'draw', what: 'page graph', ms: 50, ok: true }], 'a place held for a read is a full first frame');
+  assert.deepEqual(r.rows(), [{ kind: 'draw', what: 'page/graph', ms: 50, ok: true }], 'a place held for a read is a full first frame');
   clicked(); r.tick(40); drawn({ view: 'home', failed: true }); r.frames();
   assert.equal(r.rows().at(-1).ok, false);
   clicked(); r.tick(40); drawn({ view: 'graph' }); r.frames();
@@ -203,7 +203,7 @@ test('a window whose storage refuses every write still sends its save and draw r
   assert.deepEqual(sent.map(({ kind, what, ok, jobs }) => ({ kind, what, ok, jobs })), [
     { kind: 'save', what: 'POST tickets/{id}/answer', ok: true, jobs: 4 },
     { kind: 'save', what: 'POST tickets/{id}/note', ok: false, jobs: 4 },
-    { kind: 'draw', what: 'page home', ok: true, jobs: 4 }]);
+    { kind: 'draw', what: 'page/home', ok: true, jobs: 4 }]);
   clearRows();
 });
 
@@ -243,7 +243,7 @@ test('one row the engine refuses never blocks the rows after it: it is found, dr
   assert.equal(out, true);
   assert.equal(r.rows().length, 0, 'every good row left the storage');
   assert.equal(sendFaults().refused, 1);
-  assert.deepEqual(sendFaults().last, { status: 400, reason: 'bad row', what: 'page home', kind: 'draw' });
+  assert.deepEqual(sendFaults().last, { status: 400, reason: 'bad row', what: 'page/home', kind: 'draw' });
   assert.equal(warned.length, 1);
   assert.match(warned[0], /refused one row/);
 });
@@ -291,4 +291,20 @@ test('an old six-key row with ts and no other fault is mended before it is sent'
   const sent = [];
   await flushTimes(async rows => { sent.push(...rows); return true; });
   assert.deepEqual(sent, [{ at: 55, kind: 'read', ms: 3, jobs: 0, ok: true, what: 'GET stats' }]);
+});
+
+// The engine (src/window-times.mjs WHAT) takes a `what` that is a method and a route, or one word of [\w/:.{}*-]: a space after a page name
+// made it answer 400 for every draw row, so the file never held one.
+const ENGINE_WHAT = /^(?:(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS) )?[\w/:.{}*-]{1,80}$/;
+test('a click row and a first-card row name the page in a form the engine takes, and an older name is mended', () => {
+  const r = rig();
+  clicked(); r.tick(30); drawn({ view: 'home' }); r.frames();
+  clicked(); r.tick(30); drawn({ view: 'outcomes' }); r.frames();
+  const names = heldRows().filter(x => x.kind === 'draw').map(x => x.what);
+  assert.equal(names.length, 2);
+  for (const w of names) assert.match(w, ENGINE_WHAT);
+  for (const [old, now] of [['page home', 'page/home'], ['graph first card', 'graph/first-card']]) {
+    const m = cleanRow({ at: 1, kind: 'draw', ms: 5, jobs: 4, ok: true, what: old });
+    assert.equal(m.what, now); assert.match(m.what, ENGINE_WHAT);
+  }
 });

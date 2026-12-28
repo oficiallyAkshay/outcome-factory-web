@@ -12,7 +12,10 @@ export const chatButtonHtml = ({ open = false, has = false, act = 'pchat:toggle'
   const own = id ? ` data-id="${esc(id)}"` : '';
   return `<button type="button" class="lc-chatb${open ? ' on' : ''}" data-act="${act}"${own} aria-pressed="${open}" aria-label="Chat" title="Chat">${shareIcon(has ? 'chat-lines' : 'chat', 16)}</button>`;
 };
-export const headHtml = ({ mark, ring = null, title, icon = null, chat = null }) => `<span class="lc-h${chat ? ' lc-hc' : ''}">${icon ?? stepMark(mark, ring)}<span><b>${esc(title)}</b></span>${chat ? chatButtonHtml(chat) : ''}</span>`;
+export const headHtml = ({ mark, ring = null, title, icon = null, n = null, chat = null }) => {
+  const num = n != null ? `<span class="lc-n">Proof ${esc(n)}</span>` : '';
+  return `<span class="lc-h${chat ? ' lc-hc' : ''}">${icon ?? stepMark(mark, ring)}<span>${num}<b>${esc(title)}</b></span>${chat ? chatButtonHtml(chat) : ''}</span>`;
+};
 
 // Edit belongs to the proof: an icon button on the Proof tab, seen while the pointer or the keyboard is on that tab.
 const EDIT = `<button type="button" class="lx-editb" data-act="pedit:open" aria-label="Edit proof" title="Edit proof">${shareIcon('pen', 14)}</button>`;

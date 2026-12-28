@@ -136,7 +136,6 @@ enum AppFaults {
 
   /// At launch: the crash the last launch left becomes one report (and the notice); then the watchdog starts.
   static func start() {
-    shared.watcherLive = { Settings.d.bool(forKey: "faults.watcherLive") }
     shared.sendAsked = { Usage.sendAsked($0) }
     shared.tell = { n in DispatchQueue.main.async { show(n) } }
     let c = lastCrash()

@@ -80,13 +80,13 @@ function listAsked() {
 const NEEDS_WORDS = new Set(['write-answer', 'write-instead', 'pick-many']);
 
 // where: 'page' (Needs page, an outcome's Needs tab, the graph's pane) or 'box' (the question box on the graph).
-export async function submitAnswer(id, note, { where = 'page', card = null } = {}) {
+export async function submitAnswer(id, note, { where = 'page', card = null, made: given = null } = {}) {
   if (cardFor(id)) return; // the npm card answers nothing: its buttons set npm up or add a note
   if (S.sent?.busy && S.sent.id === id) return; // the answer is saving: a second press sends nothing
   const d = S.detail[id], q = openQuestion(d?.entries ?? []), at = here();
   if (S.voice?.key === id) { S.sent = { id, err: true, msg: 'The voice note is not ready yet. Stop it, or wait for its transcript.' }; return invalidate(); }
   const said = withTranscripts(note, S.attach[id]); // a voice note's transcript is part of the answer: the agent reads it, not the audio
-  const made = q ? answerFor(q, pickOf(id), said, true) : said ? { body: { choice: null, text: said } } : { error: 'write-answer' };
+  const made = given ?? (q ? answerFor(q, pickOf(id), said, true) : said ? { body: { choice: null, text: said } } : { error: 'write-answer' });
   if (made.error) { // answerFor says why with a code; views/question.js has the words
     S.sent = { id, err: true, code: made.error };
     if (where === 'box' && !note) S.noteOpen[id] = true;
@@ -255,13 +255,3 @@ register('pick', ({ el, arg }) => {
   if (!pickedElse(id, arg, 'p-ans')) invalidate();
 });
 
-// A compare in a question: drag anywhere on the picture to move the line.
-// It listens first (capture) and keeps the press to itself, since the graph's own handlers would pan the canvas or swallow it.
-on('pointerdown', e => {
-  const c = e.target.closest('.qbody .cmp'); if (!c) return;
-  e.preventDefault(); e.stopPropagation();
-  const mv = ev => { const r = c.getBoundingClientRect(); S.split = Math.max(0, Math.min(100, (ev.clientX - r.left) / r.width * 100)); c.style.setProperty('--split', `${S.split}%`); };
-  mv(e);
-  const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); };
-  addEventListener('pointermove', mv); addEventListener('pointerup', up);
-}, { capture: true });

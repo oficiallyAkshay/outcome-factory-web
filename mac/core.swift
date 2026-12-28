@@ -520,8 +520,6 @@ struct Allowlist {
 
   static let source = #"^[a-z][a-z0-9_-]*(/[A-Za-z0-9][A-Za-z0-9_-]*)*\.(swift|js|mjs)$"#
   static let symbol = #"^[A-Za-z_$][A-Za-z0-9_$]*(\.[A-Za-z_$][A-Za-z0-9_$]*)*$"#
-  /// A cause class: `<file>#<function>:<kind>`, or `unplaced:<kind>` when no code place is known.
-  static let faultClass = #"^((unplaced)|([a-z][a-z0-9_-]*(/[A-Za-z0-9][A-Za-z0-9_-]*)*\.(swift|js|mjs)#[A-Za-z_$][A-Za-z0-9_$.]*)):[a-z_]{2,20}$"#
 
   private static func isBool(_ v: Any) -> Bool { CFGetTypeID(v as AnyObject) == CFBooleanGetTypeID() }
   private static func listed(_ v: Any, _ f: [String: Any]) -> Bool {
@@ -531,12 +529,10 @@ struct Allowlist {
 
   /// Why this value may not go under field `f`, or nil when it may.
   private static func problem(_ v: Any, _ f: [String: Any], at: String) -> String? {
-    if !["source", "app_source", "fault_class"].contains(f["type"] as? String ?? ""), let s = v as? String, s.range(of: #"[\s/\\@~:]"#, options: .regularExpression) != nil { return "\(at) holds a path, an email or a title" }
+    if !["source", "app_source"].contains(f["type"] as? String ?? ""), let s = v as? String, s.range(of: #"[\s/\\@~:]"#, options: .regularExpression) != nil { return "\(at) holds a path, an email or a title" }
     switch f["type"] as? String {
     case "source", "app_source":
       guard let s = v as? String, s.count <= 120, s.range(of: source, options: .regularExpression) != nil else { return "\(at) is not a file of our own code" }
-    case "fault_class":
-      guard let s = v as? String, s.count <= 220, s.range(of: faultClass, options: .regularExpression) != nil else { return "\(at) is not a cause class" }
     case "symbol":
       guard let s = v as? String, s.count <= 80, s.range(of: symbol, options: .regularExpression) != nil else { return "\(at) is not a function name" }
     case "number":
@@ -823,7 +819,6 @@ final class Faults {
     if p["origin"] == nil { p["origin"] = place == nil ? "none" : "ours" }
     if let place { p["file"] = place.file; p["line"] = place.line; if let f = place.function { p["function"] = f } }
     let key = Faults.faultClass(kind, place)
-    p["fault_class"] = key
     if on { times[key, default: 0] += 1 }
     let recent = sentAt[key].map { now().timeIntervalSince($0) < Faults.hour } ?? false
     guard !recent, !on || times[key]! >= Int(limits.value(kind, "count", 1)), let e = make("app_fault", p) else { return nil }
@@ -846,11 +841,11 @@ final class Faults {
     return h.event
   }
 
-  /// The cause class of a fault: its code place and its kind, `<file>#<function>:<kind>` (a line when no function is known),
+  /// The cause class of a fault: its code place and its kind, `<file>:<kind>`,
   /// or `unplaced:<kind>` with no place. Never a message, a path or a name.
   static func faultClass(_ kind: String, _ place: CodePlace?) -> String {
     guard let place else { return "unplaced:\(kind)" }
-    return "\(place.file)#\(place.function ?? "line\(place.line)"):\(kind)"
+    return "\(place.file):\(kind)"
   }
 
   /// A setup step open this long (with the guide on screen) is stuck.

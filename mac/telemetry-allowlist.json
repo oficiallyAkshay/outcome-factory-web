@@ -10,8 +10,7 @@
     "group": "a set of the fields listed under it",
     "source": "a file of the program's own code, relative to its source folder, such as src/engine.mjs",
     "app_source": "a file of the Mac app or its web pages, relative to the repository, such as mac/Board.swift or web/app.js",
-    "symbol": "the name of a function in the program's own code",
-    "fault_class": "a cause class: a code place and a kind, written <file>#<function>:<kind> (or unplaced:<kind>), never a message, a path or a name"
+    "symbol": "the name of a function in the program's own code"
   },
   "common": {
     "is_test": { "type": "boolean", "summary": "True only when a test or development build sent the event." },
@@ -143,7 +142,6 @@
       "mac_version": { "type": "version", "summary": "The version of the Mac app that runs the engine." }
     } },
     "app_fault": { "kind": "error", "sender": "app", "summary": "The Mac app or its pages met a fault: at most one report for each cause class in an hour.", "fields": {
-      "fault_class": { "type": "fault_class", "summary": "The cause class: where in our code, and what kind of fault." },
       "kind": { "type": "word", "values": ["crash", "uncaught", "shown", "onboarding", "slow", "engine_crash", "engine_exit", "node", "start", "port", "missing", "update"], "summary": "The kind of fault." },
       "file": { "type": "app_source", "summary": "The file of the app's own code where the fault was met." },
       "line": { "type": "number", "summary": "The line in that file." },

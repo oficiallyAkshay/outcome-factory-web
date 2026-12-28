@@ -17,13 +17,13 @@ const found = rows => audit(rows, LIST).findings.map(f => `${f.field}: ${f.probl
 
 test('a fault event holds only its listed fields: a cause class, a code place and fixed words', () => {
   const fields = Object.keys(LIST.events.app_fault.fields).sort();
-  assert.deepEqual(fields, ['cause', 'connector', 'error_code', 'error_name', 'exit_code', 'fault_class', 'file', 'function', 'kind', 'line', 'origin', 'problem', 'step']);
+  assert.deepEqual(fields, ['cause', 'connector', 'error_code', 'error_name', 'exit_code', 'file', 'function', 'kind', 'line', 'origin', 'problem', 'step']);
   for (const [name, f] of Object.entries(LIST.events.app_fault.fields)) {
-    assert.ok(['word', 'number', 'app_source', 'symbol', 'fault_class'].includes(f.type), `${name} is a word, a number or a code place`);
+    assert.ok(['word', 'number', 'app_source', 'symbol'].includes(f.type), `${name} is a word, a number or a code place`);
     assert.ok(f.type !== 'word' || Array.isArray(f.values), `${name} is a fixed list of words`);
   }
-  assert.deepEqual(found([row({ kind: 'slow', fault_class: 'mac/main.swift#run:slow', file: 'mac/main.swift', line: 4, function: 'run', origin: 'ours' })]), []);
-  assert.deepEqual(found([row({ kind: 'slow', fault_class: 'unplaced:slow' })]), []);
+  assert.deepEqual(found([row({ kind: 'slow', file: 'mac/main.swift', line: 4, function: 'run', origin: 'ours' })]), []);
+  assert.deepEqual(found([row({ kind: 'slow' })]), []);
 });
 
 test('a message, a path or a name in a fault event is refused', () => {
@@ -32,8 +32,8 @@ test('a message, a path or a name in a fault event is refused', () => {
     assert.equal(out.length, 1, field);
     assert.match(out[0], /^\w+: .*not on the allowlist$/, field);
   }
-  for (const bad of ['Cannot read x of ada', '/home/x/a.swift#f:slow', 'mac/main.swift#f g:slow', 'mac/main.swift#f:Fix the login', '../x.swift#f:slow', 'mac/main.swift:slow']) {
-    assert.equal(found([row({ kind: 'slow', fault_class: bad })]).length > 0, true, bad);
+  for (const bad of ['Cannot read x of ada', '/home/x/a.swift', 'mac/main.swift#f', 'mac/main.swift Fix the login', '../x.swift']) {
+    assert.equal(found([row({ kind: 'slow', file: bad })]).length > 0, true, bad);
   }
   assert.ok(found([row({ kind: 'slow', file: '/tmp/x.swift', line: 1 })]).length > 0, 'a file that is a path');
   assert.ok(found([row({ kind: 'uncaught', error_name: 'Cannot read x of ada' })]).length > 0, 'a message as a class');
@@ -42,11 +42,11 @@ test('a message, a path or a name in a fault event is refused', () => {
 test('the privacy page lists the fault event and diag_schema, and matches the code', () => {
   const on = shown();
   assert.ok(on.includes('daily_usage.diag_schema'), 'diag_schema is listed');
-  assert.ok(on.includes('app_fault.fault_class'), 'the cause class is listed');
+  assert.ok(on.includes('app_fault.kind') && on.includes('app_fault.file'), 'the kind and the code place are listed');
   // Every field the app's fault report sets in code is a field the page lists.
   const report = SWIFT.slice(SWIFT.indexOf('func report(_ kind: String'), SWIFT.indexOf('func sendHeld'));
   const setByCode = [...report.matchAll(/p\["([a-z_]+)"\]/g)].map(m => m[1]);
-  assert.ok(setByCode.includes('fault_class') && setByCode.includes('kind'));
+  assert.ok(setByCode.includes('file') && setByCode.includes('kind'));
   for (const f of new Set(setByCode)) assert.ok(on.includes(`app_fault.${f}`), `the page lists app_fault.${f}`);
   // The daily event the code builds carries diag_schema 1, and the page lists every field the code puts in it.
   assert.match(SWIFT, /"diag_schema": 1,/);
@@ -54,10 +54,10 @@ test('the privacy page lists the fault event and diag_schema, and matches the co
   for (const f of new Set([...daily.matchAll(/^ {6}"([a-z_0-9]+)":/gm)].map(m => m[1]))) {
     if (f !== 'install_id' && f !== 'app_version' && f !== 'os_version') assert.ok(on.includes(`daily_usage.${f}`), `the page lists daily_usage.${f}`);
   }
-  assert.ok(LIST.events.daily_usage.fields.diag_schema.summary.length > 0 && LIST.events.app_fault.fields.fault_class.summary.length > 0);
+  assert.ok(LIST.events.daily_usage.fields.diag_schema.summary.length > 0 && LIST.events.app_fault.fields.file.summary.length > 0);
 });
 
 test('the reference says what a fault report holds and how often', () => {
   const ref = read('docs/reference.md');
-  assert.ok(ref.includes('`fault_class`') && ref.includes('`diag_schema`') && ref.includes('at most one for each cause class in an hour'));
+  assert.ok(ref.includes('`diag_schema`') && ref.includes('code place') && ref.includes('`diag_schema`') && ref.includes('at most one for each cause class in an hour'));
 });

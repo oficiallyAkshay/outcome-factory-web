@@ -15,6 +15,5 @@
       <rect x="-48" y="120" width="26" height="26" rx="6" fill="#262930"/><text x="-35" y="138" font-size="16" fill="#e6e8ec">−</text>
       <text y="140" font-size="20" fill="#e6e8ec">2</text>
       <rect x="22" y="120" width="26" height="26" rx="6" fill="#262930"/><text x="35" y="138" font-size="16" fill="#e6e8ec">+</text></g>
-    <text x="240" y="182" font-size="12" fill="#9aa0aa">Each count is set by itself</text>
   </g>
 </svg>

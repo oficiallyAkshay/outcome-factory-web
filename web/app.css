@@ -221,7 +221,7 @@ td.sel, th.sel { background:var(--hover) }
 .inbox .it .k { font-size:var(--t4); color:var(--muted); display:flex; justify-content:space-between } .inbox .it .q { font-size:var(--t3); line-height:1.35 } .inbox .it .o { font-size:var(--t4); color:var(--faint) }
 .goal { display:grid; grid-template-columns:1fr auto; gap:var(--s1) var(--s5); padding:var(--s3) var(--s4); border:1px solid var(--line); border-radius:var(--r); background:var(--surf) }
 .goal .o { font-size:var(--t4); color:var(--muted) } .goal .o b { color:var(--text); font-weight:var(--w-med) }
-.dq h1 { font-weight:var(--w-med); font-size:var(--t1); margin:0; letter-spacing:-.01em; line-height:1.25 } .ctx { color:var(--dim); margin-top:var(--s2); max-width:72ch; white-space:pre-wrap }
+.dq h1 { font-weight:var(--w-med); font-size:var(--t1); margin:0; letter-spacing:-.01em; line-height:1.25 } .ctx { color:var(--dim); margin-top:var(--s2); max-width:32em; white-space:pre-wrap }
 .att { display:flex; flex-wrap:wrap; gap:var(--s2); margin-top:var(--s3); align-items:center } .att img { border:1px solid var(--line); border-radius:var(--r) }
 .qpic { margin:0; display:flex; flex-direction:column; align-items:start; gap:var(--s1); color:var(--dim) } .qpic img { border:1px solid var(--line); border-radius:8px }
 .opts { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:var(--s3) }
@@ -414,7 +414,7 @@ b, strong, th { font-weight:var(--w-med) }
 @media (max-width:900px) { .tv-cols { grid-template-columns:minmax(0,1fr) } }
 @media (prefers-reduced-motion:reduce) { .tmodal { animation:none } }
 /* A long question reads as text, not a headline; in an outcome, the question list is a narrow column. */
-.dq h1.long { font-size:15px; font-weight:400; line-height:1.6; letter-spacing:0; color:var(--text); max-width:72ch }
+.dq h1.long { font-size:15px; font-weight:400; line-height:1.6; letter-spacing:0; color:var(--text); max-width:32em }
 .inbox .it .q { display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden }
 .onds { padding:0 } .onds .dec { grid-template-columns:260px minmax(0,1fr); min-height:60vh }
 .lsrc { list-style:none; margin:0; padding:0; display:grid; gap:var(--s1) }
@@ -429,7 +429,7 @@ b, strong, th { font-weight:var(--w-med) }
 @keyframes gs-in { from { transform:translateX(16px); opacity:0 } }
 @media (prefers-reduced-motion:reduce) { .gside { animation:none } }
 .gside .ov { grid-template-columns:minmax(0,1fr) }
-.dq .ql { margin-top:var(--s3); max-width:860px } .dq .qtext { margin:var(--s3) 0 0; max-width:72ch; color:var(--text); white-space:pre-wrap; overflow-wrap:anywhere } .dq h1 { overflow-wrap:anywhere }
+.dq .ql { margin-top:var(--s3); max-width:860px } .dq .qtext { margin:var(--s3) 0 0; max-width:32em; color:var(--text); white-space:pre-wrap; overflow-wrap:anywhere } .dq h1 { overflow-wrap:anywhere }
 .nq .q { overflow-wrap:anywhere }
 .tb-slots { font-size:var(--t4); color:var(--dim); white-space:nowrap; font-variant-numeric:tabular-nums }
 /* The question box: a link beside an option (pick from links), a picture on an option, the files a question carries. */

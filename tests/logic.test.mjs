@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { asCancelled, laneFor, whyNot, summary, slotsText, heatNote, filingPlan, faultRows } from '../web/model/tickets.js';
-import { stageWord, eta, ago, dur, DAY, dayLabel } from '../web/model/words.js';
+import { stageWord, eta, ago, duration, DAY, dayLabel } from '../web/model/words.js';
 import { splitWaits, openQuestion, rounds, options, tests as testsOf, asks, history } from '../web/model/questions.js';
 import { nestData, graphData } from '../web/model/graph-data.js';
 import { doneWhen, isOngoing, outcomes, planColumns, planOrder } from '../web/model/outcomes.js';
@@ -609,15 +609,15 @@ test('ago', () => {
 });
 
 test('dur', () => {
-  assert.equal(dur(-1), '–');
-  assert.equal(dur(NaN), '–');
-  assert.equal(dur(0), '0 s');
-  assert.equal(dur(59 * 1000), '59 s');
-  assert.equal(dur(60 * 1000), '1 min');
-  assert.equal(dur(59 * 6e4), '59 min');
-  assert.equal(dur(H), '1 h 0 min');
-  assert.equal(dur(H + 5 * 6e4), '1 h 5 min');
-  assert.equal(dur(26 * H), '26 h 0 min');
+  assert.equal(duration(-1), '–');
+  assert.equal(duration(NaN), '–');
+  assert.equal(duration(0), '0 s');
+  assert.equal(duration(59 * 1000), '59 s');
+  assert.equal(duration(60 * 1000), '1 min');
+  assert.equal(duration(59 * 6e4), '59 min');
+  assert.equal(duration(H), '1 h 0 min');
+  assert.equal(duration(H + 5 * 6e4), '1 h 5 min');
+  assert.equal(duration(26 * H), '26 h 0 min');
 });
 
 test('liveLine', () => {

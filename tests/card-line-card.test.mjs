@@ -320,3 +320,10 @@ test('every fact shows once: the goal, the window, how often, the next check, th
   for (const id of ['AST-2', 'AST-3']) { once(work, new RegExp(`<span class="lc-id">${id}</span>`), `${id} on Work`); assert.doesNotMatch(proof, new RegExp(`lc-id">${id}`), `${id} not on Proof`); }
   assert.doesNotMatch(work, /lc-say|data-pc|pcheck/, 'Work holds no proof');
 });
+
+test('the step panel head shows the line number above the title', () => {
+  const c = card({ text: TEXT, state: 'open' });
+  const { h } = c.line(2);
+  assert.match(h, /<span class="lc-n">Proof 2<\/span><b>Checkout opens/);
+  assert.match(c.line(1).h, /<span class="lc-n">Proof 1<\/span>/);
+});

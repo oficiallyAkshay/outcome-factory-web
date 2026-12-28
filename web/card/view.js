@@ -35,8 +35,8 @@ function tip(c, now) {
   // The agent's own status line (what it does this moment), under the step it is on.
   const act = c.c === 'r' && c.act ? `<span class="act">${esc(c.act)}</span>` : '';
   // The top says which ticket and for how long; the part under it says what matters now. A wait is said there, so the top does not name it too.
-  const word = held || own || (c.c === 'p' && timed) ? '' : ` <b class="w ${c.c}">${c.c === 'p' && c.wait && !c.why ? 'Waiting for a slot' : headWord(c.c, c.why)}${c.holder ? `: ${esc(c.holder.word)}` : ''}</b>`;
-  const at = held || own || (c.c === 'p' && timed) ? (timed ? `<span class="t">Waiting ${rel(c.since, 'dur')}</span>` : c.place ? time : '') : time;
+  const word = held || own || c.mach || (c.c === 'p' && timed) ? '' : ` <b class="w ${c.c}">${c.c === 'p' && c.wait && !c.why ? 'Waiting for a slot' : headWord(c.c, c.why)}${c.holder ? `: ${esc(c.holder.word)}` : ''}</b>`;
+  const at = held || own || c.mach || (c.c === 'p' && timed) ? (timed ? `<span class="t">Waiting ${rel(c.since, 'dur')}</span>` : c.place ? time : '') : time;
   const body = `${step}${act}${c.pr ? prHtml(c.pr) : ''}${(c.waits ?? []).map(blockerHtml).join('')}`;
   return `<span class="oc-tip"><span class="th"><span class="h"><span>${esc(c.id)}${word}${FY(c.fy)}</span>${at}</span><span class="n">${esc(c.title)}</span></span>${body ? `<span class="tb">${body}</span>` : ''}</span>`;
 }

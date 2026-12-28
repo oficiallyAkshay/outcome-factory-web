@@ -103,4 +103,6 @@ test('the hover draws the machine, the reason and the line', () => {
   const was = ts[1].why; ts[1].why = 'waits for a free slot on the other machine: a Railway cell could not run it (This machine has no engine.)';
   const by = Object.fromEntries(outcomes(ts, { runs: [] }).map(o => [o.id, o])), h = cardHtml(cardModel(by.P, by, { ctx: { ...noCtx(), machines: MACH } })); ts[1].why = was;
   assert.match(h, /Waits for a free slot on the Studio Mac/); assert.match(h, /<i>Why<\/i><span>Railway has no engine\./); assert.match(h, /<i>Line<\/i><span>7 other runs wait for it/);
+  const tip = h.split('<span class="oc-tip">').find(x => x.includes('Waits for a free slot on the Studio Mac'));
+  assert.doesNotMatch(tip, /class="w |a merge or a check/i, 'the top line names no other reason'); assert.match(tip, /class="t">Waiting/);
 });

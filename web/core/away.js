@@ -17,6 +17,8 @@ export function settled(ok, ms) {
   ep.slowest = Math.max(ep.slowest, Math.round(ms));
   if (ok) ep.back = true; else ep.failed++;
 }
+// True while the engine is away: a read waiting then is not a timeout (core/times.js), the span's one row tells it.
+export const isAway = () => ep !== null;
 export function noteUpdate(on = true) { updating = on; if (ep && on) ep.update = true; }
 // The window read what changed after the engine came back: the span ends and its row is written, once.
 export function caughtUp() {

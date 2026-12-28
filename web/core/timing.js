@@ -59,4 +59,5 @@ export const SAVE_RETRY_MS = 3000; // a save that waits for the engine is sent a
 // ---- A restart the open window lives through (core/away.js) ---------------------------------------------------
 export const READ_RETRY_MIN_MS = 1000; // a read the engine refused is asked again after this wait; each try doubles it
 export const READ_RETRY_MAX_MS = 8000; // the longest wait between two asks of one read
+export const READ_RETRY_LIMIT_MS = 300000; // a read the engine keeps refusing is asked again for this long (an update took 124 s) before it gives up
 export const TIMES_CRASH_MS = 20000; // an engine away longer than this was not a restart: the row says crash

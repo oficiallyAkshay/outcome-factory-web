@@ -35,7 +35,8 @@ export function fileCardHtml(a, fc, { st = {}, doc = {}, draft = '', sent = null
     body = all.length ? `<ol class="fc-list" aria-label="Changes">${shown.join('')}</ol>${rest > 0 ? `<button type="button" class="qsec" data-act="fmore:${id}">${rest} more ${rest === 1 ? 'change' : 'changes'}</button>` : ''}`
       : '<p class="f">Nothing changed in the words of this version.</p>';
   }
-  return `<div class="qdoc fcard" data-key="fcard-${h}"><div class="qdoc-h"><span class="qdoc-t"><b>${esc(fc.doc.title)}</b><span class="qver now">v${fc.version}</span><small>${head}</small></span>${sw}${dl}<button type="button" class="qsec" data-act="fclose:${id}">Close</button></div>${body}</div>`;
+  return `<div class="qdoc fcard" data-key="fcard-${h}"><div class="qdoc-h"><span class="qdoc-t"><b>${esc(fc.doc.title)}</b><span class="qver now">v${fc.version}</span><small>${head}</small></span>${sw}${dl}
+    <button type="button" class="qsec" data-act="fclose:${id}">Close</button></div>${body}</div>`;
 }
 
 // The buttons of a question with no choices of its own (or only yes and no). Add note opens the page's note field; Change it first asks

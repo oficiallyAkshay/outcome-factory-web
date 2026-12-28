@@ -276,19 +276,16 @@ function decisionHtml(a, { pick, draft, sent, note = false, d, api, graph = fals
   if (shown) return pastPane(a, past, shown, { api, docs });
   const opts = q ? answerOptions(q) : [];
   const chosenAll = chosenOf(opts, pick, manyQ(q));
-  const ts = q ? tests(q) : [];
-  const ctxText = q?.body?.context ?? q?.body?.detail ?? '';
+  const ts = q ? tests(q) : [], ctxText = q?.body?.context ?? q?.body?.detail ?? '';
   const findings = (d.entries ?? []).filter(e => ['finding', 'proof'].includes(e.kind) && (e.body?.text ?? '').trim()).slice(-3);
   const ticketBody = !q && a.t.body ? `<div class="ctx">${esc(unlink(a.t.body).slice(0, 600))}</div>` : '';
-  const follow = followUp(d.entries, q, api);
-  // The markdown card (cards.reviews on, a versioned file with its changes). Any fault in drawing it leaves the plain question, which can be answered.
-  let fc = null, fcHtml = '';
-  const fst = fcard[`${a.t.id}#${q?.round}`] ?? {};
-  try { fc = fileCardOf(q, { api, history: questionBodies(d?.entries, q) }); if (fc) fcHtml = fileCardHtml(a, fc, { st: fst, doc: docs[fc.hash] ?? {}, api }); } catch { fc = null; fcHtml = ''; }
-  const docPart = fc ? fcHtml : docsHtml(q, api, docs, { history: questionBodies(d?.entries, q) });
+  const follow = followUp(d.entries, q, api); // The markdown card (cards.reviews on, a versioned file with its changes). Any fault in drawing it leaves the plain question, which can be answered.
+  const fst = fcard[`${a.t.id}#${q?.round}`] ?? {}, hist = { history: questionBodies(d?.entries, q) };
+  let fc = null, docPart = '';
+  try { fc = fileCardOf(q, { api, ...hist }); if (fc) docPart = fileCardHtml(a, fc, { st: fst, doc: docs[fc.hash] ?? {}, api }); } catch { fc = null; }
+  if (!fc) docPart = docsHtml(q, api, docs, hist);
   const extra = `${ticketBody}${ctxText ? `<div class="ctx">${prose(ctxText)}</div>` : ''}${attachmentsHtml(loose(q, api))}${docPart}`;
-  const openLink = o => `<a class="lnk" href="${esc(o.url)}" target="_blank" rel="noopener">Open ${esc(o.label)} ↗</a>`;
-  const files = opts.some(o => o.url) ? `<div class="qfiles">${opts.filter(o => o.url).map(openLink).join('')}</div>` : '';
+  const openLink = o => `<a class="lnk" href="${esc(o.url)}" target="_blank" rel="noopener">Open ${esc(o.label)} ↗</a>`, files = opts.some(o => o.url) ? `<div class="qfiles">${opts.filter(o => o.url).map(openLink).join('')}</div>` : '';
   const quote = e => `<div class="quote">${prose(e.body?.text)}</div>`;
   const found = !ts.length && findings.length ? `<section class="sec"><div class="lab">What the run found</div>${findings.map(quote).join('')}</section>` : '';
   return `<div class="body" style="gap:var(--s5)">

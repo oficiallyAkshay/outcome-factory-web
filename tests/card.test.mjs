@@ -1,3 +1,4 @@
+process.env.TZ = 'America/New_York'; // the reader's own zone in these tests
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { outcomes as engineOutcomes } from '../web/model/outcomes.js';

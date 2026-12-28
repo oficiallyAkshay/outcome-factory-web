@@ -1,3 +1,4 @@
+process.env.TZ = 'America/New_York'; // the reader's own zone in these tests
 // The panel reads "held since" once: when it has been good since, and when it is met if it stays good, come from that one time, and a
 // counted miss after the engine's "held since" makes both out of date.
 import { test } from 'node:test';

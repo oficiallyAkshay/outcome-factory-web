@@ -1,20 +1,20 @@
 // The log of changes to a proof's rule: the last and quietest block of the step panel. Closed it is one line. Pure markup from the
-// engine's edits ({ by, at, changes: [{ field, from, to }] }). A date is Eastern, so it is the same at any clock.
+// engine's edits ({ by, at, changes: [{ field, from, to }] }). A date is in the reader's own time zone.
 import { esc } from '../ui/html.js';
 import { shareIcon } from '../ui/icons.js';
-import { loosens, toEastern } from '../model/proof-edit.js';
+import { loosens, toLocal } from '../model/proof-edit.js';
 import { plural, cap } from '../model/words.js';
 
-const etAt = t => new Date(t).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const etAt = t => new Date(t).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 const WHO = { owner: 'You', 'proof-tune': 'Proof tuner', 'proof-questions': 'Proof writer' };
 const who = by => WHO[by] ?? (/filing-session$/.test(by) ? 'Filing session' : cap(String(by).replace(/-/g, ' ')));
 
-// A daily or weekly time is the engine's UTC HH:MM, said in Eastern; `at` (the edit's time) picks summer or winter time.
+// A daily or weekly time is the engine's UTC HH:MM, said in the reader's own time zone; `at` (the edit's time) picks summer or winter time.
 function every(t, at) {
   if (!t) return 'never';
   if (t.every) return `every ${t.every} ${t.every === 1 ? t.unit.replace(/s$/, '') : t.unit}`;
   if (!t.at) return `on ${t.event ?? 'an event'}`;
-  const e = toEastern(t.at, t.day ? cap(t.day.toLowerCase()) : null, at), [h, m] = e.at.split(':').map(Number);
+  const e = toLocal(t.at, t.day ? cap(t.day.toLowerCase()) : null, at), [h, m] = e.at.split(':').map(Number);
   return `${e.day ? `every ${e.day}` : 'daily'} at ${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
 }
 const CMP = { '>=': 'at least ', '<=': 'at most ', '>': 'more than ', '<': 'under ', '!=': 'not ' };

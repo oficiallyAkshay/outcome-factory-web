@@ -6,6 +6,7 @@
 // check-ins) on the line at once, then the ticket is read again. The edit lives in S.pedit.
 import { S, invalidate, afterDraw } from '../core/store.js';
 import { post } from '../core/api.js';
+import { localHtml } from '../model/local-time.js';
 import { register, on } from '../core/dispatch.js';
 import { derive } from '../core/model.js';
 import { useDetailReader, refreshLineCard, keepLineCard } from '../card/hover.js';
@@ -56,8 +57,8 @@ function redraw(focus) {
 function update() {
   const ed = S.pedit, dr = $('.ep-drawer'); if (!ed || !dr) return;
   const P = calc();
-  $('[data-pv]', dr).innerHTML = pvHtml(P);
-  $('[data-foot]', dr).innerHTML = footHtml(P);
+  $('[data-pv]', dr).innerHTML = localHtml(pvHtml(P));
+  $('[data-foot]', dr).innerHTML = localHtml(footHtml(P));
   const shown = [...shownFaults(P), ...ed.faults.filter(f => !P.faults.some(x => x.field === f.field))], by = {};
   for (const f of shown) (by[GRP(f.field)] ??= []).push(f);
   $$('.ep-fault', dr).forEach(el => { const fs = by[el.dataset.fault] ?? []; el.textContent = fs.map(faultLine).join('. '); el.closest('.ep-f')?.classList.toggle('bad', !!fs.length); });

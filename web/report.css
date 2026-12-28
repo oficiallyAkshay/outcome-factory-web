@@ -45,7 +45,7 @@ details[open] > summary .chev { transform:rotate(-135deg); margin-bottom:0; marg
 .nums a:hover b { text-decoration:underline; text-decoration-color:var(--line2); text-underline-offset:3px }
 .ni { width:16px; height:16px; fill:none; stroke:var(--dim); stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; flex:none; opacity:.7 }
 .ni * { vector-effect:non-scaling-stroke }
-.rtl { --cell:16px; --r-cell:3px; list-style:none; margin:0; padding:0 0 0 calc(var(--s5) + var(--s0)); display:grid; gap:var(--s3) }
+.rtl { --cell:16px; --r-cell:2px; list-style:none; margin:0; padding:0 0 0 calc(var(--s5) + var(--s0)); display:grid; gap:var(--s3) }
 .rtl li { position:relative; font-size:var(--t3); color:var(--dim); display:grid }
 .rtl li:not(:last-child)::after { content:""; position:absolute; left:-18.5px; top:19px; bottom:calc(-1 * var(--s3) + 1px); width:1px; background:var(--line2) }
 .rtl li > .tlm { position:absolute; z-index:var(--z-base); left:-26px; top:1px }

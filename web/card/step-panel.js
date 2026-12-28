@@ -1,6 +1,6 @@
 // The step panel: the one card a hovered or focused Done-when line opens. It draws panelModel (model/step-panel.js): the head, the
 // tabs Work, Proof and Timeline, the chosen tab, and the edits last. Pure markup: the same HTML at any clock (an age is a rel() span;
-// a date is the Eastern day), so a draw changes nothing that did not change and an open fold stays open.
+// a date is the reader's own day), so a draw changes nothing that did not change and an open fold stays open.
 import { esc } from '../ui/html.js';
 import { rel } from '../ui/time.js';
 import { markHtml } from '../ui/marks.js';
@@ -12,7 +12,7 @@ import { editsHtml } from './step-edits.js';
 import { chartHtml } from './proof-chart.js';
 import { pickPanelHtml } from './pick-panel.js';
 
-const ET = { timeZone: 'America/New_York', month: 'short', day: 'numeric' };
+const ET = { month: 'short', day: 'numeric' };
 const etDay = t => new Date(t).toLocaleDateString('en-US', ET);
 const etAt = t => new Date(t).toLocaleString('en-US', { ...ET, hour: 'numeric', minute: '2-digit' });
 // A note and its date. A goal date is a day; a sentence that ends on the word before its date reads on, else a dot parts them.

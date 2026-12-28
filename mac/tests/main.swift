@@ -771,6 +771,40 @@ do {
   var r2 = URLRequest(url: URL(string: "http://127.0.0.1:7436/api/lanes")!); r2.engineAuth(file: claim)
   check(r2.value(forHTTPHeaderField: "Authorization") == nil, "an engine without a token gets no header")
   try? FileManager.default.removeItem(at: claim)
+  // Writes carry the owner credential, reads the file token, as the engine's command line does.
+  do {
+    let fm = FileManager.default
+    let home = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("of-owner-\(getpid())")
+    try? fm.createDirectory(at: home, withIntermediateDirectories: true)
+    defer { try? fm.removeItem(at: home) }
+    let file = home.appendingPathComponent("engine.json"), owner = home.appendingPathComponent("owner.token")
+    func claimIs(_ json: String) { try? Data(json.utf8).write(to: file) }
+    func sent(_ method: String = "POST", url: String = "http://127.0.0.1:7436/api/tickets/T-1/answer", env: [String: String] = [:]) -> String? {
+      var q = URLRequest(url: URL(string: url)!); q.httpMethod = method; q.engineAuth(file: file, env: env)
+      return q.value(forHTTPHeaderField: "Authorization")
+    }
+    claimIs(#"{"pid":\#(getpid()),"port":7436,"token":"filetok"}"#)
+    eq(sent(), "Bearer filetok", "no owner file (an older engine): a write carries engine.json's token")
+    try? Data(" \n".utf8).write(to: owner)
+    eq(sent(), "Bearer filetok", "an empty owner file: the same")
+    try? Data("ownertok\n".utf8).write(to: owner)
+    eq(sent(), "Bearer ownertok", "a write carries the owner credential, without its line end")
+    eq(sent("GET"), "Bearer filetok", "a read carries the file token")
+    try? Data("newtok\n".utf8).write(to: owner)
+    eq(sent(), "Bearer newtok", "the owner file is read at every call")
+    eq(sent(env: ["OF_TOKEN": "envtok"]), "Bearer envtok", "OF_TOKEN wins, as for the engine")
+    eq(sent(env: ["OF_TOKEN": ""]), "Bearer newtok", "an empty OF_TOKEN is none")
+    eq(sent(url: "http://127.0.0.1:7420/api/tickets/T-1/answer"), "Bearer filetok", "another port than engine.json's never gets the owner credential")
+    eq(sent(url: "http://example.com:7436/api/tickets/T-1/answer"), "Bearer filetok", "nor does another host")
+    claimIs(#"{"pid":99999999,"port":7436,"token":"filetok"}"#)
+    eq(sent(), "Bearer filetok", "nor a claim whose process is gone")
+    claimIs(#"{"pid":\#(getpid()),"port":7436}"#)
+    eq(sent(), "Bearer newtok", "an engine.json without a token: a write still carries the owner file, as the command line does")
+    check(sent("GET") == nil, "and a read gets no header")
+    try? fm.removeItem(at: file)
+    check(sent() == nil, "no engine.json: no token leaves the app")
+  }
+  check(PageAnswer.headers.contains("content-security-policy"), "the page gets a stored file's sandbox, so its script cannot call the engine")
   check(EngineFile(Data(#"{"pid":4242}"#.utf8)) == nil && EngineFile(Data("nope".utf8)) == nil && EngineFile(Data(#"{"pid":1,"port":0}"#.utf8)) == nil, "a broken file is no file")
   eq(EngineChoice.configPort(Data(#"{"port":7436,"x":1}"#.utf8)), 7436, "config port")
   check(EngineChoice.configPort(Data("{}".utf8)) == nil && EngineChoice.configPort(nil) == nil, "no config port")

@@ -14,6 +14,7 @@ import { graphData } from '../model/graph-data.js';
 import { posOf } from '../model/lists.js';
 import { summary, runOrder, findTickets } from '../model/tickets.js';
 import { slotWait } from '../model/lanes.js';
+import { waitsAt } from '../model/machine-wait.js';
 import { urgentFixes } from '../model/urgent.js';
 
 // The typical claim-to-done time: the median of the last ten timed tickets, so one slow or instant ticket does not move every finish time.
@@ -90,6 +91,16 @@ const slotWaitOf = (laneCfg, stats) => {
   waitMemo = { laneCfg, stats, sig, fn: same ? waitMemo.fn : lane => slotWait(laneCfg, lane, stats) };
   return waitMemo.fn;
 };
+// Each Mac's slots, and how many tickets wait for it. The same object while it says the same, so the cards are kept.
+let machMemo = { tv: null, from: null, sig: null, out: null };
+const machinesNow = (tv, from) => {
+  if (machMemo.tv === tv && machMemo.from === from) return machMemo.out;
+  const waits = { local: 0, remote: 0 };
+  for (const t of tv ?? []) if (t.explain && (t.stage === 'held' || t.stage === 'waiting')) for (const k of waitsAt(t.explain)) if (k in waits) waits[k]++;
+  const out = { ...from, waits }, sig = JSON.stringify(out);
+  machMemo = { tv, from, sig, out: machMemo.sig === sig ? machMemo.out : out };
+  return machMemo.out;
+};
 let placeMemo = { tv: null, next: null, laneCfg: null, shape: null, out: null };
 const shapeOf = laneCfg => (laneCfg?.lanes ? JSON.stringify(laneCfg.lanes.map(l => [l.id, !!l.catchAll])) : null);
 const placeOf = s => {
@@ -105,7 +116,7 @@ export function buildViewModel(s) {
     stats: s.stats, config: s.config, meters: s.meters, meterHist: s.meterHist, roles: s.roles, integrations: s.integrations, lessons: s.lessons, qrows: s.qrows, ...perOutcome(s),
     // What the page knows that an outcome does not: the open questions, the answers being read, a paused factory.
     // slotWait: why a ticket marked in progress with no job waits for a slot (model/lanes.js), null when one is free.
-    ctx: { asking: s.asking, reading: s.reading, ci: s.ci, paused: !!(s.config?.paused ?? s.stats?.paused), slotWait: slotWaitOf(s.laneCfg, s.stats), get urgent() { return vm.urgent; } },
+    ctx: { asking: s.asking, reading: s.reading, ci: s.ci, paused: !!(s.config?.paused ?? s.stats?.paused), slotWait: slotWaitOf(s.laneCfg, s.stats), machines: machinesNow(s.tv, s.machines), get urgent() { return vm.urgent; } },
     avgMs: typicalMs(s.stats?.claim_to_done) ?? s.stats?.claim_to_done?.last5?.avg_ms ?? null, slotsTotal: s.stats?.slots?.total ?? null };
   return lazy(vm, {
     // The ticket and outcome maps are built when a page reads them (a read of 6,400 tickets made about 2 MB of map for the Home page that never asks).

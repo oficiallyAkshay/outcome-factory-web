@@ -1,3 +1,4 @@
+process.env.TZ = 'America/New_York'; // the reader's own zone in these tests
 // The step panel says how often a proof is checked, what it needs, since when it is good and when it is met if it stays good, the next
 // check, and when the count started again and why. Times are Eastern, the one zone of the panel.
 // Live shape: tests/fixtures/typed-proof-live.json (typedView of GET /api/tickets/:id). The engine's own answer drives every time.

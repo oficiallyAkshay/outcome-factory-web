@@ -1,4 +1,4 @@
-// The urgent-fix looks: the fast lane on Home, the slot meter in the bar and its list, and the words the
+// The urgent-fix looks: the Urgent tab on Home, the slot meter in the bar and its list, and the words the
 // dimmed streams and the card mark share. Pure: the model's answer (model/urgent.js urgentFixes) in, markup out; no list of its own.
 import { esc } from '../ui/html.js';
 import { BOLT } from '../ui/urgent-mark.js';
@@ -15,14 +15,13 @@ const link = id => makeHash({ view: 'ticket', ticket: id });
 export const resumes = u => (u.ready ? `The rest resumes about ${rel(u.resumeMs, 'eta')}` : 'The rest resumes as they finish');
 export const waitLine = u => (u.pushedBack ? `${ticketsWord(u.pushedBack)} ${u.pushedBack === 1 ? 'waits' : 'wait'}` : 'Nothing waits');
 
-// B. The fast lane: one Urgent fixes row above the work streams on Home, one line for each fix.
+// B. The Urgent tab of Home's panel: what waits and when it resumes, then one line for each fix.
 export function laneHtml(u) {
-  return `<div class="hrow ug-lane" role="group" aria-label="${esc(fixesWord(u.count))}"><div class="ug-hd"><span class="ug-run" aria-hidden="true"></span>${BOLT(16)}<span class="ug-nm">Urgent fixes</span><span class="ug-sp"></span>
-    <span class="ug-o">${u.count} ${u.count === 1 ? 'runs' : 'run'} first · ${esc(waitLine(u))}</span><span class="ug-eta">${resumes(u)}</span></div>
+  return `<div class="ug-lane" role="tabpanel" aria-label="${esc(fixesWord(u.count))}"><div class="ug-hd"><span class="ug-o">${u.count} ${u.count === 1 ? 'runs' : 'run'} first · ${esc(waitLine(u))}</span><span class="ug-sp"></span><span class="ug-eta">${resumes(u)}</span></div>
     ${u.fixes.map(f => `<a class="ug-fx" href="${esc(link(f.id))}"><span class="ug-id">${esc(f.id)}</span><span class="ug-t">${esc(plain(f.title))}</span><span class="ug-s">${esc(wsName(f.stream))}</span><span class="ug-j">${f.stage === 'running' ? 'running now' : f.jumped.length ? `went ahead of ${ticketsWord(f.jumped.length)}` : 'starts next'}</span></a>`).join('')}</div>`;
 }
 
-// D. A stream with an urgent fix says how many; the others dim, and the row above says when they resume. The row's questions stay in full strength.
+// D. A stream with an urgent fix says how many; the others dim, and the Urgent tab says when they resume. The row's questions stay in full strength.
 export const hotChip = (u, id) => { const k = u.fixes.filter(f => f.stream === id).length; return `<span class="ug-hchip" title="${fixesWord(k)} first" aria-label="${fixesWord(k)} first">${BOLT(12)}${k}</span>`; };
 
 // E. The bar's slot meter: a cell for each slot, the ones on urgent fixes filled in the accent, the other running ones plain; a click opens the list.

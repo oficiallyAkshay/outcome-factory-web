@@ -56,7 +56,8 @@ test('tipPlace never covers the card: right of it, else left, level with the cel
 
 test('the cell alphabet: done is a grey well with a large tick, not started is an empty ringed well (one look, in app.css)', () => {
   assert.match(css, /\.oc-tk\.d::after \{ width:88%/);
-  assert.match(cellsCss, /\.c\.n \{ --cell-bg:transparent; --cell-ring:inset 0 0 0 1\.5px var\(--line3\)/);
+  assert.match(cellsCss, /\.c:is\(\.n, \.p, \.g\)::before \{[^}]*border:1\.5px solid var\(--line3\); border-radius:var\(--r-cell\)/, 'the grey ring is a border, even on its four sides');
+  assert.match(css, /\.oc-tk:not\(\.more\) \{[^}]*border-radius:calc\(var\(--r-cell\) \+ 3px\)/, 'the hit-area border is not taken off the corner');
 });
 
 test('his next step puts a dot inside an open square cell; a done ticket that asked him shows the answered mark; cells are always square', () => {

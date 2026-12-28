@@ -1,4 +1,5 @@
 // The graph as data: nodes, links and columns for one outcome or for all of them. Pure: the drawing is in web/graph/.
+import { waitIds } from './rules.js';
 import { plain, namedTickets, lineShown, topOf } from './outcomes.js';
 import { homeData } from './home.js';
 import { forYou, cellOf, noCtx, STAGE_WORD } from './cells.js';
@@ -26,7 +27,7 @@ const CARDS = new WeakMap();
 // The slot answer is not one of them: a card keeps the lanes it asked about and the words it was given, and is built again only when one of
 // those words changed, so a slot count written for one stream builds the cards of that stream and no other.
 function cardOf(o, outs, outById, place, ctx) {
-  const sig = [outs, place, ctx?.asking, ctx?.reading, ctx?.paused, ctx?.urgent, !!ctx?.slotWait], hit = CARDS.get(o);
+  const sig = [outs, place, ctx?.asking, ctx?.reading, ctx?.paused, ctx?.urgent, ctx?.machines, !!ctx?.slotWait], hit = CARDS.get(o);
   if (hit && hit.sig.every((v, i) => v === sig[i]) && hit.asked.every(([lane, said]) => (ctx?.slotWait?.(lane) ?? null) === said)) return hit.card;
   const asked = [], seen = ctx?.slotWait && { ...ctx, slotWait: lane => { const said = ctx.slotWait(lane) ?? null; asked.push([lane, said]); return said; } };
   const card = cardModel(o, outById, { place, ctx: seen ?? ctx });
@@ -43,7 +44,7 @@ export function ticketFace(k, { byId = {}, run = null, now = 0 } = {}) {
   const prs = [...body.matchAll(/github\.com\/[^/\s]+\/([^/\s]+)\/pull\/(\d+)/g)];
   const pr = prs.length ? { repo: prs.at(-1)[1], n: Number(prs.at(-1)[2]) } : null;
   const ask = k.stage === 'waiting' ? (body.split('\n').map(l => plain(l.replace(/^[#>*\-\s]+/, ''))).filter(l => l.endsWith('?')).at(-1) ?? null) : null;
-  const wait = k.stage !== 'done' ? (k.blockers ?? []).map(b => byId[b]).find(b => b && b.stage !== 'done') : null;
+  const wait = k.stage !== 'done' ? waitIds(k).map(b => byId[b]).find(b => b && b.stage !== 'done') : null;
   const box = [...body.matchAll(/^\s*[-*] \[( |x|X)\]/gm)];
   const checks = box.length >= 2 ? { d: box.filter(x => x[1] !== ' ').length, n: box.length } : null;
   const since = run?.started && now ? run.started : null; // the page counts the minutes (a time never lives in markup)
@@ -88,7 +89,7 @@ export function graphData(outs = [], { filter = 'open', hideDone = false, show =
     const all = new Map(outs.flatMap(x => [x.head, ...x.kids]).filter(Boolean).map(t => [t.id, t])), lookup = id => all.get(id);
     const running = new Set(outs.flatMap(x => (x.live ?? []).map(l => l.t.id))), cx = { ...(ctx ?? noCtx()), live: running };
     const named = (b, via) => { const t = lookup(b); return { id: b, title: t ? cap(plain(t.title ?? b)) : null, stage: t ? cellOf(t, cx) : null, ...(via ? { via } : {}) }; };
-    const holds = k => (k.stage === 'ready' || k.stage === 'new') && !live.has(k.id) ? openWaits(k, lookup, named) : [];
+    const holds = k => (k.stage === 'ready' || k.stage === 'new' || (k.stage === 'held' && k.blockedBy?.length)) && !live.has(k.id) ? openWaits(k, lookup, named) : [];
     const nodes = o.kids.map(k => ({ id: k.id, kind: 'ticket', key: k.id, outcome: o.id, fy: forYou(k, ctx), title: plain(k.title ?? k.id), stage: live.has(k.id) ? 'live' : k.stage, why: k.stage === 'held' ? k.why ?? null : null, now: k.now ?? null, reading: k.stage === 'waiting' && !!cx.reading?.has(k.id), col: stageCol(k), repo: k.repo ?? null, lane: k.lane ?? null, job: k.job ?? null, roles: k.roles ?? null,
       face: ticketFace(k, { byId, run: live.get(k.id), now }), holds: holds(k) }));
     const have = new Set(nodes.map(n => n.id)), links = [];

@@ -45,8 +45,7 @@ button.hstate:disabled { cursor:default; opacity:.55 } button.hstate:disabled:ho
 .hx-more.lit { border-style:solid; border-color:var(--info); background:color-mix(in srgb, var(--info) 14%, var(--surf)) }
 .hx-panel.dim .hx-slot { opacity:.4 } .hx-panel.dim .hx-slot.lit { opacity:1; border-color:var(--acc-line) }
 /* The Home page (views/home.js): the timeline panel and the factory's slots. Tokens only. */
-.hx { justify-content:flex-start; padding-top:var(--s6); padding-bottom:var(--s6); --cell:14px; --cell-min:14px; --r-cell:3px }
-body:has(.hx) #cells { display:none } /* the page says the slots itself */
+.hx { justify-content:flex-start; padding-top:var(--s6); padding-bottom:var(--s6); --cell:14px; --cell-min:14px; --r-cell:2px }
 .hx .hhero { max-width:1080px; padding-bottom:var(--s6); gap:var(--s5) } .hx .htitle { padding-bottom:.1em; margin-bottom:-.1em }
 .hx .lcells { display:inline-flex; flex-wrap:nowrap; gap:var(--s1) } .hx-row .hstate { color:var(--muted) } .hx-row.paused .hstate { color:var(--text) }
 /* The three figures: one size, so none is buried. */

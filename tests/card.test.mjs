@@ -485,7 +485,7 @@ test('a card is never made transparent, and no card or cell takes a focus ring',
 
 test('one quiet grey done look on the rail cell, child tick, chip and circle', () => {
   const css = readFileSync(new URL('../web/card.css', import.meta.url), 'utf8'), app = readFileSync(new URL('../web/app.css', import.meta.url), 'utf8');
-  for (const re of [/\.oc-kid \.kdone \{[^}]*background:var\(--done\); color:var\(--done-ink\)/, /\.oc \.chk \{[^}]*background:var\(--done\); color:var\(--done-ink\)/, /\.oc-tk\.more\.done \{[^}]*background:var\(--done\); color:var\(--done-ink\)/]) assert.match(css, re);
+  for (const re of [/\.oc-kid \.kdone \{[^}]*background:var\(--done\); color:var\(--done-ink\)/, /\.oc \.chk \{[^}]*background:var\(--done\); color:var\(--done-ink\)/, /\.oc-tk\.more\.done \{[^}]*background-color:var\(--done\); color:var\(--done-ink\)/]) assert.match(css, re);
   assert.match(readFileSync(new URL('../web/cells.css', import.meta.url), 'utf8'), /\.c\.d \{ --cell-bg:var\(--done\);[^}]*--cell-mark:var\(--done-ink\)/);
   assert.doesNotMatch(css, /\.c\.d[^{]*\{[^}]*var\(--ok\)|\.mk\.d \{[^}]*var\(--ok\)|\.kdone \{[^}]*var\(--ok\)|\.chk \{[^}]*var\(--ok\)/, 'no bright green done mark');
 });

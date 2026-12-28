@@ -170,4 +170,5 @@ small.hx-when { display:block; margin:0; text-align:left; white-space:normal; co
 .hx-hold { position:absolute; top:7px; width:14px; height:14px; transform:translateX(-50%); box-sizing:border-box; border:1.5px solid var(--hx-join); border-radius:50%; background:var(--surf) } .hx-hold.undated { border-style:dashed }
 .hx-hold:is(:hover, :focus-visible) { border-color:var(--acc) } .hx-hold:focus-visible { outline:2px solid var(--text); outline-offset:1px } .hx-hold:is(:hover, :focus-visible) + .hx-tip { display:grid; z-index:var(--z-tip) }
 
-.hx .pause-by { list-style:none; margin:var(--s2) 0 0; padding:0; display:grid; gap:var(--s1); font-size:var(--t4); color:var(--muted) }
+.hx .pause-box { margin:var(--s3) auto 0; width:fit-content; max-width:min(560px,100%); text-align:left }
+.hx .pause-by { list-style:none; margin:0; padding:0; display:grid; gap:var(--s1); font-size:var(--t4); color:var(--dim) } .hx .pause-by li { overflow-wrap:anywhere }

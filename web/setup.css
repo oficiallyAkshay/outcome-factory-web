@@ -205,4 +205,6 @@
 .st-okmark { width:28px; height:28px; border-radius:50%; background:var(--done); color:var(--done-ink); display:grid; place-items:center; flex:none }
 @media (prefers-reduced-motion:reduce) { .st-bar i { transition:none } }
 
-.pause-by { list-style:none; margin:var(--s2) 0 0; padding:0; display:grid; gap:var(--s1); font-size:var(--t4); color:var(--muted) } .pause-by li { overflow-wrap:anywhere } .pause-by li[data-way=guard], .pause-by li[data-way=capacity] { color:var(--text) }
+.pause-box { margin:var(--s3) 0 0; padding-top:var(--s3); border-top:1px solid var(--line) }
+.pause-head { display:block; margin:0 0 var(--s1); font-size:var(--t4); font-weight:var(--w-med); color:var(--muted) }
+.pause-by { list-style:none; margin:0; padding:0; display:grid; gap:var(--s1); font-size:var(--t4); color:var(--dim) } .pause-by li { overflow-wrap:anywhere }

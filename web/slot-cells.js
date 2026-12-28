@@ -14,7 +14,7 @@ import { viewModel } from './core/vm.js';
 import { localTimes } from './model/local-time.js';
 import { ticketCell, ticketNow, stepName } from './model/card.js';
 import { cellWord } from './model/cells.js';
-import { cap, duration } from './model/words.js';
+import { cap, clock, duration } from './model/words.js';
 import { asleep } from './core/store.js';
 import { cellHtml, syncTracesSoon } from './ui/cells.js';
 
@@ -68,15 +68,26 @@ export function cellRows(data, now = Date.now(), meters = null, cellFor = null, 
   const groups = [group('local', each ? 'This Mac' : 'Local', data['local'], false, meters), group('remote', each ? 'Production Mac' : 'Remote', data.remote, held, meters?.remote),
     ...(slots.length ? [group('burst', 'Railway', slots.map(c => c.run ?? null), false, null, i => (slots[i].state === 'up' ? null : 'Starting'))] : [])];
   // The engine's own sentence for each free slot (data.free: { kind, code, why }, in slot order for each kind) replaces the plain "Free"; an engine
-  // that sends none leaves the strip as it was. The app writes no reason of its own.
+  // that sends none leaves the strip as it was. freeLine says the known ones in short words.
   const freeWhy = Array.isArray(data.free) ? data.free.filter(e => e && typeof e.why === 'string' && e.why) : [];
   for (const g of groups) {
     const mine = freeWhy.filter(e => (e.kind ?? e.slot) === g.id);
-    for (const c of g.cells) if ((c.state === 'free' || c.state === 'held') && mine.length) c.line = mine.shift().why;
+    for (const c of g.cells) if ((c.state === 'free' || c.state === 'held') && mine.length) c.line = freeLine(mine.shift(), data);
   }
   // The ready tickets that do not run, each with the engine's sentence (data.waiting: { ticket, title, code, why }).
   const waiting = (Array.isArray(data.waiting) ? data.waiting : []).filter(w => w?.ticket && typeof w.why === 'string' && w.why).map(w => ({ ticket: w.ticket, title: String(w.title ?? ''), why: w.why }));
   return { groups, ...(waiting.length ? { waiting } : {}) };
+}
+
+// A free slot's reason in a few plain words, by the engine's code; a code this page does not know keeps the engine's sentence.
+// A paused machine says until when and why: the engine's cause without its "[cell]" mark or a part said twice.
+export function freeLine(e, data = {}) {
+  if (e.code === 'over-load') return 'Paused: the machine is too busy';
+  if (e.code === 'no-ready-ticket') return 'Free: nothing is ready to start here';
+  if (e.code === 'none-may-run-here') return 'Free: no waiting ticket can run here';
+  if (e.code !== 'machine-down' || !Number.isFinite(data.remoteDownUntil)) return e.why;
+  const parts = String(data.remoteDownReason ?? '').replace(/^\s*\[\w+\]\s*/, '').split(': ').filter(Boolean), cause = parts.filter((p, i) => !parts.slice(0, i).some(q => q.endsWith(p))).join(': ');
+  return `Paused until ${clock(data.remoteDownUntil)}${/at capacity/.test(cause) ? ': the machine was full' : cause ? `: ${cause}` : ''}`;
 }
 
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = localTimes(text); return n; };

@@ -88,6 +88,17 @@ test("a ticket cell hovered on a card lights the slot its ticket runs in, throug
   } finally { globalThis.document = old; }
 });
 
+test('a free slot says why in short plain words, and a paused machine says until when', () => {
+  const until = Date.UTC(2026, 11, 28, 18, 4), at = new Date(until).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  const say = (code, remoteDownReason, why = 'the engine sentence') => cellRows({ local: [null], remote: [null], remoteDownUntil: until, remoteDownReason, free: [{ kind: 'remote', code, why }] }, until - 60000).groups[1].cells[0].line;
+  assert.equal(say('machine-down', '[cell] the job service is at capacity: at capacity'), `Paused until ${at}: the machine was full`);
+  assert.equal(say('machine-down', '[cell] the disk is read only: read only'), `Paused until ${at}: the disk is read only`, 'no mark, and no part said twice');
+  assert.equal(say('machine-down', null), `Paused until ${at}`);
+  assert.equal(say('over-load'), 'Paused: the machine is too busy');
+  assert.equal(say('none-may-run-here', null, 'no waiting ticket may run here: 246 wait on a blocker, 3 are gates'), 'Free: no waiting ticket can run here');
+  assert.equal(say('starts-next', null, 'A-1 starts here next'), 'A-1 starts here next', "every other reason is the engine's own");
+});
+
 test('a running cell names its worker and what it does now, only while the board is about the same step, and never a raw command', () => {
   const cell = (now, step = 'build/land') => cellRows({ local: [{ ticket: 'R-1', title: 'Fix it', step, since: NOW - 60000 }], remote: [null] }, NOW, null, null, id => ticketNow(id, board({ 'R-1': { stage: 'running', now } }))).groups[0].cells[0];
   const now = { step: 'build/land', holder: 'agent', agent: 'claude-code', act: 'reading the red check' };

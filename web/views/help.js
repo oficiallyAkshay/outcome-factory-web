@@ -12,6 +12,7 @@ export const HELP_GROUPS = app => [
   ['message-circle-question-mark', 'Questions', [['Pick an option', '1…9'], ['Next or previous question', 'j|k']]],
   ['network', 'Graph', [['Find a ticket or outcome', '/'], ['Go to what needs you', 'n'], ['Fit the graph', '0']]],
   ['lightbulb', 'Learning', [['Keep, retire or change a lesson', 'y|x|e']]],
+  ['message-circle-question-mark', 'Proof chat: no other shortcut works while it is open', [['New line', '↩'], ['Move between controls', 'Tab']]],
   ['command', 'This window', [['Keyboard shortcuts', '?'], ['Take the tour', 't'], ...(app ? [['Settings', '⌘ ,']] : [])]],
 ];
 const row = ([l, k]) => `<div class="kr"><span>${esc(l)}</span><span class="ks">${caps(k)}</span></div>`;

@@ -2,6 +2,7 @@
 // engine events. Pure.
 import { openQuestion } from './questions.js';
 import { forYou } from './cells.js';
+import { isOpen } from './rules.js';
 import { rowOf, slotSum } from './lanes.js';
 import { stageWord, DAY } from './words.js';
 
@@ -140,7 +141,7 @@ export function runOrder(tickets = [], next = [], lanes = null) {
 
   // A running ticket and one that waits on a check finish by themselves.
   const done = new Set(tickets.filter(t => ['done', 'running', 'held'].includes(t.stage)).map(t => t.id));
-  const needsOwner = t => !['ready', 'new'].includes(t.stage) || (t.intent ?? 'open') !== 'open' || !t.job || t.kind === 'gate'
+  const needsOwner = t => !['ready', 'new'].includes(t.stage) || !isOpen(t) || !t.job || t.kind === 'gate'
     || [t, ...up.get(t.id)].some(a => a.signed || /^\s*(parent:\s*)?unplaced work\b/i.test(a.title ?? ''));
   // The engine's waits: its own blockers, the blockers of every outcome above it, and its own open child tickets.
   const free = t => {

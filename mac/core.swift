@@ -44,6 +44,7 @@ struct Snapshot: Equatable {
   var questions: [Question] = []
   var ticketsCut = false // the ticket list stopped at the paging cap (20,000 rows): the board is not whole
   var runs: [Run] = []
+  var runsRead = false // the day's runs were read in this snapshot (only when the usage report is due); without it `runs` is empty, not a day with none
   var slotsUsed = 0, slotsTotal = 0
   var avgClaimToDoneMs: Double? = nil
   var retryable: [RetryAlarm] = [] // the alarms marked `retry: true`; none from an engine that sends no such field
@@ -71,6 +72,22 @@ enum Paging {
       if n == maxPages - 1 { return (out, true) }
     }
     return (out, false)
+  }
+}
+
+/// The reads of one tick besides the ticket list: stats and config always. The day's runs (pages of 200, newest first, at most 20 pages)
+/// are read only when `wantRuns` is set: their one reader is the daily usage report.
+enum TickReads {
+  static func read(wantRuns: Bool, now: Date = Date(), get: @escaping (String) async -> (Any?, Int)) async -> (stats: (Any?, Int), config: (Any?, Int), runs: [[String: Any]]?) {
+    async let stats = get("api/stats")
+    async let config = get("api/config")
+    var runs: [[String: Any]]? = nil
+    if wantRuns {
+      // Runs come newest first, so older pages are read only while they can still fall in the last 24 hours.
+      let since = (now.timeIntervalSince1970 - 86_400) * 1000
+      runs = await Paging.all(size: 200, wantsMore: { (Parse.num($0["started"]) ?? 0) >= since }) { await get("api/runs?limit=200&offset=\($0)").0 as? [[String: Any]] }
+    }
+    return (await stats, await config, runs)
   }
 }
 
@@ -193,7 +210,7 @@ struct Board: Equatable {
     stopped = s.tickets.filter { $0.stage == "stopped" }.count
     questions = s.questions.sorted { $0.at < $1.at }
     ticketsCut = s.up && s.ticketsCut
-    if s.up { urgent = s.tickets.filter { $0.priority == 1 && ($0.stage == "ready" || $0.stage == "running") && ($0.intent ?? "open") == "open" }.sorted { ($0.stage == "running") != ($1.stage == "running") ? $0.stage == "running" : $0.id.localizedStandardCompare($1.id) == .orderedAscending } }
+    if s.up { urgent = s.tickets.filter { $0.priority == 1 && ($0.stage == "ready" || $0.stage == "running") && Rules.isOpen($0.intent) }.sorted { ($0.stage == "running") != ($1.stage == "running") ? $0.stage == "running" : $0.id.localizedStandardCompare($1.id) == .orderedAscending } }
     if s.up { claudeAlarm = Parse.claudeAlarm(s.alarms); retryable = s.retryable }
     if !s.up { state = .down; errorCode = s.errorCode; errorReason = s.errorReason }
     else if s.paused { state = .paused }
@@ -261,12 +278,19 @@ enum NoteKind: String, CaseIterable { case question, stopped, outcomeDone, engin
 
 struct Note: Equatable { var kind: NoteKind, id: String, title: String, body: String, route: String? }
 
+/// Rules the page shares (web/model/rules.js); tests/vectors/rules.json holds the answers both give.
+enum Rules {
+  static let doneHeading = #"(?im)^[ \t]*#*[ \t]*(done when|kept true when)[ \t]*:?[ \t]*$"#
+  static func isDoneHeading(_ line: String) -> Bool { line.range(of: doneHeading, options: .regularExpression) != nil }
+  static func isOpen(_ intent: String?) -> Bool { (intent ?? "open") == "open" }
+}
+
 enum Notes {
   /// A ticket is an outcome when another ticket names it as parent, or when it is top-level and has a Done when heading
   /// ("## Done when", or the plain "Done when" line the app's New outcome page writes). A short row has no body: its intent says.
   static func outcomeIds(_ ts: [Ticket]) -> Set<String> {
     let parents = Set(ts.compactMap(\.parent))
-    return Set(ts.filter { parents.contains($0.id) || ($0.parent == nil && ($0.short ? $0.intent == "outcome" : $0.body.range(of: #"(?im)^#*\s*(done when|kept true when)\s*$"#, options: .regularExpression) != nil)) }.map(\.id))
+    return Set(ts.filter { parents.contains($0.id) || ($0.parent == nil && ($0.short ? $0.intent == "outcome" : $0.body.range(of: Rules.doneHeading, options: .regularExpression) != nil)) }.map(\.id))
   }
 
   /// What changed between two reads that a person must hear about. Routine progress (a run started, a ticket moved

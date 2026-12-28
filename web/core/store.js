@@ -147,6 +147,7 @@ export const makeState = () => ({
   hmsg: null, // the result of the last Home pause or resume
   home: { runs: null, finished: null, tp: undefined, cells: null, meters: null, stale: false, try: null, tab: 'timeline', busy: false, slotErr: null, kick: null }, // Home's reads: the engine's throughput answer (undefined until read, null on an engine without it), the machines' slots, the usage meters, whether a change was missed while hidden, the slot count the pace is tried at, the open tab, a slot write in flight, its error; kick asks for a read (ctl/home.js)
   pcheck: {}, // each Check now asked, by `outcome:line`: { busy, msg } (ctl/proof.js)
+  pchat: null, // the proof card's chat while it is open (ctl/pchat.js): { of, n, from, ask }
   pedit: null, // the proof in the Edit proof drawer (ctl/proof.js): { of, n, now, stored, draft, touched, attempted, confirm, srcOpen, sending, msg, faults }
   setup: 'engine', // the Setup page open
   push: null, // the phone alerts page: { phase, key, count, msg, busy } (ctl/push.js); null until Settings > Phone alerts is opened

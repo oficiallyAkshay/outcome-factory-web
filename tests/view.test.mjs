@@ -37,7 +37,7 @@ test('the graph home: tools float over the canvas, a beacon counts what needs yo
   assert.doesNotMatch(h, /: on<|: off</);
   assert.doesNotMatch(h, /<h4>Running<\/h4>/, 'running work shows on its card, not in a list beside the canvas');
   const outcomes = graphHtml({ nodes: [{ id: 'o1', key: 'ABC-1', kind: 'outcome', title: 'Outcome one', asks: 1, askId: 'ABC-4', d: 0, n: 1, live: [] }, { id: 'o2', key: 'ABC-5', kind: 'outcome', title: 'Two', asks: 0, live: [] }], links: [], columns: [] }, { filter: 'open', filters: { open: 'Open' }, runsN: 0 });
-  assert.match(outcomes, /1 outcome needs you/, 'and outcomes on the graph of all outcomes, never a bare number beside the question count of Home');
+  assert.doesNotMatch(outcomes, /needs you|gneed|gbeacon/, 'the graph of all outcomes draws no needs-you pill');
   assert.doesNotMatch(graphHtml({ nodes: [nodes[1]], links: [], columns: [] }, { filter: 'open', filters: { open: 'Open' } }), /gneed/, 'no beacon when nothing needs you');
   const found = graphHtml({ nodes: outcomes ? [{ id: 'o1', key: 'ABC-1', kind: 'outcome', title: 'Outcome one', live: [] }] : [], links: [], columns: [] }, { filter: 'open', filters: { open: 'Open' }, search: 'one', hits: [{ key: 'ABC-1', title: 'Outcome one' }] });
   assert.match(found, /id="g-find"[^]*data-act="gfly:ABC-1"/);

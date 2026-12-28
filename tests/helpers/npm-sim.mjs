@@ -34,7 +34,8 @@ export async function startSim({ setting = true, stepMs = 120, port = 0 } = {}) 
   const entries = () => [{ kind: 'note', ticket: ID, round: null, at: 1, source: 'engine', body: { text: 'Created.' } }, question(),
     ...sim.notes.map((text, i) => ({ kind: 'note', ticket: ID, round: null, at: 6 + i, source: 'ui', body: { text } })),
     ...(disk.answered ? [{ kind: 'answer', ticket: ID, round: disk.round, at: 9, source: 'ui', body: { text: sim.answers.at(-1) ?? '' } }] : [])];
-  const row = () => ({ id: ID, parent: null, stage: disk.answered ? 'done' : 'waiting', title: 'Set up npm publishing', body: '', intent: 'open', updated: 1, job: 'build', repo: 'sample-pkg', lane: 'main', rank: 50, blockers: [] });
+  const row = () => ({ id: ID, parent: 'NPM-0', stage: disk.answered ? 'done' : 'waiting', title: 'Set up npm publishing', body: '', intent: 'open', updated: 1, job: 'build', repo: 'sample-pkg', lane: 'main', rank: 50, blockers: [] });
+  const outcome = { id: 'NPM-0', parent: null, outcome: null, stage: 'running', title: 'Publish sample-pkg', body: 'Done when\n- [ ] The first release is on npm\n', intent: 'open', updated: 1, job: 'outcome', repo: 'sample-pkg', lane: 'main', rank: 50, blockers: [] };
   const detail = () => ({ ...row(), entries: entries(), runs: [] });
 
   const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -69,7 +70,8 @@ export async function startSim({ setting = true, stepMs = 120, port = 0 } = {}) 
     if (p.startsWith('/api/')) {
       const r = p.slice(5);
       if (req.method === 'GET') {
-        if (r === 'tickets') return json(res, [row()]);
+        if (r === 'tickets') return json(res, [outcome, row()]);
+        if (r === 'tickets/NPM-0') return json(res, { ...outcome, entries: [], runs: [] });
         if (r === `tickets/${ID}`) return json(res, detail());
         if (r === 'questions') return disk.answered ? json(res, []) : json(res, [{ ticket: ID, round: disk.round, at: 5, ...question().body }]);
         if (r === 'version') return json(res, { version: '1.0.0' });
@@ -108,6 +110,7 @@ export async function startSim({ setting = true, stepMs = 120, port = 0 } = {}) 
   await listen(port);
   sim.port = srv.address().port; sim.origin = `http://127.0.0.1:${sim.port}`;
   sim.url = `${sim.origin}/index.html#/needs/${ID}`;
+  sim.graphUrl = `${sim.origin}/index.html#/graph/@main/NPM-0/${ID}`;
   const closeSrv = () => new Promise(r => { srv.closeAllConnections?.(); srv.close(r); });
   sim.failOnce = step => sim.fail.add(step === 'release' ? 'release' : STEPS.indexOf(step) >= 0 ? STEPS.indexOf(step) : step);
   // The engine ends and starts again on the same port: a setup in flight is lost and reads as failed.

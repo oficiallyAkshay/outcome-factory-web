@@ -12,6 +12,7 @@ import { load, reread } from '../web/ctl/load.js';
 import { startNpm, npmNote, npmPrimary } from '../web/ctl/npm.js';
 import { sendByKey } from '../web/ctl/answer.js';
 import { makeEnv, engineRoutes, T, Qe } from './fe-env.mjs';
+import { whatsNewBoot } from '../web/ctl/whatsnew.js';
 
 const STEPS = [['Check the package', 'd'], ['Ask npm for the right', 'r'], ['Wait for your approval', 'n'], ['Confirm', 'n']];
 const steps = (...states) => STEPS.map(([label], i) => ({ label, state: { d: 'done', r: 'running', n: 'todo', x: 'failed' }[states[i]] }));
@@ -196,4 +197,19 @@ test('each read while the setup runs paints the page again, so a new step or the
   await startNpm('P-1', { wait: async () => { painted.push(version()); }, open: () => {} });
   assert.ok(painted.length >= 2, 'the page read again at least twice');
   painted.forEach((v, i) => { if (i) assert.ok(v > painted[i - 1], `read ${i + 1} asked for a new paint (version ${painted[i - 1]} then ${v})`); });
+});
+
+test('the page paints again once it has read cards.npm, so a question already on screen turns into the card', async () => {
+  off();
+  const store = new Map();
+  globalThis.localStorage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k), key: i => [...store.keys()][i] ?? null, get length() { return store.size; } };
+  makeEnv({ 'GET notes': () => ({ entries: [] }) });
+  S.engine = { version: '0.14.2' }; S.tickets = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({ ok: true, json: async () => ({ 'cards.npm': true }) });
+  const before = version();
+  try { await whatsNewBoot(); } finally { globalThis.fetch = realFetch; }
+  assert.equal(npmCardOf(ask(SIX.ready.n).q, { on: true }).id, 'ready');
+  assert.ok(version() > before, 'the settings changed what the page draws, so it asked for a new paint');
+  off();
 });

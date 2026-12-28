@@ -5,6 +5,7 @@
 export const DEFAULTS = Object.freeze({
   whatsNewSite: '', // the web page of older release notes; empty hides the "Older releases" link
   'owner.name': '', // the name of whoever runs this copy; empty shows nothing personal
+  'cards.reviews': false, // the web page card of a question (changes one at a time in one large picture); ships off
   'owner.account': '', // the account of whoever runs this copy; empty shows nothing personal
   'cards.npm': false, // true draws the npm setup card on a question that asks for it (model/npm-card.js); it ships off
 });
@@ -12,7 +13,7 @@ export const DEFAULTS = Object.freeze({
 const https = v => { try { const u = new URL(String(v ?? '').trim()); return u.protocol === 'https:' ? u.href : ''; } catch { return ''; } };
 const plain = v => (typeof v === 'string' ? v.trim().slice(0, 200) : '');
 const flag = v => v === true;
-const READ = { 'cards.npm': flag, whatsNewSite: https, 'owner.name': plain, 'owner.account': plain };
+const READ = { 'cards.npm': flag, 'cards.reviews': flag, whatsNewSite: https, 'owner.name': plain, 'owner.account': plain };
 
 // The settings in a parsed file: a known key with a good value wins; anything else is the default.
 export function ownerSettings(raw) {

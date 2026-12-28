@@ -6,5 +6,18 @@
 .of-chat > div { flex:1; min-height:0 }
 .chat-wait { color:var(--muted); margin:auto }
 
-/* A question's box: the answer form and its footer stack in one column. */
+/* A question's chat (views/question.js): a button after the answer form opens a pane anchored to the right of the screen. The pane never sits in
+   the form or over the choices and answer field of the page; it is hidden until asked, and its island stays mounted so messages are kept. */
 .qwrap { display:flex; flex-direction:column; min-height:0; max-height:inherit }
+.qchat-open { align-self:flex-start; margin:var(--s3) var(--s3) var(--s3) }
+.qchat { display:none; position:fixed; top:0; right:0; bottom:0; left:auto; height:auto; margin:0; width:min(420px,100vw); z-index:var(--z-menu); flex-direction:column; gap:var(--s2); background:var(--bg); border-left:1px solid var(--line2); box-shadow:-8px 0 24px var(--shade-250); padding:var(--s4) var(--s3) var(--s4) }
+body[data-qchat] .qchat[data-open]:not([popover]) { display:flex }
+.qchat[popover]:not(:popover-open) { display:none }
+.qchat[popover]:popover-open { display:flex }
+.qchat-h { display:flex; align-items:flex-start; justify-content:space-between; gap:var(--s2) }
+.qchat-h > div { display:flex; flex-direction:column; gap:var(--s0) }
+.qchat-h b { font-size:var(--t3); color:var(--text) } .qchat-h small { font-size:var(--t4); color:var(--muted) }
+.qchat-box { flex:1; min-height:0; border:1px solid var(--line2); border-radius:var(--r-sm); padding:var(--s2); background:var(--bg) }
+.of-chat > .qchat-fail { flex:none; display:flex; align-items:center; gap:var(--s2); margin-top:var(--s2); padding:var(--s2) var(--s3); border:1px solid var(--line2); border-radius:var(--r-sm); color:var(--text) }
+.qchat-fail span { flex:1 }
+.qchat { text-align:left }

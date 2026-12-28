@@ -153,6 +153,7 @@ export function readApp(app, root = fileURLToPath(new URL('../', import.meta.url
 // ---- the fixed pair: this outcome's own screens, not the merges of other outcomes ----
 // The release `front-end-pair` keeps two recordings (model.json files of the record step): before.json is the page just before the shared-parts merge
 // and after.json the page at it; each file names its `commit`, and a pair with the same bytes or the same or a missing commit reads 999. `gh` finds the repository from GH_REPO (a fresh copy of main has no git folder to read it from). `same --pair` counts their differences, so a later merge of another outcome never moves the number.
+// One pair for each merge of this outcome that changed screens: <before commit 12>-<merge commit 12>.before.json and .after.json. `same --pair` sums their differences.
 export const PAIR = { release: 'front-end-pair', files: ['before.json', 'after.json'] };
 export function samePair(beforeText, afterText, { count = compare } = {}) {
   try {
@@ -165,9 +166,34 @@ export function samePair(beforeText, afterText, { count = compare } = {}) {
     return count(a, b).count;
   } catch { return FAIL; }
 }
-function fetchPair(dir) { // the two recordings of the release, into a folder
-  execFileSync('gh', ['release', 'download', PAIR.release, ...PAIR.files.flatMap(f => ['-p', f]), '-D', dir, '--clobber'], { stdio: ['ignore', 'ignore', 'inherit'] });
-  return PAIR.files.map(f => join(dir, f));
+// The first parent of a commit, from GitHub (a fresh copy of main has no git folder).
+export const firstParent = sha => execFileSync('gh', ['api', `repos/${process.env.GH_REPO}/commits/${sha}`, '--jq', '.parents[0].sha'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+// The sum over every pair [{ before, after }] (file texts). A pair whose before commit is not the first parent of its after commit, or no pair at all, reads 999.
+export function sumPairs(pairs, { parentOf = firstParent, count } = {}) {
+  try {
+    if (!pairs.length) return FAIL;
+    let total = 0;
+    for (const { before, after } of pairs) {
+      const a = JSON.parse(before), b = JSON.parse(after);
+      if (!a?.commit || !b?.commit) return FAIL;
+      const parent = parentOf(b.commit);
+      if (!parent || parent !== a.commit) return FAIL;
+      const n = samePair(before, after, count ? { count } : {});
+      if (n === FAIL) return FAIL;
+      total += n;
+    }
+    return total;
+  } catch { return FAIL; }
+}
+function fetchPairs(dir) { // every pair of the release, into a folder, as [{ before, after }] file texts
+  execFileSync('gh', ['release', 'download', PAIR.release, '-p', '*.json', '-D', dir, '--clobber'], { stdio: ['ignore', 'ignore', 'inherit'] });
+  const names = readdirSync(dir), pairs = [];
+  for (const n of names.filter(x => x.endsWith('.before.json'))) {
+    const m = n.replace(/\.before\.json$/, ''), other = `${m}.after.json`;
+    if (!names.includes(other)) throw new Error(`no after file for ${n}`);
+    pairs.push({ before: readFileSync(join(dir, n), 'utf8'), after: readFileSync(join(dir, other), 'utf8') });
+  }
+  return pairs;
 }
 
 export const resultPath = (env = process.env) => join(env.OF_HOME || join(homedir(), '.outcome-factory'), 'front-end-result.json');
@@ -346,9 +372,9 @@ async function main(argv) {
     const stop = setTimeout(() => { process.stdout.write(`${FAIL}\n`); process.exit(0); }, 55e3);
     let out = FAIL, tmp;
     try {
-      let files = rest.slice(1, 3);
-      if (files.length < 2) { tmp = mkdtempSync(join(tmpdir(), 'front-end-pair-')); files = fetchPair(tmp); }
-      out = samePair(readFileSync(files[0], 'utf8'), readFileSync(files[1], 'utf8'));
+      const files = rest.slice(1, 3);
+      if (files.length >= 2) out = samePair(readFileSync(files[0], 'utf8'), readFileSync(files[1], 'utf8'));
+      else { tmp = mkdtempSync(join(tmpdir(), 'front-end-pair-')); out = sumPairs(fetchPairs(tmp)); }
     } catch { /* unreadable: FAIL */ }
     if (tmp) rmSync(tmp, { recursive: true, force: true });
     clearTimeout(stop); process.stdout.write(`${out}\n`); return;

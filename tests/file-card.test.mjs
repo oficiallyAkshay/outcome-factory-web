@@ -16,7 +16,7 @@ import { stopChasing } from '../web/ctl/fresh.js';
 import { fileCardOf } from '../web/model/filecard.js';
 import '../web/ctl/answer.js';
 
-const INDEX = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8').replace(/<script[^>]*><\/script>/g, '').replace(/<link[^>]*>/g, '');
+const INDEX = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8').split(/(?=<)/).filter(t => !/^<\/?(script|link)\b/i.test(t)).join('');
 const dom = makeDom(INDEX);
 dom.install();
 dispatcher.install(dom.document);

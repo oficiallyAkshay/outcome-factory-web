@@ -15,6 +15,8 @@ import { attachHeadHtml, attachToolHtml, dropHtml } from './attach.js';
 import { voiceToolHtml, recordingHtml, recording } from './voice.js';
 import { button } from '../ui/parts.js';
 import { signInHtml } from './signin.js';
+import { pageBtnHtml } from './pagebtn.js';
+export { pageBtnHtml };
 import { qChatHtml } from './qchat.js';
 import { tryFileCard, fileCardButtons } from './filecard.js';
 import { npmCard, npmBodyHtml, isPhone } from './npm-card.js';
@@ -300,8 +302,6 @@ function decisionHtml(a, { pick, draft, sent, note = false, d, api, graph = fals
 // link: the Needs page links the id to its ticket; the graph's pane and box never leave the graph.
 // Open page: one press opens the question's page in the Mac's default browser (a link out: the app's webview hands it to the system;
 // the page holds no engine token). The question and the typed answer stay as they are.
-export const pageBtnHtml = (q, api = '') => pagesOf(q, api).map(p =>
-  button('sm', `data-open-page href="${esc(p.href)}" target="_blank" rel="noopener" title="${esc(p.title)}"`, `${p.title === 'Open page' ? 'Open page' : `Open ${esc(p.title)}`} ↗`, { tag: 'a' })).join('');
 // The preview button: Start preview; while it starts the same button says so; ready shows Open and Stop; a failed start shows its reason in
 // one line, the output behind a press, and Try again. On a phone whose address is out of reach it says to open it on the Mac.
 // busy: what the page itself is doing (S.preview[id]): { busy: 'starting' | 'stopping', err }.
@@ -321,8 +321,8 @@ export function questionHeadHtml(a, { link = false, long = false, extra = '', co
   const q = a.q, raw = q?.body?.text ?? a.t.title ?? 'This ticket waits, but no question came with it.', id = esc(a.t.id), text = splitCommands(raw, q).plain; // the title keeps the sentence, the commands get blocks
   const idHtml = link ? `<a class="lnk" href="${makeHash({ view: 'ticket', ticket: a.t.id })}">${id}</a>` : `<span>${id}</span>`;
   const longCls = long || readQuestion(text).head.length > 160 ? 'long' : '';
-  if (card) return `<div class="dq"><div class="id">${idHtml}${pageBtnHtml(q, api)}</div><h1 class="">${esc(card.title)}</h1>${npmBodyHtml(a, card, qCommand(q, null, copied))}${extra}</div>`;
-  return `<div class="dq"><div class="id">${idHtml}${pageBtnHtml(q, api)}</div>${preview ? previewHtml(a, { preview }) : ''}<h1 class="${longCls}">${qHead(text)}</h1>${qLines(text)}${askedHtml(follow)}${qText(q)}${preview ? signInHtml(a, { preview, phone: isPhone() }) : ''}${qCommand(q, raw, copied)}${extra}</div>`;
+  if (card) return `<div class="dq"><div class="id">${idHtml}${pageBtnHtml(q, api, { id: a.t.id, preview: preview ?? {} })}</div><h1 class="">${esc(card.title)}</h1>${npmBodyHtml(a, card, qCommand(q, null, copied))}${extra}</div>`;
+  return `<div class="dq"><div class="id">${idHtml}${pageBtnHtml(q, api, { id: a.t.id, preview: preview ?? {} })}</div>${preview ? previewHtml(a, { preview }) : ''}<h1 class="${longCls}">${qHead(text)}</h1>${qLines(text)}${askedHtml(follow)}${qText(q)}${preview ? signInHtml(a, { preview, phone: isPhone() }) : ''}${qCommand(q, raw, copied)}${extra}</div>`;
 }
 // The question's body under its title, above the choices: the engine's detail (what is asked, why, what each answer changes),
 // whole and wrapped. An older question with no body shows its first evidence item instead, except a pick question: there each

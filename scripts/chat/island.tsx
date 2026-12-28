@@ -97,3 +97,5 @@ export function mountChat(el: HTMLElement, props: Props) {
   root.render(<ChatPane {...props} />);
   return () => root.unmount();
 }
+
+export { PanelView, panelMarkup, mountPanelView, replyParts } from "./panel";

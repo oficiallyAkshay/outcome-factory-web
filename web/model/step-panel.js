@@ -270,7 +270,7 @@ export function panelModel(l, { check = null } = {}) {
   const what = card.what ?? '', question = sp?.source?.question ?? '';
   const unread = checks.at(-1)?.kind === 'unread' ? checks.at(-1) : null;
   return {
-    type, mark, ring: RING[act.mode] ?? null, title: l.text ?? '',
+    type, mark, ring: RING[act.mode] ?? null, title: l.text ?? '', n: l.n ?? null,
     tabs: tabsOf(tabs),
     first: type === 'plain' || mark === 'locked' ? 'work' : 'proof',
     answer, act,

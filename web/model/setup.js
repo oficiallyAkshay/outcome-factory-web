@@ -22,11 +22,13 @@ export function cellCounts(cells) {
   if (!cells || !Array.isArray(cells['local'])) return null;
   const local = cells['local'].length, remote = Array.isArray(cells.remote) && cells.remote.length ? cells.remote.length : null;
   const L = cells.limits, railway = Number.isInteger(L?.burst) && Number.isInteger(L?.maxCells);
+  // An engine that gives each machine its own count (a local limit is a number) has no total: each count is set by itself.
+  if (Number.isInteger(L?.['local'])) return { each: true, local: L['local'], remote: Number.isInteger(L.remote) ? L.remote : remote ?? 0, total: null, burst: railway ? L.burst : null, max: railway ? L.maxCells : null };
   return { local, remote, total: local + (remote ?? 0), burst: railway ? L.burst : null, max: railway ? L.maxCells : null };
 }
 // What each count may be. This Mac may go to 0 while the other machine has cells; the other machine keeps at least 1, since the
 // cells route lists no remote cells at 0 and the row could not show its stepper again. Railway goes from 0 (none starts) to max.
-export const cellRange = (which, c) => (which === 'burst' ? [0, c?.max ?? 0] : which === 'remote' ? [1, MAX_SLOTS] : [c?.remote ? 0 : 1, MAX_SLOTS]);
+export const cellRange = (which, c) => (c?.each && which !== 'burst' ? [0, MAX_SLOTS] : which === 'burst' ? [0, c?.max ?? 0] : which === 'remote' ? [1, MAX_SLOTS] : [c?.remote ? 0 : 1, MAX_SLOTS]);
 // The Railway cells now, as one line under their limit (the route's third row, burstCells: each cell up or starting, with its run
 // or null): how many are up and how many of them run a ticket, or why none is up. '' without a burst block.
 export function railwayLine(cells) {
@@ -72,7 +74,8 @@ export function setupAct(act, el, view = {}) {
     return write({ slots: n }, 'slots', cliFor.slots(n));
   }
   // set:cells:(local|remote):(+1|-1): PUT /api/config/slots { total, remote }, total the two counts' sum.
-  // set:cells:burst:(+1|-1): PUT /api/cells/limits { burst }, the Railway limit alone, never above burst.maxCells.
+  // set:cells:burst:(+1|-1): PUT /api/cells/limits { burst }, the Railway limit alone, never above burst.maxCells. An engine with a count for each
+  // machine (cells.each) sends the same way for all three: PUT /api/cells/limits { local | remote | burst }, one count, 0 to the most.
   // set:cells:<which>:=N: a typed count, taken into the stepper's range (cellRange); the same count sends nothing.
   if (what === 'cells') {
     const c = cellCounts(view.cells), by = stepOf(rest[0]), to = toOf(rest[0]);
@@ -80,7 +83,7 @@ export function setupAct(act, el, view = {}) {
     const [lo, hi] = cellRange(a, c), n = to != null ? clamp(to, lo, hi) : c[a] + by;
     if (n < lo || n > hi || n === c[a]) return null;
     const want = { local: c['local'], remote: c.remote, burst: c.burst, [a]: n }, remote = want.remote ?? 0;
-    if (a === 'burst') return { method: 'PUT', path: '/api/cells/limits', body: { burst: n }, id: 'cells', cli: null, want };
+    if (c.each || a === 'burst') return { method: 'PUT', path: '/api/cells/limits', body: { [a]: n }, id: 'cells', cli: null, want };
     return { method: 'PUT', path: '/api/config/slots', body: { total: want['local'] + remote, remote }, id: 'cells', cli: null, want };
   }
   if (what === 'role') {

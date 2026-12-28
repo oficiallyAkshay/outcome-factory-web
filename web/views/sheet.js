@@ -111,7 +111,7 @@ function roundHtml(r, { d, now, redo, live, api, docs, rs = [], preview = {} }) 
   const opts = (r.choices ?? []).map(c => (typeof c === 'string' ? c : c?.label)).filter(Boolean);
   const said = r.answer?.body?.text ?? '';
   const tag = `<span class="k ${r.answer ? '' : 'need'}">Round ${r.round}${r.at ? ` · ${rel(r.at, 'ago')}` : ''}${r.answer ? '' : ' · Open'}</span>`;
-  const pg = pageBtnHtml({ body: r }, api);
+  const pg = pageBtnHtml({ body: r }, api, { id: d.id, preview });
   const pv = r.answer ? '' : previewHtml({ t: { id: d.id }, q: { body: r } }, { preview }); // the controls act on the open question
   const reply = !r.answer ? `${button('acc sm', `style="justify-self:start" href="${makeHash({ view: 'needs', ticket: d.id })}"`, `Answer`, { tag: 'a' })}`
     : redo.round === r.round ? changeForm(r, redo, said, live) : answerLine(r, said, now);

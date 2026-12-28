@@ -1,5 +1,5 @@
 // What's new once after an update: the notes of the minor releases since the install last opened (at most 10), read from the
-// engine's notes feed with their titles, sentences, drawn pictures and walkthrough steps, grouped by the day they shipped.
+// engine's notes feed with their titles, sentences and drawn pictures, grouped by the day they shipped.
 // A fresh install, an update of patches only and a second open show nothing.
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -37,7 +37,7 @@ test('12 minor releases since the last open give the notes of the newest 10, new
   assert.doesNotMatch(html, /role="tab"/, 'no release tabs: the notes are grouped by day');
 });
 
-// The 0.12 to 0.20 notes as the engine's feed carries them: each with its title, sentence, drawn picture and steps.
+// The 0.12 to 0.20 notes as the engine's feed carries them: each with its title, sentence and drawn picture.
 test('the 0.12 to 0.20 feed entries carry the five pictures, and the page draws each from the feed, under the day they shipped', () => {
   assert.equal(existsSync(new URL('../web/model/whatsnew-notes.js', import.meta.url)), false, 'no stand-in table of notes in the app');
   assert.deepEqual(NOTES_FEED.map(e => [e.version, e.picture]), [['0.20.0', 'fixtures/notes/done-report.svg'], ['0.18.0', 'fixtures/notes/chat-tab.svg'],
@@ -59,17 +59,17 @@ test('the 0.12 to 0.20 feed entries carry the five pictures, and the page draws 
   assert.match(other, /src="fixtures\/notes\/gitlab\.svg"/, 'the picture is whatever the feed links, not a table in the app');
 });
 
-test('a note with no title (its first 6 words stand in), picture or steps still shows; an older engine\'s line is the sentence; only https pictures load', () => {
+test('a note with no title (its first 6 words stand in), or picture still shows; an older engine\'s line is the sentence; only https pictures load', () => {
   const plan = whatsNew({ last: '0.1.0', current: '0.3.0', entries: [
     { version: '0.3.0', date: '2026-12-11', sentence: 'Put a stop sign on an outcome, and nothing runs at it.', picture: 'javascript:alert(1)' },
     { version: '0.2.0', date: '2026-12-10', line: 'Work starts only when everything before it is done.', media: { kind: 'none' } },
     { version: '0.2.0', date: '2026-12-10', title: 'A fix', sentence: 'Labels no longer overlap.', kind: 'fix', picture: 'https://x.test/a.svg', steps: [{ target: '' }, { target: '.x', text: 'Look here.', until: 'click' }] },
   ] });
   const notes = planNotes(plan);
-  assert.deepEqual(notes.map(n => [n.title, n.text, n.picture, n.steps.length]), [
-    ['Put a stop sign on an', 'Put a stop sign on an outcome, and nothing runs at it.', null, 0],
-    ['Work starts only when everything before', 'Work starts only when everything before it is done.', null, 0],
-    ['A fix', 'Labels no longer overlap.', 'https://x.test/a.svg', 1]]);
+  assert.deepEqual(notes.map(n => [n.title, n.text, n.picture]), [
+    ['Put a stop sign on an', 'Put a stop sign on an outcome, and nothing runs at it.', null],
+    ['Work starts only when everything before', 'Work starts only when everything before it is done.', null],
+    ['A fix', 'Labels no longer overlap.', 'https://x.test/a.svg']]);
   const html = pageHtml(plan);
   assert.doesNotMatch(html, /javascript:/);
   assert.match(html, /<h2>Dec 11 <span>· 0\.3\.0<\/span><\/h2>[^]*<h2>Dec 10 <span>· 0\.2\.0<\/span><\/h2>/, 'a group per day, newest first');
@@ -227,33 +227,13 @@ test('See them opens the page; Show me opens a note; the arrows move between not
   click(`wn:note:${ids[0]}`);
   assert.equal(S.wn.note, ids[0]);
   const detail = whatsNewHtml(S.wn);
-  assert.match(detail, /<div class="wn-detail" role="dialog"[^]*<img class="wn-pic" src="fixtures\/notes\/done-report\.svg"[^]*<div class="wn-eye">0\.20\.0 · Dec 12<\/div>[^]*See what a finished outcome did[^]*data-act="wn:tour:[^"]+">Show me in the app<[^]*1 of 5/);
+  assert.match(detail, /<div class="wn-detail" role="dialog"[^]*<img class="wn-pic" src="fixtures\/notes\/done-report\.svg"[^]*<div class="wn-eye">0\.20\.0 · Dec 12<\/div>[^]*See what a finished outcome did[^]*1 of 5/)
+  assert.doesNotMatch(detail, /Show me in the app|wn:tour/, 'a note\'s detail has no walkthrough');
   const key = k => whatsNewKey({ key: k, preventDefault() {} });
   key('ArrowRight'); assert.equal(S.wn.note, ids[1]);
   key('ArrowLeft'); key('ArrowLeft'); assert.equal(S.wn.note, ids[0], 'no note before the first');
   assert.equal(key('Escape'), true); assert.equal(S.wn.note, null); assert.equal(S.wn.open, true);
   assert.equal(key('Escape'), true); assert.equal(S.wn, null);
-});
-
-test('Show me in the app walks the note\'s steps from the feed, Next moves on, and the last step\'s Close ends it', async () => {
-  store.setItem('of.lastversion', '0.11.0');
-  engine(NOTES_FEED, '0.20.1');
-  await whatsNewBoot();
-  openWhatsNew(0);
-  const id = planNotes(S.wn.plan).find(n => n.title === 'Ask about any outcome').id;
-  const click = act => dispatcher.dispatch('click', { target: { closest: () => ({ dataset: { act } }) } });
-  try {
-    click(`wn:tour:${id}`);
-    assert.deepEqual(S.wn.tour, { id, step: 0 });
-    assert.equal(S.wn.open, false, 'the page closes so the app shows');
-    const one = whatsNewHtml(S.wn);
-    assert.match(one, /<div class="wn-ring" id="wn-ring"[^]*<aside class="wn-coach"[^]*src="fixtures\/notes\/chat-tab\.svg"[^]*<b>Ask about any outcome<\/b>\s*<p>Click any outcome card\.<\/p>[^]*1 of 2[^]*data-act="wn:tourend">Skip<[^]*data-act="wn:tournext">Next</);
-    click('wn:tournext');
-    assert.equal(S.wn.tour.step, 1);
-    assert.match(whatsNewHtml(S.wn), /<p>Ask in your own words\. Say &quot;file it&quot; to turn an answer into work\.<\/p>[^]*2 of 2[^]*data-act="wn:tourend">Close</);
-    assert.doesNotMatch(whatsNewHtml(S.wn), /wn:tournext/, 'the last step has no Next');
-  } finally { click('wn:tourend'); }
-  assert.equal(S.wn, null, 'the walkthrough ends');
 });
 
 // ---- The changelog from the This Mac menu: the whole feed, the last 10 minor releases, and the kept version left alone --
@@ -300,13 +280,17 @@ test('an empty feed or an engine without the notes route shows the page with the
   assert.deepEqual(changelog(undefined), { tabs: [], more: 0 });
 });
 
-// ---- The feed's shapes: version 2 (title, sentence, picture, steps) and the older one (line, audience, media) -----------------
-test('a version 2 note shows its title, sentence and picture, and keeps its steps', () => {
+// ---- The feed's shapes: version 2 (title, sentence, picture) and the older one (line, audience, media) -----------------
+test('a version 2 note shows its title, sentence and picture, and a feed entry that carries steps draws no walkthrough', () => {
   const steps = [{ target: '#main .rail-new', text: 'Start an outcome here.' }];
   const plan = whatsNew({ last: '0.1.0', current: '0.2.0', entries: [{ version: '0.2.0', date: '2026-12-11', title: 'Ask before a retry', sentence: 'A failed run asks you first.', picture: 'https://x.test/p.png', steps }] });
   const n = plan.tabs[0].notes[0];
-  assert.deepEqual({ title: n.title, text: n.text, picture: n.picture, steps: n.steps },
-    { title: 'Ask before a retry', text: 'A failed run asks you first.', picture: 'https://x.test/p.png', steps });
+  assert.deepEqual({ title: n.title, text: n.text, picture: n.picture },
+    { title: 'Ask before a retry', text: 'A failed run asks you first.', picture: 'https://x.test/p.png' });
+  assert.equal(n.steps, undefined, 'the steps are not read');
+  const open = pageHtml(plan, { note: n.id });
+  assert.match(open, /<div class="wn-detail"[^]*<h2 id="wn-dt">Ask before a retry<\/h2>/);
+  assert.doesNotMatch(open, /Show me in the app|wn:tour/, 'an entry with steps draws the same as one without');
   const html = pageHtml(plan);
   assert.match(html, /<img class="wn-pic" src="https:\/\/x\.test\/p\.png"/);
   assert.match(html, /<h3>Ask before a retry<\/h3>\s*<p>A failed run asks you first\.<\/p>/);

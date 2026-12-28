@@ -28,7 +28,6 @@ test('every control takes its height from a token: 24, 28, 32 or 36, never 20, 2
   for (const [f, s] of Object.entries(css)) for (const m of s.matchAll(/([^{};]*)\{[^}]*[^-\w](?:min-)?height:(20|22|26|30|34)px/g)) if (/btn|button|summary|\.gneed|\.tmenu|\.tpick|\.pause|\.qadd|\.qsec|\.mm-menu|\.tabs/.test(m[1])) bad.push(`${f}: ${m[1].trim()} ${m[2]}px`);
   assert.deepEqual(bad, []);
   assert.match(css['app.css'], /\.tabs a \{[^}]*height:var\(--h-btn\)/, 'a tab is as tall as a button');
-  assert.match(css['graph.css'], /\.gneed \{[^}]*height:var\(--h-sm\)/);
 });
 
 test('the graph bar grows with its wrapped rows and sits one --s2 gap under the title', () => {

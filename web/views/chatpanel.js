@@ -29,7 +29,7 @@ const messageHtml = (m, words) => {
 };
 
 // chat: the object's chat from the store; contract.words overrides the words; attach: the page's attachment state, mic: the dictation state.
-export function chatPanelHtml(kind, id, chat, { words = {}, attach = {}, mic = null } = {}) {
+export function chatPanelHtml(kind, id, chat, { words = {}, attach = {}, mic = null, above = '' } = {}) {
   const w = { ...PANEL_WORDS, ...words }, state = stateOf(chat), key = `chat:${kind}:${id}`;
   const list = chat.messages.length
     ? chat.messages.map(m => messageHtml(m, w)).join('')
@@ -39,7 +39,7 @@ export function chatPanelHtml(kind, id, chat, { words = {}, attach = {}, mic = n
     : state === 'failed' ? `<div class="cp-fail" role="alert"><span>${esc(chat.error || w.failed)}</span>${button('', 'data-cp-retry', esc(w.retry))}</div>` : '';
   const act = busy && state === 'replying' ? button('', 'data-cp-stop', esc(w.stop)) : button('', 'data-cp-send type="submit"', esc(w.send));
   const foot = state === 'closed' ? `<p class="cp-closed" role="status">${esc(w.closed)}</p>`
-    : `<form class="cp-box" data-cp-form>${attachHeadHtml(key, attach)}<textarea data-cp-text rows="2" placeholder="${esc(w.field)}" aria-label="${esc(w.field)}">${esc(chat.draft)}</textarea>
+    : `${above}<form class="cp-box" data-cp-form>${attachHeadHtml(key, attach)}<textarea data-cp-text rows="2" placeholder="${esc(w.field)}" aria-label="${esc(w.field)}">${esc(chat.draft)}</textarea>
       <div class="cp-ft">${attachToolHtml(key, attach)}${micHtml(key, mic)}${voiceToolHtml(key, attach.voice)}${act}</div>${micNoteHtml(key, mic)}${dropHtml(key, attach)}</form>`;
   return `<section class="cp" data-state="${state}" data-cp-kind="${esc(kind)}" data-cp-id="${esc(id)}"><div class="cp-list">${list}</div>${status}${foot}</section>`;
 }

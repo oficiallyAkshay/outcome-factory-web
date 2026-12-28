@@ -42,3 +42,6 @@
 .cp-wrap .cp-box textarea { min-height:44px }
 .cp[data-state="never"] .cp-list { min-height:72px }
 .oc-tk-tip:has(.lc-chatb) { min-height:360px }
+/* The send control draws the design's up arrow. */
+.cp-wrap .cp-box button[type="submit"] svg { display:none }
+.cp-wrap .cp-box button[type="submit"]::before { content:""; width:16px; height:16px; background:currentColor; -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V5M5 12l7-7 7 7'/%3E%3C/svg%3E") center/contain no-repeat; mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V5M5 12l7-7 7 7'/%3E%3C/svg%3E") center/contain no-repeat }

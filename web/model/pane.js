@@ -6,7 +6,7 @@ import { whyNot, isCancelled } from './tickets.js';
 import { runEndWord } from './runs.js';
 import { ago, stageWord } from './words.js';
 import { unlink, isWebUrl } from './text.js';
-import { DONE_HEADING_ANY } from './rules.js';
+import { DONE_HEADING_ANY, waitIds } from './rules.js';
 import { whyOf } from './why.js';
 import { stepName } from './card.js';
 
@@ -28,7 +28,7 @@ export function signHolder(d, ctx) {
   for (let x = all[d.id] ? { ...d, ...all[d.id] } : d, i = 0; x && i < 20; x = all[x.parent], i++) if (x.signed) return x.id;
   return null;
 }
-const openBlockers = (d, ctx) => (d.blockers ?? []).filter(b => byId(ctx)[b]?.stage !== 'done');
+const openBlockers = (d, ctx) => waitIds(d).filter(b => byId(ctx)[b]?.stage !== 'done');
 
 // The run that is going now, or undefined.
 const liveRun = d => (d.runs ?? []).find(r => r.ended == null && ['running', 'cancelling'].includes(r.state));

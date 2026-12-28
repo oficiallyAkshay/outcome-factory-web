@@ -84,7 +84,7 @@ export function graphCardHtml(n, mini = false, note = null) { // exported for th
   const title = f.title ?? n.title;
   const sc = n.reading ? 'a' : nodeCell(n.stage, n.why), state = cellHtml(sc, { holder: holderOf(n, sc) }); // the one state mark: a cell, the same as the rail (an answer being read: 'a')
   // A ready ticket held by an open blocker: the card's held look (one small, even dashed edge) and its tip, one line a blocker.
-  const hold = n.kind === 'ticket' && n.holds?.length && !STATE[n.stage]
+  const hold = n.kind === 'ticket' && n.holds?.length && (!STATE[n.stage] || n.stage === 'held')
     ? { cls: ' wait', html: `<svg class="wring" aria-hidden="true"><rect x=".5" y=".5" rx="7.5"/></svg><div class="ptip wtip" role="tooltip">${waitsTip({ waits: n.holds })}</div>` } : { cls: '', html: '' };
   if (mini) return `<div class="${cls}${hold.cls} mini" data-id="${esc(n.id)}">${hold.html}${ports}<div class="nh"><span class="ni">${esc(n.key)}</span>${tag}${state}</div><div class="nb"><div class="tt">${esc(cap(title))}</div>${f.pics?.length ? faceHtml(n, { pics: f.pics, picsMore: f.picsMore }) : ''}</div></div>`;
   // The only state words: a running ticket's time, an answer being read, and what a held ticket waits on, in the engine's words (no cell says that).

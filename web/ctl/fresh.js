@@ -17,7 +17,7 @@ export const forgetFresh = () => freshAt.clear(); // a test starting clean
 export const heldFresh = () => freshAt.size;
 // What a fresh read can change that the page shows: the tickets read (stage, parent, rank, title, time, waits, and their lines with each
 // line's proof read: its state, check-ins and edits), who asks you, each one's question round.
-const sigOf = want => JSON.stringify([want.map(id => { const t = S.tickets.find(x => x.id === id); return t && [t.stage, t.parent, t.rank, t.title, t.updated, t.blockers, t.lines]; }),
+const sigOf = want => JSON.stringify([want.map(id => { const t = S.tickets.find(x => x.id === id); return t && [t.stage, t.parent, t.rank, t.title, t.updated, t.blockers, t.blockedBy, t.lines]; }),
   S.asking ? [...S.asking].sort() : null, want.map(id => openQuestion(S.detail[id]?.entries ?? [])?.round ?? null)]);
 
 export async function freshen(ids = [], { force = false, now = Date.now } = {}) {

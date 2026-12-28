@@ -4,6 +4,7 @@
 
 // Slot hours a finished ticket took: the time its agent steps ran, all its runs added, each step cut at 2 h so a step that only
 // waited does not count as work. Measured on a live board over 7 days.
+import { waitIds } from './rules.js';
 import { lineProof } from './proof-time.js';
 import { duration } from './words.js';
 export const HOURS = { build: 0.34, review: 0.23 };
@@ -88,7 +89,7 @@ export function homePlan(filed, { asking = new Set(), lanes = [], total = 1, now
   const outcome = t => !t.parent && ((t.lines?.length ?? 0) > 0 || kids.has(t.id));
   const work = tickets.filter(t => !shut(t) && t.intent === 'open' && WORK.has(t.job) && lane.has(t.lane) && (!outcome(t) || known(kidsOf(t.id)).length));
   // What a ticket waits on: its open blockers; an outcome is closed when its own tickets are.
-  const own = t => (t.blockers ?? []).filter(b => !(t.closedBlockers ?? []).includes(b) && !shut(byId.get(b)));
+  const own = t => waitIds(t).filter(b => !(t.closedBlockers ?? []).includes(b) && !shut(byId.get(b)));
   // A ticket also waits on what its outcome waits on.
   const waited = new Map(), waits = t => waited.get(t.id) ?? waited.set(t.id, [...new Set([...own(t), ...(t.parent && byId.has(t.parent) ? own(byId.get(t.parent)) : [])])].filter(b => b !== t.id && b !== t.parent)).get(t.id);
   const proofs = new Map(); // outcome → the soonest each unmet line's proof can be met

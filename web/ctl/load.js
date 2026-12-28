@@ -251,7 +251,7 @@ export async function readFound(q) {
 // A ticket by id, from an index made once for each list of tickets: a read asks for hundreds of them, and a scan of the whole board for each was slow.
 let indexFor = null, index = null;
 export const ticketOf = id => { if (!S.tickets) return undefined; if (indexFor !== S.tickets) { indexFor = S.tickets; index = new Map(S.tickets.map(t => [t.id, t])); } return index.get(id); };
-export const rowKey = id => { const t = ticketOf(id); return t ? JSON.stringify([t.stage, t.updated, t.title, t.parent, t.rank, t.blockers, t.lane]) : null; };
+export const rowKey = id => { const t = ticketOf(id); return t ? JSON.stringify([t.stage, t.updated, t.title, t.parent, t.rank, t.blockers, t.blockedBy, t.lane]) : null; };
 // Does this ticket's detail need reading? It has none, the last read failed or was only a question row, its row changed since, or the
 // engine's open question for it is not the one the detail holds.
 function stale(id, whole = null) {

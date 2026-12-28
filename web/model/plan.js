@@ -1,4 +1,5 @@
 // The plan page's data functions: pure, no clock (now comes in as an option), no markup. The view is web/views/plan.js.
+import { waitIds } from './rules.js';
 import { DAY, duration, clock } from './words.js';
 import { runEndWord } from './runs.js';
 import { STAGE_WORD } from './cells.js';
@@ -196,7 +197,7 @@ export function forecast(kids = [], { now, avg = 15 * 60e3, slots = 2, live = ne
     if (why.has(id)) return why.get(id);
     if (seen.has(id)) return null; seen.add(id);
     let r = null;
-    for (const b of by.get(id)?.blockers ?? []) {
+    for (const b of waitIds(by.get(id))) {
       const t = by.get(b);
       if (!t) { r ??= { by: b, kind: 'outside' }; continue; }
       if (t.stage === 'done') continue;
@@ -217,10 +218,10 @@ export function forecast(kids = [], { now, avg = 15 * 60e3, slots = 2, live = ne
   }
   let todo = open.filter(k => ['queued', 'will-ask'].includes(kind.get(k.id)));
   for (let guard = 0; todo.length && guard < 500; guard++) {
-    const ready = todo.filter(k => (k.blockers ?? []).every(b => !by.has(b) || by.get(b).stage === 'done' || end.has(b)));
+    const ready = todo.filter(k => waitIds(k).every(b => !by.has(b) || by.get(b).stage === 'done' || end.has(b)));
     if (!ready.length) break;
-    const k = ready.sort((a, b) => Math.max(0, ...(a.blockers ?? []).map(x => end.get(x) ?? 0)) - Math.max(0, ...(b.blockers ?? []).map(x => end.get(x) ?? 0)) || (b.rank ?? 0) - (a.rank ?? 0))[0];
-    const after = Math.max(now, ...(k.blockers ?? []).map(x => end.get(x) ?? 0));
+    const k = ready.sort((a, b) => Math.max(0, ...waitIds(a).map(x => end.get(x) ?? 0)) - Math.max(0, ...waitIds(b).map(x => end.get(x) ?? 0)) || (b.rank ?? 0) - (a.rank ?? 0))[0];
+    const after = Math.max(now, ...waitIds(k).map(x => end.get(x) ?? 0));
     if (kind.get(k.id) === 'will-ask') { start.set(k.id, after); } // reaches you then; no slot, no end
     else { lanes.sort((a, b) => a - b); const at = Math.max(after, lanes[0]); start.set(k.id, at); end.set(k.id, lanes[0] = at + avg); }
     todo = todo.filter(x => x !== k);

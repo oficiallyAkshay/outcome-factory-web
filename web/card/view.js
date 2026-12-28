@@ -26,16 +26,19 @@ function tip(c, now) {
   const time = timed ? rel(c.since, mode, `t live ${c.c}`)
     : `<span class="t">${c.c === 'd' && c.at ? esc(dayAt(c.at)) : c.c === 'n' ? (c.place ? `#${c.place} in line` : c.after ? 'Not yet' : 'Waiting its turn') : ''}</span>`;
   // A held cell says the engine's own reason it waits (model/cells.js), never a guess.
-  const step = c.why ? `<span class="m ${c.c}">${esc(c.why[0].toUpperCase() + c.why.slice(1))}</span>` : c.c === 'p' ? `<span class="m p">${esc(c.wait ?? 'No job runs it now')}</span>` : c.c === 'r' ? (c.steps?.length ? `<span class="m r"><span data-all="${esc(JSON.stringify(c.steps))}">${esc(c.steps[0])}</span></span>` : '')
+  const held = c.c === 'p' && !!c.waits?.length; // blocked: its waits line says it all
+  const step = held ? '' : c.why ? `<span class="m ${c.c}">${esc(c.why[0].toUpperCase() + c.why.slice(1))}</span>` : c.c === 'p' ? `<span class="m p">${esc(c.wait ?? 'No job runs it now')}</span>` : c.c === 'r' ? (c.steps?.length ? `<span class="m r"><span data-all="${esc(JSON.stringify(c.steps))}">${esc(c.steps[0])}</span></span>` : '')
     : `<span class="m ${c.c}">${esc(c.c === 'n' ? (c.after ? startsWhen(c) : 'Click to open the ticket') : HINT[c.c] ?? '')}</span>`;
   // The agent's own status line (what it does this moment), under the step it is on.
   const act = c.c === 'r' && c.act ? `<span class="act">${esc(c.act)}</span>` : '';
-  return `<span class="oc-tip"><span class="h"><span>${esc(c.id)} <b class="w ${c.c}">${c.c === 'p' && c.wait && !c.why ? 'Waiting for a slot' : headWord(c.c, c.why)}${c.holder ? `: ${esc(c.holder.word)}` : ''}</b>${FY(c.fy)}</span>${time}</span><span class="n">${esc(c.title)}</span>${step}${waitsTip(c)}${act}</span>`;
+  return `<span class="oc-tip"><span class="h"><span>${esc(c.id)} <b class="w ${c.c}">${held ? 'Waiting' : c.c === 'p' && c.wait && !c.why ? 'Waiting for a slot' : headWord(c.c, c.why)}${c.holder ? `: ${esc(c.holder.word)}` : ''}</b>${FY(c.fy)}</span>${time}</span><span class="n">${esc(c.title)}</span>${step}${waitsTip(c)}${act}</span>`;
 }
 // The one line that says when a held cell can start: every blocker it waits on, by number.
 const startsWhen = c => { const ids = c.waits?.length ? c.waits.map(w => w.id) : [c.after]; return `Starts when ${ids.length > 1 ? `${ids.slice(0, -1).join(', ')} and ${ids.at(-1)} are` : `${ids[0]} is`} done`; };
 // What a held cell waits on, one line a blocker: its number, its title and its stage. A hold that comes from the outcome says so.
-export const waitsTip = c => (c.waits?.length ? `<span class="wts">${c.waits.map(w => `<span class="wt">${w.via ? 'Its outcome waits on ' : 'Waits on '}<b>${esc(w.id)}</b>${w.title ? ` ${esc(w.title)}` : ''}${w.stage ? `<i> · ${esc(CELL_WORD[w.stage])}</i>` : ''}</span>`).join('')}</span>` : '');
+const waitWords = w => (w.blocked ? `${w.via ? 'Its outcome is blocked by ' : 'Blocked by '}<b>${esc(w.id)}</b>${w.title ? `: ${esc(w.title)}` : ''}`
+  : `${w.via ? 'Its outcome waits on ' : 'Waits on '}<b>${esc(w.id)}</b>${w.title ? ` ${esc(w.title)}` : ''}${w.stage ? `<i> · ${esc(CELL_WORD[w.stage])}</i>` : ''}`);
+export const waitsTip = c => (c.waits?.length ? `<span class="wts">${c.waits.map(w => `<span class="wt">${waitWords(w)}</span>`).join('')}</span>` : '');
 // A cell is always a square with one glyph at most. A to-do ticket whose next step comes to the owner carries a dot centred in its square (never
 // outside it, never the chip's .fy class), and no number; a plain to-do cell carries its place in the run order. A ticket that asked him and is now
 // done shows the answered mark in the quiet done grey; the blue question cell stays for one that waits on him.

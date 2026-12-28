@@ -5,8 +5,17 @@ import * as Plot from './vendor/plot.js';
 const tok = (n, d = 'currentColor') => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || d;
 const fmtDate = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
+// A chart is drawn at the width of its box, so it is drawn again when the box changes width: else a chart drawn before the side pane narrowed stays shrunk, with all below it too high.
+const box = globalThis.ResizeObserver && new ResizeObserver(all => draw(all.map(e => e.target).filter(el => el.isConnected)));
+
 export function drawCharts(root = document) {
-  for (const el of root.querySelectorAll('[data-chart]')) {
+  const els = [...root.querySelectorAll('[data-chart]')];
+  els.forEach(el => box?.observe(el));
+  draw(els);
+}
+
+function draw(els) {
+  for (const el of els) {
     if (el.dataset.drawn === String(el.clientWidth)) continue;
     let m;
     try { m = JSON.parse(el.dataset.chart); } catch { continue; }

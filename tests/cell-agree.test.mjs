@@ -116,7 +116,7 @@ test('every class the cell CSS names is one cellHtml produces, and every class c
   const inCss = new Set([...cells.matchAll(/\.([a-zA-Z_][\w-]*)/g)].map(m => m[1]));
   const made = new Set();
   for (const l of CELLS) for (const html of [cellHtml(l), cellHtml(l, { label: 'x', num: 1, asked: true })]) for (const m of html.matchAll(/class="([^"]*)"/g)) m[1].split(/\s+/).forEach(c => made.add(c));
-  for (const k of ['of', 'claude', 'codex', 'gemini', 'github', 'spillproof']) for (const m of cellHtml('r', { holder: { key: k, word: k } }).matchAll(/class="([^"]*)"/g)) m[1].split(/\s+/).forEach(c => made.add(c));
+  for (const k of ['of', 'claude', 'codex', 'gemini', 'github', 'spillproof', 'poolshark']) for (const m of cellHtml('r', { holder: { key: k, word: k } }).matchAll(/class="([^"]*)"/g)) m[1].split(/\s+/).forEach(c => made.add(c));
   for (const c of inCss) assert.ok(made.has(c), `cells.css names .${c} but cellHtml never makes it`);
   for (const c of made) assert.ok(inCss.has(c), `cellHtml makes .${c} but cells.css never styles it`);
 });

@@ -703,7 +703,7 @@
 .gtitle:is(:hover, :focus-within) > .sn-add { display:block } .sn-add:hover, .sn-add:focus-visible { color:var(--text) }
 .gtitle { --sn-h:28px } .gtitle:is(:hover, :focus-within):has(> .sn-add) { border-bottom-color:transparent; border-bottom-left-radius:0; border-bottom-right-radius:0 } /* the card squares its bottom corners and the strip carries them: one outline, straight down both sides, curved at the foot */
 .gtitle.ws:is(:hover, :focus-within):has(> .sn-add) > .gmsg { top:calc(100% + var(--sn-h) + var(--s1)) } /* the message hangs under the strip, never over it */
-.wscells { overflow:hidden } .wscells > .wslots { flex-wrap:wrap }
+.wscells { overflow:hidden; padding:var(--trace-room); margin:calc(-1 * var(--trace-room)) 0 calc(-1 * var(--trace-room)) calc(var(--s2) - var(--trace-room)) } .wscells > .wslots { flex-wrap:wrap }
 .snotes { display:flex; flex-direction:column; gap:var(--s1); max-height:calc(5.5 * 1.4em + 4 * var(--s2)); overflow-y:auto; overscroll-behavior:contain; min-width:0 }
 .snotes { margin-top:var(--s1); padding-top:var(--s1); border-top:1px dashed var(--line3) }
 @property --sn-y { syntax:'<percentage>'; inherits:false; initial-value:0% } @property --sn-w { syntax:'<length>'; inherits:false; initial-value:0px } @property --sn-pr { syntax:'<length>'; inherits:false; initial-value:0px } @property --sn-bot { syntax:'<length>'; inherits:false; initial-value:0px }
@@ -713,3 +713,8 @@
 button.sn:hover { color:var(--text) } button.sn:focus-visible { outline:2px solid var(--text); outline-offset:-2px }
 .sn.edit { padding:0; border:1px solid var(--acc); border-radius:var(--r-sm) } .sn-in { display:block; box-sizing:border-box; width:100%; min-height:48px; padding:var(--s1) var(--s2); resize:none; border:0; outline:0; background:transparent; color:var(--muted); font:inherit; font-size:var(--t3); line-height:1.4 }
 .sn-err { margin:0; padding:var(--s1) var(--s2); border-top:1px solid var(--line2); color:var(--text); font-size:var(--t4); line-height:1.4; overflow-wrap:anywhere }
+/* The npm setup card (model/npm-card.js): its steps are a row list marked with the ticket cell; the rest are the question's own parts. */
+.qnpm { display:grid; gap:var(--s3); margin-top:var(--s3) } .qnpm .qd, .qnpm .qcmds, .qnpm .st-card { margin:0 }
+.qsteps { margin:0; padding:0; list-style:none; display:grid; gap:var(--s2) }
+.qstep { display:grid; grid-template-columns:18px minmax(0,1fr) auto; gap:var(--s2); align-items:center; font-size:var(--t4) } .qstep span:last-child { color:var(--muted) }
+.qwhere { color:var(--dim) } .qft .qghost { visibility:hidden; min-width:var(--h-btn) }

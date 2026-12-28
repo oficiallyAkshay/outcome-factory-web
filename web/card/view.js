@@ -47,7 +47,7 @@ function tip(c, now) {
 export function shortWhy(why) {
   const all = String(why).replace(/\s*\([\s\S]*$/, '').replace(/\s+on\s+:/, ':').trim() || String(why).trim(); // "a free slot on :" is a machine the engine did not name
   const [head, ...rest] = all.split(/:\s+/);
-  const s = /after a failure$/i.test(head) ? all : /^held$/i.test(head) && rest.length ? rest[0] : head; // a failure keeps its cause: the line ends in dots when it is long
+  const s = /(after a failure|tries again)$/i.test(head) ? all : /^held$/i.test(head) && rest.length ? rest[0] : head; // a failure keeps its cause: the line ends in dots when it is long
   return s.slice(0, 1).toUpperCase() + s.slice(1);
 }
 const OWN_WAIT = /^waits for (checks on )?pull request \d+/i;

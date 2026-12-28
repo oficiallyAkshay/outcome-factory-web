@@ -27,7 +27,7 @@ const CARDS = new WeakMap();
 // The slot answer is not one of them: a card keeps the lanes it asked about and the words it was given, and is built again only when one of
 // those words changed, so a slot count written for one stream builds the cards of that stream and no other.
 function cardOf(o, outs, outById, place, ctx) {
-  const sig = [outs, place, ctx?.asking, ctx?.reading, ctx?.paused, ctx?.urgent, !!ctx?.slotWait], hit = CARDS.get(o);
+  const sig = [outs, place, ctx?.asking, ctx?.reading, ctx?.paused, ctx?.urgent, ctx?.machines, !!ctx?.slotWait], hit = CARDS.get(o);
   if (hit && hit.sig.every((v, i) => v === sig[i]) && hit.asked.every(([lane, said]) => (ctx?.slotWait?.(lane) ?? null) === said)) return hit.card;
   const asked = [], seen = ctx?.slotWait && { ...ctx, slotWait: lane => { const said = ctx.slotWait(lane) ?? null; asked.push([lane, said]); return said; } };
   const card = cardModel(o, outById, { place, ctx: seen ?? ctx });

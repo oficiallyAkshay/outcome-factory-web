@@ -27,6 +27,7 @@ export const makeState = () => ({
   config: undefined, // the config route: undefined not read yet, null missing
   roles: undefined, // the roles route (Setup): undefined not read yet, null missing
   integrations: undefined, // the integrations route (Setup): undefined not read yet, null missing
+  machines: null, // each Mac's name, busy slots and slots, from the header's read of the cells (slot-cells.js): a waiting ticket's hover says them
   cells: undefined, // the cells route (Settings > Capacity, the Cells row): undefined not read yet, null missing or failed
   cellsWant: null, // the cell counts a Cells save sends, shown while it is on its way: { local, remote }
   statuses: undefined, // the statuses route (Settings > Statuses): undefined not read yet, null missing, { error } a failed read

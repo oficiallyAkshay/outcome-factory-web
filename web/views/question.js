@@ -16,12 +16,11 @@ import { voiceToolHtml, recordingHtml, recording } from './voice.js';
 import { button } from '../ui/parts.js';
 import { signInHtml } from './signin.js';
 import { pageBtnHtml } from './pagebtn.js';
-import { qChatHtml } from './qchat.js';
+import { qChatButton, lockHtml } from './qchat.js';
 import { pageCardFor, pageRound } from './page-card.js';
 import { tryFileCard, fileCardButtons } from './filecard.js';
 import { npmCard, npmBodyHtml, isPhone } from './npm-card.js';
-export { pageBtnHtml, qChatHtml };
-// ---- A question as a headline and short detail lines ------------------------------------------------------
+export { pageBtnHtml }; const none = () => ({});
 export const qHead = t => esc(readQuestion(t).head);
 export const qBrief = t => {
   const r = readQuestion(t);
@@ -63,26 +62,26 @@ function answeredWhere(x) {
     waiting: 'Outcome Factory read it and asked a follow-up; it is back in the list.' };
   return byStage[x.stage] ?? `The ticket is now ${esc(x.stage ? stageWord(x.stage).toLowerCase() : 'moving')}.`;
 }
-function answeredHtml(x, open, link, graph = false) {
+function answeredHtml(x, open, link, graph = false, chat = none) {
   const nxt = open[0];
   const nextAttrs = nxt ? (graph ? `href="#" data-act="gq:${esc(nxt.t.id)}"` : `href="${link(nxt.t.id)}"`) : '';
   const nextBtn = nxt ? button('acc', `${nextAttrs}`, `Next question <kbd>j</kbd>`, { tag: 'a' }) : '';
   const openBtn = x.outcome && !graph ? button('', `href="${outHref(x.outcome, 'tickets', x.id)}"`, `Open the ticket`, { tag: 'a' }) : '';
-  return `<div class="body" style="gap:var(--s4)"><div class="dq"><div class="id">${esc(x.id)} · ${esc(bareTitle(x.title ?? ''))}</div><h1>${qHead(x.question)}</h1>${qLines(x.question)}</div>
+  return `<div class="body" style="gap:var(--s4)"><div class="dq"><div class="id">${esc(x.id)} · ${esc(bareTitle(x.title ?? ''))}${qChatButton(x.id, chat(x.id))}</div><h1>${qHead(x.question)}</h1>${qLines(x.question)}</div>
     <div class="goal"><div class="o">${x.elsewhere ? 'Answered elsewhere' : 'You answered'}</div><div><b>${prose(x.text)}</b></div></div>
     <p class="${x.pending ? 'f' : 'msg-ok'}" role="status" style="margin:0">${answeredWhere(x)}</p>
-    <div style="display:flex;gap:var(--s2)">${nextBtn}${openBtn}</div>${qChatHtml({ t: { id: x.id, title: x.title } }, { closed: true })}</div>`;
+    <div style="display:flex;gap:var(--s2)">${nextBtn}${openBtn}</div></div>`;
 }
-export function needsHtml(list, { sel, detail, pick, draft = '', sent, note = false, answered = [], api = '', rail = true, now, copied = null, browse = null, docs = {}, tabs = {}, attach = {}, mic = null, preview = {}, fcard = {}, pcard = null, link = id => makeHash({ view: 'needs', ticket: id }) }) {
+export function needsHtml(list, { sel, detail, pick, draft = '', sent, note = false, answered = [], api = '', rail = true, now, copied = null, browse = null, docs = {}, tabs = {}, attach = {}, mic = null, preview = {}, fcard = {}, pcard = null, chat = none, link = id => makeHash({ view: 'needs', ticket: id }) }) {
   const open = list.filter(a => !answered.some(x => x.id === a.t.id));
   const a = open.find(x => x.t.id === sel), ans = answered.find(x => x.id === sel);
   const pos = posOf(browse ?? open.map(x => x.t.id), sel); // browse: every open question, in the order Previous and Next walk
   let main;
-  if (ans) main = answeredHtml(ans, open, link, !rail);
+  if (ans) main = answeredHtml(ans, open, link, !rail, chat);
   else if (!open.length) main = `<div class="center calm"><h2>Nothing waits for you</h2><p>The factory asks here when a ticket needs your call.</p>${button('lg', `href="#/home"`, `Back to Home`, { tag: 'a' })}</div>`;
-  else if (!a) main = `<div class="center calm"><h2>This question is not open</h2><p>${esc(sel ?? '')} has no question that waits for you now.</p>${button('lg', `href="${link(open[0].t.id)}"`, `Show the oldest open question`, { tag: 'a' })}${sel ? qChatHtml({ t: { id: sel, title: sel } }, { closed: true }) : ''}</div>`;
+  else if (!a) main = `<div class="center calm"><h2>This question is not open</h2><p>${esc(sel ?? '')} has no question that waits for you now.</p>${button('lg', `href="${link(open[0].t.id)}"`, `Show the oldest open question`, { tag: 'a' })}${sel ? `<div style="display:flex;justify-content:center">${qChatButton(sel, chat(sel))}</div>` : ''}</div>`;
   else if (!detail[a.t.id]) main = '<div class="body"><div class="skel" style="width:50%;height:20px"></div><div class="skel" style="width:80%"></div></div>';
-  else main = decisionHtml(a, { pick, draft, sent, note, d: detail[a.t.id], api, graph: !rail, copied, pos, docs, tab: tabs[a.t.id], attach, mic, preview, fcard, pcard });
+  else main = decisionHtml(a, { pick, draft, sent, note, d: detail[a.t.id], api, graph: !rail, copied, pos, docs, tab: tabs[a.t.id], attach, mic, preview, fcard, pcard, chat });
   // The question is drawn alone: no inbox of other questions beside it (Previous and Next walk them).
   return `<div class="dec norail"><section class="pane">${main}</section></div>`;
 }
@@ -199,12 +198,12 @@ export function roundTabsHtml(id, past, cur, sel) {
 // tab: { n, open } (the round looked at and the round that was open then). A choice made while an older round was open is dropped once a newer one is open.
 const shownPast = (past, cur, tab) => { const n = tab && typeof tab === 'object' ? (tab.open === cur ? tab.n : null) : tab; return n != null && n !== cur ? past.find(r => r.round === n) ?? null : null; };
 const pastPane = (a, past, shown, { api, docs }) => `<div class="body" data-rounds>${roundTabsHtml(a.t.id, past, a.q.round, shown.round)}<div role="tabpanel">${pastRoundHtml(shown, { api, docs, id: a.t.id })}</div></div>`;
-export function multiPickHtml(q, id, pick, api = '') {
+export function multiPickHtml(q, id, pick, api = '', lock = false) {
   const { cards, on } = multiState(q, pick), e = esc(id);
   const card = op => {
     const picked = on.includes(op.key);
     const open = op.url ? `<a class="lnk2" href="${esc(op.url)}" target="_blank" rel="noopener" data-stop>Open ↗</a>` : '';
-    const attrs = `role="checkbox" aria-checked="${picked}" class="op many${picked ? ' pick' : ''}" data-act="mpick:${e}:${esc(op.key)}"`;
+    const attrs = `role="checkbox" aria-checked="${picked}" class="op many${picked ? ' pick' : ''}"${lock ? ' disabled aria-disabled="true"' : ` data-act="mpick:${e}:${esc(op.key)}"`}`;
     return `<div class="opw${op.url ? ' lk' : ''}"><button type="button" ${attrs}>${cardInner(op, picsOf(picturesOf(q, op, api)))}</button>${open}</div>`;
   };
   return `<div class="pmulti"><div class="qopts plist" role="group" aria-label="Options">${cards.map(card).join('')}</div></div>`;
@@ -220,7 +219,7 @@ export const chosenOf = (opts, pick, many) => {
 };
 const proCon = op => (op.pros?.length || op.cons?.length
   ? `<span class="pc">${(op.pros ?? []).map(x => `<div class="pro">${prose(x)}</div>`).join('')}${(op.cons ?? []).map(x => `<div class="con">${prose(x)}</div>`).join('')}</span>` : '');
-function choiceRow(op, i, { q, id, chosenAll, api, media, page }) {
+function choiceRow(op, i, { q, id, chosenAll, api, media, page, lock }) {
   const e = esc(id), picked = chosenAll.includes(op);
   const thumb = /class="cmp"/.test(media) ? '' : picsOf(picturesOf(q, op, api));
   const open = op.url ? `<a class="lnk2" href="${esc(op.url)}" target="_blank" rel="noopener" data-stop>Open ↗</a>` : '';
@@ -228,15 +227,15 @@ function choiceRow(op, i, { q, id, chosenAll, api, media, page }) {
   const act = page ? `data-act="pick:${esc(op.key)}" data-for="${e}"` : `data-act="gpick:${e}:${esc(op.key)}"`;
   const rec = op.suggested ? ' <i class="rec">Suggested</i>' : '', num = page && i < 9 ? `<kbd class="okn">${i + 1}</kbd>` : '';
   const label = `<span class="ol">${letter}<b>${prose(readable(op.label ?? op.key))}</b>${rec}${num}</span>`;
-  const attrs = `role="radio" aria-checked="${picked}" class="op${picked ? ' pick' : ''}" ${act}`;
+  const attrs = `role="radio" aria-checked="${picked}" class="op${picked ? ' pick' : ''}" ${lock ? 'disabled aria-disabled="true"' : act}`;
   const detail = op.detail ? `<small>${prose(op.detail)}</small>` : '';
   return `<div class="opw${op.url ? ' lk' : ''}"><button type="button" ${attrs}><span class="mk"></span><span class="ot">${label}${detail}${proCon(op)}${thumb}</span></button>${open}</div>`;
 }
-export function choicesHtml(q, id, { pick, api = '', media = '', page = false }) {
+export function choicesHtml(q, id, { pick, api = '', media = '', page = false, lock = false }) {
   const many = manyQ(q), opts = ownOpts(q, many), chosenAll = chosenOf(opts, pick, many);
-  if (many && opts.length) return multiPickHtml(q, id, pick, api);
+  if (many && opts.length) return multiPickHtml(q, id, pick, api, lock);
   if (!opts.length) return '';
-  const c = { q, id, chosenAll, api, media, page };
+  const c = { q, id, chosenAll, api, media, page, lock };
   return `<div class="qopts" role="${many ? 'group' : 'radiogroup'}" aria-label="Options">${opts.map((op, i) => choiceRow(op, i, c)).join('')}</div>`;
 }
 
@@ -269,9 +268,9 @@ function attachmentsHtml(files) {
 }
 // Choices with their own pictures carry the evidence: the loose pictures are not drawn above them.
 const loose = (q, api) => { const own = !!q && options(q).some(o => pictureOf(q, o.image, api)); return attachments(q, api).filter(f => !f.document && !f.entry).filter(f => !(own && f.image)); };
-function decisionHtml(a, { pick, draft, sent, note = false, d, api, graph = false, copied = null, pos = null, docs = {}, tab = null, attach = {}, mic = null, preview = {}, fcard = {}, pcard = null }) {
+function decisionHtml(a, { pick, draft, sent, note = false, d, api, graph = false, copied = null, pos = null, docs = {}, tab = null, attach = {}, mic = null, preview = {}, fcard = {}, pcard = null, chat = none }) {
   const card = npmCard(a, preview);
-  const q = a.q, past = pastRounds(d.entries, q), shown = shownPast(past, q?.round, tab);
+  const q = a.q, lock = !!chat(a.t.id).open, past = pastRounds(d.entries, q), shown = shownPast(past, q?.round, tab);
   if (shown) return pastPane(a, past, shown, { api, docs });
   const opts = q ? answerOptions(q) : [];
   const chosenAll = chosenOf(opts, pick, manyQ(q));
@@ -285,15 +284,15 @@ function decisionHtml(a, { pick, draft, sent, note = false, d, api, graph = fals
   const quote = e => `<div class="quote">${prose(e.body?.text)}</div>`;
   const found = !ts.length && findings.length ? `<section class="sec"><div class="lab">What the run found</div>${findings.map(quote).join('')}</section>` : '';
   const pageCard = pageCardFor(a, { pcard, note, draft, sent, api });
-  if (pageCard) return `<div class="body" style="gap:var(--s5)">${roundTabsHtml(a.t.id, past, q?.round, null)}${questionHeadHtml(a, { link: !graph, extra, copied, follow, api, preview })}${pageCard}${qChatHtml(a)}</div>`;
+  if (pageCard) return `<div class="body" style="gap:var(--s5)">${roundTabsHtml(a.t.id, past, q?.round, null)}${questionHeadHtml(a, { link: !graph, extra, copied, follow, api, preview, chat: chat(a.t.id) })}${pageCard}</div>`;
   return `<div class="body" style="gap:var(--s5)">
-    ${roundTabsHtml(a.t.id, past, q?.round, null)}${questionHeadHtml(a, { card, link: !graph, extra, copied, follow, api, preview })}
+    ${roundTabsHtml(a.t.id, past, q?.round, null)}${questionHeadHtml(a, { card, link: !graph, extra, copied, follow, api, preview, chat: chat(a.t.id) })}
     <form class="answer qbody" data-act="answer" data-id="${esc(a.t.id)}" autocomplete="off">
-      ${fc?.yesNo || card ? '' : choicesHtml(q, a.t.id, { pick, api, page: true })}${files}${testsTable(ts, opts, chosenAll)}
+      ${fc?.yesNo || card ? '' : choicesHtml(q, a.t.id, { pick, api, page: true, lock })}${files}${testsTable(ts, opts, chosenAll)}
     ${found}
       ${picsHtml(q?.body?.images)}
-      ${fc?.yesNo ? fileCardButtons(a, fc, { st: fst, draft, sent, noteOpen: note || !!draft }) : answerFooterHtml(a, { card, pick, draft, sent, note: note || !!follow, pos, fid: 'p-ans', follow: !!follow, attach, mic })}
-    </form>${qChatHtml(a)}</div>`;
+      ${fc?.yesNo ? fileCardButtons(a, fc, { st: fst, draft, sent, noteOpen: note || !!draft }) : answerFooterHtml(a, { card, pick, draft, sent, note: note || !!follow, pos, fid: 'p-ans', follow: !!follow, attach, mic, lock })}
+    </form></div>`;
 }
 
 // ---- The question node ------------------------------------------------------------------------------------
@@ -316,13 +315,13 @@ export function previewHtml(a, { preview = {}, phone = isPhone() } = {}) {
   const why = p.state === 'failed' || st.err ? `<p class="msg-err" role="status">${esc(st.err ?? p.error)}</p>${p.state === 'failed' && p.output ? `<details class="qd"><summary>Show the output</summary><pre class="pvout"><code>${esc(p.output)}</code></pre></details>` : ''}` : '';
   return `<div class="qpv" data-preview="${why ? 'failed' : 'idle'}">${btn('previewstart', why ? 'Try again' : 'Start preview', 'btn sm')}${why}</div>`;
 }
-export function questionHeadHtml(a, { link = false, long = false, extra = '', copied = null, follow = null, api = '', preview = null, card = undefined } = {}) {
+export function questionHeadHtml(a, { link = false, long = false, extra = '', copied = null, follow = null, api = '', preview = null, card = undefined, chat = null } = {}) {
   card = card === undefined ? npmCard(a, preview ?? {}) : card;
   const q = a.q, raw = q?.body?.text ?? a.t.title ?? 'This ticket waits, but no question came with it.', id = esc(a.t.id), text = splitCommands(raw, q).plain; // the title keeps the sentence, the commands get blocks
   const idHtml = link ? `<a class="lnk" href="${makeHash({ view: 'ticket', ticket: a.t.id })}">${id}</a>` : `<span>${id}</span>`;
   const longCls = long || readQuestion(text).head.length > 160 ? 'long' : '';
-  if (card) return `<div class="dq"><div class="id">${idHtml}${pageBtnHtml(q, api, { id: a.t.id, preview: preview ?? {} })}</div><h1 class="">${esc(card.title)}</h1>${npmBodyHtml(a, card, qCommand(q, null, copied))}${extra}</div>`;
-  return `<div class="dq"><div class="id">${idHtml}${pageBtnHtml(q, api, { id: a.t.id, preview: preview ?? {} })}</div>${preview ? previewHtml(a, { preview }) : ''}<h1 class="${longCls}">${qHead(text)}</h1>${qLines(text)}${askedHtml(follow)}${qText(q)}${preview ? signInHtml(a, { preview, phone: isPhone() }) : ''}${qCommand(q, raw, copied)}${extra}</div>`;
+  if (card) return `<div class="dq"><div class="id">${idHtml}${pageBtnHtml(q, api, { id: a.t.id, preview: preview ?? {} })}${chat ? qChatButton(a.t.id, chat) : ''}</div><h1 class="">${esc(card.title)}</h1>${npmBodyHtml(a, card, qCommand(q, null, copied))}${extra}</div>`;
+  return `<div class="dq"><div class="id">${idHtml}${pageBtnHtml(q, api, { id: a.t.id, preview: preview ?? {} })}${chat ? qChatButton(a.t.id, chat) : ''}</div>${preview ? previewHtml(a, { preview }) : ''}<h1 class="${longCls}">${qHead(text)}</h1>${qLines(text)}${askedHtml(follow)}${qText(q)}${preview ? signInHtml(a, { preview, phone: isPhone() }) : ''}${qCommand(q, raw, copied)}${extra}</div>`;
 }
 // The question's body under its title, above the choices: the engine's detail (what is asked, why, what each answer changes),
 // whole and wrapped. An older question with no body shows its first evidence item instead, except a pick question: there each
@@ -351,7 +350,8 @@ function notePlaceholder({ many, mw, kind, chosenAll, follow }) {
   if (kind === 'text') return 'Write your answer';
   return chosenAll.some(o => o.other) ? 'Write what to do instead' : chosenAll[0] ? 'Anything to add' : 'Write your answer';
 }
-export function answerFooterHtml(a, { pick, draft = '', sent = null, note = false, full = false, pos = null, fid = 'g-ans', follow = false, attach = {}, mic = null, card = null }) {
+export function answerFooterHtml(a, { pick, draft = '', sent = null, note = false, full = false, pos = null, fid = 'g-ans', follow = false, attach = {}, mic = null, card = null, lock = false }) {
+  if (lock) return `<div class="qans">${lockHtml()}</div>`; // the chat is open: no option, note, file, voice or send; the pick and the note stay in the page's state
   const q = a.q, id = esc(a.t.id), many = manyQ(q), kind = q ? kindOf(q) : 'text', chosenAll = chosenOf(ownOpts(q, many), pick, many);
   const mw = many ? multiWords(q, pick, !!draft.trim()) : null, ms = many ? multiState(q, pick) : null;
   const key = a.t.id, drag = attach.drag === key ? ' atdrag' : '';
@@ -382,19 +382,19 @@ export function answerFooterHtml(a, { pick, draft = '', sent = null, note = fals
     : `<div class="qans${drag}">${body}${micNoteHtml(fid, mic)}${dropHtml(key, attach)}</div>`;
 }
 
-export function askNodeHtml(a, { pick, draft = '', sent = null, note = false, pos = null, api = '', split = 50, copied = null, docs = {}, entries = [], tab = null, attach = {}, mic = null, preview = {}, pcard = null }) {
+export function askNodeHtml(a, { pick, draft = '', sent = null, note = false, pos = null, api = '', split = 50, copied = null, docs = {}, entries = [], tab = null, attach = {}, mic = null, preview = {}, pcard = null, chat = none }) {
   const card = npmCard(a, preview);
-  const q = a.q, many = manyQ(q), kind = q ? kindOf(q) : 'text';
+  const q = a.q, lock = !!chat(a.t.id).open, many = manyQ(q), kind = q ? kindOf(q) : 'text';
   const chosen = chosenOf(ownOpts(q, many), pick, many)[0] ?? null;
   const id = esc(a.t.id);
   const past = pastRounds(entries, q), shown = shownPast(past, q?.round, tab);
   if (shown) return `<form class="qbody" data-act="ganswer" data-id="${id}" data-kind="${kind}" autocomplete="off"><div class="qscroll">${pastPane(a, past, shown, { api, docs })}</div></form>`;
   const media = qMedia(q, api, chosen, split), follow = followUp(entries, q, api);
   const pageCard = pageCardFor(a, { pcard: pcard && { ...pcard, split }, note, draft, sent, api });
-  if (pageCard) return `<div class="qwrap"><div class="qbody"><div class="qscroll">${roundTabsHtml(a.t.id, past, q?.round, null)}${questionHeadHtml(a, { copied, follow, api, preview })}${pageCard}</div></div>${qChatHtml(a)}</div>`;
+  if (pageCard) return `<div class="qwrap"><div class="qbody"><div class="qscroll">${roundTabsHtml(a.t.id, past, q?.round, null)}${questionHeadHtml(a, { copied, follow, api, preview, chat: chat(a.t.id) })}${pageCard}</div></div></div>`;
   return `<div class="qwrap"><form class="qbody" data-act="ganswer" data-id="${id}" data-kind="${kind}" autocomplete="off">
-      <div class="qscroll">${roundTabsHtml(a.t.id, past, q?.round, null)}${questionHeadHtml(a, { card, copied, follow, api, preview })}${docsHtml(q, api, docs, { history: questionBodies(entries, q) })}${media}
-      ${card ? '' : choicesHtml(q, a.t.id, { pick, api, media })}</div>
-      ${answerFooterHtml(a, { card, pick, draft, sent, note: note || !!follow, pos, full: true, follow: !!follow, attach, mic })}
-    </form>${qChatHtml(a)}</div>`;
+      <div class="qscroll">${roundTabsHtml(a.t.id, past, q?.round, null)}${questionHeadHtml(a, { card, copied, follow, api, preview, chat: chat(a.t.id) })}${docsHtml(q, api, docs, { history: questionBodies(entries, q) })}${media}
+      ${card ? '' : choicesHtml(q, a.t.id, { pick, api, media, lock })}</div>
+      ${answerFooterHtml(a, { card, pick, draft, sent, note: note || !!follow, pos, full: true, follow: !!follow, attach, mic, lock })}
+    </form></div>`;
 }

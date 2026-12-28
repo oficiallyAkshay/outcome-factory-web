@@ -4,6 +4,7 @@
 // A row: { at, kind: read | poll | save | restart | draw, ms, jobs, ok, what } and no other field. `what` is the route with its ids as {id};
 // `jobs` is the number of jobs running when the call or click was made. No ticket id, text or name is ever kept.
 import { TIMES_SEND_MS, TIMES_READ_LIMIT_MS, TIMES_STOPPED_MS, TIMES_AWAY_MS, TIMES_CLICK_STALE_MS, TIMES_CLICK_IDLE_MS } from './timing.js';
+import { isAway } from './awayflag.js';
 import { KEYS, local, kept, set, remove } from './persist.js';
 
 const KEEP_ROWS = 500; // the window keeps this many unsent rows
@@ -80,6 +81,8 @@ export function record(kind, what, ms, ok, jobs = jobsNow()) {
   const at = env.wall();
   // The pending list is the window's own copy: a row is pushed on it, never the whole list copied for each call (a page change makes hundreds of calls).
   if (!pendingRows) pendingRows = load().slice();
+  // One restart is one row: the same restart seen twice (two listeners, a second window on the same storage) is written once.
+  if (kind === 'restart' && pendingRows.some(r => r.kind === 'restart' && r.at === at && r.ms === Math.round(ms) && r.what === what)) return;
   pendingRows.push({ at, kind, ms: Math.round(ms), jobs, ok: !!ok, what });
   if (pendingRows.length > KEEP_ROWS) trimIn(pendingRows);
   if (!flushing) { flushing = true; env.after(flushRows, 250)?.unref?.(); }
@@ -99,7 +102,9 @@ export function timeCall(method, path, { poll = false, since } = {}) {
     if (!hidden0 && (method !== 'GET' || !env.hidden())) record(kindOf(away), route, ms, ok, jobs0); // a time taken while the window is hidden is never sent; a save made awake still counts when the window falls asleep before the engine confirms it
   };
   c.stop = () => { if (env.now() - t0 >= TIMES_STOPPED_MS) finish(false, false); else { c.settled = true; pending.delete(c); clearTimeout(c.timer); } };
-  c.timer = env.after(() => finish(false, false, TIMES_READ_LIMIT_MS), TIMES_READ_LIMIT_MS); c.timer?.unref?.();
+  // A read that waits while the engine is away is no timeout: the window holds its page and the span's restart row says how long it took.
+  const watch = () => { c.timer = env.after(() => { if (method === 'GET' && isAway()) watch(); else finish(false, false, TIMES_READ_LIMIT_MS); }, TIMES_READ_LIMIT_MS); c.timer?.unref?.(); };
+  watch();
   pending.add(c);
   return ({ error, status } = {}) => {
     if (!error) return finish(true, false); // a read that rightly says no (a not found) is the engine answering; a save the engine refuses is not saved: ok false
@@ -185,7 +190,8 @@ export async function flushTimes(send) {
   if (!load().length) return true;
   sending = true;
   try {
-    const all = load(), mended = all.map(cleanRow).filter(Boolean);
+    const seenRestart = new Set(); // a restart row sent twice (an answer lost, a retry) is one row
+    const all = load(), mended = all.map(cleanRow).filter(Boolean).filter(r => { if (r.kind !== 'restart') return true; const k = `${r.at}|${r.ms}|${r.what}`; if (seenRestart.has(k)) return false; seenRestart.add(k); return true; });
     if (mended.length !== all.length || all.some((r, i) => JSON.stringify(r) !== JSON.stringify(mended[i]))) {
       seen.malformed += all.length - mended.length;
       if (all.length !== mended.length) globalThis.console?.warn?.(`window times: ${all.length - mended.length} malformed row(s) dropped before sending`);

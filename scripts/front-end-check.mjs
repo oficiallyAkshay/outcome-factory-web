@@ -198,9 +198,6 @@ export const STATE = `(() => { let h = 5381; const t = (document.getElementById(
   for (let i = 0; i < t.length; i++) h = (h * 33 + t.charCodeAt(i)) | 0; return String(h >>> 0); })()`;
 // No animation or transition: a panel that slides in would else be measured at whatever width it had when the chart in it was drawn.
 const STILL = `{ const put = () => { if (document.getElementById('front-end-check-still')) return; const root = document.head || document.documentElement; if (!root) return; const s = document.createElement('style'); s.id = 'front-end-check-still'; s.textContent = '*, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }'; root.append(s); }; put(); for (const ev of ['readystatechange', 'DOMContentLoaded']) document.addEventListener(ev, put); }`;
-// A chart is drawn once, at the width its box has at that moment, and not again when the box grows; so the same page reads two heights
-// depending on a race at the first draw. The charts are drawn again at their settled width before anything is measured.
-const REDRAW = `(async () => { await new Promise(r => setTimeout(r, 400)); const els = document.querySelectorAll('[data-chart]'); if (!els.length) return; els.forEach(e => { delete e.dataset.drawn; e.replaceChildren(); }); (await import('./chart.js')).drawCharts(document); })()`;
 // The page's font swaps in when it arrives (font-display: swap) and every line is then measured again: on a slow runner that shift fell between two recordings, so a recording waits for the fonts and the pictures first.
 export const ASSETS = `(async () => { await document.fonts.ready; await Promise.all([...document.images].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; setTimeout(r, 3000); }))); })()`;
 // Each new document of a recording starts with empty storage, so a pick one action kept does not make the next action's click do nothing.
@@ -296,7 +293,6 @@ export async function record({ sizes = SIZES, screens = SCREENS, keys = KEYS, cl
     await b.s('Page.navigate', { url: url(hash) });
     for (let i = 0; i < 60; i++) { await nap(100); if (await b.evalIn(`!!document.getElementById('main')?.children.length`)) break; }
     await b.evalIn(ASSETS);
-    await b.evalIn(REDRAW);
     await settled(b.evalIn);
   };
   try {

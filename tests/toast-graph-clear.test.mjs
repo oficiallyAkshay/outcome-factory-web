@@ -66,8 +66,11 @@ async function measureAll(views, widths) {
         // does not reload); the older version is kept before the app's first script reads it.
         await s('Page.navigate', { url: 'about:blank' });
         await s('Page.navigate', { url: `${origin}/index.html?demo${hash.startsWith('+') ? '&big' : ''}${hash.replace(/^\+/, '')}` });
-        // The page settles: the card shows and the view has drawn.
-        await evalIn(`new Promise(r => { const t0 = Date.now(); const k = () => (document.querySelector('.wn-corner') && document.querySelector('#main').children.length && Date.now() - t0 > 1500) || Date.now() - t0 > 8000 ? r() : setTimeout(k, 100); k(); })`);
+        // The page settles: the corner card shows, and the view's cards stay the same in number; a big board has some (a slow machine draws late).
+        await evalIn(`new Promise(r => { const t0 = Date.now(); let was = -1, same = 0; const k = () => {
+          const n = document.querySelectorAll('#main .gn, #main .hx-row, #main .card').length, ms = Date.now() - t0;
+          same = n >= ${hash.startsWith('+') ? 1 : 0} && n === was ? same + 1 : 0; was = n;
+          return (document.querySelector('.wn-corner') && same >= 5 && ms > 1500) || ms > 30000 ? r() : setTimeout(k, 100); }; k(); })`);
         out[`${name} ${w}`] = await evalIn(`${prep};${MEASURE}`);
       }
     }

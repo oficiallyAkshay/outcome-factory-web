@@ -70,6 +70,11 @@ export function plantsCaught(model, count = compare) {
 }
 
 // What `same` prints. A result is { at, count, first, model }; the number is its count, or FAIL.
+// True when `same` should bring the newest result first: the saved file is missing, unreadable or over an hour old.
+export function needsFetch(file, now = Date.now()) {
+  try { const r = JSON.parse(readFileSync(file, 'utf8')); return !(now - r.at <= MAX_AGE && r.at - now <= 6e4); } catch { return true; }
+}
+
 export function same(resultText, { now = Date.now(), count = compare } = {}) {
   try {
     const r = JSON.parse(resultText);
@@ -272,12 +277,27 @@ export async function record({ sizes = SIZES, screens = SCREENS, keys = KEYS, cl
   return model;
 }
 
+function fetchResult(to) { // newest green run of the workflow, its result artifact, into the place `same` reads
+  const tmp = mkdtempSync(join(tmpdir(), 'front-end-result-'));
+  try {
+    const id = execFileSync('gh', ['run', 'list', '--workflow', 'front-end.yml', '--branch', 'main', '--status', 'success', '--limit', '1', '--json', 'databaseId', '-q', '.[0].databaseId'], { encoding: 'utf8' }).trim();
+    if (!id) throw new Error('no finished run yet');
+    execFileSync('gh', ['run', 'download', id, '-n', 'front-end-result', '-D', tmp], { stdio: ['ignore', 'ignore', 'inherit'] });
+    mkdirSync(dirname(to), { recursive: true }); writeFileSync(to, readFileSync(join(tmp, 'result.json')));
+    console.error(`saved run ${id} to ${to}`);
+  } finally { rmSync(tmp, { recursive: true, force: true }); }
+}
+
 async function main(argv) {
   const [part, ...rest] = argv;
   if (part === 'same') { // one number and nothing else, in under a minute, whatever goes wrong
     const stop = setTimeout(() => { process.stdout.write(`${FAIL}\n`); process.exit(0); }, 55e3);
     let out = FAIL;
-    try { out = same(readFileSync(rest[0] || resultPath(), 'utf8')); } catch { /* unreadable: FAIL */ }
+    try {
+      const file = rest[0] || resultPath();
+      if (!rest[0] && needsFetch(file)) { try { fetchResult(file); } catch { /* no fetch: the read below gives FAIL */ } }
+      out = same(readFileSync(file, 'utf8'));
+    } catch { /* unreadable: FAIL */ }
     clearTimeout(stop); process.stdout.write(`${out}\n`); return;
   }
   if (part === 'parts') { // one number and nothing else, in under a minute, whatever goes wrong
@@ -311,14 +331,7 @@ async function main(argv) {
     console.log(`${new Date().toISOString()} recorded ${Object.values(model.sizes).reduce((a, s) => a + Object.keys(s).length, 0)} screens, ${count} differences${first.length ? `: ${first.join('; ')}` : ''}`);
     return;
   }
-  if (part === 'fetch') { // newest green run of the workflow, its result artifact, into the place `same` reads
-    const to = resultPath(), tmp = mkdtempSync(join(tmpdir(), 'front-end-result-'));
-    const id = execFileSync('gh', ['run', 'list', '--workflow', 'front-end.yml', '--branch', 'main', '--status', 'success', '--limit', '1', '--json', 'databaseId', '-q', '.[0].databaseId'], { encoding: 'utf8' }).trim();
-    if (!id) throw new Error('no finished run yet');
-    execFileSync('gh', ['run', 'download', id, '-n', 'front-end-result', '-D', tmp], { stdio: 'inherit' });
-    mkdirSync(dirname(to), { recursive: true }); writeFileSync(to, readFileSync(join(tmp, 'result.json'))); rmSync(tmp, { recursive: true, force: true });
-    console.log(`saved run ${id} to ${to}`); return;
-  }
+  if (part === 'fetch') { fetchResult(resultPath()); return; }
   console.error('usage: front-end-check.mjs same [result.json] | parts | audit [result.json] | record <dir> [--baseline model.json] | fetch'); process.exit(2);
 }
 

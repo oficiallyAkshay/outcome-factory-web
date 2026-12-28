@@ -281,6 +281,7 @@ function pruneDetail(keep) {
   const drop = id => { delete S.detail[id]; delete S.detailAt[id]; delete S.why[id]; delete S.whyKey[id]; delete S.ci[id]; delete S.waitWhy[id]; delete S.metrics[id]; delete S.metricsAt[id]; delete S.ciAt[id]; }; // everything read about the ticket goes with it (L11)
   const ids = new Set(S.tickets.map(t => t.id));
   for (const id of new Set([...Object.keys(S.detail), ...Object.keys(S.why), ...Object.keys(S.ci), ...Object.keys(S.detailAt), ...Object.keys(S.waitWhy), ...Object.keys(S.metrics)])) if (!ids.has(id) && !keep.has(id)) drop(id);
+  for (const id of Object.keys(S.waitWhy)) if (!keep.has(id) && ticketOf(id)?.stage !== 'waiting') { delete S.waitWhy[id]; delete S.why[id]; delete S.whyKey[id]; } // a ticket that no longer waits on a check keeps no reason for it
   const all = Object.keys(S.detail);
   for (const id of all.slice(0, Math.max(0, all.length - DETAIL_KEEP))) if (!keep.has(id)) drop(id);
 }

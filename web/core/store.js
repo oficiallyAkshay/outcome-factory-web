@@ -76,6 +76,8 @@ export const makeState = () => ({
   mm: false, // the machine menu is open
   ug: false, // the urgent fixes list, opened from the bar's slot meter, is open
   help: false, // the keys dialog is open
+  pcard: {}, // a question's web page card: ticket id -> { at, picks, send } (model/page-card.js); gone once the answer is sent
+  pcardElse: {}, // ticket ids whose card was set aside by Something else: the question shows in its ordinary form
   split: undefined, // the compare line position (percent) in a question picture
   shareOpen: false, // Settings > Updates and privacy: the last share's exact data is shown
   goalEmpty: false, // New outcome: Copy prompt or Enter was refused on the empty goal box (cleared as you type)

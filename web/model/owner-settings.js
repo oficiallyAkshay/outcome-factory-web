@@ -5,12 +5,14 @@
 export const DEFAULTS = Object.freeze({
   whatsNewSite: '', // the web page of older release notes; empty hides the "Older releases" link
   'owner.name': '', // the name of whoever runs this copy; empty shows nothing personal
+  'cards.reviews': false, // the web page card of a question (changes one at a time in one large picture); ships off
   'owner.account': '', // the account of whoever runs this copy; empty shows nothing personal
 });
 
 const https = v => { try { const u = new URL(String(v ?? '').trim()); return u.protocol === 'https:' ? u.href : ''; } catch { return ''; } };
 const plain = v => (typeof v === 'string' ? v.trim().slice(0, 200) : '');
-const READ = { whatsNewSite: https, 'owner.name': plain, 'owner.account': plain };
+const flag = v => v === true;
+const READ = { 'cards.reviews': flag, whatsNewSite: https, 'owner.name': plain, 'owner.account': plain };
 
 // The settings in a parsed file: a known key with a good value wins; anything else is the default.
 export function ownerSettings(raw) {

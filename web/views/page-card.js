@@ -1,7 +1,8 @@
 // The web page card: one change at a time in one large before and after picture (the app's own compare, .cmp), a press for each
 // change, and after the answer the steps until the change is live and what the engine found. Pure markup from the model.
-import { changesOf, CHOICES, stepsOf } from '../model/page-card.js';
+import { changesOf, cardOn, CHOICES, stepsOf } from '../model/page-card.js';
 import { esc } from '../ui/html.js';
+import { settings } from '../model/owner-settings.js';
 
 const pct = n => Math.round(Number(n) || 0);
 const cmp = (before, after, split, { label = 'Before and after', left = 'Before', right = 'After' } = {}) =>
@@ -44,10 +45,19 @@ export function pageResultHtml(a, { changes, split = 50 }) {
     const l = c.live, steps = `<ol class="pgsteps">${stepsOf(l).map(s => `<li${s.done ? ' class="done"' : ''}>${esc(s.label)}</li>`).join('')}</ol>`;
     let found;
     if (l.state === 'matches') found = '<p class="pgfound">The look is live.</p>';
-    else if (l.state === 'differs') found = `<p class="pgfound">The live page differs from the approved picture.${l.fix ? ` Fix ticket: <b>${esc(l.fix)}</b>.` : ''}</p>${l.before && l.after ? cmp(l.before, l.after, split, { label: `${c.name}, approved and live`, left: 'Approved', right: 'Live' }) : ''}`;
+    else if (l.state === 'differs') {
+      const fix = l.fix ? ` Fix ticket: <b>${esc(l.fix)}</b>.` : '';
+      const both = l.before && l.after ? cmp(l.before, l.after, split, { label: `${c.name}, approved and live`, left: 'Approved', right: 'Live' }) : '';
+      found = `<p class="pgfound">The live page differs from the approved picture.${fix}</p>${both}`;
+    }
     else if (l.state === 'not-compared') found = `<p class="pgfound">Live, not compared${l.why ? `: ${esc(l.why)}` : '.'}</p>`;
     else found = '<p class="pgfound">This change is not live yet.</p>';
     return `<section class="pgres"><b>${esc(c.name)}</b>${steps}${found}</section>`;
   };
   return `<div class="qbody pgresults">${changes.map(one).join('')}</div>`;
 }
+
+// pcard: { st, else, split } of the card; with the setting off, no pairs, or Something else pressed, the question draws in its ordinary form.
+export const pageCardFor = (a, { pcard, note, draft, sent, api }) => (pcard && !pcard.else ? pageCardOrNull(a, { on: cardOn(settings()), st: pcard.st, split: pcard.split ?? 50, note, draft, sent, api }) : null);
+// An answered page card inside an earlier round: the steps to live and what the engine found, while the setting is on.
+export const pageRound = (r, api) => { try { const cs = r.answer?.body?.card === 'page' && cardOn(settings()) ? changesOf(r.q, api) : null; return cs ? pageResultHtml({ t: { id: '' }, q: r.q }, { changes: cs }) : ''; } catch { return ''; } };

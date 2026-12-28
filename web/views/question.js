@@ -16,9 +16,7 @@ import { voiceToolHtml, recordingHtml, recording } from './voice.js';
 import { button } from '../ui/parts.js';
 import { signInHtml } from './signin.js';
 import { qChatHtml } from './qchat.js';
-import { pageCardOrNull, pageResultHtml } from './page-card.js';
-import { changesOf, cardOn } from '../model/page-card.js';
-import { settings } from '../model/owner-settings.js';
+import { pageCardFor, pageRound } from './page-card.js';
 export { qChatHtml };
 
 // ---- A question as a headline and short detail lines ------------------------------------------------------
@@ -177,8 +175,6 @@ export function choiceCardsHtml(choices, answer = null, { q = null, api = '' } =
 }
 // One earlier round, read only: its question, its own pictures and files, its choices (the one answered marked) and what was said.
 // One part for the question pane's tab and the ticket history. r: { round, q: { body }, answer }.
-// An answered page card: the steps to live and what the engine found, for each change, while the setting is on.
-const pageRound = (r, api) => { try { const cs = r.answer?.body?.card === 'page' && cardOn(settings()) ? changesOf(r.q, api) : null; return cs ? pageResultHtml({ t: { id: '' }, q: r.q }, { changes: cs }) : ''; } catch { return ''; } };
 export function pastRoundHtml(r, { api = '', docs = {}, id = '' } = {}) {
   const q = r.q, b = q.body ?? {}, said = r.answer?.body?.text ?? '';
   const files = attachments(q, api).filter(f => !f.document), pics = files.filter(f => f.image).map(f => ({ src: f.href, label: f.name })).filter(p => !options(q).some(o => picturesOf(q, o, api).some(x => x.src === p.src)));
@@ -274,15 +270,12 @@ function attachmentsHtml(files) {
 }
 // Choices with their own pictures carry the evidence: the loose pictures are not drawn above them.
 const loose = (q, api) => { const own = !!q && options(q).some(o => pictureOf(q, o.image, api)); return attachments(q, api).filter(f => !f.document && !f.entry).filter(f => !(own && f.image)); };
-// pcard: { st, else, split } of the web page card; with the setting off, no pairs, or Something else pressed, the question draws in its ordinary form.
-const cardOf = (a, { pcard, note, draft, sent, api }) => (pcard && !pcard.else ? pageCardOrNull(a, { on: cardOn(settings()), st: pcard.st, split: pcard.split ?? 50, note, draft, sent, api }) : null);
 function decisionHtml(a, { pick, draft, sent, note = false, d, api, graph = false, copied = null, pos = null, docs = {}, tab = null, attach = {}, mic = null, preview = {}, pcard = null }) {
   const q = a.q, past = pastRounds(d.entries, q), shown = shownPast(past, q?.round, tab);
   if (shown) return pastPane(a, past, shown, { api, docs });
   const opts = q ? answerOptions(q) : [];
   const chosenAll = chosenOf(opts, pick, manyQ(q));
-  const ts = q ? tests(q) : [];
-  const ctxText = q?.body?.context ?? q?.body?.detail ?? '';
+  const ts = q ? tests(q) : [], ctxText = q?.body?.context ?? q?.body?.detail ?? '';
   const findings = (d.entries ?? []).filter(e => ['finding', 'proof'].includes(e.kind) && (e.body?.text ?? '').trim()).slice(-3);
   const ticketBody = !q && a.t.body ? `<div class="ctx">${esc(unlink(a.t.body).slice(0, 600))}</div>` : '';
   const follow = followUp(d.entries, q, api);
@@ -291,9 +284,8 @@ function decisionHtml(a, { pick, draft, sent, note = false, d, api, graph = fals
   const files = opts.some(o => o.url) ? `<div class="qfiles">${opts.filter(o => o.url).map(openLink).join('')}</div>` : '';
   const quote = e => `<div class="quote">${prose(e.body?.text)}</div>`;
   const found = !ts.length && findings.length ? `<section class="sec"><div class="lab">What the run found</div>${findings.map(quote).join('')}</section>` : '';
-  const card = cardOf(a, { pcard, note, draft, sent, api });
-  if (card) return `<div class="body" style="gap:var(--s5)">
-    ${roundTabsHtml(a.t.id, past, q?.round, null)}${questionHeadHtml(a, { link: !graph, extra, copied, follow, api, preview })}${card}${qChatHtml(a)}</div>`;
+  const card = pageCardFor(a, { pcard, note, draft, sent, api });
+  if (card) return `<div class="body" style="gap:var(--s5)">${roundTabsHtml(a.t.id, past, q?.round, null)}${questionHeadHtml(a, { link: !graph, extra, copied, follow, api, preview })}${card}${qChatHtml(a)}</div>`;
   return `<div class="body" style="gap:var(--s5)">
     ${roundTabsHtml(a.t.id, past, q?.round, null)}${questionHeadHtml(a, { link: !graph, extra, copied, follow, api, preview })}
     <form class="answer qbody" data-act="answer" data-id="${esc(a.t.id)}" autocomplete="off">
@@ -398,7 +390,7 @@ export function askNodeHtml(a, { pick, draft = '', sent = null, note = false, po
   const past = pastRounds(entries, q), shown = shownPast(past, q?.round, tab);
   if (shown) return `<form class="qbody" data-act="ganswer" data-id="${id}" data-kind="${kind}" autocomplete="off"><div class="qscroll">${pastPane(a, past, shown, { api, docs })}</div></form>`;
   const media = qMedia(q, api, chosen, split), follow = followUp(entries, q, api);
-  const card = cardOf(a, { pcard: pcard && { ...pcard, split }, note, draft, sent, api });
+  const card = pageCardFor(a, { pcard: pcard && { ...pcard, split }, note, draft, sent, api });
   if (card) return `<div class="qwrap"><div class="qbody"><div class="qscroll">${roundTabsHtml(a.t.id, past, q?.round, null)}${questionHeadHtml(a, { copied, follow, api, preview })}${card}</div></div>${qChatHtml(a)}</div>`;
   return `<div class="qwrap"><form class="qbody" data-act="ganswer" data-id="${id}" data-kind="${kind}" autocomplete="off">
       <div class="qscroll">${roundTabsHtml(a.t.id, past, q?.round, null)}${questionHeadHtml(a, { copied, follow, api, preview })}${docsHtml(q, api, docs, { history: questionBodies(entries, q) })}${media}

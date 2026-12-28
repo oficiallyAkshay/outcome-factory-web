@@ -23,7 +23,7 @@ test('a page address is a web address, or a path on the engine; never a script',
 
 test('the head shows Open page as a new-tab link, and only when the question has a page', () => {
   const on = questionHeadHtml({ t, q: withPage('https://e.example/p/abc') }, { api: API });
-  assert.match(on, /<a class="btn sm" data-open-page href="https:\/\/e\.example\/p\/abc" target="_blank" rel="noopener"[^>]*>Open page/);
+  assert.match(on, /<a class="btn sm acc" data-open-page href="https:\/\/e\.example\/p\/abc" target="_blank" rel="noopener"[^>]*>Open<\/a>/);
   const off = questionHeadHtml({ t, q: { round: 1, body: { text: 'Which look?' } } }, { api: API });
   assert.doesNotMatch(off, /data-open-page|Open page/);
   const old = questionHeadHtml({ t, q: { round: 1, body: { text: 'Which look?', page: 'not a page' } } });
@@ -50,17 +50,17 @@ test('ok opens the address once and reports that it loaded', async () => {
   await pressPage('X-1', HREF, { open: h => opened.push(h) });
   assert.deepEqual(opened, [HREF]);
   assert.deepEqual(env.calls.filter(c => c.path.endsWith('/end')).map(c => c.body), [{ press: 'p1', loaded: true }]);
-  assert.equal(S.preview[pressKey('X-1', HREF)], undefined);
+  assert.deepEqual(S.preview[pressKey('X-1', HREF)], { opened: true });
 });
 
-test('a reason opens nothing, shows its sentence and Open again', async () => {
+test('a reason opens nothing, shows its sentence and Try again', async () => {
   setup({ 'POST tickets/X-1/page/press': { ok: false, reason: 'The page is not running.' } });
   const opened = [];
   await pressPage('X-1', HREF, { open: h => opened.push(h) });
   assert.deepEqual(opened, []);
   const h = draw();
   assert.match(h, /The page is not running\./);
-  assert.match(h, /data-open-page[^>]*data-act="pageopen"[^>]*>Open again/);
+  assert.match(h, /data-open-page[^>]*data-act="pageopen"[^>]*>Try again/);
 });
 
 test('a second press while opening does nothing', async () => {
@@ -78,21 +78,21 @@ test('no answer in 10 seconds is a reason', async () => {
   const opened = [];
   await pressPage('X-1', HREF, { open: h => opened.push(h), timeout: 5 });
   assert.deepEqual(opened, []);
-  assert.match(draw(), /did not answer in 10 seconds[^]*|Open again/);
-  assert.match(draw(), /Open again/);
+  assert.match(draw(), /did not answer in 10 seconds/);
+  assert.match(draw(), /Try again/);
 });
 
 test('an old engine draws the plain link', () => {
   makeEnv({}); S.engine = { version: '0.9.0', api: '0.13.0' }; notePressRoute();
   assert.equal(canPress(S.engine), false);
   assert.equal(S.preview[PRESS_ROUTE], undefined);
-  assert.match(draw(), /<a class="btn sm" data-open-page href="https:\/\/e\.example\/p\/abc" target="_blank"/);
+  assert.match(draw(), /<a class="btn sm acc" data-open-page href="https:\/\/e\.example\/p\/abc" target="_blank"/);
   assert.doesNotMatch(draw(), /data-act="pageopen"/);
 });
 
 test('the Needs page, the graph and the answer sheet draw the same control', () => {
   setup({});
-  const a = { t, q: pageQ, outcome: null, at: 1 }, ctl = /<button[^>]*data-open-page[^>]*data-act="pageopen"[^>]*data-id="X-1"[^>]*>Open page ↗<\/button>/;
+  const a = { t, q: pageQ, outcome: null, at: 1 }, ctl = /<button[^>]*data-open-page[^>]*data-act="pageopen"[^>]*data-id="X-1"[^>]*>Open<\/button>/;
   const needs = needsHtml([a], { sel: 'X-1', detail: { 'X-1': { id: 'X-1', entries: [] } }, pick: null, api: API, now: 1, preview: S.preview });
   const box = askNodeHtml(a, { pick: null, draft: '', api: API, preview: S.preview });
   const sheet = qaHtml(rounds([{ kind: 'question', round: 1, body: pageQ.body }]), { d: { id: 'X-1' }, now: 1, redo: {}, live: false, api: API, docs: {}, preview: S.preview });

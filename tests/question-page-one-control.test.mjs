@@ -47,14 +47,14 @@ test('two pages draw two controls with their titles, in every place', () => {
   const body = { page: page('First look'), pages: [page('Second look', 'two.html', 'h2')], attachments: [...atts, { name: 'two.html', hash: 'h2' }] };
   for (const [where, h] of Object.entries(views(body))) {
     assert.equal(count(h, /data-open-page/g), 2, `${where}: two controls`);
-    assert.match(h, /Open First look/); assert.match(h, /Open Second look/);
+    assert.match(h, /<b>First look<\/b>/); assert.match(h, /<b>Second look<\/b>/);
   }
   assert.doesNotMatch(questionHeadHtml(ask(body), { api: API }), /two\.html/);
 });
 
 test('the three places agree on the controls', () => {
   const body = { page: page('First look'), pages: [page('Second look')], attachments: atts };
-  const v = views(body), pick = h => h.match(/<a class="btn sm" data-open-page[^>]*>[^<]*<\/a>/g);
+  const v = views(body), pick = h => h.match(/<a class="btn sm acc" data-open-page[^>]*>[^<]*<\/a>/g);
   assert.deepEqual(pick(v.box), pick(v.pane));
   assert.deepEqual(pick(v.sheet), pick(v.pane));
 });

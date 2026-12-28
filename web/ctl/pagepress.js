@@ -28,7 +28,7 @@ export async function pressPage(id, href, { open = openSite, timeout = PRESS_TIM
   try {
     const res = await Promise.race([post(`tickets/${enc(id)}/page/press`, { round, url: href }), late]);
     if (res?.ok !== true) return set(key, { err: String(res?.reason || 'The page did not open.') });
-    set(key, null);
+    set(key, { opened: true });
     open(href);
     post(`tickets/${enc(id)}/page/press/end`, { press: res.press ?? null, loaded: true }).catch(() => {});
   } catch (err) {

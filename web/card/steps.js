@@ -4,6 +4,8 @@
 const FLIP = '.oc-badge.rev > span, .oc-tip .m.r > span';
 const ROT = '.oc-tip .m.r > span[data-all], .oc-badge.rev span[data-all]';
 const seen = new Map();
+const SEEN_MAX = 2000; // far above the step texts one page draws
+export const heldSeen = () => seen.size;
 let turn = 0;
 // What a step text is, across draws: a cell's by its ticket, a badge or tip's by the outcome card it sits on (on the graph, in a
 // pop, on a page), never by its own words (a key that is the text itself never sees the text change).
@@ -20,6 +22,7 @@ export function flipCheck(root = document) {
     if (was !== undefined && was !== sp.textContent) { sp.classList.remove('flip'); void sp.offsetWidth; sp.classList.add('flip'); }
     seen.set(k, sp.textContent);
   }
+  if (seen.size > SEEN_MAX) seen.clear(); // a key of a card that left the page is never seen again; a first sight after the clear only records
 }
 // The next step of every rotating text; a redraw keeps the same turn because the turn is counted here, not in the markup.
 export function rotateSteps(root = document) {

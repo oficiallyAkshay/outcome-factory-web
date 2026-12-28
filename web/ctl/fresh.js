@@ -14,6 +14,7 @@ import { holdEdits } from '../model/graph-edit.js';
 const enc = encodeURIComponent;
 const freshAt = new Map();
 export const forgetFresh = () => freshAt.clear(); // a test starting clean
+export const heldFresh = () => freshAt.size;
 // What a fresh read can change that the page shows: the tickets read (stage, parent, rank, title, time, waits, and their lines with each
 // line's proof read: its state, check-ins and edits), who asks you, each one's question round.
 const sigOf = want => JSON.stringify([want.map(id => { const t = S.tickets.find(x => x.id === id); return t && [t.stage, t.parent, t.rank, t.title, t.updated, t.blockers, t.lines]; }),
@@ -23,7 +24,8 @@ export async function freshen(ids = [], { force = false, now = Date.now } = {}) 
   if (!S.tickets || S.live === 'offline' || asleep()) return false;
   const want = withParents(ids, S.tickets).slice(0, 12), key = want.slice().sort().join(',');
   if (!force && now() - (freshAt.get(key) ?? 0) < FRESH_DEDUPE_MS) return false;
-  freshAt.set(key, now());
+  const t = now(); for (const [k, at] of freshAt) if (t - at >= FRESH_DEDUPE_MS) freshAt.delete(k); // a key older than the window never dedupes again: a day of hovers keeps none
+  freshAt.set(key, t);
   const [got, qs] = await Promise.all([
     Promise.all(want.map(id => get(`tickets/${enc(id)}`).then(d => [id, asCancelled(d)]).catch(() => null))),
     optional('questions?state=open&limit=1000').catch(() => null),

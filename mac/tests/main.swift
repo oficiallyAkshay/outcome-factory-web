@@ -23,6 +23,13 @@ do { // the vectors the page also answers (tests/vectors/rules.json)
   if let d = FileManager.default.contents(atPath: vp), let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any] {
     for c in j["doneHeading"] as? [[String: Any]] ?? [] { eq(Rules.isDoneHeading(c["line"] as! String), c["heading"] as! Bool, "heading vector \(c["line"]!)") }
     for c in j["intentOpen"] as? [[String: Any]] ?? [] { eq(Rules.isOpen(c["intent"] as? String), c["open"] as! Bool, "intent vector \(c["intent"]!)") }
+    for c in j["waitingQuestions"] as? [[String: Any]] ?? [] { // the waiting-questions list, read the way an engine without the questions route is
+      let name = c["name"] as! String
+      let r = await OpenQuestions.read(waiting: [T("V-1", c["stage"] as! String)], routeMissing: true) { _ in (["entries": c["entries"] as Any] as [String: Any], 200) }
+      let want = c["open"] as? [String: Any]
+      eq(r.questions.count, want == nil ? 0 : 1, "waiting vector \(name): count")
+      if let w = want, let q = r.questions.first { eq(q.round, w["round"] as! Int, "waiting vector \(name): round"); eq(q.text, w["text"] as! String, "waiting vector \(name): text") }
+    }
   } else { check(false, "vector file not readable at \(vp)") }
 }
 guard let L0 = Allowlist(data: FileManager.default.contents(atPath: allowPath)) else { print("FAIL: no telemetry allowlist at \(allowPath)"); exit(1) }

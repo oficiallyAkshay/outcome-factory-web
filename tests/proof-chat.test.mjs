@@ -36,9 +36,10 @@ test('the quick actions are the contract\'s four in order; Mark met and Remove a
 
 test('the panel joins the card\'s right side with its top and height, and lies over the card when the window is too narrow', () => {
   const card = { left: 100, top: 40, right: 460, width: 360, height: 400 };
-  assert.deepEqual(placeChat(card, { width: 1440, height: 900 }), { mode: 'side', left: 460, top: 40, width: 320, height: 400 });
+  assert.deepEqual(placeChat(card, { width: 1440, height: 900 }), { mode: 'side', left: 460, top: 40, width: 360, height: 400 });
   assert.deepEqual(placeChat(card, { width: 700, height: 900 }), { mode: 'over', left: 100, top: 40, width: 360, height: 400 });
-  assert.equal(placeChat({ ...card, height: 200 }, { width: 1440, height: 900 }).height, 340, 'a short card still gets a panel tall enough for its actions and box');
+  assert.equal(placeChat({ ...card, height: 200 }, { width: 1440, height: 900 }).height, 200, 'the panel is as tall as its card');
+  assert.deepEqual(placeChat({ left: 8, top: 84, right: 1272, width: 1264, height: 800 }, { width: 1280, height: 900 }), { mode: 'over', left: 912, top: 84, width: 360, height: 800 }, 'on a wide card with no room beside it the panel takes its right side');
   // A card partly off a narrow window: the panel over it stays inside the window.
   const off = placeChat({ left: 203, right: 433, top: 40, width: 230, height: 300 }, { width: 390, height: 844 });
   assert.ok(off.left >= 0 && off.left + off.width <= 390, `the panel stays in a 390px window: ${JSON.stringify(off)}`);

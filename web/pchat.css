@@ -22,3 +22,23 @@
 .pc-ask { display:grid; gap:var(--s1) }
 .pc-ask textarea { box-sizing:border-box; width:100%; font:inherit; color:inherit; background:var(--bg); border:1px solid var(--line2); border-radius:var(--r-sm); padding:var(--s1) var(--s2) }
 .pc-askb { display:flex; justify-content:flex-end; gap:var(--s1) }
+/* The Chat button: an amber outlined word with its bubble, as the approved design draws it (open: filled). */
+.lc-chatb { width:auto; padding:0 var(--s2); gap:var(--s1); grid-auto-flow:column; font:500 12px/1 var(--ui); border:1px solid var(--acc-line, var(--acc)); color:var(--acc); margin:0 }
+.lc-chatb:hover { background:var(--lift-120); color:var(--acc) }
+.lc-chatb.on { color:var(--acc-ink); background:var(--acc) }
+/* A proof card with a chat always stands as tall as its panel needs, so opening the chat moves and resizes nothing. */
+.oc-tk-tip:has(.lc-chatb) { min-height:340px; box-sizing:border-box; align-content:start }
+.oc-chatp { width:360px }
+.pc-body { padding:var(--s2) var(--s3) var(--s3) }
+.pc-quick { flex-wrap:nowrap; gap:var(--s1); margin-top:var(--s2) } .pc-q { padding:var(--s1) 6px; font-size:12px; white-space:nowrap; flex:1 1 auto; text-align:center }
+/* The send button is the one amber action; the empty chat says what it is for, in the middle of the list. */
+.cp-wrap .cp-box button[type="submit"] { background:var(--acc); color:var(--acc-ink); border-radius:var(--r-sm); display:grid; place-items:center; width:32px; height:32px; padding:0 }
+.cp-wrap .cp-box { background:transparent }
+.cp-wrap .cp-box button[type="submit"]:disabled { opacity:.45 }
+.cp-wrap .cp-list { overflow-y:auto }
+.cp[data-state="never"] .cp-list { display:grid; place-content:center; text-align:center }
+.cp-wrap .cp-box [data-slot="input-group-addon"] { display:flex; flex-direction:row; align-items:center; justify-content:space-between; padding:0 var(--s2) var(--s2) }
+.cp-wrap .cp-box [data-slot="input-group-addon"] > div { display:flex; align-items:center; gap:var(--s1) }
+.cp-wrap .cp-box textarea { min-height:44px }
+.cp[data-state="never"] .cp-list { min-height:72px }
+.oc-tk-tip:has(.lc-chatb) { min-height:360px }

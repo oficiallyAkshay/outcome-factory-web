@@ -23,7 +23,7 @@ function place() {
   Object.assign(el.style, { left: `${p.left}px`, top: `${p.top}px`, width: `${p.width}px`, height: `${p.height}px` });
   // The panel's header is as tall as the question's: from the box's top to the foot of the title and its padding.
   const h1 = box.querySelector('.dq h1');
-  el.style.setProperty('--pc-hh', `${h1 ? Math.round(h1.getBoundingClientRect().bottom - r.top + 12) : 0}px`);
+  el.style.setProperty('--pc-hh', `${h1 ? Math.min(Math.round(h1.getBoundingClientRect().bottom - r.top + 12), box.classList.contains('qnode') ? 1e4 : 72) : 0}px`);
 }
 export function openChat(id) {
   if (S.qchat || !id) return false;
@@ -35,7 +35,7 @@ export function openChat(id) {
   off = mountPanel(el.querySelector('[data-pc-body]'), 'question', id);
   invalidate(); // the answer is drawn locked
   requestAnimationFrame(() => { place(); root()?.querySelector('[data-cp-text]')?.focus(); });
-  place();
+  place(); const follow = () => { if (!S.qchat) return; place(); requestAnimationFrame(follow); }; requestAnimationFrame(follow);
   return true;
 }
 export function closeChat({ focus = true } = {}) {

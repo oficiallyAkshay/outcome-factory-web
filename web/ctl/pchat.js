@@ -56,7 +56,7 @@ export function openChat(of, n) {
   const el = document.createElement('aside'); el.id = 'pchat'; el.className = 'oc-chatp'; el.setAttribute('role', 'complementary'); el.setAttribute('aria-label', 'Chat about this proof');
   el.innerHTML = `${head(box.querySelector('.lc-h b')?.textContent ?? '')}<div class="pc-body" data-pc-body></div>`;
   const r0 = box.getBoundingClientRect(); Object.assign(box.style, { width: `${r0.width}px`, height: `${r0.height}px` }); box.classList.add('chat-fixed'); // the card keeps its place and size while the chat is open
-  document.body.append(el); place();
+  document.body.append(el); place(); requestAnimationFrame(follow);
   off = mountPanel(el.querySelector('[data-pc-body]'), 'proofline', chatId(of, n));
   refreshLineCard();
   setTimeout(() => el.querySelector('[data-cp-text]')?.focus(), 0);
@@ -73,6 +73,7 @@ export function closeChat({ focus = true } = {}) {
 function keys(e) { if (open() && swallows(e)) e.stopPropagation(); }
 if (typeof window !== 'undefined') window.addEventListener('keydown', keys, true);
 const redraw = () => off?.redraw?.();
+const follow = () => { if (!open()) return; place(); requestAnimationFrame(follow); }; // a card that settles or moves after the press keeps its panel flush
 
 // ---- the quick actions ----
 const path = (of, n, what) => `tickets/${enc(of)}/lines/${n}/${what}`;

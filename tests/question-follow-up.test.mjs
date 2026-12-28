@@ -81,9 +81,9 @@ test('a past round draws no checkbox, marks the answered choice and shows the ti
   const html = pastRoundHtml({ round: 1, q: { body: { text: 'Pick', choices: [{ label: 'Option A' }, { label: 'Option B' }] } }, answer: { body: { text: 'Option A' } } }, { id: 'T-1' });
   assert.ok(!html.includes('class="mk"'));
   assert.ok(html.includes('your answer') && html.includes('T-1'));
-  assert.ok(!html.includes('You answered'), 'a picked choice is said once, by its mark');
+  assert.match(html, /You answered: &quot;Option A&quot;/, 'the answer is said above the choices, where a long round still shows it');
   const words = pastRoundHtml({ round: 1, q: { body: { text: 'Pick', choices: [{ label: 'Option A' }] } }, answer: { body: { text: 'Option A\nmake it blue' } } }, { id: 'T-1' });
-  assert.match(words, /You answered: &quot;make it blue&quot;/);
+  assert.match(words, /You answered: &quot;Option A · make it blue&quot;/);
 });
 
 test('the round tabs use the app tab bar and the chosen tab is kept for the session', async () => {

@@ -1,4 +1,4 @@
-// Every button and link on Home, Graph and Needs (the real app on the ?demo engine, at 1440 and 700 px, headless Chrome) has a hit area of
+// Every button and link on Home and Graph (the real app on the ?demo engine, at 1440 and 700 px, headless Chrome) has a hit area of
 // at least 24 x 24 px. Each control is scrolled into view before it is measured. The demo data holds a sign and idle cells, so the Remove
 // the sign buttons and the top bar's slot strip, which only real data draws, are in the scan (the test checks they are).
 // Left out: role=img chart marks (timeline bars, pauses, hold marks). They only show a tip and open nothing. The area counts what a click reaches: a pseudo-element that widens a control counts, so the look stays.
@@ -68,7 +68,7 @@ async function scan(hash, width) {
 }
 
 for (const width of [1440, 700]) {
-  for (const [name, hash] of [['Home', '#/'], ['Graph', '#/graph/@games'], ['Needs', '#/needs']]) {
+  for (const [name, hash] of [['Home', '#/'], ['Graph', '#/graph/@games']]) {
     test(`${name} at ${width} px: every button and link has a hit area of at least ${MIN} px`, { skip: !chrome && 'no Chrome here', timeout: 120000 }, async () => {
       const r = await scan(hash, width);
       assert.deepEqual(r.bad, []);

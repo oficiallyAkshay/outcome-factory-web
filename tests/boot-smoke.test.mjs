@@ -65,7 +65,7 @@ test('app.js boots over a fake engine and the views draw: the outcome pane, grap
     for (const [hash, check] of [
       ['#/outcomes/OF-1', html => { assert.equal(loc.hash, '#/graph/~/OF-1', 'an old Outcomes address opens the pane on the graph'); assert.match(html, /class="gside pane/); assert.match(html, /Ship the habit tracker/); assert.match(html, /Needs you/); }],
       ['#/graph', html => { assert.match(html, /graph-canvas/); assert.ok(counts.graph <= counts.builds, 'the graph data is built at most once per view model'); }],
-      ['#/needs', html => { assert.match(html, /Which look\?/); assert.match(html, /Choose the widget look|OF-4/); }],
+      ['#/needs', html => { assert.match(html, /graph-canvas/, 'an old Needs address opens the graph, the question in its box'); }],
       ['#/setup', html => assert.match(html, /Setup|Settings|Engine|Test Mac/i)],
       ['#/outcomes/OF-1/tickets', html => assert.match(html, /Habit list/)],
     ]) {

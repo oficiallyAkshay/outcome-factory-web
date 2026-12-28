@@ -12,7 +12,6 @@ import { draw } from '../web/draw.js';
 import { dispatcher } from '../web/core/dispatch.js';
 import { applyRoute } from '../web/ctl/nav.js';
 import { load } from '../web/ctl/load.js';
-import { askInPane } from '../web/ctl/graph.js';
 import '../web/ctl/answer.js';
 import '../web/ctl/keys.js';
 
@@ -31,8 +30,6 @@ const doc = () => dom.document;
 const $ = sel => doc().querySelector(sel);
 const VIEWS = {
   'the question box': { hash: '#/graph/~/P', root: '.qnode', fid: 'g-ans' },
-  'the graph pane': { hash: '#/graph', root: '.gside', fid: 'p-ans', open: () => askInPane('P', 'P-1') },
-  'the question page': { hash: '#/needs/P-1', root: 'form[data-act="answer"]', fid: 'p-ans' },
 };
 async function view(v) {
   const env = makeEnv(engineRoutes({ tickets, details, questions, extra: { 'POST tickets/P-1/answer': {} } }));

@@ -185,8 +185,8 @@ export function pastRoundHtml(r, { api = '', docs = {}, id = '' } = {}) {
   const labels = (b.choices ?? []).map(c => (typeof c === 'string' ? c : c?.label)).filter(Boolean);
   const marked = answeredLabels(labels, r.answer?.body);
   const own = marked.length ? said.split('\n').slice(1).join('\n').trim() : said.trim();
-  const ans = r.answer && own ? `<p class="qasked">You answered: &quot;${prose(own)}&quot;</p>` : '';
-  return `<div class="dq rnd past">${id ? `<div class="id"><span>${esc(id)}</span></div>` : ''}<h1>${qHead(splitCommands(b.text ?? '', q).plain)}</h1>${qText(q)}${all.length ? `<div class="ogrid qpics">${all.map(p => fig(p)).join('')}</div>` : ''}${others ? `<div class="qfiles">${others}</div>` : ''}${docsHtml(q, api, docs, { earlier: false })}${opts}${ans}</div>`;
+  const ans = r.answer && (own || marked.length) ? `<p class="qasked">You answered: &quot;${prose([...marked, own].filter(Boolean).join(' · '))}&quot;</p>` : '';
+  return `<div class="dq rnd past">${id ? `<div class="id"><span>${esc(id)}</span></div>` : ''}<h1>${qHead(splitCommands(b.text ?? '', q).plain)}</h1>${qText(q)}${ans}${all.length ? `<div class="ogrid qpics">${all.map(p => fig(p)).join('')}</div>` : ''}${others ? `<div class="qfiles">${others}</div>` : ''}${docsHtml(q, api, docs, { earlier: false })}${opts}</div>`;
 }
 // The tabs of a question with earlier rounds: one for each round, the newest (open) one last. Nothing for a question with one round.
 export function roundTabsHtml(id, past, cur, sel) {

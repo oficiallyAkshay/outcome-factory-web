@@ -1,0 +1,25 @@
+{
+  "note": "One set of answers for the page (web/model/rules.js) and the Mac app (mac/core.swift). Each side reads this file and must agree on every case.",
+  "doneHeading": [
+    { "line": "Done when", "heading": true },
+    { "line": "## Done when", "heading": true },
+    { "line": "#Done when", "heading": true },
+    { "line": "Done when:", "heading": true },
+    { "line": "  Done when  ", "heading": true },
+    { "line": "DONE WHEN", "heading": true },
+    { "line": "### Kept true when", "heading": true },
+    { "line": "kept true when:", "heading": true },
+    { "line": "Done when it ships", "heading": false },
+    { "line": "We are done when it ships", "heading": false },
+    { "line": "Done whenever", "heading": false },
+    { "line": "- Done when", "heading": false },
+    { "line": "", "heading": false }
+  ],
+  "intentOpen": [
+    { "intent": null, "open": true },
+    { "intent": "open", "open": true },
+    { "intent": "cancelled", "open": false },
+    { "intent": "closed", "open": false },
+    { "intent": "outcome", "open": false }
+  ]
+}

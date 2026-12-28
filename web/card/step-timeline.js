@@ -1,11 +1,11 @@
 // The Timeline tab of the step panel, newest first, one unbroken line: now, the fixes, the first check, the work before it.
-// Pure markup from panelModel(...).timeline. A date is the Eastern day and clock time, which never changes; an age is a rel() span.
+// Pure markup from panelModel(...).timeline. A date is the reader's own day and clock time; an age is a rel() span.
 import { esc } from '../ui/html.js';
 import { cellHtml } from '../ui/cells.js';
 import { rel } from '../ui/time.js';
 import { makeHash } from '../model/route.js';
 
-const etAt = t => new Date(t).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const etAt = t => new Date(t).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 export const ticketRow = l => `<a class="lc-tk" href="${makeHash({ view: 'ticket', ticket: l.id })}" data-oc-go data-tk-link="${esc(l.id)}">${cellHtml(l.state, { cls: 'lc-sq' })}<span class="lc-id">${esc(l.id)}</span><span>${esc(l.title)}</span></a>`;
 const list = ls => (ls.length ? `<span class="lc-tks">${ls.map(ticketRow).join('')}</span>` : '');
 // Open fixes stand in the open; the done ones fold. data-k keeps the fold open through a draw (card/hover.js).

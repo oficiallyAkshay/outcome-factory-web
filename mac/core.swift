@@ -1547,12 +1547,30 @@ enum EngineStart {
 }
 
 extension URLRequest {
-  /// Adds the engine's token to a call to the engine, read fresh from engine.json, since a restart makes a new one.
-  /// An engine without a token takes the call as before.
-  mutating func engineAuth(file: URL = Consent.home().appendingPathComponent("engine.json")) {
-    guard let t = (try? Data(contentsOf: file)).flatMap({ EngineFile($0) })?.token else { return }
+  /// Adds the engine's token to a call to the engine, picked as the engine's own command line picks it (bin/of.mjs).
+  /// Both files are read at every call, since a restart makes new tokens. A read sends engine.json's file token. A write
+  /// sends the owner credential (OF_TOKEN, else owner.token beside engine.json), which answers and notes need, and
+  /// sends it only to the running engine engine.json names, on this Mac. Without one, as with an older engine, the
+  /// write carries engine.json's token. An engine without a token takes the call as before. Set the method first.
+  mutating func engineAuth(file: URL = Consent.home().appendingPathComponent("engine.json"),
+                           env: [String: String] = ProcessInfo.processInfo.environment) {
+    guard let claim = (try? Data(contentsOf: file)).flatMap({ EngineFile($0) }) else { return }
+    var token = claim.token
+    if !["GET", "HEAD"].contains(httpMethod ?? "GET"), url?.scheme == "http", url?.host == "127.0.0.1", url?.port == claim.port,
+       kill(pid_t(claim.pid), 0) == 0 || errno == EPERM {
+      let kept = (try? String(contentsOf: file.deletingLastPathComponent().appendingPathComponent("owner.token"), encoding: .utf8))?
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+      token = [env["OF_TOKEN"], kept].compactMap { $0 }.first { !$0.isEmpty } ?? token
+    }
+    guard let t = token else { return }
     setValue("Bearer \(t)", forHTTPHeaderField: "Authorization")
   }
+}
+
+/// The headers of an engine answer the app's page gets (page.swift). The last two keep a stored file a job made from running
+/// as the app's page: its script would call the engine, and the app adds the token to every call of its page.
+enum PageAnswer {
+  static let headers = ["content-type", "x-total-count", "cache-control", "content-security-policy", "x-content-type-options"]
 }
 
 enum EngineChoice: Equatable {

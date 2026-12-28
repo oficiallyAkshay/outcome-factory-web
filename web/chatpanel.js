@@ -8,6 +8,7 @@
 // Each object's chat lives in the store by its key. A reply on its way writes into the chat of the object that asked, so after the panel
 // moves to another object it shows only that object's chat; the first object's reply is there when the panel comes back.
 import { chatPanelHtml } from './views/chatpanel.js';
+import { localHtml } from './model/local-time.js';
 import { PANEL_VERSION, contractOf, makePresses, makeStore, stateOf } from './model/chatpanel.js';
 
 // The vendored chat module (the AI SDK and AI Elements parts): loaded on first use with its styles. A page that has loaded it draws at once.
@@ -36,7 +37,7 @@ export function mountPanel(el, kind, id, { now = Date.now } = {}) {
   const draw = () => {
     if (!live) return;
     const t = el.querySelector?.('[data-cp-text]'), had = t && el.ownerDocument?.activeElement === t ? [t.selectionStart, t.selectionEnd] : null;
-    el.innerHTML = chatPanelHtml(lib, kind, id, { ...chat, closed: chat.closed || !!contract.closed }, { words: contract.words, above: contract.above?.(chat) ?? '' });
+    el.innerHTML = localHtml(chatPanelHtml(lib, kind, id, { ...chat, closed: chat.closed || !!contract.closed }, { words: contract.words, above: contract.above?.(chat) ?? '' }));
     if (had) { const n = el.querySelector('[data-cp-text]'); n?.focus(); try { n?.setSelectionRange(had[0], had[1]); } catch { /* a field with no caret */ } }
   };
   const redraw = () => draw();

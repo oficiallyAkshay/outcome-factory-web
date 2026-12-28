@@ -54,15 +54,18 @@ const home = (u, extra = {}) => {
   const D = liveData({ tickets, asking: new Set(['OF-4']), laneCfg: cfg, cells: { local: [null, null], limits: { remote: 0 } }, meters: null, ends: null, tally: [{ id: 'main', signs: [], ideas: 0 }, { id: 'side', signs: [], ideas: 0 }], now: 0, paused: false });
   return homeHtml(D, { now: 0, urgent: u, ...extra });
 };
-test('Home draws the fast lane, a chip on the stream with the fix and a dim on every other; with no fix none of it', () => {
+test('Home lists the urgent fixes in their own tab, a chip on the stream with the fix and a dim on every other; with no fix none of it', () => {
   const u = read(board({ 'OF-8': 1 }));
-  const h = home(u);
-  assert.match(h, /class="hrow ug-lane"[^>]*aria-label="1 urgent fix"/);
-  assert.match(h, /OF-8<\/span><span class="ug-t">The urgent fix/);
-  assert.match(h, /went ahead of 2 tickets/);
+  const h = home(u), t = home(u, { tab: 'urgent' });
+  assert.match(h, /data-act="hxtab:urgent" aria-selected="false">Urgent <span class="ug-n">1<\/span>/, 'a third tab, with the count');
+  assert.doesNotMatch(h, /ug-lane|class="ug-fx"/, 'the timeline no longer holds the list');
+  assert.match(t, /data-tab="urgent"[^]*class="ug-lane"[^>]*aria-label="1 urgent fix"/); assert.doesNotMatch(t, /class="hx-rows"/);
+  assert.match(t, /OF-8<\/span><span class="ug-t">The urgent fix/);
+  assert.match(t, /went ahead of 2 tickets/);
   assert.match(h, /class="hx-row [^"]*ug-hot"[^]*title="1 urgent fix first"[^]*class="hx-row [^"]*ug-wait"/, 'the stream with the fix is lit, the other waits');
-  assert.match(h, /The rest resumes about <span class="tm" data-since="600000" data-mode="eta">/);
-  const none = home(null);
+  assert.match(t, /The rest resumes about <span class="tm" data-since="600000" data-mode="eta">/);
+  const none = home(null, { tab: 'urgent' });
+  assert.match(none, /data-tab="timeline"/, 'the last fix ended while its tab was open: the timeline shows');
   assert.doesNotMatch(none, /ug-|urgent/i, 'no urgent fix, nothing of the look');
 });
 test('a dimmed stream keeps its question chip and its counts at full strength', () => {

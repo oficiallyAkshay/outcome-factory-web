@@ -2,7 +2,7 @@
 // engine events. Pure.
 import { openQuestion } from './questions.js';
 import { forYou } from './cells.js';
-import { isOpen } from './rules.js';
+import { isOpen, waitIds } from './rules.js';
 import { rowOf, slotSum } from './lanes.js';
 import { stageWord, DAY } from './words.js';
 
@@ -28,7 +28,7 @@ export function whyNot(t, entries, ctx) {
   const q = openQuestion(entries);
   if (q) return { tone: 'ask', text: `It waits for your answer to question ${q.round}.` };
   if (!t.job) return { tone: 'warn', text: 'No job is set, so no run can start.' };
-  const open = (t.blockers ?? []).filter(b => byId[b]?.stage !== 'done');
+  const open = waitIds(t).filter(b => byId[b]?.stage !== 'done');
   if (open.length) return { tone: 'warn', text: `It waits on ${open.map(b => `${b}${byId[b] ? ` (${stageWord(byId[b].stage)})` : ' (unknown)'}`).join(', ')}.` };
   const n = next.find(x => x.ticket === t.id);
   if (n) return { tone: 'ok', text: paused ? `Starts next in ${n.lane} when Outcome Factory is no longer paused.` : `Starts next in ${n.lane}.` };
@@ -58,7 +58,11 @@ export const slotsText = s => `Slots ${s.used} of ${s.total}${s.why === 'hot' ? 
 // One read path: a fresh read of some tickets is merged into the one list every view derives from (card, tip, rail, outcome page),
 // so no view can hold an older copy than another. A ticket the read did not return stays as it was.
 export function mergeFresh(tickets = [], details = {}) {
-  return tickets.map(t => { const d = details[t.id]; if (!d || d.error) return t; const { entries, ...rest } = d; return { ...t, ...rest }; });
+  return tickets.map(t => {
+    const d = details[t.id]; if (!d || d.error) return t;
+    const { entries, ...rest } = d, { blockedBy, ...was } = t; // the engine leaves blockedBy out once nothing holds the ticket
+    return { ...was, ...rest };
+  });
 }
 
 // The list route of an engine older than API 0.10.1 sends a line without its typed proof (state, lock, check-ins, edits: GET
@@ -105,7 +109,7 @@ export function withParents(ids, tickets = []) {
 // engine takes work (router.mjs): what it can start now, then what that frees, and so on; each of those by Urgent, then the outcome's order, then
 // rank, then id. What starts only after the owner acts (held, paused, no job, unplaced work, a question, a failed run) comes after all of that.
 // /api/next, when it lists any, heads the line. A ticket that shows no number takes none: an outcome (a row, not a cell), a For you cell (it
-// carries a dot), a ticket outside every outcome.
+// carries a dot), a ticket the engine says is blocked, a ticket outside every outcome.
 export function runOrder(tickets = [], next = [], lanes = null) {
   const by = new Map(tickets.map(t => [t.id, t])), kids = new Map();
   for (const t of tickets) if (t.parent) (kids.get(t.parent) ?? kids.set(t.parent, []).get(t.parent)).push(t);
@@ -145,7 +149,7 @@ export function runOrder(tickets = [], next = [], lanes = null) {
     || [t, ...up.get(t.id)].some(a => a.signed || /^\s*(parent:\s*)?unplaced work\b/i.test(a.title ?? ''));
   // The engine's waits: its own blockers, the blockers of every outcome above it, and its own open child tickets.
   const free = t => {
-    if ((t.blockers ?? []).some(b => !done.has(b))) return false;
+    if (waitIds(t).some(b => !done.has(b))) return false;
     const path = new Set([t.id]);
     for (const a of up.get(t.id)) { path.add(a.id); if ((a.blockers ?? []).some(b => !path.has(b) && by.get(b)?.parent !== a.id && !done.has(b))) return false; }
     return !(kids.get(t.id) ?? []).some(k => k.kind !== 'gate' && k.stage !== 'stopped' && !done.has(k.id));
@@ -156,7 +160,7 @@ export function runOrder(tickets = [], next = [], lanes = null) {
     let wave = left.filter(t => (acted || !needsOwner(t)) && free(t));
     if (!wave.length && !acted) { // nothing more starts by itself: from here on, as if the owner had acted
       acted = true;
-      for (const t of tickets) { if (t.stage === 'waiting' || t.stage === 'stopped') done.add(t.id); for (const b of t.blockers ?? []) if (!by.has(b)) done.add(b); }
+      for (const t of tickets) { if (t.stage === 'waiting' || t.stage === 'stopped') done.add(t.id); for (const b of waitIds(t)) if (!by.has(b)) done.add(b); }
       left = left.filter(t => !done.has(t.id));
       continue;
     }
@@ -169,7 +173,7 @@ export function runOrder(tickets = [], next = [], lanes = null) {
   const hidden = t => broken(t) || up.get(t.id).some(a => a.stage === 'done');
   const out = {}, count = new Map();
   for (const t of [...line.filter(t => !hidden(t)), ...line.filter(hidden)]) {
-    if (!['ready', 'new'].includes(t.stage) || !t.parent || kids.has(t.id) || forYou(t)) continue;
+    if (!['ready', 'new'].includes(t.stage) || !t.parent || kids.has(t.id) || forYou(t) || t.blockedBy?.length) continue; // a blocked ticket is in no line
     const s = stream(t);
     count.set(s, (count.get(s) ?? 0) + 1);
     out[t.id] = count.get(s);

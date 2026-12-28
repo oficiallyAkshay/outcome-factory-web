@@ -1,3 +1,4 @@
+process.env.TZ = 'America/New_York'; // the reader's own zone in these tests
 // The step panel: hovering or focusing a Done-when line opens one card beside the outcome card: the head, the tabs Work, Proof and
 // Timeline, the chosen tab, and the edits last. A step with a typed proof opens on Proof (on Work while locked); Proof says the answer,
 // when it was checked, the chart, the goal and the quiet notes. Every case reads the engine's live shape

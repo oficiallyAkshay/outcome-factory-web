@@ -1,6 +1,7 @@
 // One chart kind: a watched line over time against its target. Drawn with Observable Plot (web/vendor/plot.js).
 // Each element with data-chart='{"series":[{at,v}],"target":3.2,"unit":"%","tip":"…"}' gets a chart.
 import * as Plot from './vendor/plot.js';
+import { localTimes } from './model/local-time.js';
 
 const tok = (n, d = 'currentColor') => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || d;
 const fmtDate = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -57,7 +58,7 @@ function draw(els) {
     svg.setAttribute('role', 'img');
     svg.setAttribute('aria-label', `${fmt(last.v)} now${m.target != null ? `, target ${fmt(m.target)}` : ''}, ${data.length} readings since ${fmtDate(data[0].d)}`);
     el.replaceChildren(svg);
-    if (m.tip) { const t = document.createElement('div'); t.className = 'tipbox'; t.innerHTML = '<span></span>'; t.firstChild.textContent = m.tip; el.append(t); }
+    if (m.tip) { const t = document.createElement('div'); t.className = 'tipbox'; t.innerHTML = '<span></span>'; t.firstChild.textContent = localTimes(m.tip); el.append(t); }
     el.dataset.drawn = String(el.clientWidth);
   }
 }

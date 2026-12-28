@@ -2,9 +2,8 @@
 // of a reading, the cells of a streak or a yes or no, the bars of a share or a change, and the named items of a list.
 import { esc } from '../ui/html.js';
 
-const ET = { timeZone: 'America/New_York' };
-export const etDay = t => new Date(t).toLocaleDateString('en-US', { ...ET, month: 'short', day: 'numeric' });
-export const etTime = t => new Date(t).toLocaleTimeString('en-US', { ...ET, hour: 'numeric', minute: '2-digit' });
+export const etDay = t => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+export const etTime = t => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 const etAt = t => `${etDay(t)}, ${etTime(t)}`;
 const SHORT = { seconds: 's', minutes: 'min', hours: 'h', days: 'd' };
 const three = n => Number(n.toPrecision(3));

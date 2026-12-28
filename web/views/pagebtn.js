@@ -16,7 +16,7 @@ export const pageBtnHtml = (q, api = '', { id = '', preview = {} } = {}) => page
   if (!id || !preview[PRESS_ROUTE]?.on) return card('qpage', settingRow(p.title, WORDS.ready, button('sm acc', `data-open-page href="${esc(p.href)}" target="_blank" rel="noopener" ${title}`, 'Open', { tag: 'a' })));
   const st = preview[pressKey(id, p.href)] ?? {}, at = `data-open-page data-act="pageopen" data-id="${esc(id)}" data-href="${esc(p.href)}" ${title}`;
   const state = st.busy ? 'opening' : st.err ? 'failed' : st.opened ? 'opened' : 'ready';
-  const say = state === 'ready' ? esc(WORDS.ready) : `${pill(BADGE[state][0], 'role="status"', BADGE[state][1])}${state === 'failed' ? ` <span class="msg-err">${esc(st.err)}</span>` : ''}`;
+  const say = state === 'ready' ? esc(WORDS.ready) : `${pill(BADGE[state][0], 'role="status"', BADGE[state][1])}${state === 'failed' ? `<span class="msg-err">${esc(st.err)}</span>` : ''}`;
   const act = state === 'opening' ? button('sm', `${at} disabled aria-busy="true"`, 'Opening…') : state === 'ready' ? button('sm acc', at, 'Open') : button('sm', at, state === 'failed' ? 'Try again' : 'Open again');
   return card(`qpage qpage-${state}`, settingRow(p.title, say, act));
 }).join('');

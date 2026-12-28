@@ -11,6 +11,10 @@ export const cardId = oid => `o:${oid}`;
 // this browser, under a scope of its own that no old-layout move reads (streamOf answers null for it).
 export const nodeScope = scope => `${scope}:nodes`;
 export const outcomeOf = id => (String(id).startsWith('o:') ? String(id).slice(2) : null);
+// A note about the whole work stream is kept in the layout's notes under `stream:<n>` (n counts up as they are added): an id no
+// outcome has, so every reader that takes a note's id as an outcome's skips it. Its header lists them in the order added.
+export const isStreamNote = id => /^stream:\d+$/.test(String(id));
+export const nextStreamNoteId = notes => `stream:${Math.max(0, ...Object.keys(notes ?? {}).filter(isStreamNote).map(k => +k.slice(7))) + 1}`;
 
 // What the graph draws: the stored spots by card id, the frames (with their ids) with their members as card ids, and each card's note by card id.
 // A frame carries its text `size`, and noteSizes holds each note's (M when the engine keeps none).
@@ -21,9 +25,11 @@ export function viewOf(layout) {
   const bottoms = f => (f.members ?? []).map(o => layout.cards?.[o]).filter(c => c?.h).map(c => c.y + c.h);
   const fit = f => { const b = bottoms(f); return b.length > 0 && f.y + f.h <= Math.max(...b) + FRAME_PAD; };
   const frames = Object.entries(layout?.frames ?? {}).map(([id, f]) => ({ ...f, id, members: (f.members ?? []).map(cardId), size: textSize(f.size), fit: fit(f) }));
-  const kept = Object.entries(layout?.notes ?? {}).filter(([, n]) => n?.text);
+  const all = Object.entries(layout?.notes ?? {}).filter(([, n]) => n?.text);
+  const streamNotes = all.filter(([o]) => isStreamNote(o)).map(([id, n]) => ({ id, text: n.text })).sort((a, b) => +a.id.slice(7) - +b.id.slice(7));
+  const kept = all.filter(([o]) => !isStreamNote(o));
   const notes = Object.fromEntries(kept.map(([o, n]) => [cardId(o), n.text])), noteSizes = Object.fromEntries(kept.map(([o, n]) => [cardId(o), textSize(n.size)]));
-  return { saved, frames, notes, noteSizes };
+  return { saved, frames, notes, noteSizes, streamNotes };
 }
 // The text size of a frame's name and of a card's note: S, M, L or XL; new text, and an item with none kept, is M.
 export const TEXT_SIZES = ['S', 'M', 'L', 'XL'];

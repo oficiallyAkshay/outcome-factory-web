@@ -30,7 +30,7 @@ function tip(c, now) {
   const held = !!c.waits?.length && (c.c === 'p' || (c.c === 'n' && !c.why)); // blocked: its waits line says it all
   // A wait on its own pull request is said by that pull request's lines; any other reason (no free slot, a stream that is off) stays, above them.
   const own = !!c.pr && OWN_WAIT.test(c.why ?? '');
-  const step = held || own ? '' : c.why ? `<span class="m why ${c.c}">${esc(shortWhy(c.why))}</span>` : c.c === 'p' ? `<span class="m p">${esc(c.wait ?? 'No job runs it now')}</span>` : c.c === 'r' ? (c.steps?.length ? `<span class="m r"><span data-all="${esc(JSON.stringify(c.steps))}">${esc(c.steps[0])}</span></span>` : '')
+  const step = held || own ? '' : c.mach ? machHtml(c.mach) : c.why ? `<span class="m one ${c.c}">${esc(shortWhy(c.why))}</span>` : c.c === 'p' ? `<span class="m p">${esc(c.wait ?? 'No job runs it now')}</span>` : c.c === 'r' ? (c.steps?.length ? `<span class="m r"><span data-all="${esc(JSON.stringify(c.steps))}">${esc(c.steps[0])}</span></span>` : '')
     : c.c === 'n' ? `<span class="m n">${c.after ? `Waits for ${esc(c.after)}` : 'Click to open the ticket'}</span>` : HINT[c.c] ? `<span class="m ${c.c}">${esc(HINT[c.c])}</span>` : '';
   // The agent's own status line (what it does this moment), under the step it is on.
   const act = c.c === 'r' && c.act ? `<span class="act">${esc(c.act)}</span>` : '';
@@ -50,6 +50,8 @@ export function shortWhy(why) {
   const s = /(after a failure|tries again)$/i.test(head) ? all : /^held$/i.test(head) && rest.length ? rest[0] : head; // a failure keeps its cause: the line ends in dots when it is long
   return s.slice(0, 1).toUpperCase() + s.slice(1);
 }
+// A wait for one machine: which one, why the last machine could not do it, and the line for it (model/machine-wait.js).
+const machHtml = m => `<span class="mw"><span class="bt">${esc(m.head)}</span>${m.why ? `<span class="mr"><i>Why</i><span>${esc(m.why)}</span></span>` : ''}${m.line ? `<span class="mr"><i>Line</i><span>${esc(m.line)}</span></span>` : ''}</span>`;
 const OWN_WAIT = /^waits for (checks on )?pull request \d+/i;
 // What happens next to a pull request, and its state in one row of another ticket's hover.
 const PR_NEXT = { conflict: 'Has a merge conflict', fail: 'Goes back to a run for a fix', cancelled: 'A check was cancelled', none: 'No checks yet', pass: 'Every check passed. It merges next.', skipped: 'Every check passed. It merges next.' };

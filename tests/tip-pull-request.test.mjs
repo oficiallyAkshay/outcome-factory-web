@@ -7,6 +7,7 @@ import { cardModel } from '../web/model/card.js';
 import { noCtx } from '../web/model/cells.js';
 import { prFacts } from '../web/model/ci.js';
 import { cardHtml, shortWhy } from '../web/card/view.js';
+import { machineWait, waitsAt } from '../web/model/machine-wait.js';
 import { tipLinks } from '../web/card/hover.js';
 import { ticketRow } from './helpers/rows.mjs';
 
@@ -83,4 +84,23 @@ test('a long reason is one line: the detail stays on the ticket page', () => {
     ['held: nothing changed since its last run ended (its last run was stopped)', 'Nothing changed since its last run ended'],
     ['waits for checks on pull request 9', 'Waits for checks on pull request 9'],
   ]) assert.equal(shortWhy(why), line);
+});
+
+const MACH = { local: { used: 3, total: 3 }, remote: { name: 'Studio Mac', used: 4, total: 4 }, waits: { local: 3, remote: 8 } };
+test('a wait for a machine names it, says why the last one could not do it, and how long the line is', () => {
+  const far = "waits for a free slot on the other machine: a Railway cell could not run it (This step changes the engine's live settings, runs `tool check --live`. This machine has no engine and no signed-in browser. The ticket says to end blocked on another machine.)";
+  assert.deepEqual(machineWait(far, MACH), { head: 'Waits for a free slot on the Studio Mac', why: 'Railway has no engine and no signed-in browser.', line: '7 other runs wait for it. All 4 slots are busy' });
+  assert.deepEqual([...waitsAt(far)], ['remote']);
+  const here = 'waits for a free slot on this machine: the other machine could not run it (its pictures (.report/a.png, ...) are in this run\'s folder only and never reach the other machine) (16th of 19 runs waiting for this machine, waited 18 minutes)';
+  assert.deepEqual(machineWait(here, MACH), { head: 'Waits for a free slot on this Mac', why: "Its pictures are in this run's folder only and never reach the Studio Mac.", line: '16th of 19 runs. All 3 slots are busy' });
+  const none = machineWait('waits for a free slot on : this machine could not run it (Needs the live engine. Nothing was changed.) (10th of 19 runs waiting for this machine, waited 55 minutes)', MACH);
+  assert.deepEqual(none, { head: 'No machine is left that can run it', why: 'Needs the live engine.', line: null });
+  assert.equal(machineWait('waits for a free slot to go on', MACH), null);
+  assert.equal(machineWait(far).line, null, 'no slots read yet: no line is made up');
+});
+
+test('the hover draws the machine, the reason and the line', () => {
+  const was = ts[1].why; ts[1].why = 'waits for a free slot on the other machine: a Railway cell could not run it (This machine has no engine.)';
+  const by = Object.fromEntries(outcomes(ts, { runs: [] }).map(o => [o.id, o])), h = cardHtml(cardModel(by.P, by, { ctx: { ...noCtx(), machines: MACH } })); ts[1].why = was;
+  assert.match(h, /Waits for a free slot on the Studio Mac/); assert.match(h, /<i>Why<\/i><span>Railway has no engine\./); assert.match(h, /<i>Line<\/i><span>7 other runs wait for it/);
 });

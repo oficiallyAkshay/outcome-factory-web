@@ -21,5 +21,14 @@
     { "intent": "cancelled", "open": false },
     { "intent": "closed", "open": false },
     { "intent": "outcome", "open": false }
+  ],
+  "waitingQuestions": [
+    {"name": "unanswered", "stage": "waiting", "entries": [{"kind": "question", "round": 1, "body": {"text": "Pick one"}, "at": 5}], "open": {"round": 1, "text": "Pick one"}},
+    {"name": "answered", "stage": "waiting", "entries": [{"kind": "question", "round": 1, "body": {"text": "Pick one"}, "at": 5}, {"kind": "answer", "round": 1}], "open": null},
+    {"name": "newer round", "stage": "waiting", "entries": [{"kind": "question", "round": 1, "body": {"text": "Pick one"}, "at": 5}, {"kind": "answer", "round": 1}, {"kind": "question", "round": 2, "body": {"text": "Again"}, "at": 5}], "open": {"round": 2, "text": "Again"}},
+    {"name": "ticket not waiting", "stage": "running", "entries": [{"kind": "question", "round": 1, "body": {"text": "Pick one"}, "at": 5}], "open": null},
+    {"name": "no question", "stage": "waiting", "entries": [{"kind": "note"}], "open": null},
+    {"name": "older round answered late", "stage": "waiting", "entries": [{"kind": "question", "round": 1, "body": {"text": "Pick one"}, "at": 5}, {"kind": "question", "round": 2, "body": {"text": "Again"}, "at": 5}, {"kind": "answer", "round": 1}], "open": {"round": 2, "text": "Again"}},
+    {"name": "no entries", "stage": "waiting", "entries": [], "open": null}
   ]
 }

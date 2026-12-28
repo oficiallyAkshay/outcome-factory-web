@@ -1,0 +1,13 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark"><title>Look 1: Ledger</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#0d0c0a;color:#ece7dc;font:16px/1.5 system-ui,sans-serif}main{max-width:960px;margin:0 auto;padding:40px 24px}.tag{display:inline-block;border:1px solid #E0A458;color:#E0A458;border-radius:6px;padding:2px 10px;font-size:13px}h1{font-size:28px;margin:12px 0 4px}.sub{color:#a39d90;margin:0 0 28px}.note{color:#a39d90;font-size:14px;margin-top:28px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:#2a2723;border:1px solid #2a2723;border-radius:12px;overflow:hidden}
+.c{background:#2b2620;padding:26px 18px}.n{font-size:44px;font-weight:700;color:#E0A458;font-variant-numeric:tabular-nums}.n.none{font-size:15px;font-weight:400;color:#a39d90;line-height:2.6}.l{color:#a39d90;font-size:14px}
+.c.hot .n{color:#E0A458}
+@media(max-width:700px){.grid{grid-template-columns:repeat(2,1fr)}}</style></head><body><main>
+<span class="tag">Sample numbers, not real</span><h1>Outcome Factory in numbers</h1><p class="sub">Look 1: Ledger. Eight plain tiles, one figure each.</p>
+<div class="grid" id="g"></div>
+<p class="note">Totals only. The numbers come from people who chose to share.</p>
+<script type="module">import {SAMPLE,LABELS,fmt} from '../sample.js';
+const order=['installs','users','outcomesDone','outcomesOpen','ticketsDone','ticketsOpen','failureRate','pullRequests'];
+g.innerHTML=order.map(k=>{const t=fmt(k,SAMPLE[k]);return '<div class="c'+(k==='installs'?' hot':'')+'"><div class="n'+(SAMPLE[k]==null?' none':'')+'">'+t+'</div><div class="l">'+LABELS[k]+'</div></div>'}).join('');</script>
+</main></body></html>

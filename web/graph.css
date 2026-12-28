@@ -717,9 +717,9 @@ button.sn:hover { color:var(--text) } button.sn:focus-visible { outline:2px soli
 .dq.qcardw { max-width:640px } .dq.qcardw .qtext { max-width:none }
 .qnpm { display:grid; gap:var(--s3); margin-top:var(--s3) } .qnpm .qd, .qnpm .qcmds { margin:0 }
 .qnpm .qd > summary { display:list-item; min-height:var(--h-btn); line-height:var(--h-btn) }
-.qsteps { margin:0; padding:0; list-style:none; display:grid } .qstep { display:grid; grid-template-columns:18px minmax(0,1fr) auto; column-gap:var(--s2); align-items:center; padding:var(--s2) 0; border-top:1px solid var(--line2); font-size:var(--t3) } .qstep:first-child { border-top:0 }
-.qstep span:last-child { color:var(--muted) } .qstep[data-step="done"] span:last-child, .qstep[data-step="running"] span:last-child, .qstep[data-step="failed"] span:last-child { color:var(--text) } .qstep[data-step="running"] > span:nth-child(2) { font-weight:var(--w-med) }
-.qstep .qwhy { grid-column:2 / -1; margin:var(--s0) 0 0; font-size:var(--t4); color:var(--muted) } .qstep[data-step="failed"] .qwhy { color:var(--bad, #e5604d) }
+.qsteps { margin:0; padding:0; list-style:none; display:grid } .qsteps .qstep { display:grid; grid-template-columns:18px minmax(0,1fr) auto; column-gap:var(--s2); align-items:center; padding:var(--s2) 0; border-top:1px solid var(--line2); font-size:var(--t3) } .qsteps .qstep:first-child { border-top:0 }
+.qsteps .qstep > span:last-of-type { color:var(--muted) } .qsteps .qstep[data-step="done"] > span:last-of-type, .qsteps .qstep[data-step="running"] > span:last-of-type, .qsteps .qstep[data-step="failed"] > span:last-of-type { color:var(--text) } .qsteps .qstep[data-step="running"] > span:first-of-type { font-weight:var(--w-med) }
+.qsteps .qstep .qwhy { grid-column:2 / -1; margin:var(--s0) 0 0; font-size:var(--t4); color:var(--muted) } .qsteps .qstep[data-step="failed"] .qwhy { color:var(--bad, #e5604d) }
 .dq .qwhere { color:var(--dim) } .qname { display:inline-block; max-width:100%; overflow-wrap:anywhere; vertical-align:bottom; font-variant-numeric:normal } /* tabular figures draw a hyphen wide: names and commands use the plain ones */
 .qnpm .qcode { white-space:pre-wrap; overflow-wrap:normal; font-family:ui-monospace, Monaco, "SF Mono", Consolas, monospace; font-size:var(--t3); font-variant-numeric:normal; font-variant-ligatures:none; font-feature-settings:normal } .qtok { white-space:nowrap }
 /* The footer follows the card, so the main button stays beside its content. */
@@ -727,6 +727,6 @@ button.sn:hover { color:var(--text) } button.sn:focus-visible { outline:2px soli
 .body .qans.qansc { margin:var(--s3) 0 0; box-sizing:border-box; max-width:640px; padding:0 } .qnode .qans.qansc { max-width:none; margin:0; padding:var(--s3) 0 }
 .qft .qadd[data-act="npmwait"] { opacity:1; background:var(--lift-70); color:var(--text); cursor:default; animation:qpulse 1.6s ease-in-out infinite } .qft .qadd[data-act="npmwait"]::after { content:none } @keyframes qpulse { 50% { opacity:.6 } }
 @media (prefers-reduced-motion:reduce) { .qft .qadd[data-act="npmwait"] { animation:none } }
-@media (hover:none) { .qftc button, .qnpm .qcmd button, .qnpm .qd > summary { min-height:44px } .qnpm .qd > summary { line-height:44px } }
+@media (hover:none) { .qftc .qstep { min-width:44px } .qftc button, .qnpm .qcmd button, .qnpm .qd > summary { min-height:44px } .qnpm .qd > summary { line-height:44px } }
 .qft .qghost { visibility:hidden; min-width:var(--h-btn) }
 .qft .qsec.qlast { margin-left:auto }

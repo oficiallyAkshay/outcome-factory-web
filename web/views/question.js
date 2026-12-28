@@ -72,7 +72,7 @@ function answeredHtml(x, open, link, graph = false, chat = none) {
     <p class="${x.pending ? 'f' : 'msg-ok'}" role="status" style="margin:0">${answeredWhere(x)}</p>
     <div style="display:flex;gap:var(--s2)">${nextBtn}${openBtn}</div></div>`;
 }
-export function needsHtml(list, { sel, detail, pick, draft = '', sent, note = false, answered = [], api = '', rail = true, now, copied = null, browse = null, docs = {}, tabs = {}, attach = {}, mic = null, preview = {}, fcard = {}, pcard = null, chat = none, link = id => makeHash({ view: 'needs', ticket: id }) }) {
+export function needsHtml(list, { sel, detail, pick, draft = '', sent, note = false, answered = [], api = '', rail = true, now, copied = null, browse = null, docs = {}, tabs = {}, attach = {}, mic = null, preview = {}, fcard = {}, pcard = null, notNow = '', chat = none, link = id => makeHash({ view: 'needs', ticket: id }) }) {
   const open = list.filter(a => !answered.some(x => x.id === a.t.id));
   const a = open.find(x => x.t.id === sel), ans = answered.find(x => x.id === sel);
   const pos = posOf(browse ?? open.map(x => x.t.id), sel); // browse: every open question, in the order Previous and Next walk
@@ -83,7 +83,7 @@ export function needsHtml(list, { sel, detail, pick, draft = '', sent, note = fa
   else if (!detail[a.t.id]) main = '<div class="body"><div class="skel" style="width:50%;height:20px"></div><div class="skel" style="width:80%"></div></div>';
   else main = decisionHtml(a, { pick, draft, sent, note, d: detail[a.t.id], api, graph: !rail, copied, pos, docs, tab: tabs[a.t.id], attach, mic, preview, fcard, pcard, chat });
   // The question is drawn alone: no inbox of other questions beside it (Previous and Next walk them).
-  return `<div class="dec norail"><section class="pane">${main}</section></div>`;
+  return `<div class="dec norail"><section class="pane">${main}</section></div>${notNow}`;
 }
 
 // ---- The pictures and files of a question -----------------------------------------------------------------

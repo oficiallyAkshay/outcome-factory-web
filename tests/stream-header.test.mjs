@@ -41,12 +41,9 @@ test('the header holds the switcher over the controls: no line under the name, n
   assert.doesNotMatch(face(graphHtml({ ...data, nodes, streams }, {})), /gflow|gbeacon|\b15\b/, 'All workstreams: no line and no total');
 });
 
-test('the need-you pill fits a narrow window: its words wrap, its text never clips', () => {
+test('the title card fits a narrow window', () => {
   const css = readFileSync(new URL('../web/graph.css', import.meta.url), 'utf8');
-  const rule = sel => [...css.matchAll(new RegExp(`(?:^|\\n|\\} )${sel.replace(/[.*()~]/g, '\\$&')} \\{([^}]*)\\}`, 'g'))].map(m => m[1]).join(';'); // every rule for that selector
-  assert.doesNotMatch(rule('.gbeacon'), /white-space:nowrap/, 'the beacon lets the pill wrap');
-  assert.doesNotMatch(rule('.gneed'), /(?:^|[ ;])height:/, 'the pill grows with its lines');
-  assert.match(rule('.gneed'), /max-width:100%/, 'the pill is never wider than its float');
+  const rule = sel => [...css.matchAll(new RegExp(`(?:^|\\n|\\} )${sel.replace(/[.*()~]/g, '\\$&')} \\{([^}]*)\\}`, 'g'))].map(m => m[1]).join(';');
   assert.match(rule('.gtitle'), /height:auto/, 'the title card grows with its rows');
   assert.doesNotMatch(rule('.graph:has(~ .gside) .gbar'), /top:calc\(var\(--s3\) \+ var\(--gt-h\)/, 'with a pane open the bar is not pinned at a fixed height under the title');
   assert.match(css, /\.graph\.home:has\(~ \.gside\) :is\(\.gleft, \.gbar\) \{[^}]*position:relative/, 'with a pane open the title column (title and beacon) and the bar stack in the flow');
@@ -58,15 +55,14 @@ test('one workstream: the name is the plain title', () => {
   assert.doesNotMatch(one, /wsdd/);
 });
 
-test('what needs you floats on its own top left, under the title card, clear of the cards and the meters', () => {
+test('the graph draws no needs-you pill under the title card, with outcomes waiting', () => {
   const h = graphHtml({ ...data, nodes: [{ ...o, asks: 1 }] }, { ws: 'outcome-factory' });
-  assert.doesNotMatch(header(h), /gbeacon|gneed/, 'never part of the title card');
-  assert.match(left(h), /^<div class="gleft"><div class="gfloat gtools gtitle ws">[^]*<\/div><div class="gfloat gbeacon"><button type="button" class="gneed" data-act="gneed">[^]*1 outcome needs you/, 'its own float, under the title card in the top-left column');
-  assert.doesNotMatch(bar(h), /gbeacon|gneed/, 'not in the tools bar or the meters strip');
-  assert.doesNotMatch(graphHtml(data, { ws: 'outcome-factory' }), /gbeacon|gneed/, 'nothing needs you: no beacon');
+  assert.doesNotMatch(h, /gbeacon|gneed|needs you/, 'one outcome waits: no pill');
+  assert.doesNotMatch(graphHtml({ ...data, nodes: [{ ...o, asks: 1 }, { ...o, id: 'o2', key: 'Q', asks: 1 }] }, {}), /gbeacon|gneed|need you/, 'all work streams: no pill');
+  assert.match(left(h), /^<div class="gleft"><div class="gfloat gtools gtitle ws">[^]*<\/div><\/div>\s*$/, 'the column holds the title card alone');
+  assert.doesNotMatch(bar(h), /gbeacon|gneed/);
   const css = readFileSync(new URL('../web/graph.css', import.meta.url), 'utf8');
-  assert.match(css, /\n\.gleft \{ position:absolute; left:var\(--s3\); top:var\(--s3\);[^}]*flex-direction:column/, 'the column sits top left, the beacon under the title');
-  assert.doesNotMatch(css, /\.gbeacon \{[^}]*left:50%/, 'no longer at the top centre, over the cards');
+  assert.doesNotMatch(css, /\.gbeacon|\.gneed/, 'no pill styles');
 });
 
 test('Pause work stream is Home\'s pause icon button, on the title card', () => {

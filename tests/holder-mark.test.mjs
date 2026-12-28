@@ -13,9 +13,9 @@ import { ticketRow as T } from './helpers/rows.mjs';
 
 const CASES = [
   [{ holder: 'outcome-factory' }, 'of', 'Outcome Factory'],
-  [{ holder: 'agent', agent: 'claude' }, 'claude', 'Claude'],
+  [{ holder: 'agent', agent: 'claude-code' }, 'claude', 'Claude'],
   [{ holder: 'agent', agent: 'codex' }, 'codex', 'ChatGPT (Codex)'],
-  [{ holder: 'agent', agent: 'gemini' }, 'gemini', 'Gemini'],
+  [{ holder: 'agent', agent: 'gemini-cli' }, 'gemini', 'Gemini'],
   [{ holder: 'github' }, 'github', 'GitHub'],
   [{ holder: 'spillproof' }, 'spillproof', 'Spillproof'],
 ];

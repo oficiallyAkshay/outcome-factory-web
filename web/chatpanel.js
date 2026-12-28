@@ -22,9 +22,12 @@ export function mountPanel(el, kind, id, { now = Date.now } = {}) {
   if (!contract) { el.innerHTML = '<p class="cp-status" role="alert">This chat has no contract.</p>'; return () => {}; }
   const chat = store.get(kind, id);
   let live = true;
+  // The field keeps its focus and its caret through a redraw (the history arriving, a reply, a quick action's box).
   const draw = () => {
     if (!live) return;
-    el.innerHTML = chatPanelHtml(kind, id, { ...chat, closed: chat.closed || !!contract.closed }, { words: contract.words });
+    const t = el.querySelector?.('[data-cp-text]'), had = t && el.ownerDocument?.activeElement === t ? [t.selectionStart, t.selectionEnd] : null;
+    el.innerHTML = chatPanelHtml(kind, id, { ...chat, closed: chat.closed || !!contract.closed }, { words: contract.words, above: contract.above?.(chat) ?? '' });
+    if (had) { const n = el.querySelector('[data-cp-text]'); n?.focus(); try { n?.setSelectionRange(had[0], had[1]); } catch { /* a field with no caret */ } }
   };
   const redraw = () => draw();
   // The press starts at the open and ends when the field takes text (or, closed, when the history reads).
@@ -80,5 +83,7 @@ export function mountPanel(el, kind, id, { now = Date.now } = {}) {
     redraw();
     ended(stateOf({ ...chat }) !== 'closed' ? !!el.querySelector('[data-cp-text]') : true);
   })();
-  return () => { live = false; el.onclick = null; el.onsubmit = null; el.oninput = null; };
+  const off = () => { live = false; el.onclick = null; el.onsubmit = null; el.oninput = null; };
+  off.redraw = redraw; // the owner of a panel draws it again when what its contract puts above the box changes
+  return off;
 }

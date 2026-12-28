@@ -2,7 +2,7 @@
 // { text, met, ok, proof, cells, card }), `check` its Check now ask (S.pcheck: { busy, msg, since? }). Pure: no DOM, no clock, so a
 // time is a number (ms) the view words. Every fact is the engine's; only words are made here. An engine that sends none of the new
 // fields (waitsOn, baseline, stalled, goalDate, kind, items, phase, pick) gives the same panel from what it does send.
-import { plural, cap, short as len } from './words.js';
+import { plural, cap, duration } from './words.js';
 import { toEastern } from './proof-edit.js';
 
 const MS = { minutes: 6e4, hours: 36e5, days: 864e5 };
@@ -82,7 +82,7 @@ export const RING = { running: 'run', asked: 'run', queued: 'queue', held: 'queu
 function metaOf(sp, card, checkedAt) {
   const t = sp?.trigger, out = { checkedAt, every: null, event: null };
   if (t?.type === 'event') out.event = `When ${t.event === 'proof-met' && card.next?.lineText ? `${card.next.lineText} is met` : EVENT[t.event] ?? `${t.event} comes`}`;
-  else if (t?.every) out.every = `Every ${len(t.every * (MS[t.unit] ?? 0))}`;
+  else if (t?.every) out.every = `Every ${duration(t.every * (MS[t.unit] ?? 0), 'short')}`;
   else if (t?.at) out.every = clockWords(t, card.next?.at ?? checkedAt ?? 0);
   return out;
 }

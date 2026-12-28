@@ -2,6 +2,7 @@
 // The maths (firstView, fitView, flyView, zoomView, resizeView) is pure: plain numbers in, a view { x, y, k } out.
 // The rest applies a view to the canvas and glides it (flyTo, fitAll).
 import { FLY_MS, FLY_SETTLE_MS, ZOOM_ROOM_MS } from '../core/timing.js';
+import { syncSoon } from './pics.js';
 
 export const TOP = 60; // the floating tools cover the top of the canvas: the graph starts below them
 export const FIT_MIN = 0.25, ZOOM_MAX = 1.6, MIN_SEEN = 160;
@@ -42,7 +43,8 @@ export function fitView(bb, W, H, floor = FIT_MIN, top = TOP) {
 // The first view of a level. Fit when it fits; a big graph starts at its top left at 100% and pans, so card text stays
 // readable (`fit`: true shows it all down to 25%, a number is the zoom floor). `focus` is the middle of the cards that
 // run or wait for you: a big graph opens there. `top`: where the canvas the eye sees starts (seenTop), so no card opens under a float.
-export function firstView(bb, W, H, fit = false, focus = null, top = TOP) {
+// `cards`: the placed cards ({x, y, h}); a tall graph opened on a card slides to the nearest height where no card lies across the band above `top`, and opens at its top when no height does (cards in rows fill that band at any height).
+export function firstView(bb, W, H, fit = false, focus = null, top = TOP, cards = []) {
   const kw = (W - 80) / (bb.x1 - bb.x0), kh = (H - 80) / (bb.y1 - bb.y0);
   const k = Math.min(1, Math.max(Math.min(kw, kh), fit === true ? FIT_MIN : fit || 1));
   const wide = (bb.x1 - bb.x0) * k > W - 80;
@@ -51,7 +53,17 @@ export function firstView(bb, W, H, fit = false, focus = null, top = TOP) {
   // the floats, and a tall one centres the card in the canvas under them (the tools and meters can be ~200 px high at 1000 px).
   const tall = (bb.y1 - bb.y0) * k > H - top;
   if (wide && focus) view = { k, x: Math.min(40 - bb.x0 * k, W / 2 - focus.cx * k), y: tall ? Math.min(top - bb.y0 * k, (top + H) / 2 - focus.cy * k) : view.y };
+  if (wide && focus && tall && cards.length) view.y = clearBand(view.y, k, top, H, focus, cards) ?? top - bb.y0 * k;
   return { view, wide };
+}
+
+// The nearest y (a tall graph's view) at which no card lies across the band from 0 to `top` (where the floating title, tools and meters
+// cover the canvas) and the focus card still shows under it. Cards pile in rows, so a card edge laid on the band's edge clears it.
+// null when no height does.
+function clearBand(y, k, top, H, focus, cards) {
+  const lies = v => cards.some(c => v + c.y * k < top && v + (c.y + c.h) * k > 0), keeps = v => v + focus.cy * k >= top && v + focus.cy * k <= H;
+  const tries = cards.flatMap(c => [top - c.y * k, -(c.y + c.h) * k]).filter(v => keeps(v) && !lies(v));
+  return tries.length ? tries.reduce((a, b) => (Math.abs(b - y) < Math.abs(a - y) ? b : a)) : null;
 }
 
 // Where a big graph opens: the middle of the card nearest the middle of the given cards ({x, y, w, h}). The plain mean of
@@ -125,6 +137,7 @@ export function apply(cam) {
   const l = 6 + (-x / k - bb.x0) * ms, t = 6 + (-y / k - bb.y0) * ms;
   Object.assign(vw.style, { left: `${l}px`, top: `${t}px`, width: `${(W / k) * ms}px`, height: `${(H / k) * ms}px` });
   if (zoom) zoom.textContent = `${Math.round(k * 100)}%`;
+  syncSoon(box, !cam.synced); cam.synced = true; // pictures near the canvas load, the others are freed: the first pass of a draw at once, a pan or zoom after it once the view rests
   // Notes and frame names keep a floor size on screen, so the room they take changes with the zoom: once a zoom settles away from the
   // one the cards were measured at, the graph is drawn again (render.js makeRoom), told by a 'gzoom' event.
   if (box._roomK !== undefined && Math.abs(box._roomK - k) > 0.01) { clearTimeout(box._zt); box._zt = setTimeout(() => { if (Math.abs(box._roomK - cam.st.view.k) > 0.01) box.dispatchEvent?.(new CustomEvent('gzoom', { bubbles: true })); }, ZOOM_ROOM_MS); }

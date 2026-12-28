@@ -90,9 +90,14 @@ enum Usage {
   private static var lastTried: Date?
 
   /// The summary counts as sent only when PostHog accepts it; a failed send leaves the last-sent time as it was.
+  /// The usage report is due and sharing is on: the one case in which a read takes the day's runs. Main thread (reads `lastTried`).
+  static var reportDue: Bool {
+    Metrics.due(lastSent: Settings.d.object(forKey: "metrics.lastSent") as? Date, lastTried: lastTried) && target != nil
+  }
+
   static func sendIfDue(_ s: Snapshot) {
     let last = Settings.d.object(forKey: "metrics.lastSent") as? Date
-    guard !sending, s.up, Metrics.due(lastSent: last, lastTried: lastTried), target != nil, let e = daily(s) else { return } // due first: target reads the consent file
+    guard !sending, s.up, s.runsRead, Metrics.due(lastSent: last, lastTried: lastTried), target != nil, let e = daily(s) else { return } // due first: target reads the consent file
     let at = Date(); sending = true; lastTried = at
     send([e]) { status in
       DispatchQueue.main.async {

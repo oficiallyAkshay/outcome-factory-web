@@ -1,5 +1,5 @@
 // An outcome's activity: entries and runs as one feed, newest first, grouped by day. Pure (the time comes in as `now`).
-import { dur, dayLabel } from './words.js';
+import { duration, dayLabel } from './words.js';
 import { unlink } from './text.js';
 import { stopWhy, stateOf } from './runs.js';
 
@@ -24,7 +24,7 @@ export function activity(details, runs, { now, filter = 'all' } = {}) {
     const [word, , group] = stateOf(r);
     const end = group === 'stopped' ? ['Stopped', 'stopped', `: ${stopWhy(r, details[r.ticket]?.entries)}`]
       : group === 'finished' ? ['Finished', 'finished'] : group === 'paused' ? ['Paused', 'paused for a question'] : ['Failed', word.toLowerCase()];
-    items.push({ at: r.ended, kind: end[0], who: 'Outcome Factory', ticket: r.ticket, text: `${r.ticket} ${end[1]} after ${dur(r.ended - r.started)}${end[2] ?? ''}` });
+    items.push({ at: r.ended, kind: end[0], who: 'Outcome Factory', ticket: r.ticket, text: `${r.ticket} ${end[1]} after ${duration(r.ended - r.started)}${end[2] ?? ''}` });
   }
   const keep = FILTERS[filter];
   const list = items.filter(i => !keep || keep.includes(i.kind)).sort((a, b) => b.at - a.at);

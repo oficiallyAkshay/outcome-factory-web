@@ -4,6 +4,7 @@
 
 import { currentFetch, useFetch } from './core/api.js';
 import { NOTES_FEED } from './fixtures/notes/feed.js';
+import { bigBoard } from './fixtures/big-board.js';
 
 const MIN = 6e4, HOUR = 36e5, DAY = 864e5;
 
@@ -389,6 +390,7 @@ export function installDemo({ mix = false } = {}) {
     pools: [{ id: 'review', jobs: ['review', 'sort'], slots: 2 }],
   };
   const placed = { 'OF-40': ['games', 0], 'OF-90': ['games', 1], 'OF-70': ['games', 2], 'OF-60': ['apps', 0], 'OF-80': ['apps', 1], 'OF-50': ['rest', 0] };
+  if (globalThis.location?.search && new URLSearchParams(globalThis.location.search).has('big')) Object.assign(placed, bigBoard(add, { ago, run })); // ?demo&big: a board as big as a real one
   for (const [id, [lane, order]] of Object.entries(placed)) Object.assign(tickets.get(id), { lane, order });
   const heads = () => [...tickets.values()].filter((t) => t.job === 'outcome' || [...tickets.values()].some((k) => k.parent === t.id));
   const laneBody = () => ({ key: laneCfg.key,
@@ -591,7 +593,9 @@ export function installDemo({ mix = false } = {}) {
       if (a === 'runs' && !b) return json(runs);
       if (a === 'lanes' && !b) return json(laneBody());
       if (a === 'next' && !b) return json(next());
-      if (a === 'cells' && !b) return json({ local: [null, null, null, null], remote: [null, null], burst: null, burstCells: [], limits: { remote: 2, burst: 0, maxCells: 4 } }); // idle cells: Settings and New outcome no longer show a missing-route pill on the demo
+      if (a === 'cells' && !b) return json({ local: [null, null, null, null], remote: [null, null], burst: null, burstCells: [], limits: { remote: 2, burst: 0, maxCells: 4 },
+        free: [{ kind: 'local', code: 'no-ready', why: 'No ready ticket fits this slot' }, { kind: 'remote', code: 'no-ready', why: 'No ready ticket fits this slot' }],
+        waiting: [{ ticket: 'DEMO-12', title: 'Add a page', code: 'pr-turn', why: 'Waits its turn to open a pull request' }] }); // idle cells: Settings and New outcome no longer show a missing-route pill on the demo
       if (a === 'stats' && !b) return json(stats());
       if (a === 'lessons' && !b) return json(lessons);
       if (a === 'integrations' && !b) return json(integrations);

@@ -5,6 +5,8 @@ import { spawnSync } from 'node:child_process';
 import { readdirSync, writeFileSync, mkdirSync } from 'node:fs';
 import { buildCases } from '../tests/chat-cases-list.mjs';
 import { buildResult } from './chat-results.mjs';
+import { isMain } from './is-main.mjs';
+import { fileURLToPath } from 'node:url';
 
 // One TAP line is "ok 3 - [key] words" or "not ok 3 - [key] words"; a skipped test has "# SKIP".
 export function readTap(text) {
@@ -25,7 +27,7 @@ export function outcomesOf(runs, place = 'dom') {
 const head = dir => { const r = spawnSync('git', ['-C', dir, 'rev-parse', 'HEAD'], { encoding: 'utf8' }); return r.status === 0 ? r.stdout.trim() : 'unknown'; };
 
 export function run(out, engineDir) {
-  const root = new URL('..', import.meta.url).pathname;
+  const root = fileURLToPath(new URL('..', import.meta.url));
   const files = readdirSync(`${root}tests`).filter(f => /^chat-cases-.*\.test\.mjs$/.test(f)).map(f => `tests/${f}`);
   const once = () => readTap(spawnSync('node', ['--test', '--test-reporter=tap', ...files], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 26 }).stdout);
   const runs = [once()];
@@ -37,7 +39,7 @@ export function run(out, engineDir) {
   return result;
 }
 
-if (process.argv[1] && import.meta.url === new URL(process.argv[1], 'file:').href) {
+if (isMain(import.meta.url)) {
   const r = run(process.argv[2] ?? 'chat-out', process.argv[3]);
   console.log(`chat cases: ${r.pass} pass, ${r.fail} fail, ${r.skipped} skipped`);
   process.exitCode = r.rows.some(x => x.place === 'dom' && x.result !== 'pass') ? 1 : 0;

@@ -199,12 +199,13 @@ export function applyHeld(row) {
 const ROWS_MIN_MS = 250, ROWS_MAX_MS = 1500, BURST_ROWS = 5; let recent = [], rowsTimer = null, rebuiltAt = 0;
 const burst = () => { const t = Date.now(); recent = recent.filter(x => t - x < ROWS_MIN_MS); recent.push(t); return recent.length; };
 const rowsGap = () => Math.min(ROWS_MAX_MS, Math.max(ROWS_MIN_MS, Math.round((S.tickets?.length ?? 0) / 4)));
-function rebuildRows() { rebuiltAt = Date.now(); placeRows(board.rows); fillShort(); derive(); invalidate(); }
+function rebuildRows() { if (!board.whole()) return; rebuiltAt = Date.now(); placeRows(board.rows); fillShort(); derive(); invalidate(); }
 function startRowsTimer() {
   const t = setTimeout(() => { rowsTimer = null; if (asleep()) return; if (pressed()) { rowsTimer = startRowsTimer(); return; } rebuildRows(); }, rowsGap());
   t.unref?.(); return t;
 }
-export function heldGap() { board.gap(); }
+// A gap (a stream switch, a drop) leaves no held board: a rebuild that waits for its timer has no rows to place, so it is dropped; the full read rebuilds.
+export function heldGap() { board.gap(); clearTimeout(rowsTimer); rowsTimer = null; }
 
 // A short row (a closed ticket the engine sent without its text) that has been read in full, opened, searched for or linked to, is that full
 // ticket again: the page shows the whole of it. The rows of closed tickets nobody opened stay short.

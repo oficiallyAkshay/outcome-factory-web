@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 384" width="640" height="384" role="img" aria-label="A cell list where each free slot says why it is empty, beside a Waiting list of ready tickets">
+<title>A cell list where each free slot says why it is empty, beside a Waiting list of ready tickets</title>
+<defs><pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="rgba(255,255,255,.08)"/></pattern></defs>
+<rect width="640" height="384" fill="#0D1117"/><rect width="640" height="384" fill="url(#dots)"/>
+<g font-family="Inter, -apple-system, Segoe UI, sans-serif">
+<text x="64" y="52" font-size="16" fill="#A4A9B2">Cells</text>
+<rect x="64" y="64" width="256" height="176" rx="10" fill="#141516" stroke="#34343A"/>
+<rect x="84" y="84" width="30" height="5" rx="2.5" fill="#2a2c31"/>
+<circle cx="96" cy="116" r="8" fill="#18191b" stroke="#E0A458" stroke-width="2"/>
+<rect x="116" y="112" width="140" height="8" rx="4" fill="#454850"/>
+<circle cx="96" cy="152" r="8" fill="#141516" stroke="#34343A" stroke-width="2"/>
+<text x="116" y="157" font-size="16" fill="#F7F8F8">Free: Mac is hot</text>
+<circle cx="96" cy="188" r="8" fill="#141516" stroke="#34343A" stroke-width="2"/>
+<text x="116" y="193" font-size="16" fill="#F7F8F8">Free: nothing is ready</text>
+<circle cx="96" cy="222" r="8" fill="#141516" stroke="#34343A" stroke-width="2"/>
+<rect x="116" y="218" width="110" height="8" rx="4" fill="#33363c"/>
+<text x="352" y="52" font-size="16" fill="#A4A9B2">Waiting</text>
+<rect x="352" y="64" width="224" height="176" rx="10" fill="#141516" stroke="#34343A"/>
+<rect x="372" y="84" width="30" height="5" rx="2.5" fill="#2a2c31"/>
+<rect x="372" y="108" width="184" height="36" rx="6" fill="#18191b" stroke="#E0A458"/>
+<text x="384" y="131" font-size="16" font-weight="600" fill="#F7F8F8">WEB-14 ready</text>
+<rect x="372" y="156" width="184" height="36" rx="6" fill="#18191b" stroke="#34343A"/>
+<text x="384" y="179" font-size="16" font-weight="600" fill="#F7F8F8">ENG-210 ready</text>
+<path d="M320 131h32" stroke="#E0A458" stroke-width="2" stroke-linecap="round" fill="none"/>
+<text x="64" y="288" font-size="16" fill="#F7F8F8">Each free slot says why it is empty.</text>
+<text x="64" y="312" font-size="16" fill="#A4A9B2">The Waiting list opens each ready ticket.</text>
+</g></svg>

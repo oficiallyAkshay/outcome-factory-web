@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 384" width="640" height="384" role="img" aria-label="A running cell shows its holder's logo tile with a light turning around it">
+<title>A running cell shows its holder's logo tile with a light turning around it</title>
+<defs><pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="rgba(255,255,255,.08)"/></pattern></defs>
+<rect width="640" height="384" fill="#0D1117"/><rect width="640" height="384" fill="url(#dots)"/>
+<g font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="16" fill="#A4A9B2">
+<rect x="64" y="64" width="512" height="256" rx="10" fill="#141516"/>
+<rect x="104" y="104" width="64" height="64" rx="14" fill="#D97757"/>
+<path d="M136 120v32M120 136h32M124.7 124.7l22.6 22.6M147.3 124.7l-22.6 22.6" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+<path d="M100 136a36 36 0 0 1 36-36" fill="none" stroke="#E0A458" stroke-width="2" stroke-linecap="round"/>
+<text x="196" y="142">Running: Claude</text>
+<rect x="104" y="208" width="64" height="64" rx="14" fill="#123C35"/>
+<circle cx="136" cy="240" r="14" fill="#fff"/>
+<path d="M100 240a36 36 0 0 1 36-36" fill="none" stroke="#E0A458" stroke-width="2" stroke-linecap="round"/>
+<text x="196" y="246">Running: Pool Shark</text>
+</g></svg>

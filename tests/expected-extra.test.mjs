@@ -1,4 +1,5 @@
 // The work still to be filed: one factory rate per Done-when line, times each stream's open lines.
+process.env.TZ = 'America/New_York'; // before any Date is made: the reader's own zone, here the engine's too
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { expectedExtra, withExtra, maybeFinished, factsOf, MIN_OUTCOMES } from '../web/model/expected-extra.js';
@@ -113,8 +114,8 @@ test('a wait for a turn is read from the engine fields, from the sentence on an 
   assert.deepEqual(holdNow(old, now, 1), { from: 2, turn: true, problem: 'the lane has no free slot' }, 'an older engine: kind turn and a sentence');
   assert.deepEqual(holdNow(short, now, 1), { from: 0.25, turn: true }, 'a short wait: counted as time, no fault, no sign');
   assert.deepEqual(holdNow(long, now, 1), { from: 2, turn: true, problem: 'the engine paces new pull requests' });
-  assert.equal(turnWords(short, now), 'waits for its turn at 22:15 UTC (15 min wait)');
-  assert.equal(turnWords(long, now), 'waits too long for its turn, until 00:00 UTC (2 h wait): the engine paces new pull requests');
+  assert.equal(turnWords(short, now), 'waits for its turn at 5:15 PM (15 min wait)');
+  assert.equal(turnWords(long, now), 'waits too long for its turn, until 7:00 PM (2 h wait): the engine paces new pull requests');
   assert.equal(heldCell(turnWords(short, now)), 'p');
   assert.equal(heldCell(turnWords(long, now)), 'x');
   assert.equal(turnWords(t({}), now), null);
@@ -131,4 +132,20 @@ test('Home counts a long wait for a turn as stopped work with its cause, and a s
   assert.ok(short.parked.stopped === 0);
   assert.deepEqual(long.problems, [{ id: 's', cause: 'GitHub refused a write' }]);
   assert.ok(long.parked.stopped > 0, 'a long wait is stopped work, never a short wait');
+});
+
+test("an engine sentence with a time holds its ticket until then, in the engine's own zone and in the older UTC form", async () => {
+  const { holdNow } = await import('../web/model/home-plan.js');
+  const now = Date.UTC(2026, 11, 23, 22, 0), hold = explain => holdNow(ticketRow('x', undefined, 'ready', { explain }), now, 1); // 5:00 PM here
+  for (const [own, old, want] of [
+    ['Watching until 5:00 PM on 25 Dec', 'Watching until 2026-12-25 22:00 UTC', { from: 48 }],
+    ['Watching until 5:00 PM on 5 Jan 2027', 'Watching until 2027-01-05 22:00 UTC', { far: true }],
+    ['looks again at 7:00 PM at what still runs', 'looks again at 00:00 UTC at what still runs', { from: 2 }],
+    ['waits out a fault, then tries again: GitHub refused a write: the next try is at 6:30 PM.', 'waits out a fault, then tries again: GitHub refused a write: the next try is at 23:30 UTC.', { from: 1.5 }],
+    ['looks again at 5:00 PM on 24 Dec at what still runs', 'looks again at 22:00 UTC at what still runs', null],
+    ['the next try is at 4:00 PM.', 'the next try is at 21:00 UTC.', { from: 0 }],
+  ]) {
+    assert.deepEqual(hold(own), want ?? { from: 24 }, own);
+    assert.deepEqual(hold(old), want ?? { from: 0 }, old);
+  }
 });

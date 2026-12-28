@@ -46,7 +46,12 @@ export function installDemo({ mix = false } = {}) {
       [true, 'Jump and duck work by touch and by keyboard'],
       [false, 'Holds 60 fps on a 2019 phone for 5 minutes', '54 fps'],
       [false, 'The high score survives a reload and a restart'],
-    ]) });
+    ]),
+    // The engine's line records: line 3 is a typed proof (a number to reach, with its checks), so its card has a Chat button.
+    lines: [{ line: 1, text: 'Plays with no network', state: 'met' }, { line: 2, text: 'Jump and duck work by touch and by keyboard', state: 'met' },
+      { line: 3, text: 'Holds 60 fps on a 2019 phone for 5 minutes', state: 'not met', value: '54 fps', proof: { target: { comparison: '>=', number: 60, unit: 'fps' } },
+        typedProof: { state: 'waiting', proof: { target: { comparison: '>=', number: 60, unit: 'fps' } }, lock: { locked: false, waitsFor: 0 }, checkIns: [] } },
+      { line: 4, text: 'The high score survives a reload and a restart', state: 'not met' }] });
   const kid = (o) => add({ outcome: 'OF-40', parent: 'OF-40', repo: 'runner-game', lane: 'main', ...o });
   kid({ id: 'OF-41', title: 'Design: day and night look', body: 'Before and after:\n\n![before](data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20120%2060%27%3E%3Crect%20width%3D%27120%27%20height%3D%2760%27%20fill%3D%27%232B2B2D%27%2F%3E%3Crect%20x%3D%2744%27%20y%3D%276%27%20width%3D%2732%27%20height%3D%2748%27%20rx%3D%274%27%20fill%3D%27%231A1A1B%27%2F%3E%3Crect%20x%3D%2748%27%20y%3D%2712%27%20width%3D%2724%27%20height%3D%274%27%20rx%3D%271%27%20fill%3D%27%238E8E8E%27%2F%3E%3Crect%20x%3D%2748%27%20y%3D%2720%27%20width%3D%2724%27%20height%3D%2714%27%20rx%3D%272%27%20fill%3D%27%23333335%27%2F%3E%3Crect%20x%3D%2748%27%20y%3D%2742%27%20width%3D%2724%27%20height%3D%277%27%20rx%3D%272%27%20fill%3D%27%235A5A5C%27%2F%3E%3C%2Fsvg%3E)\n![after](data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20120%2060%27%3E%3Crect%20width%3D%27120%27%20height%3D%2760%27%20fill%3D%27%2334463A%27%2F%3E%3Crect%20x%3D%2744%27%20y%3D%276%27%20width%3D%2732%27%20height%3D%2748%27%20rx%3D%274%27%20fill%3D%27%231A1A1B%27%2F%3E%3Crect%20x%3D%2748%27%20y%3D%2712%27%20width%3D%2724%27%20height%3D%274%27%20rx%3D%271%27%20fill%3D%27%238E8E8E%27%2F%3E%3Crect%20x%3D%2748%27%20y%3D%2720%27%20width%3D%2724%27%20height%3D%2714%27%20rx%3D%272%27%20fill%3D%27%23333335%27%2F%3E%3Crect%20x%3D%2748%27%20y%3D%2742%27%20width%3D%2724%27%20height%3D%277%27%20rx%3D%272%27%20fill%3D%27%2378B778%27%2F%3E%3C%2Fsvg%3E)', stage: 'done', rank: 80, updated: ago(46 * HOUR) });
   kid({ id: 'OF-42', title: 'Jump and duck physics', stage: 'done', rank: 79, updated: ago(43 * HOUR) });

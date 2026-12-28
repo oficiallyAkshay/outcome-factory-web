@@ -36,7 +36,7 @@ async function opened(kind, width = 1280) {
   await page.evaluate(() => document.querySelector('.wn-corner [aria-label*="lose"], .wn-corner button:last-child')?.click());
   await page.mouse.click(width > 600 ? 1000 : 200, 300); // a click on the outcome opens its pane and its question
   await page.waitForTimeout(500);
-  if (kind === 'proof') { await page.locator('.gside').getByText('Plays with no network').first().hover(); await page.waitForTimeout(400); } // resting on a proof row draws its card
+  if (kind === 'proof') { await page.locator('.gside').getByText('Holds 60 fps').first().hover(); await page.waitForTimeout(400); } // resting on a typed proof row (one with a check) draws its card
   await page.waitForTimeout(700);
   const sel = kind === 'proof' ? '.oc-tk-tip .lc-chatb' : '.qnode .lc-chatb';
   if (!await page.locator(sel).count()) { await page.close(); return null; } // the demo engine has no typed proof with a check: see the notes of this change
@@ -54,6 +54,8 @@ test('the chat header is as tall as the header of the card or question it joins'
       return { chat: hd.height, card: t.bottom - box.top + 12 };
     }, kind);
     assert.ok(Math.abs(m.chat - m.card) <= 1, `${kind}: chat header ${m.chat}px, card header ${m.card}px`);
+    const fit = await o.page.evaluate(() => { const p = document.querySelector('.oc-chatp'), r = p.getBoundingClientRect(); return { over: p.scrollHeight - p.clientHeight, out: [...p.querySelectorAll('button, textarea')].filter(e => e.getBoundingClientRect().bottom > r.bottom + 1).length }; });
+    assert.ok(fit.over <= 1 && fit.out === 0, `${kind}: the chat's actions and box stay inside its panel (${JSON.stringify(fit)})`);
     await o.page.close();
   }
 });

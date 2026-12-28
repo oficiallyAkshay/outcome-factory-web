@@ -14,6 +14,7 @@
 .pc-t { color:var(--muted); font-weight:400 } .oc-chatp[data-mode="over"] .pc-hd b { color:var(--acc) }
 .pc-x { all:unset; box-sizing:border-box; width:var(--h-sm); height:var(--h-sm); display:grid; place-items:center; border-radius:var(--r-sm); color:var(--muted); cursor:pointer }
 .pc-x:hover { background:var(--lift-120); color:var(--text) } .pc-x:focus-visible { outline:2px solid var(--acc); outline-offset:-2px }
+.oc-chatp { overflow:hidden } .oc-chatp .cp-list { overflow-y:auto }
 .pc-body { flex:1; min-height:0; display:flex; flex-direction:column; padding:var(--s3) }
 .pc-quick { display:flex; flex-wrap:wrap; gap:var(--s1) }
 .pc-q { all:unset; box-sizing:border-box; padding:var(--s1) var(--s2); border:1px solid var(--line3); border-radius:var(--r-sm); color:var(--text); cursor:pointer }

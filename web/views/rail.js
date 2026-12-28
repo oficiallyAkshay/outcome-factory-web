@@ -24,7 +24,7 @@ function card(o, sel, tab, byOut, ctx) {
   const cls = `cd ${o.reached ? 'dim' : ''}${review ? ' rv' : ''}`;
   const cur = o.id === sel ? 'aria-current="true"' : '';
   const m = o.ongoing ? null : outcomeMarks(o, { byOut, ctx });
-  const marks = m ? cells(m.seg, 10, { ids: m.ids, act: `gstrip:${o.id}` }) : '';
+  const marks = m ? cells(m.seg, 10, { ids: m.ids, holders: m.holders, act: `gstrip:${o.id}` }) : '';
   return `<a class="${cls}" href="${outHref(o.id, tab)}" data-out="${esc(o.id)}" ${cur}>${review ? trace() : ''}
     <span class="k">${idRow(o)}${cardRight(o, byOut)}</span><span class="t"><span>${esc(o.title)}</span></span>${marks}</a>`;
 }

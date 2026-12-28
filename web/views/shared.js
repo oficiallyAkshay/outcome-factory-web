@@ -10,8 +10,8 @@ export const outHref = (id, tab, ticket) => makeHash({ view: 'outcomes', id, tab
 // An outcome's progress marks, done first: each cell's letter and the ticket it stands for, so a click on it opens that ticket.
 export const outcomeMarks = (o, { byOut = {}, ctx = null } = {}) => {
   const sub = holdsOutcomes(o, byOut), live = sub ? liveIds(byOut) : new Set(o.live.map(l => l.t.id));
-  const list = (sub ? deepKids(o, { byOut }) : o.kids).map(t => ({ id: t.id, c: cellOf(t, { live, reading: ctx?.reading, ci: ctx?.ci }) })).sort((a, b) => CELLS.indexOf(a.c) - CELLS.indexOf(b.c));
-  return { seg: list.map(m => m.c).join(''), ids: list.map(m => m.id) };
+  const list = (sub ? deepKids(o, { byOut }) : o.kids).map(t => ({ id: t.id, c: cellOf(t, { live, reading: ctx?.reading, ci: ctx?.ci }), t })).sort((a, b) => CELLS.indexOf(a.c) - CELLS.indexOf(b.c));
+  return { seg: list.map(m => m.c).join(''), ids: list.map(m => m.id), holders: list.map(m => holderOf(m.t, m.c)) };
 };
 export const outcomeSeg = (o, opts) => outcomeMarks(o, opts).seg;
 

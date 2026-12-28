@@ -29,7 +29,7 @@ function ongoingLine(o) {
 function doneLine(o, now, byOut, side, ctx) {
   const when = o.reached ? '<b>Reached</b>' : o.left != null ? `<b>Done about ${rel(o.left, 'eta')}</b>` : o.n ? '' : '<span>No tickets yet</span>';
   const m = o.n ? outcomeMarks(o, { byOut, ctx }) : null;
-  return `${o.n ? `<a class="strip" href="${side ? '#' : outHref(o.id, 'tickets')}" data-act="gstrip:${esc(o.id)}" title="Open the tickets">${cells(m.seg, 30, { ids: m.ids })}</a>` : ''}${when}`;
+  return `${o.n ? `<a class="strip" href="${side ? '#' : outHref(o.id, 'tickets')}" data-act="gstrip:${esc(o.id)}" title="Open the tickets">${cells(m.seg, 30, { ids: m.ids, holders: m.holders })}</a>` : ''}${when}`;
 }
 function headTabs(o, tab, runsN, side, byOut) {
   const asks = asksOf(o, { byOut }).length;

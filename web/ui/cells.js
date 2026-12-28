@@ -20,13 +20,13 @@ export const cellHtml = (letter, { label = null, num = null, asked = false, tag 
 
 // Progress as square cells, one per ticket, done first: filled green done, a travelling light for running, ember for needs you,
 // red for failed, an empty well for not started. Past `max` cells the tail folds into a count.
-// ids (one per letter) name each cell's ticket (data-t); act names the action a click on the row runs (core/dispatch.js).
-export const cells = (s, max = 30, { ids = null, act = null } = {}) => {
+// ids (one per letter) name each cell's ticket (data-t); holders (one per letter, from model/cells.js holderOf) make a running cell its holder's logo; act names the action a click on the row runs (core/dispatch.js).
+export const cells = (s, max = 30, { ids = null, act = null, holders = null } = {}) => {
   if (!s) return '';
   const count = c => [...s].filter(x => x === c).length;
   const label = [...CELLS].filter(count).map(c => `${count(c)} ${CELL_WORD[c]}`).join(', ');
   const more = s.length > max ? `<em>+${s.length - max}</em>` : '';
-  const one = (c, i) => cellHtml(c, ids?.[i] ? { attrs: `data-t="${esc(ids[i])}" aria-hidden="true"` } : {});
+  const one = (c, i) => cellHtml(c, { ...(ids?.[i] ? { attrs: `data-t="${esc(ids[i])}" aria-hidden="true"` } : {}), holder: holders?.[i] ?? null });
   return `<span class="cells" role="img" aria-label="${label}"${act ? ` data-act="${esc(act)}"` : ''}>${[...s].slice(0, max).map(one).join('')}${more}</span>`;
 };
 

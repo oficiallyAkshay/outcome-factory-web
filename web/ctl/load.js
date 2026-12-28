@@ -204,8 +204,7 @@ function startRowsTimer() {
   const t = setTimeout(() => { rowsTimer = null; if (asleep()) return; if (pressed()) { rowsTimer = startRowsTimer(); return; } rebuildRows(); }, rowsGap());
   t.unref?.(); return t;
 }
-// A gap (a stream switch, a drop) leaves no held board: a rebuild that waits for its timer has no rows to place, so it is dropped; the full read rebuilds.
-export function heldGap() { board.gap(); clearTimeout(rowsTimer); rowsTimer = null; }
+export function heldGap() { board.gap(); clearTimeout(rowsTimer); rowsTimer = null; } // a gap leaves no held board: a waiting rebuild is dropped, the full read rebuilds
 
 // A short row (a closed ticket the engine sent without its text) that has been read in full, opened, searched for or linked to, is that full
 // ticket again: the page shows the whole of it. The rows of closed tickets nobody opened stay short.

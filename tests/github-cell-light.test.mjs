@@ -20,8 +20,9 @@ test('a merged ticket that waits for a live check is a still waiting cell with n
   assert.equal(headWord('p', LIVE.forms.release), 'Waiting');
 });
 
-test('a wait for a machine, a time or a retry is a still waiting cell', () => {
-  for (const why of ['waits for its turn', 'waits for a free machine', LIVE.forms.transient, LIVE.forms.retry, 'Watching until 2027-02-01 10:00 UTC', null]) {
+test('a wait for its turn or a free machine is the in-line well; a wait for a time or a retry is a still waiting cell', () => {
+  for (const why of ['waits for its turn', 'waits for a free machine']) { assert.equal(cellOf(held(why)), 'n', why); assert.ok(!lit(why), why); }
+  for (const why of [LIVE.forms.transient, LIVE.forms.retry, 'Watching until 2027-02-01 10:00 UTC', null]) {
     assert.equal(cellOf(held(why)), 'p', String(why)); assert.ok(!lit(why), String(why));
   }
 });

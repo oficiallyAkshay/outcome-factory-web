@@ -192,10 +192,10 @@ export function cardModel(o, outById = {}, { place = {}, depth = 0, ctx = noCtx(
   // When each running ticket's run began: the outcomes' live runs carry it.
   const began = { get: id => (idx.live.has(id) ? idx.live.get(id) : me().live.get(id))?.run?.started };
   const cell = k => {
-    const c = cellOf(k, { ...ctx, live: { has: isLive } }), steps = [...new Set([k.now?.label || stepName(k.now?.step)].filter(Boolean))];
+    const c = cellOf(k.stage === 'running' ? { ...k, lane: head.lane ?? k.lane } : k, { ...ctx, live: { has: isLive } }), steps = [...new Set([k.now?.label || stepName(k.now?.step)].filter(Boolean))];
     const waits = c === 'n' ? waitsOf(k) : [], open = waits[0]?.id ?? null;
     // A ticket marked in progress with no job: why no slot is free for it (ctx.slotWait, from the factory's and its card's stream's slots), else null.
-    const wait = c === 'p' ? ctx.slotWait?.(head.lane ?? k.lane ?? null) ?? null : null;
+    const wait = c === 'p' || (c === 'n' && k.stage === 'running') ? ctx.slotWait?.(head.lane ?? k.lane ?? null) ?? null : null;
     return { id: k.id, holder: holderOf(k, c), wait, why: k.stage === 'held' ? k.why ?? null : null, fy: c === 'd' ? null : forYou(k, ctx), asked: c === 'd' && !!forYou(k, ctx), title: cap(plain(k.title ?? k.id)), c, place: c === 'n' ? place[k.id] ?? null : null, now: steps[0] ?? null, steps, act: c === 'r' ? plainAct(k.now?.act) : null,
       since: c === 'r' ? began.get(k.id) ?? k.updated ?? null : c === 'a' ? ctx.reading.get(k.id)?.at ?? null : c === 'q' || c === 'g' || c === 'x' || (c === 'p' && k.stage === 'held') ? k.updated ?? null : null, at: c === 'd' ? k.updated ?? null : null, after: open, waits };
   };

@@ -1,5 +1,5 @@
-// A ticket the tracker marks in progress with no job running is a waiting cell, never a running one: its own look,
-// and a hover that says "Waiting for a slot" with the reason when the factory or its stream has none free, else "Waiting to restart".
+// A ticket the tracker marks in progress with no job running is never a running cell: while no slot is free it is in the line (the empty
+// well a ready ticket gets) and its hover says "Waiting for a slot" with the reason; with a free slot it waits to restart (the hourglass).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -30,13 +30,14 @@ test('why no slot is free: the factory full, a hot Mac, the stream full, or null
 test('the cell says Waiting for a slot with the reason when none is free, else Waiting to restart, and never Running', () => {
   const full = card({ cfg: cfg(1, 1), stats: { slots: { used: 1, total: 4 } } });
   const cell = full.lines[0].cells.find(c => c.id === 'P-2');
-  assert.equal(cell.c, 'p');
+  assert.equal(cell.c, 'n', 'a run in the line: the empty well, no hourglass');
   const tip = tipOf(full, 'P-2');
-  assert.match(tip, /<b class="w p">Waiting for a slot<\/b>/);
+  assert.match(tip, /<b class="w n">Waiting for a slot<\/b>/);
   assert.match(tip, /All 1 of Main’s slots are in use/);
   assert.doesNotMatch(tip, />Running</);
 
   const free = card({ cfg: cfg(2, 1), stats: { slots: { used: 1, total: 4 } } });
+  assert.equal(free.lines[0].cells.find(c => c.id === 'P-2').c, 'p');
   const tip2 = tipOf(free, 'P-2');
   assert.match(tip2, /<b class="w p">Waiting to restart<\/b>/);
   assert.match(tip2, /No job runs it now/);

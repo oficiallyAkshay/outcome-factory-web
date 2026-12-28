@@ -19,10 +19,12 @@ export const cellWord = l => { const w = CELL_WORD[l] ?? ''; return w[0]?.toUppe
 // ctx: live (Set of ticket ids with an engine run; null = every running ticket counts as run), asking (Set of ids the engine lists an
 // open question for; null = every waiting ticket is a question), reading (Map of ids whose answer is being read). A paused
 // factory changes no cell: a waiting cell keeps its letter, so it stays g or q as it was.
-export function cellOf(t, { live = null, asking = null, reading = null, ci = null } = {}) {
+// slotWait (lane -> the reason no slot is free, or null): a run marked in progress with no job while no slot is free is in the line, the
+// empty well n; with a free slot it waits to restart, p.
+export function cellOf(t, { live = null, asking = null, reading = null, ci = null, slotWait = null } = {}) {
   switch (t?.stage) {
     case 'done': return 'd';
-    case 'running': return live && !live.has(t.id) ? 'p' : 'r';
+    case 'running': return !live || live.has(t.id) ? 'r' : slotWait?.(t.lane ?? null) ? 'n' : 'p';
     case 'stopped': return t.intent === 'cancelled' ? 'n' : 'x';
     case 'held': return heldCell(t.why, ci?.[t.id]);
     case 'waiting': return reading?.has(t.id) ? 'a' : !asking || asking.has(t.id) ? 'q' : heldCell(t.why ?? t.explain, ci?.[t.id]); // an answer being read: look B
@@ -33,8 +35,11 @@ export function cellOf(t, { live = null, asking = null, reading = null, ci = nul
 // A held ticket's `why` is the engine's own reason it waits (`explain` of GET /api/tickets/:id; model/questions.js splitWaits puts it on
 // the ticket). Only a wait whose reason names a pull request (its checks queued or running, or its merge under way) is work going on at
 // GitHub, and only it takes the GitHub look g with the turning light. A wait after a failure or a cancel takes the failed look x. Every
-// other wait (a free machine, a time, a retry, a live check after the merge) and a reason not read yet takes the still waiting look p.
+// A wait whose only reason is its turn for a free slot (or a free machine, or its turn with no time) is a run in the line, not a hold: it takes the empty well n a
+// ready ticket gets. Every other wait (a time, a retry, a tool, a live check after the merge) and a reason not read yet takes the still
+// waiting look p.
 const MERGE_WAIT = /\bpull request \d+\b/i, FAILED = /^(waits after a failure|waits too long for its turn)\b/i;
+const SLOT_WAIT = /^waits\b.*?\b(free slot|a slot|free machine)\b|^waits for its turn$/i; // a turn at a time (GitHub's pace) is a wait for a time
 export const onMerge = why => !!why && MERGE_WAIT.test(why);
 // GitHub's own read of the pull request (ctx.ci[id], from GET /api/tickets/:id/ci) outranks the engine's words when it has one that is not
 // stale: a merged or closed pull request, or checks that all ended, are no work going on at GitHub, so the engine's reason that still
@@ -42,6 +47,7 @@ export const onMerge = why => !!why && MERGE_WAIT.test(why);
 const CHECKS_WAIT = /^waits for checks\b/i;
 export function heldCell(why = null, ci = null) {
   if (FAILED.test(why ?? '')) return 'x';
+  if (SLOT_WAIT.test(why ?? '') && !onMerge(why)) return 'n';
   if (!onMerge(why)) return 'p';
   if (!ci?.pr || ci.stale) return 'g';
   const k = ciState(ci);
@@ -65,8 +71,8 @@ export function holderOf(t, c) {
   const key = h === 'agent' ? AGENT_KEY[String(n.agent ?? '').toLowerCase()] : HOLDER_KEY[h] ?? AGENT_KEY[h];
   return key ? { key, word: HOLDER_WORD[key] } : null;
 }
-// The head word of a cell's hover: a still waiting cell that has the engine's reason says only Waiting; the reason follows it.
-export const headWord = (c, why = null) => (c === 'p' && why ? 'Waiting' : cellWord(c));
+// The head word of a cell's hover: a still waiting cell, or a run in the line, that has the engine's reason says only Waiting; the reason follows it.
+export const headWord = (c, why = null) => ((c === 'p' || c === 'n') && why ? 'Waiting' : cellWord(c));
 
 // The letters of a list of tickets, sorted done first (order d r a p q g x n).
 export const segOf = (tickets, ctx = {}) => (tickets ?? []).map(t => cellOf(t, ctx)).sort((a, b) => CELLS.indexOf(a) - CELLS.indexOf(b)).join('');

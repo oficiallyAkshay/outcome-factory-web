@@ -6,6 +6,7 @@ import { whyNot, isCancelled } from './tickets.js';
 import { runEndWord } from './runs.js';
 import { ago, stageWord } from './words.js';
 import { unlink, isWebUrl } from './text.js';
+import { DONE_HEADING_ANY } from './rules.js';
 import { whyOf } from './why.js';
 import { stepName } from './card.js';
 
@@ -112,7 +113,7 @@ const FENCE = String.fromCharCode(96).repeat(3);
 export function briefOf(body) {
   const t = unlink(body).split(FENCE).join('').replace(/\*\*(.+?)\*\*/g, '$1').trim();
   if (!t) return null;
-  const m = /^#*\s*(done when|kept true when)\s*:?\s*$/im.exec(t);
+  const m = DONE_HEADING_ANY.exec(t);
   const head = (m ? t.slice(0, m.index) : t).replace(/^#+\s*/gm, '').trim().slice(0, 4000);
   const done = m ? t.slice(m.index + m[0].length).split('\n').map(l => l.replace(/^\s*(?:[-*]\s*(?:\[[ xX]\]\s*)?|\d+[.)]\s*)/, '').trim()).filter(l => l && !/^#/.test(l)).slice(0, 12) : [];
   return { brief: head, done };

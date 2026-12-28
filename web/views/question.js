@@ -16,12 +16,8 @@ import { voiceToolHtml, recordingHtml, recording } from './voice.js';
 import { button } from '../ui/parts.js';
 import { signInHtml } from './signin.js';
 import { qChatHtml } from './qchat.js';
-import { npmCardOf } from '../model/npm-card.js';
-import { settings } from '../model/owner-settings.js';
-import { cellHtml } from '../ui/cells.js';
-import { card as stCard, settingRow } from '../ui/parts.js';
+import { npmCard, npmBodyHtml, isPhone } from './npm-card.js';
 export { qChatHtml };
-
 // ---- A question as a headline and short detail lines ------------------------------------------------------
 
 export const qHead = t => esc(readQuestion(t).head);
@@ -47,21 +43,7 @@ export const qCommand = (q, text, copied = null) => {
   return `<div class="qcmds">${cs.map(c => `<div class="qcmd"><pre class="qcode"><code>${esc(c)}</code></pre><button type="button" class="qsec qcopy" data-act="gcopy">${copied === c ? 'Copied' : 'Copy'}</button></div>`).join('')}</div>`;
 };
 
-// The npm setup card (model/npm-card.js): the question's own head (title, text, ticket id), the steps as a row list marked with the ticket cell,
-// the commands in the question's fold and command block, and Not now as a settings row. Its buttons live in the answer footer.
-// The card for a question, or null: the setting is off, the question has no npm field, or the page put it away (st.off, st.later).
-export const npmCard = (a, preview = {}) => npmCardOf(a.q, { on: settings()['cards.npm'] === true, phone: isPhone(), st: preview[`npm:${a.t.id}`] });
-const CELL_NAME = { d: 'done', r: 'running', x: 'failed', n: 'not started' };
-function npmBodyHtml(a, c, copied) {
-  const steps = c.steps.length ? `<ul class="qsteps" aria-label="Steps">${c.steps.map(s => `<li class="qstep" data-step="${s.word}">${cellHtml(s.letter, { label: CELL_NAME[s.letter] })}<span>${esc(s.label)}</span><span>${s.word[0].toUpperCase()}${s.word.slice(1)}</span></li>`).join('')}</ul>` : '';
-  const cmds = c.commands.length ? qCommand(a.q, null, copied) : '';
-  const fold = !cmds ? '' : c.commandsOpen ? cmds : `<details class="qd"><summary>Show the commands</summary>${cmds}</details>`;
-  const later = c.later ? stCard('', settingRow('Not now', 'Show this as a plain question, with the commands to copy.', button('sm', `data-act="npmlater" data-id="${esc(a.t.id)}"`, 'Not now'))) : '';
-  return `<p class="qtext">${esc(c.text)}</p><p class="qtext qwhere">${esc(c.where)}</p><div class="qnpm" data-npm="${c.id}">${steps}${c.say ? `<p class="f" role="status">${esc(c.say)}</p>` : ''}${fold}${later}</div>`;
-}
-
 // ---- Needs you --------------------------------------------------------------------------------------------
-
 // Why an answer was not sent: answerFor (model/questions.js) says a code, these are the words.
 export const ANSWER_WORDS = {
   'no-question': 'There is no open question.',
@@ -323,7 +305,6 @@ export const pageBtnHtml = (q, api = '') => pagesOf(q, api).map(p =>
 // The preview button: Start preview; while it starts the same button says so; ready shows Open and Stop; a failed start shows its reason in
 // one line, the output behind a press, and Try again. On a phone whose address is out of reach it says to open it on the Mac.
 // busy: what the page itself is doing (S.preview[id]): { busy: 'starting' | 'stopping', err }.
-export const isPhone = () => !!globalThis.matchMedia?.('(max-width: 700px) and (hover: none)').matches;
 export function previewHtml(a, { preview = {}, phone = isPhone() } = {}) {
   const st = preview[a.t.id] ?? {}, p = previewOf(a.q, { phone, busy: st.busy });
   if (!p) return '';
@@ -340,7 +321,7 @@ export function questionHeadHtml(a, { link = false, long = false, extra = '', co
   const q = a.q, raw = q?.body?.text ?? a.t.title ?? 'This ticket waits, but no question came with it.', id = esc(a.t.id), text = splitCommands(raw, q).plain; // the title keeps the sentence, the commands get blocks
   const idHtml = link ? `<a class="lnk" href="${makeHash({ view: 'ticket', ticket: a.t.id })}">${id}</a>` : `<span>${id}</span>`;
   const longCls = long || readQuestion(text).head.length > 160 ? 'long' : '';
-  if (card) return `<div class="dq"><div class="id">${idHtml}${pageBtnHtml(q, api)}</div><h1 class="">${esc(card.title)}</h1>${npmBodyHtml(a, card, copied)}${extra}</div>`;
+  if (card) return `<div class="dq"><div class="id">${idHtml}${pageBtnHtml(q, api)}</div><h1 class="">${esc(card.title)}</h1>${npmBodyHtml(a, card, qCommand(q, null, copied))}${extra}</div>`;
   return `<div class="dq"><div class="id">${idHtml}${pageBtnHtml(q, api)}</div>${preview ? previewHtml(a, { preview }) : ''}<h1 class="${longCls}">${qHead(text)}</h1>${qLines(text)}${askedHtml(follow)}${qText(q)}${preview ? signInHtml(a, { preview, phone: isPhone() }) : ''}${qCommand(q, raw, copied)}${extra}</div>`;
 }
 // The question's body under its title, above the choices: the engine's detail (what is asked, why, what each answer changes),

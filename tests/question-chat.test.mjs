@@ -105,9 +105,10 @@ test('the button opens a right-anchored pane, Close and Escape shut it, and the 
 
 test('the chat bundle shows the replying, failed (send again) and closed (read only) states', () => {
   const js = readFileSync(new URL('../web/vendor/chat/chat.js', import.meta.url), 'utf8');
-  assert.ok(js.includes('RD??"Reading the outcome"'), 'replying: the reading line, in the question\'s words');
+  // The build shortens the names, so they are read as any name.
+  assert.ok(/[\w$]+\?\?"Reading the outcome"/.test(js), 'replying: the reading line, in the question\'s words');
   assert.ok(js.includes('"The chat could not answer: "') && js.includes('children:"Try again"'), 'failed: the reason and Try again resends');
-  assert.ok(js.includes('RO?(0,Ot.jsx)("p"') && js.includes('This question is closed. Its chat stays here to read.'), 'closed: no prompt, only a note');
+  assert.ok(/[\w$]+\?\(0,[\w$]+\.jsx\)\("p",\{[^{}]*children:[^{}]*"This question is closed\. /.test(js) && js.includes('This question is closed. Its chat stays here to read.'), 'closed: no prompt, only a note');
   const src = readFileSync(new URL('../scripts/chat/island.tsx', import.meta.url), 'utf8');
   assert.match(src, /readOnly \? <p/);
 });

@@ -8,7 +8,6 @@ import { send, TYPES, inApp } from '../core/bridge.js';
 import { NAME_MAX } from '../model/status.js';
 import { ACCENT, accentOk, accentInk, setupAct, setupMsg, typedCount } from '../model/setup.js';
 import { load } from './load.js';
-import { did } from '../core/did.js';
 import { readCells, watchCells } from '../slot-cells.js';
 import { readPush } from './push.js';
 
@@ -93,7 +92,7 @@ register('app', ({ arg }) => {
   if (arg === 'exact') { S.shareOpen = !S.shareOpen; return invalidate(); } // the last share's exact data, shown or hidden
   if (arg === 'copy') return void navigator.clipboard?.writeText(S.app?.lastSent ?? ''); // the saved bytes, not the drawn text
   if (arg.startsWith('set:') && inApp() && S.app) return toggleApp(arg.slice(4)); // a switch of the app's own settings
-  if (arg.startsWith('op:') && inApp()) { send(TYPES.appOp, { op: arg.slice(3) }); if (arg === 'op:checkUpdates') did('update-check'); return; }
+  if (arg.startsWith('op:') && inApp()) { send(TYPES.appOp, { op: arg.slice(3) }); return; }
   return false;
 });
 on('input', e => {

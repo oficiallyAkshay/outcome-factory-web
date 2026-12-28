@@ -5,7 +5,7 @@
 // are the app's own reads (mac/monitor.swift), so they go on. A window only partly covered is not hidden: the app says nothing.
 import { S, asleep, setAsleep } from '../core/store.js';
 import { uploading } from './attach.js';
-import { load, heldGap } from './load.js';
+import { load, heldGap, loadRunning } from './load.js';
 import { authedFetch, base, get } from '../core/api.js';
 
 const RECHECK_MS = 1000; // while hidden and busy: how often the page looks whether the work has ended
@@ -17,8 +17,9 @@ const place = () => JSON.stringify([S.r, S.draft, S.noteOpen]);
 export const reading = m => ({ ok: get.reads === m.reads && place() === m.place, reads: get.reads - m.reads, same: place() === m.place });
 const report = r => { try { Promise.resolve(authedFetch(`${base()}/api/trials/sleep/readings`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(r) })).catch(() => {}); } catch { /* the reading is lost, the window goes on */ } };
 
-// Work that must not stop: a voice note or dictation, an upload, an answer, a note or a new outcome on its way.
-export const busy = () => !!(S.voice || S.dict?.state === 'on' || uploading() || S.sending || S.busy || S.note?.state === 'busy' || S.redo?.state === 'busy');
+// Work that must not stop: a voice note or dictation, an upload, an answer, a note or a new outcome on its way, or a full read still running
+// (it ends by changing the page, so a hide in the middle of it would wake to a different page, place or draft).
+export const busy = () => !!(loadRunning() || S.voice || S.dict?.state === 'on' || uploading() || S.sending || S.busy || S.note?.state === 'busy' || S.redo?.state === 'busy');
 
 export function setHidden(h, { read = load, timers = globalThis } = {}) {
   hidden = !!h;

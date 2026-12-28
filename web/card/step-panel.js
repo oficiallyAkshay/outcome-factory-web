@@ -45,11 +45,11 @@ const timelinePane = (p, icon) => `${timelineHtml(p.timeline, { node: icon ?? st
 
 // The tab the panel shows: the one chosen, when the step has it, else the step's first.
 export const tabOf = (p, tab) => (p.tabs.some(t => t.id === tab) ? tab : p.first);
-// l: a line of the card model. check: its Check now ask (S.pcheck). pick: model/pick.js pickOf, for a step his answer met.
-export function stepPanelHtml(l, { check = null, tab = null, pick = null } = {}) {
+// l: a line of the card model. chat: { open, has } of its chat button (ctl/pchat.js). check: its Check now ask (S.pcheck). pick: model/pick.js pickOf, for a step his answer met.
+export function stepPanelHtml(l, { check = null, tab = null, pick = null, chat = null } = {}) {
   const p = panelModel(l, { check }), at = tabOf(p, tab), icon = p.type === 'plain' ? markHtml(l) : null;
   const pane = at === 'work' ? workPane(p, l) : at === 'proof' ? proofPane(p, pick) : timelinePane(p, icon);
   // Each tab's content has its own key, so a change of tab draws new nodes and a redraw of one tab keeps them.
-  return `${headHtml({ ...p, icon })}${tabsHtml({ tabs: p.tabs, selected: at, canEdit: p.can.edit })}`
+  return `${headHtml({ ...p, icon, chat: p.type === 'plain' ? null : chat })}${tabsHtml({ tabs: p.tabs, selected: at, canEdit: p.can.edit })}`
     + `<span class="lc-pane" id="lc-pane" role="tabpanel" aria-labelledby="lc-tab-${at}"><span class="lx-in" data-key="pane-${at}">${pane}</span></span>${editsHtml(p.edits)}`;
 }

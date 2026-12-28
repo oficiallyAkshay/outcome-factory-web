@@ -1,6 +1,6 @@
 // Questions: the Needs you page (inbox and decision), the choices, the pick of several, the question node's body, the answer footer
 // and the media a question carries. One component each, used by the graph's box and pane and by the full pages.
-import { splitCommands, manyQ, readQuestion, options, answerOptions, tests, attachments, planGroups, kindOf, pagesOf, previewOf, pictureOf, multiState, multiWords, readable, pickedKeys, answeredLabels, picturesOf, ownOpts, followUp, pastRounds } from '../model/questions.js';
+import { splitCommands, manyQ, readQuestion, options, answerOptions, tests, attachments, planGroups, kindOf, pagesOf, previewOf, pictureOf, multiState, multiWords, readable, pickedKeys, answeredLabels, picturesOf, ownOpts, followUp, pastRounds, questionBodies } from '../model/questions.js';
 import { markdown } from '../ui/markdown.js';
 import { makeHash } from '../model/route.js';
 import { bareTitle } from '../model/outcomes.js';
@@ -16,13 +16,11 @@ import { voiceToolHtml, recordingHtml, recording } from './voice.js';
 import { button } from '../ui/parts.js';
 import { signInHtml } from './signin.js';
 import { pageBtnHtml } from './pagebtn.js';
-export { pageBtnHtml };
 import { qChatHtml } from './qchat.js';
 import { pageCardFor, pageRound } from './page-card.js';
 import { npmCard, npmBodyHtml, isPhone } from './npm-card.js';
-export { qChatHtml };
+export { pageBtnHtml, qChatHtml };
 // ---- A question as a headline and short detail lines ------------------------------------------------------
-
 export const qHead = t => esc(readQuestion(t).head);
 export const qBrief = t => {
   const r = readQuestion(t);
@@ -384,8 +382,6 @@ export function answerFooterHtml(a, { pick, draft = '', sent = null, note = fals
     : `<div class="qans${drag}">${body}${micNoteHtml(fid, mic)}${dropHtml(key, attach)}</div>`;
 }
 
-// The ticket's other question bodies, for a plan's earlier versions.
-const questionBodies = (entries = [], q = null) => (entries ?? []).filter(e => e.kind === 'question' && e.round !== q?.round).map(e => e.body ?? {});
 export function askNodeHtml(a, { pick, draft = '', sent = null, note = false, pos = null, api = '', split = 50, copied = null, docs = {}, entries = [], tab = null, attach = {}, mic = null, preview = {}, pcard = null }) {
   const card = npmCard(a, preview);
   const q = a.q, many = manyQ(q), kind = q ? kindOf(q) : 'text';

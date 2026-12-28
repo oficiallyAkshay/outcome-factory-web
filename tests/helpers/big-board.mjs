@@ -2,10 +2,12 @@
 import { readFileSync } from 'node:fs';
 import { makeDom } from './dom.mjs';
 import { snapshotGlobals } from './globals.mjs';
+import { boardRow } from './rows.mjs';
 
 export const OUTCOMES = 80, KIDS = 79; // 80 outcomes of 79 tickets each: 6,400 tickets in all
 const NOW = Date.now(), H = 36e5, STAGES = ['done', 'done', 'done', 'ready', 'running', 'waiting', 'stopped'];
-const tk = (id, extra = {}) => ({ id, title: `Ticket ${id}`, body: '', stage: 'ready', parent: null, blockers: [], rank: 50, updated: NOW - H, job: 'build', repo: 'web', lane: 'main', ...extra });
+// No intent: the budgets of the tests that read this board were set on rows without it (an open intent adds planning work per row).
+const tk = (id, extra = {}) => boardRow(id, { updated: NOW - H, intent: undefined, ...extra });
 
 export function bigBoard() {
   const tickets = [], questions = [];
@@ -36,8 +38,10 @@ export async function bootBig(board = bigBoard(), { frozen = false } = {}) {
   Object.assign(loc, { href: 'http://engine.test/', hash: '', search: '', origin: 'http://engine.test', hostname: 'engine.test' });
   const errors = [], realST = globalThis.setTimeout, realSI = globalThis.setInterval, saved = { error: console.error, warn: console.warn, fetch: globalThis.fetch };
   console.error = (...a) => errors.push(a.join(' ')); console.warn = (...a) => errors.push(a.join(' '));
-  globalThis.setTimeout = (...a) => { const t = realST(...a); t.unref?.(); return t; };
-  globalThis.setInterval = (...a) => { const t = realSI(...a); t.unref?.(); return t; };
+  let stopped = false; // a page timer still armed when the page stops does nothing: its document is gone
+  const quiet = f => (...a) => (stopped ? undefined : f(...a));
+  globalThis.setTimeout = (f, ...a) => { const t = realST(quiet(f), ...a); t.unref?.(); return t; };
+  globalThis.setInterval = (f, ...a) => { const t = realSI(quiet(f), ...a); t.unref?.(); return t; };
   const history = { length: 1, pushState(_s, _t, h) { loc.hash = h; }, replaceState(_s, _t, h) { loc.hash = h; }, back() {} };
   let held = []; // answers held while the engine is frozen: release() sends them
   const fetchFake = async url => {
@@ -59,5 +63,5 @@ export async function bootBig(board = bigBoard(), { frozen = false } = {}) {
     return performance.now() - t0;
   };
   const release = () => { frozen = false; const h = held; held = []; h.forEach(f => f()); };
-  return { dom, go, release, freeze: () => { frozen = true; }, html: () => main().innerHTML, errors, stop() { console.error = saved.error; console.warn = saved.warn; globalThis.setTimeout = realST; globalThis.setInterval = realSI; restore(); restoreGlobals(); } };
+  return { dom, go, release, freeze: () => { frozen = true; }, html: () => main().innerHTML, errors, stop() { stopped = true; console.error = saved.error; console.warn = saved.warn; globalThis.setTimeout = realST; globalThis.setInterval = realSI; restore(); restoreGlobals(); } };
 }

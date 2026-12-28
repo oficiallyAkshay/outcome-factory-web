@@ -24,12 +24,32 @@ export const counts = { builds: 0, graph: 0, asks: 0, derives: 0, orders: 0 }; /
 // The key used to stringify the whole model on every load. Each object is signed once, by identity (a WeakMap), and an array or a map
 // of them joins those signatures, so a read that brought back the same tickets, details and checks signs only what is new. This holds
 // because the page replaces a value when it changes (S.detail[id] = d, S.ci[id] = c) and never edits one in place.
+// A signature is a short fingerprint of the object's content, walked with no text built: the old signature was the whole JSON of the
+// object, so a board of 6,400 tickets with their text built tens of megabytes of strings on every read, and kept them for as long as the list lived.
 const signed = new WeakMap();
+function fingerprint(v) {
+  let a = 0x811c9dc5, b = 0x1b873593;
+  const mix = c => { a = Math.imul(a ^ c, 16777619); b = (Math.imul(b + c, 0x85ebca6b) ^ (b >>> 13)) | 0; };
+  const text = s => { for (let i = 0; i < s.length; i++) mix(s.charCodeAt(i)); };
+  const num = n => { mix(n & 0xffff); mix((n >>> 16) & 0xffff); };
+  const walk = x => {
+    if (x === null || typeof x !== 'object') {
+      if (typeof x === 'string') { mix(115); num(x.length); text(x); } else if (x !== undefined && typeof x !== 'function') { mix(112); text(String(x)); mix(59); }
+      return;
+    }
+    if (Array.isArray(x)) { mix(91); for (const y of x) { if (y === undefined || typeof y === 'function') mix(110); else walk(y); } mix(93); return; }
+    mix(123);
+    for (const k in x) { if (!Object.prototype.hasOwnProperty.call(x, k)) continue; const y = x[k]; if (y === undefined || typeof y === 'function') continue; mix(107); num(k.length); text(k); walk(y); }
+    mix(125);
+  };
+  walk(v);
+  return `#${(a >>> 0).toString(36)}.${(b >>> 0).toString(36)}`;
+}
 function sign(v) {
   if (typeof v === 'string') return v;
   if (v === null || typeof v !== 'object') return JSON.stringify(v) ?? 'u';
   let k = signed.get(v);
-  if (k === undefined) { k = JSON.stringify(v); signed.set(v, k); }
+  if (k === undefined) { k = fingerprint(v); signed.set(v, k); }
   return k;
 }
 // A map the page edits in place (S.detail, S.why, S.ci ...) is signed by its values, never as one cached object.
@@ -55,6 +75,9 @@ function perOutcome(s) {
 // for an answer, a hover or a stream message leaves these three as they were.
 // The map of outcomes and the slot answer are the same object while the outcomes, the lanes and the stats are: the card models are kept by them.
 let outsMemo = { outs: null, map: null };
+// The ticket map is kept while the list of tickets is the same one: a version for an answer, a hover or a stream message leaves the list as it was.
+let byIdMemo = { tv: null, map: null };
+const byIdOf = tv => (byIdMemo.map && byIdMemo.tv === tv ? byIdMemo.map : (byIdMemo = { tv, map: Object.fromEntries((tv ?? []).map(t => [t.id, t])) }).map);
 const outByIdOf = outs => (outsMemo.map && outsMemo.outs === outs ? outsMemo.map : (outsMemo = { outs, map: Object.fromEntries((outs ?? []).map(o => [o.id, o])) }).map);
 // A write to the lanes (a slot count, a pause) makes a new laneCfg, but the cards hold only what these two read from it. The slot answer
 // stays the same function while it gives the same words for every lane, and the run order stays while the lane ids and the catch-all are
@@ -78,16 +101,16 @@ const placeOf = s => {
 export function buildViewModel(s) {
   counts.builds++;
   const now = Date.now();
-  const depsOn = !!(s.deps && s.depsOn);
   const vm = { now, loaded: !!s.tickets, tv: s.tv, outs: s.outs, detail: s.sending ? { ...s.detail, [s.sending.t.id]: s.sending.d } : s.detail, runs: s.runs, ci: s.ci, why: s.why, metrics: s.metrics, lanes: s.lanes ?? [], laneCfg: s.laneCfg, next: s.next,
-    stats: s.stats, config: s.config, meters: s.meters, meterHist: s.meterHist, roles: s.roles, integrations: s.integrations, lessons: s.lessons, qrows: s.qrows, depsOn, ...perOutcome(s),
-    byId: Object.fromEntries((s.tv ?? []).map(t => [t.id, t])), outById: outByIdOf(s.outs),
+    stats: s.stats, config: s.config, meters: s.meters, meterHist: s.meterHist, roles: s.roles, integrations: s.integrations, lessons: s.lessons, qrows: s.qrows, ...perOutcome(s),
     // What the page knows that an outcome does not: the open questions, the answers being read, a paused factory.
     // slotWait: why a ticket marked in progress with no job waits for a slot (model/lanes.js), null when one is free.
     ctx: { asking: s.asking, reading: s.reading, ci: s.ci, paused: !!(s.config?.paused ?? s.stats?.paused), slotWait: slotWaitOf(s.laneCfg, s.stats), get urgent() { return vm.urgent; } },
     avgMs: typicalMs(s.stats?.claim_to_done) ?? s.stats?.claim_to_done?.last5?.avg_ms ?? null, slotsTotal: s.stats?.slots?.total ?? null };
-  vm.sheetCtx = { byId: vm.byId, lanes: vm.lanes, next: s.next, slots: s.stats?.slots ?? null }; // what a ticket's "why" sentence needs
   return lazy(vm, {
+    // The ticket and outcome maps are built when a page reads them (a read of 6,400 tickets made about 2 MB of map for the Home page that never asks).
+    byId: () => byIdOf(s.tv), outById: () => outByIdOf(s.outs),
+    sheetCtx: () => ({ byId: vm.byId, lanes: vm.lanes, next: s.next, slots: s.stats?.slots ?? null }), // what a ticket's "why" sentence needs
     // What changes what you see (SM4): one string over the model, so load() redraws for a check, a "why", a question row, a stat.
     key: () => [s.tv, s.runs, s.lanes, s.laneCfg, s.next, signMap(s.detail), signMap(s.waitWhy), signMap(s.why), signMap(s.ci), signMap(s.metrics), s.stats?.slots, s.stats?.heat ?? null, s.stats?.paused ?? null, s.stats?.machine ?? null, vm.avgMs,
       s.config, s.qrows, s.roles, s.integrations, s.lessons, s.gmsg, s.gundo?.id ?? null, s.live].map(sign).join('|'),
@@ -114,7 +137,7 @@ export function buildViewModel(s) {
     // The all-outcomes graph's data: outcomes as cards, or (with tickets) each outcome as a frame holding its tickets.
     graph: () => {
       counts.graph++;
-      return graphData(s.outs ?? [], { place: vm.place, filter: s.gfilter, hideDone: !!s.hideDone[s.r.ws ?? ''], show: s.gshow, now, nest: s.gnest, odeps: depsOn ? s.deps.outcomes : null, proposed: depsOn ? s.deps.tickets : null, lanes: s.laneCfg, ws: s.r.ws ?? null, ctx: vm.ctx });
+      return graphData(s.outs ?? [], { place: vm.place, filter: s.gfilter, hideDone: !!s.hideDone[s.r.ws ?? ''], show: s.gshow, now, nest: s.gnest, lanes: s.laneCfg, ws: s.r.ws ?? null, ctx: vm.ctx });
     },
     // The Plan tab draws the same graph component, focused on the open outcome.
     planGraph: () => (s.outs && s.r.id ? graphData(s.outs, { focus: s.r.id, now, ctx: vm.ctx }) : null),
@@ -173,8 +196,8 @@ function withPaneAsks(vm) {
 // ---- The memo ---------------------------------------------------------------------------------------------------------
 // The small ui fingerprint: the parts of the page you control that the view model reads. A change here is a new view model
 // even when no invalidate() was said (a test, or a handler that reads before it asks for the draw).
-const uiKey = s => JSON.stringify([s.r, s.gfilter, s.hideDone, s.gshow, s.gnest, s.depsOn, !!s.deps, s.gfind, s.gclosed, s.gshut, s.askOnly, s.askCard, s.gq, s.answered, s.sending?.t.id ?? null, s.reading?.size ?? 0, s.asking?.size ?? null]);
-const inputs = s => [s, s.tv, s.outs, s.runs, s.detail, s.config, s.stats, s.asking, s.laneCfg, s.next, s.deps, s.reading];
+const uiKey = s => JSON.stringify([s.r, s.gfilter, s.hideDone, s.gshow, s.gnest, s.gfind, s.gclosed, s.gshut, s.askOnly, s.askCard, s.gq, s.answered, s.sending?.t.id ?? null, s.reading?.size ?? 0, s.asking?.size ?? null]);
+const inputs = s => [s, s.tv, s.outs, s.runs, s.detail, s.config, s.stats, s.asking, s.laneCfg, s.next, s.reading];
 let memo = null;
 export function viewModel(s = S) {
   const v = version(), ins = inputs(s), uk = uiKey(s);

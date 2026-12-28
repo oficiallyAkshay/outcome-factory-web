@@ -55,6 +55,15 @@ final class Onboarding: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
     NSApp.activate(ignoringOtherApps: true)
   }
 
+  /// The first setup screen showed: `<home>/first-setup-screen.json` says so, once, for the public-app probe (scripts/app-public/setup-probe.mjs).
+  static func noteFirstScreen(_ step: String, home: URL = Consent.home(), now: Date = Date()) {
+    let f = home.appendingPathComponent("first-setup-screen.json")
+    guard !FileManager.default.fileExists(atPath: f.path) else { return }
+    try? FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+    let body: [String: Any] = ["step": step, "at": ISO8601DateFormatter().string(from: now), "version": Updater.current]
+    if let d = try? JSONSerialization.data(withJSONObject: body) { try? d.write(to: f, options: .atomic) }
+  }
+
   func close() { window?.close(); stepWait?.cancel() }
 
   /// A step left open, with the guide on screen, past the onboarding threshold is reported once, by its step.
@@ -72,7 +81,7 @@ final class Onboarding: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
 
   // Links on the page open in the browser.
   func webView(_ w: WKWebView, decidePolicyFor a: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-    if let u = a.request.url, a.navigationType == .linkActivated, u.scheme != "of-guide" { NSWorkspace.shared.open(u); decisionHandler(.cancel); return }
+    if let u = a.request.url, a.navigationType == .linkActivated, u.scheme != "of-guide" { if u.scheme == "https" || u.scheme == "http" { NSWorkspace.shared.open(u) }; decisionHandler(.cancel); return }
     decisionHandler(.allow)
   }
 
@@ -302,6 +311,7 @@ final class Onboarding: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
         let step = (a["props"] as? [String: Any])?["step"] as? String ?? ""
         if step == "connect" && !Self.dryRun { Settings.d.set(true, forKey: GuideStart.reachedKey) } // Set up pressed: no film on the next open
         stepOpened(step)
+        if step == "welcome" || step == "connect" { Self.noteFirstScreen(step) }
       }
       return [:]
     case "optins":

@@ -11,7 +11,7 @@ swiftc -O -o build/icon mark.swift icon/main.swift -framework Cocoa
 build/icon build/AppIcon.iconset
 iconutil -c icns -o "$APP/Contents/Resources/AppIcon.icns" build/AppIcon.iconset
 
-SRC="main.swift mark.swift core.swift notice.swift faults.swift page.swift monitor.swift statusitem.swift notify.swift updater.swift update.swift settings.swift runtime.swift pagestore.swift onboarding.swift permissions.swift importsetup.swift dictate.swift whisper.swift"
+SRC="main.swift mark.swift core.swift notice.swift faults.swift page.swift monitor.swift statusitem.swift notify.swift updater.swift update.swift settings.swift cleandata.swift runtime.swift pagestore.swift onboarding.swift permissions.swift importsetup.swift dictate.swift whisper.swift"
 FW="-framework Cocoa -framework WebKit -framework UserNotifications -framework ServiceManagement -framework AVFoundation -framework Speech"
 ARCHS="$(uname -m)"
 [ "${UNIVERSAL:-0}" != 1 ] || ARCHS="arm64 x86_64" # both Apple silicon and Intel, for the download
@@ -26,7 +26,8 @@ for A in $ARCHS; do
 done
 # shellcheck disable=SC2046 # one word for each file name, none holds a space
 lipo -create -output "$APP/Contents/MacOS/OutcomeFactory" $(for A in $ARCHS; do echo "build/OutcomeFactory-$A"; done)
-# The Whisper helper (Voice settings), a Swift package on WhisperKit pinned in whisper/Package.resolved, beside the app's binary.
+# The Whisper helper (Voice settings), a Swift package on WhisperKit pinned in whisper/Package.resolved.json, beside the app's binary.
+cp whisper/Package.resolved.json whisper/Package.resolved # SwiftPM reads the pins under this name; git ignores the copy
 for A in $ARCHS; do
   swift build -c release --package-path whisper --triple "$A-apple-macosx13.0" --product of-whisper
   cp "$(swift build -c release --package-path whisper --triple "$A-apple-macosx13.0" --show-bin-path)/of-whisper" "build/of-whisper-$A"
@@ -122,6 +123,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </dict></plist>
 PLIST
 codesign --force --options runtime --sign - "$APP/Contents/MacOS/of-whisper" # the Whisper helper: no microphone of its own, the app feeds it
-codesign --force --deep --options runtime --entitlements app.entitlements --sign - "$APP" # the hardened runtime opens the microphone only with this
+cp app-entitlements.txt build/app.entitlements # codesign reads the file under this name; the text copy is what git keeps
+codesign --force --deep --options runtime --entitlements build/app.entitlements --sign - "$APP" # the hardened runtime opens the microphone only with this
 codesign --verify --strict --verbose=1 "$APP"
 echo "built $APP"

@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { clickable, compare, plantsCaught, same, stable, record, findChrome, openChrome, STATE, ASSETS, agreed, FAIL, SIZES, SCREENS } from '../scripts/front-end-check.mjs';
+import { PART_APPS, PART_CLASSES, partCopies, plants, plantsCounted, parts, readApp, clickable, compare, plantsCaught, same, needsFetch, stable, record, findChrome, openChrome, STATE, ASSETS, agreed, FAIL, SIZES, SCREENS, inShard, joinShards } from '../scripts/front-end-check.mjs';
 
 const model = () => ({ sizes: {
   desktop: { home: { controls: [{ k: 'button|go|Go#0', x: 10, y: 10, w: 80, h: 30 }, { k: 'a||Docs#0', x: 100, y: 10, w: 50, h: 30 }], actions: { 'key ?': { changed: true }, 'key Escape': { changed: false }, 'click button|go|Go#0': { changed: true } } } },
@@ -134,11 +134,38 @@ test('the recorded page has its clock stopped and its animations off', { skip: !
 
 test('two recordings of the real page in Chrome read the same, and a planted bad case is counted in the real model', { skip: !findChrome() && 'no Chrome here', timeout: 240000 }, async () => {
   const opts = { sizes: { desktop: SIZES.desktop }, screens: { home: SCREENS.home, outcome: SCREENS.outcome }, keys: ['?'], clicks: 2 };
-  const a = await record(opts), b = await record(opts);
+  const [a, b] = await Promise.all([record(opts), record(opts)]); // side by side: each in its own Chrome
   const cells = Object.values(a.sizes.desktop);
   assert.ok(cells.every(c => c.controls.length > 3), 'the page draws its controls');
   assert.equal(compare(a, b).count, 0, compare(a, b).first.join('; '));
   assert.ok(plantsCaught(a), 'a moved and a dead button are counted in the real model');
+});
+
+test('the shards hold every cell once and join into the model of one recording', () => {
+  const cells = Object.keys(SIZES).flatMap(size => Object.keys(SCREENS).map(screen => [size, screen]));
+  const part = i => ({ sizes: Object.fromEntries(Object.keys(SIZES).map(size => [size, Object.fromEntries(Object.keys(SCREENS).filter(screen => inShard(size, screen, [i, 8])).map(screen => [screen, `${size}/${screen}`]))])) });
+  const parts8 = [1, 2, 3, 4, 5, 6, 7, 8].map(part);
+  for (const [size, screen] of cells) assert.equal(parts8.filter(p => p.sizes[size][screen]).length, 1, `${size}/${screen}`);
+  assert.deepEqual(Object.values(joinShards(parts8).sizes).flatMap(Object.values), cells.map(c => c.join('/')));
+  assert.throws(() => joinShards(parts8.slice(1)), /no shard recorded/);
+});
+
+// A shard records a screen with other screens before it than a single recording does, so nothing an earlier screen leaves may show.
+test('a screen reads the same whatever was recorded before it', { skip: !findChrome() && 'no Chrome here', timeout: 240000 }, async () => {
+  const root = mkdtempSync(join(tmpdir(), 'fec-root-')) + '/';
+  // The page shows one more button for each thing left behind: storage by any earlier load, a cookie by an earlier screen.
+  writeFileSync(join(root, 'index.html'), `<!doctype html><body><div id="main"></div><script>
+    const left = { local: localStorage.getItem('k'), session: sessionStorage.getItem('k'), cookie: document.cookie && document.cookie !== 'k=' + location.hash.slice(2) };
+    localStorage.setItem('k', '1'); sessionStorage.setItem('k', '1'); if (!document.cookie) document.cookie = 'k=' + location.hash.slice(2); // the first screen's cookie stays
+    document.getElementById('main').innerHTML = '<button data-act="go">Go</button>' + Object.keys(left).filter(n => left[n]).map(n => '<button>' + n + '</button>').join('');
+  </script>`);
+  try {
+    const opts = { root, sizes: { desktop: SIZES.desktop }, keys: ['?'], clicks: 1 };
+    const after = await record({ ...opts, screens: { first: '#/a', second: '#/b' } });
+    const alone = await record({ ...opts, screens: { first: '#/a', second: '#/b' }, shard: [2, 2] });
+    assert.deepEqual(after.sizes.desktop.second, alone.sizes.desktop.second);
+    for (const cell of Object.values(after.sizes.desktop)) assert.deepEqual(cell.controls.map(c => c.k), ['button|go|Go#0']);
+  } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
 test('a recording waits for the page fonts and pictures before it measures any control', async () => {
@@ -175,4 +202,52 @@ test('a click is judged against the page read right before it, so a late redraw 
   const src = readFileSync(new URL('../scripts/front-end-check.mjs', import.meta.url), 'utf8');
   assert.match(src, /const was = await act\(\); if \(was !== false/);
   assert.match(src, /const was = await settled\(b\.evalIn\);\s*await clickAt\(b\.s, now\.cx, now\.cy\);\s*return was;/);
+});
+
+// ---- the parts check: one copy of each button, card, row, dialog and badge in each app ----
+const files = app => [{ path: app.home, text: 'export const button = () => `<button class="btn">`;' }, { path: `${app.dir}/a.js`, text: 'import x from "./parts.js";' }, { path: `${app.dir}/b.js`, text: '' }, { path: `${app.dir}/c.js`, text: '' }, { path: `${app.dir}/s.css`, text: '.keep { color: red }' }];
+
+test('parts: the page and the Mac app hold no second copy of any part', () => {
+  assert.equal(run('parts').trim(), '0');
+  for (const app of Object.values(PART_APPS)) assert.equal(partCopies(readApp(app), app).count, 0, app.dir);
+});
+
+test('parts: a planted restyled copy of each of the five parts, in each app, markup and style, is counted', () => {
+  assert.deepEqual(Object.keys(PART_CLASSES), ['button', 'badge', 'dialog', 'row', 'card']);
+  for (const app of Object.values(PART_APPS)) {
+    assert.equal(plants(app).length, 10);
+    for (const p of plants(app)) assert.equal(partCopies([...files(app), p], app).count, 1, `${app.dir} ${p.path}`);
+    assert.ok(plantsCounted(files(app), app));
+  }
+});
+
+test('parts: the part\'s own file and its variants are not copies; a second drawing is', () => {
+  const app = PART_APPS.page;
+  const css = (path, text) => ({ path, text });
+  assert.equal(partCopies([...files(app), css('web/home.css', '.btn.lg { height: 40px } .garr .tbtn { gap: 2px }')], app).count, 0);
+  assert.equal(partCopies([...files(app), css('web/home.css', '.btn { height: 40px }')], app).count, 1);
+  assert.equal(partCopies([...files(app), css('web/app.css', '.btn { height: 40px } .btn:hover { x: 1 }')], app).count, 0, 'the part\'s own style file');
+  assert.equal(partCopies([...files(app), { path: 'web/views/x.js', text: 'const a = `<div class="st-card"><div class="st-row">`;' }], app).count, 2);
+  const mac = PART_APPS.mac;
+  assert.equal(partCopies([...files(mac), css('mac/onboarding/onboarding.css', '.btn { height: 40px }')], mac).count, 1);
+  assert.equal(partCopies([...files(mac), css('mac/onboarding/appui.css', '.appui.appui .btn { height: 40px }')], mac).count, 0);
+});
+
+test('parts: prints 999, never 0, when an app cannot be read or a planted copy is not counted', () => {
+  const read = app => files(app);
+  assert.equal(parts(read), 0);
+  assert.equal(parts(() => []), FAIL);
+  assert.equal(parts(() => { throw new Error('unreadable'); }), FAIL);
+  assert.equal(parts(read, { count: () => ({ count: 0, first: [] }) }), FAIL, 'a counter that misses the planted copies');
+  assert.equal(parts(app => files(app).filter(f => f.path !== app.home)), FAIL, 'no parts file');
+});
+
+test('same fetches first when the saved result is missing, unreadable or over an hour old', () => {
+  const d = mkdtempSync(join(tmpdir(), 'fe-fetch-')), f = join(d, 'r.json'), now = Date.now();
+  try {
+    assert.equal(needsFetch(f, now), true, 'missing');
+    writeFileSync(f, 'not json'); assert.equal(needsFetch(f, now), true, 'unreadable');
+    writeFileSync(f, JSON.stringify({ at: now - 36e5 - 1000 })); assert.equal(needsFetch(f, now), true, 'old');
+    writeFileSync(f, JSON.stringify({ at: now - 60e3 })); assert.equal(needsFetch(f, now), false, 'fresh');
+  } finally { rmSync(d, { recursive: true, force: true }); }
 });

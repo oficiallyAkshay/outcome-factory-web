@@ -4,9 +4,10 @@ import assert from 'node:assert/strict';
 import { homePlan } from '../web/model/home-plan.js';
 import { homeHtml } from '../web/views/home.js';
 import { demoData } from '../web/model/home-data.js';
+import { ticketRow } from './helpers/rows.mjs';
 
 const now = Date.UTC(2026, 11, 22, 15, 0);
-const T = (id, lane, o = {}) => ({ id, lane, job: 'build', intent: 'open', stage: 'ready', rank: 0, blockers: [], ...o });
+const T = (id, lane, o = {}) => ticketRow(id, undefined, 'ready', { lane, job: 'build', rank: 0, blockers: [], ...o });
 const lanes = [{ id: 'a', slots: 1, off: false }, { id: 'b', slots: 1, off: false }];
 const O = (id, lane, o = {}) => T(id, lane, { job: 'outcome', title: `Parent: ${id}`, lines: [{ text: 'l', state: 'open' }], ...o });
 const rows = extra => [O('P', 'a'), T('p1', 'a', { parent: 'P' }), O('H1', 'b', { blockers: ['P'] }), T('h1', 'b', { parent: 'H1' }), T('w1', 'b'), T('w2', 'b'), ...extra];

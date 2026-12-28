@@ -6,8 +6,9 @@ import { outcomes } from '../web/model/outcomes.js';
 import { cardModel } from '../web/model/card.js';
 import { noCtx } from '../web/model/cells.js';
 import { cardHtml } from '../web/card/view.js';
+import { ticketRow } from './helpers/rows.mjs';
 
-const T = (id, parent, stage, extra = {}) => ({ id, parent, stage, title: id, body: '', updated: 1, lane: 'main', ...extra });
+const T = (id, parent, stage, extra = {}) => ticketRow(id, parent, stage, { lane: 'main', ...extra });
 const ts = [T('A', null, 'ready', { body: 'Done when\n- one\n' }), T('A-1', 'A', 'ready', { line: 1, blockers: ['B-1'], title: 'Needs the other' }),
   T('A-2', 'A', 'ready', { line: 1, blockers: ['A-1'] }),
   T('B', null, 'ready', { body: 'Done when\n- two\n' }), T('B-1', 'B', 'ready', { line: 1, title: 'Other stream ticket' })];

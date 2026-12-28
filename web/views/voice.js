@@ -4,6 +4,7 @@
 // { key, state: 'rec' | 'writing', at, levels }. play: what plays now, { id, t, dur, on }.
 import { esc } from '../ui/html.js';
 import { barsOf, clock, LIVE_BARS, NOTE_BARS } from '../model/voice.js';
+import { button } from '../ui/parts.js';
 
 // Thin 1.6 strokes, after Lucide (ISC), as in the study.
 const P = {
@@ -26,7 +27,7 @@ export function recordingHtml(key, rec, now) {
   const secs = (now - rec.at) / 1000;
   return `<div class="vrec" role="status"><button type="button" class="attb on" data-act="voice:${esc(key)}" aria-label="Stop recording" title="Stop recording">${icon('stop')}</button>
     <span class="vgrow"><i class="vdot" aria-hidden="true"></i><span class="vtime">${clock(secs)}</span>${bars(barsOf(rec.levels, LIVE_BARS))}<span class="vh">Recording a voice note</span></span>
-    <button type="button" class="btn sm" data-act="voicecancel:${esc(key)}">Cancel</button></div>`;
+    ${button('sm', `data-act="voicecancel:${esc(key)}"`, `Cancel`)}</div>`;
 }
 export const recording = (key, rec) => rec?.key === key && rec.state === 'rec';
 

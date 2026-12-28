@@ -8,6 +8,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { makeDom } from './helpers/dom.mjs';
+import { ticketRow } from './helpers/rows.mjs';
 
 const dom = makeDom('<div id="root"></div>');
 dom.install();
@@ -23,7 +24,7 @@ const { chart, values, answer, selected } = await import('./helpers/panel.mjs');
 const LIVE = JSON.parse(readFileSync(new URL('./fixtures/proof-check-live.json', import.meta.url), 'utf8'));
 const settle = async () => { for (let i = 0; i < 20; i++) await new Promise(r => setTimeout(r, 0)); };
 const BODY = '## Done when\n- Checkout opens in under 2 seconds [checkout]\n- The status page answers [status]\n- The cart loads [cart]\n- Refunds take one step [refunds]\n';
-const outcome = lines => ({ id: 'G', parent: null, stage: 'ready', title: 'Checkout is fast', updated: 1, body: BODY, lines });
+const outcome = lines => ticketRow('G', null, 'ready', { title: 'Checkout is fast', body: BODY, lines });
 const kids = [
   { id: 'G-1', parent: 'G', stage: 'done', title: 'Cache the cart call', updated: 1, line: 1 },
   { id: 'G-2', parent: 'G', stage: 'ready', title: 'One-step refund', updated: 1, line: 4 },

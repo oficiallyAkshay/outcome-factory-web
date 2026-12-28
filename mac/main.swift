@@ -71,14 +71,23 @@ final class Engine {
   }
 
   func probe(_ done: @escaping (Bool) -> Void) { probe(port: Settings.port, done) }
+  /// The route only the engine answers, never a read the front process answers: a hung engine behind a front process that still
+  /// answers fails it, so it is restarted. An older engine answers it 404 or 405, and is judged by the read it always had.
+  static let selfRoute = "api/engine/alive"
+  static func judge(selfCode: Int?) -> Bool? { // nil: ask the older read
+    switch selfCode { case 200?: return true; case 404?, 405?: return nil; default: return false }
+  }
   func probe(port: Int, _ done: @escaping (Bool) -> Void) {
-    var req = URLRequest(url: URL(string: "http://127.0.0.1:\(port)/api/lanes")!, timeoutInterval: 2)
-    req.cachePolicy = .reloadIgnoringLocalCacheData
-    req.engineAuth()
-    URLSession.shared.dataTask(with: req) { _, res, _ in
-      let ok = (res as? HTTPURLResponse)?.statusCode == 200
-      DispatchQueue.main.async { done(ok) }
-    }.resume()
+    func ask(_ path: String, _ next: @escaping (Int?) -> Void) {
+      var req = URLRequest(url: URL(string: "http://127.0.0.1:\(port)/\(path)")!, timeoutInterval: 2)
+      req.cachePolicy = .reloadIgnoringLocalCacheData
+      req.engineAuth()
+      URLSession.shared.dataTask(with: req) { _, res, _ in next((res as? HTTPURLResponse)?.statusCode) }.resume()
+    }
+    ask(Self.selfRoute) { selfCode in
+      if let verdict = Self.judge(selfCode: selfCode) { return DispatchQueue.main.async { done(verdict) } }
+      ask("api/lanes") { code in DispatchQueue.main.async { done(code == 200) } }
+    }
   }
 
   var running: Bool { process?.isRunning == true }
@@ -304,7 +313,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     Settings.register()
     Usage.syncConsent() // the consent file the engine reads: usage sharing on or off, and the one install id
     Usage.track("app_opened")
-    AppFaults.sent = { [weak self] in self?.js("window.of?.faultSent()") } // a walkthrough step waits for Send report
     AppFaults.start() // the last launch's crash, if any, then the watchdog
     NSApp.appearance = NSAppearance(named: .darkAqua)
 
@@ -372,6 +380,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     monitor.watch()
     if Onboarding.dryRun && ProcessInfo.processInfo.arguments.contains("--replay") { settings.onReplay?() } // debug: Settings › Replay the introduction
     else if !Settings.onboarded || ProcessInfo.processInfo.arguments.contains("--onboarding") { onboarding.open() }
+    if CleanData.active { CleanData.report(shown: onboarding.window?.isVisible ?? false) }
     updater.willRelaunch = { [weak self] in self?.engine.leaveRunning = true }
     updater.pageChanged = { [weak self] in
       guard let self else { return }
@@ -518,7 +527,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 
   // Links that leave the engine open in the browser.
   func webView(_ w: WKWebView, decidePolicyFor a: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-    if let u = a.request.url, a.navigationType == .linkActivated, u.scheme != AppPage.scheme { NSWorkspace.shared.open(u); decisionHandler(.cancel); return }
+    if let u = a.request.url, a.navigationType == .linkActivated, u.scheme != AppPage.scheme { if u.scheme == "https" || u.scheme == "http" { NSWorkspace.shared.open(u) }; decisionHandler(.cancel); return }
     decisionHandler(.allow)
   }
 
@@ -532,6 +541,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 
   /// Saves a text file the page holds into Downloads and shows it in Finder. No panel: a sheet over this window left the
   /// whole screen grey with nothing to press.
+  // A sign-in link: https only, opened by the Chrome app itself (the owner's normal profile), so the default browser does not matter.
+  func openInChrome(_ s: String) {
+    guard let u = URL(string: s), u.scheme == "https" else { return }
+    if let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.google.Chrome") {
+      NSWorkspace.shared.open([u], withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
+    } else { NSWorkspace.shared.open(u) }
+  }
   func saveFile(_ name: String, _ text: String) {
     do {
       let dir = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0]
@@ -596,6 +612,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     if body["type"] as? String == "dictate", let on = body["on"] as? Bool { voice.set(false, keep: false); dictation.set(on); return }
     if body["type"] as? String == "voice", let on = body["on"] as? Bool { if on { dictation.set(false) }; voice.set(on, keep: body["keep"] as? Bool ?? true); return }
     if body["type"] as? String == "save", let name = body["name"] as? String, let text = body["text"] as? String { saveFile(name, text); return }
+    if body["type"] as? String == "chrome", let s = body["url"] as? String { openInChrome(s); return }
     if body["type"] as? String == "grab", let key = body["key"] as? String { grabRegion(key); return }
     if body["type"] as? String == "down", let op = body["op"] as? String { downAction(op); return }
     guard body["type"] as? String == "bar" else { return }
@@ -890,6 +907,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
   func applicationWillTerminate(_ n: Notification) { engine.stop(); whisper.cancel() }
 }
 
+CleanData.enter() // --clean-data: the home is moved before anything reads it
 if CommandLine.arguments.contains("--self-test") { exit(Update.selfTest()) }
 if CommandLine.arguments.contains("--print-faults") { exit(AppFaults.printLastCrash()) }
 AppFaults.install() // the crash handler, before anything else runs

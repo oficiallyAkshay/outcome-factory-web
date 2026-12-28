@@ -23,7 +23,7 @@ test('each local and remote cell is free or holds a run, with its ticket, the st
   assert.deepEqual(rows.groups.map(g => g.meter), ['', '']);
   assert.deepEqual(rows.groups[0].cells, [{ label: 'Local 1', state: 'busy', mark: 'r', line: 'A-1 Fix the login · step build · 12 min' }, { label: 'Local 2', state: 'free', line: 'Free' }]);
   assert.deepEqual(rows.groups[1].cells[0], { label: 'Remote 1', state: 'busy', mark: 'r', line: 'B-2 · between steps · 1 h 35 min' });
-  assert.equal(rows.groups[1].cells[1].line, 'C-3 Add a file named proof/batch-3.txt that holds o… · step make · 0 min', 'a long title is cut, and the step is the last part of its id');
+  assert.equal(rows.groups[1].cells[1].line, 'C-3 Add a file named proof/batch-3.txt that holds o… · step make · 0 s', 'a long title is cut, and the step is the last part of its id');
 });
 
 test('while the other machine takes no job, its free cells are held and its busy cells stay busy', () => {
@@ -45,7 +45,7 @@ test('the Railway cells that are up or starting are a third group; with none, or
   const base = { local: [null], remote: [null] };
   const rows = cellRows({ ...base, burstCells: [{ cell: 'c1', state: 'up', run: { run: 'D#1', ticket: 'D-4', title: 'Add a page', step: 'build/make', since: NOW } }, { cell: 'c2', state: 'up', run: null }, { cell: 'c3', state: 'starting', run: null }] }, NOW);
   assert.deepEqual(rows.groups.map(g => [g.id, g.name, g.used, g.total]), [['local', 'Local', 0, 1], ['remote', 'Remote', 0, 1], ['burst', 'Railway', 1, 3]]);
-  assert.deepEqual(rows.groups[2].cells, [{ label: 'Railway 1', state: 'busy', mark: 'r', line: 'D-4 Add a page · step make · 0 min' }, { label: 'Railway 2', state: 'free', line: 'Free' }, { label: 'Railway 3', state: 'starting', line: 'Starting' }]);
+  assert.deepEqual(rows.groups[2].cells, [{ label: 'Railway 1', state: 'busy', mark: 'r', line: 'D-4 Add a page · step make · 0 s' }, { label: 'Railway 2', state: 'free', line: 'Free' }, { label: 'Railway 3', state: 'starting', line: 'Starting' }]);
   assert.equal(cellRows({ ...base, burstCells: [] }, NOW).groups.length, 2);
   assert.equal(cellRows(base, NOW).groups.length, 2);
 });
@@ -113,4 +113,42 @@ test("the header's slot figure is the sum of the Local, Remote and Railway figur
   assert.match(streamSlots(cfg, 'a', { slots: { used: 6, total: 3, burst: 4 } }).note, /other streams use 3 of 7/);
   assert.match(slotWait(cfg, 'x', { slots: { used: 7, total: 3, burst: 4 } }), /All 7 of the factory/);
   assert.equal(summary([], [], { slots: { used: 1, total: 3 } }, NOW).total, 3, 'no burst: the total alone');
+});
+
+test('with the page hidden the cell strip reads nothing, and it reads again when the page shows', async () => {
+  const { startCells } = await import('../web/slot-cells.js');
+  const urls = [], realFetch = globalThis.fetch;
+  globalThis.fetch = async u => { urls.push(String(u)); return { ok: true, status: 200, json: async () => null, text: async () => 'null', headers: { get: () => null } }; };
+  let state = 'hidden', wake = null;
+  const doc = { get visibilityState() { return state; }, addEventListener: (_, f) => { wake = f; } };
+  const host = { ownerDocument: doc };
+  let timer;
+  try {
+    timer = startCells(host, 5);
+    await new Promise(r => setTimeout(r, 60));
+    assert.equal(urls.length, 0, 'hidden: no read of the cells or the meters');
+    state = 'visible'; wake();
+    await new Promise(r => setTimeout(r, 30));
+    assert.ok(urls.length >= 2, 'visible: both routes are read');
+  } finally { clearInterval(timer); globalThis.fetch = realFetch; }
+});
+
+test("a free slot shows the engine's sentence, a waiting ticket is listed with its sentence and opens its page; an engine with no lists draws as before", () => {
+  const dom = makeDom('<span id="cells"></span>'), undo = dom.install();
+  try {
+    const host = dom.document.getElementById('cells');
+    const base = { local: [{ ticket: 'A-1', step: 'build' }, null], remote: [null] };
+    const rows = cellRows({ ...base, free: [{ kind: 'local', code: 'idle', why: 'No ready ticket fits this slot' }, { kind: 'remote', code: 'hot', why: 'The other machine is hot' }],
+      waiting: [{ ticket: 'W-7', title: 'Add a page', code: 'pr', why: 'Waits its turn to open a pull request' }] }, NOW);
+    assert.deepEqual(rows.groups.map(g => g.cells.map(c => c.line).slice(-1)[0]), ['No ready ticket fits this slot', 'The other machine is hot']);
+    drawCells(host, rows);
+    const text = host.textContent;
+    assert.match(text, /No ready ticket fits this slot/); assert.match(text, /The other machine is hot/);
+    assert.match(text, /W-7/); assert.match(text, /Waits its turn to open a pull request/);
+    assert.equal(host.querySelector('a.tb-cells-w').getAttribute('href'), '#/ticket/W-7');
+    drawCells(host, cellRows(base, NOW));
+    assert.equal(host.querySelector('a.tb-cells-w'), null, 'no lists: no waiting section');
+    assert.deepEqual(cellRows(base, NOW).groups[0].cells.map(c => c.line).slice(-1), ['Free']);
+    assert.equal(cellRows({ ...base, free: [], waiting: [] }, NOW).waiting, undefined, 'empty lists show nothing extra');
+  } finally { undo(); }
 });

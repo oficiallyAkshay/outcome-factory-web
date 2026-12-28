@@ -5,7 +5,8 @@ import { rounds, fileKind, answeredLabels } from './questions.js';
 import { whyNot, isCancelled } from './tickets.js';
 import { runEndWord } from './runs.js';
 import { ago, stageWord } from './words.js';
-import { unlink } from './text.js';
+import { unlink, isWebUrl } from './text.js';
+import { DONE_HEADING_ANY } from './rules.js';
 import { whyOf } from './why.js';
 import { stepName } from './card.js';
 
@@ -75,7 +76,7 @@ export function paneModel(d, { ctx = {}, ci = null, now = Date.now(), api = '', 
     const ran = newestEnded(d.runs);
     sentence = res ?? (pr?.state === 'merged' ? (pr.title ? `Merged as pull request #${pr.pr}: ${first(pr.title, 140).replace(/[.!?]+$/, '')}.` : `Merged as pull request #${pr.pr}. The record holds no written result.`)
       : ran ? `The last run ended: ${runEndWord(ran).toLowerCase()}, ${ago(now - ran.ended).toLowerCase()}. The record holds no written result.` : 'The record holds no result for this ticket.');
-    const href = pics[0]?.href ?? pr?.url ?? null;
+    const href = pics[0]?.href ?? (isWebUrl(pr?.url) ? pr.url : null);
     if (href) action = { kind: 'open', label: pics[0] ? 'Open the result' : 'Open the pull request', href };
   } else if (state === 'running') {
     const step = nowStep?.label || stepName(nowStep?.step) || live?.label || stepName(live?.step), lane = live?.lane ? ` in ${live.lane}` : '';
@@ -112,7 +113,7 @@ const FENCE = String.fromCharCode(96).repeat(3);
 export function briefOf(body) {
   const t = unlink(body).split(FENCE).join('').replace(/\*\*(.+?)\*\*/g, '$1').trim();
   if (!t) return null;
-  const m = /^#*\s*(done when|kept true when)\s*:?\s*$/im.exec(t);
+  const m = DONE_HEADING_ANY.exec(t);
   const head = (m ? t.slice(0, m.index) : t).replace(/^#+\s*/gm, '').trim().slice(0, 4000);
   const done = m ? t.slice(m.index + m[0].length).split('\n').map(l => l.replace(/^\s*(?:[-*]\s*(?:\[[ xX]\]\s*)?|\d+[.)]\s*)/, '').trim()).filter(l => l && !/^#/.test(l)).slice(0, 12) : [];
   return { brief: head, done };

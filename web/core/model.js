@@ -7,19 +7,18 @@ import { streamOf, viewOf, looseOf, nodeScope } from '../model/stream-layout.js'
 import { S, touch } from './store.js';
 import { splitWaits, openQuestion } from '../model/questions.js';
 import { outcomes } from '../model/outcomes.js';
+import { stickHolders } from '../model/cells.js';
 import { makeHash } from '../model/route.js';
 import { factoryName } from '../model/status.js';
 import { ACCENT, accentOk } from '../model/setup.js';
 import { lessonOrder } from '../model/lessons.js';
 import { TICKET_GROUPS, railGroups } from '../model/lists.js';
 
+const logoMem = new Map(); // what logo each running cell shows since when (model/cells.js stickHolders)
 // ---- Derived once per load --------------------------------------------------------------------------------------
-// Proposed waits: a local file (local/deps.json, never committed, never sent to the tracker) that adds waits
-// between tickets and between outcomes, to preview ordering by a graph instead of by columns.
-export const withDeps = (ts, s = S) => (s.deps && s.depsOn ? ts.map(t => (s.deps.tickets?.[t.id]?.length ? { ...t, blockers: [...new Set([...(t.blockers ?? []), ...s.deps.tickets[t.id]])] } : t)) : ts);
 export function derive(s = S) {
   counts.derives++;
-  s.tv = s.tickets ? splitWaits(withDeps(s.tickets.filter(t => t.stage !== 'cancelled'), s), s.detail, s.asking) : null;
+  s.tv = s.tickets ? splitWaits(stickHolders(s.tickets.filter(t => t.stage !== 'cancelled'), logoMem, Date.now()), s.detail, s.asking) : null;
   s.outs = s.tv ? outcomes(s.tv, { now: Date.now(), avgMs: (s.stats?.claim_to_done?.last5?.ms?.length ?? 5) >= 3 ? s.stats?.claim_to_done?.last5?.avg_ms ?? null : null, slots: s.stats?.slots?.total ?? 1, runs: s.runs, cancelled: new Set(s.tickets.filter(t => t.stage === 'cancelled').map(t => t.id)) }) : null;
   touch(); // the model changed: the view model is built again
 }
@@ -30,7 +29,7 @@ export const savedName = () => kept(KEYS.name) ?? '';
 // The stored spots and frames of a graph level: the engine's for a work stream it keeps (ctl/layout.js), else this browser's.
 export function savedLayout(scope, s = S) {
   const ws = streamOf(scope), l = ws ? s.layouts[ws] : null;
-  if (!l) return { ws: null, saved: readLayout(local(), scope), frames: [], notes: {}, noteSizes: {} };
+  if (!l) return { ws: null, saved: readLayout(local(), scope), frames: [], notes: {}, noteSizes: {}, streamNotes: [] };
   const v = viewOf(l);
   return { ws, ...v, saved: { ...readLayout(local(), nodeScope(scope)), ...v.saved } };
 }

@@ -2,7 +2,7 @@
 // No module state. What the page knows and the outcome does not (the open questions, the answers being read, a paused factory)
 // comes in as `ctx` = { asking: Set|null, reading: Map, paused: bool }, the same shape model/cells.js cellOf takes.
 import { FILED_SHOW_MS } from '../core/timing.js';
-import { cellOf, cellWord, noCtx, forYou, onMerge, STAGE_WORD } from './cells.js';
+import { cellOf, holderOf, cellWord, noCtx, forYou, onMerge, STAGE_WORD } from './cells.js';
 import { cap } from './words.js';
 import { plain, bareTitle, namedTickets, proofNow } from './outcomes.js';
 import { deepKids, outcomesBelow } from './tree.js';
@@ -148,12 +148,13 @@ export function cardModel(o, outById = {}, { place = {}, depth = 0, ctx = noCtx(
   const running = all.filter(k => k.stage === 'running' && isLive(k.id)).length;
   // Work with CI or GitHub (a merge or a check) keeps the card open like a run does.
   const ci = [...all, ...headsBelow(o, outById)].some(k => merges(k, ctx));
-  // Waits for proof: every ticket is done and a Done-when line is not met yet. Its lines show without a click, like CI work.
-  const proof = !(o.reached && !o.ongoing) && all.length > 0 && all.every(k => k.stage === 'done') && (o.lines ?? []).some(l => !l.met);
   // The line under the title: how many lines wait for proof, how many of them are not met, and the soonest next
   // check. null when no line needs proof or every proof line is met.
   const pw = (o.lines ?? []).filter(l => l.proof && l.proof !== 'met'), checks = pw.map(l => l.check).filter(Number.isFinite);
   const proofWait = pw.length && !(o.reached && !o.ongoing) ? { n: pw.length, of: o.lines.length, bad: pw.filter(l => l.proof === 'not met').length, next: checks.length ? Math.min(...checks) : null } : null;
+  // Waits for proof: a line's proof is not met yet, whatever its tickets do, or every ticket is done and a Done-when line is not met.
+  // Its lines show without a click, like CI work.
+  const proof = !!proofWait || (!(o.reached && !o.ongoing) && all.length > 0 && all.every(k => k.stage === 'done') && (o.lines ?? []).some(l => !l.met));
   // The review runs on the head once its tickets settle: its step names what it does now.
   const inReviewBelow = inReview(o, outById);
   // The badge says the review's live line itself, never a count "in review"; one below this outcome says its own line.
@@ -195,7 +196,7 @@ export function cardModel(o, outById = {}, { place = {}, depth = 0, ctx = noCtx(
     const waits = c === 'n' ? waitsOf(k) : [], open = waits[0]?.id ?? null;
     // A ticket marked in progress with no job: why no slot is free for it (ctx.slotWait, from the factory's and its card's stream's slots), else null.
     const wait = c === 'p' ? ctx.slotWait?.(head.lane ?? k.lane ?? null) ?? null : null;
-    return { id: k.id, wait, why: k.stage === 'held' ? k.why ?? null : null, fy: c === 'd' ? null : forYou(k, ctx), asked: c === 'd' && !!forYou(k, ctx), title: cap(plain(k.title ?? k.id)), c, place: c === 'n' ? place[k.id] ?? null : null, now: steps[0] ?? null, steps, act: c === 'r' ? plainAct(k.now?.act) : null,
+    return { id: k.id, holder: holderOf(k, c), wait, why: k.stage === 'held' ? k.why ?? null : null, fy: c === 'd' ? null : forYou(k, ctx), asked: c === 'd' && !!forYou(k, ctx), title: cap(plain(k.title ?? k.id)), c, place: c === 'n' ? place[k.id] ?? null : null, now: steps[0] ?? null, steps, act: c === 'r' ? plainAct(k.now?.act) : null,
       since: c === 'r' ? began.get(k.id) ?? k.updated ?? null : c === 'a' ? ctx.reading.get(k.id)?.at ?? null : c === 'q' || c === 'g' || c === 'x' || (c === 'p' && k.stage === 'held') ? k.updated ?? null : null, at: c === 'd' ? k.updated ?? null : null, after: open, waits };
   };
   // A child row's one word, for a child whose tickets are all idle (to do or done) or that has none: its cells alone do not say where it

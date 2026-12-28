@@ -5,6 +5,7 @@
 // Slot hours a finished ticket took: the time its agent steps ran, all its runs added, each step cut at 2 h so a step that only
 // waited does not count as work. Measured on a live board over 7 days.
 import { lineProof } from './proof-time.js';
+import { duration } from './words.js';
 export const HOURS = { build: 0.34, review: 0.23 };
 const WORK = new Set(Object.keys(HOURS));
 
@@ -46,13 +47,12 @@ export function turnWait(t, clock) {
   const long = typeof w.problem === 'boolean' ? w.problem : (length ?? from) > LONG_WAIT;
   return { at, from, length, cause, long };
 }
-const span = h => { const m = Math.round(h * 60); return m >= 120 ? `${Math.round(m / 60)} h` : `${m} min`; };
 // What the card says of a wait for a turn: a short wait in its own words, a long one as a problem with its cause.
 export function turnWords(t, clock) {
   if (!t?.wait) return null; // no wait: the clock is not read
   const w = turnWait(t, clock ?? Date.now());
   if (!w) return null;
-  const hhmm = new Date(w.at).toISOString().slice(11, 16), len = w.length != null ? ` (${span(w.length)} wait)` : '';
+  const hhmm = new Date(w.at).toISOString().slice(11, 16), len = w.length != null ? ` (${duration(w.length * 36e5, 'hours')} wait)` : '';
   return w.long ? `waits too long for its turn, until ${hhmm} UTC${len}${w.cause ? `: ${w.cause}` : ''}` : `waits for its turn at ${hhmm} UTC${len}`;
 }
 export function holdNow(t, clock, turn) {

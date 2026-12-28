@@ -1,0 +1,23 @@
+name: codeql
+# A warning scan: it never holds a merge, and is not a required check.
+on:
+  pull_request:
+  schedule:
+    - cron: "17 4 * * 1"
+permissions: { contents: read }
+# A newer push to a pull request cancels its older scan; a run on main or by schedule is never cancelled.
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  codeql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    continue-on-error: true
+    permissions: { contents: read, security-events: write }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: github/codeql-action/init@48ab28a6f5dbc2a99bf1e0131198dd8f1df78169 # v3.28.0
+        with: { languages: javascript-typescript }
+      - uses: github/codeql-action/analyze@48ab28a6f5dbc2a99bf1e0131198dd8f1df78169 # v3.28.0

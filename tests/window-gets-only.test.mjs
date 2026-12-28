@@ -185,3 +185,19 @@ test('a short row of the full read is compared on the fields it carries', () => 
   assert.deepEqual(differing([full], [{ ...short, stage: 'cancelled' }]), [kid.id]);
   assert.deepEqual(differing([full], []), [kid.id]);
 });
+
+test('a stream switch that empties the held board while a rebuild waits leaves the cards drawn and throws nothing', async () => {
+  setAsleep(false);
+  env();
+  await load();
+  const before = S.tickets.length;
+  assert.ok(before > 0);
+  for (let i = 1; i <= 8; i++) applyHeld({ ...kid, title: `moved ${i}`, updated: kid.updated + i }); // a burst: the rows after the first few wait for a rebuild timer
+  heldGap(); // the stream is switched: the held board is not whole until the next full read
+  const errors = [];
+  const onErr = e => errors.push(e);
+  process.on('uncaughtException', onErr);
+  try { await new Promise(r => setTimeout(r, 2000)); } finally { process.off('uncaughtException', onErr); }
+  assert.deepEqual(errors.map(e => e.message), []);
+  assert.equal(S.tickets.length, before, 'the graph keeps its cards');
+});

@@ -1,17 +1,18 @@
 // The plan page's markup: pure functions from data to HTML. The clock comes in as options.now. The data functions are in ./plan-model.js.
-import { dur, plural, clock, weekdayDay, DAY } from '../model/words.js';
+import { duration, plural, clock, weekdayDay, DAY } from '../model/words.js';
 import { makeHash } from '../model/route.js';
-import { cellOf, STAGE_WORD } from '../model/cells.js';
+import { cellOf, holderOf, STAGE_WORD } from '../model/cells.js';
 import { rel } from '../ui/time.js';
 import { esc } from '../ui/html.js';
 import { cellHtml } from '../ui/cells.js';
 import { swimlanes, forecast } from '../model/plan.js';
 import { arrangeHtml } from './graph-chrome.js';
+import { button } from '../ui/parts.js';
 
 
 // The rail's square cells (.c in app.css): done filled, running outlined with one travelling light, needs you ember, failed red,
 // not started an empty well. A ticket the tracker marks in progress with no engine run is the outline without the light.
-export const ticketCell = (t, live = new Set()) => cellHtml(cellOf(t ?? {}, { live }));
+export const ticketCell = (t, live = new Set()) => { const c = cellOf(t ?? {}, { live }); return cellHtml(c, { holder: holderOf(t, c) }); };
 
 // ---- Drawing ---------------------------------------------------------------------------------------------
 
@@ -51,7 +52,7 @@ function graphHtml(o, lay, ctx) {
   const node = n => {
     const t = n.t, w = word(t, ctx), after = (t.blockers ?? []).join(' ');
     const full = `${t.title ?? t.id} (${t.id})${w ? `: ${w}` : ''}`;
-    return `<a class="pl-n s-${esc(t.stage)}" data-id="${esc(t.id)}" data-after="${esc(after)}" href="${makeHash({ view: 'outcomes', id: o.id, tab: 'tickets', ticket: t.id })}" style="left:${n.x}px;top:${n.y}px;width:${n.w}px;height:${n.h}px" title="${esc(full)}">${ticketCell(t, ctx.live)}<span class="pl-t">${esc(t.title ?? t.id)}</span><span class="pl-m"><span class="id">${esc(t.id)}</span>${w ? `<span class="pl-w">${esc(w)}${t.stage === 'running' && w === 'Running' ? ` ${rel(runStart(t, ctx.runs), 'dur')}` : ''}</span>` : ''}</span></a>`;
+    return `<a class="pl-n s-${esc(t.stage)}" data-id="${esc(t.id)}" data-after="${esc(after)}" href="${makeHash({ view: 'outcomes', id: o.id, tab: 'tickets', ticket: t.id })}" style="left:${n.x}px;top:${n.y}px;width:${n.w}px;height:${n.h}px" title="${esc(full)}">${ticketCell(t, ctx.live)}<span class="pl-t">${esc(t.title ?? t.id)}</span><span class="pl-m"><span class="id">${esc(t.id)}</span>${w ? `<span class="pl-w">${esc(w)}${t.stage === 'running' && w === 'Running' ? ` ${rel(runStart(t, ctx.runs), 'duration')}` : ''}</span>` : ''}</span></a>`;
   };
   const stub = s => {
     if (s.id === '__more') return `<div class="pl-n pl-x" data-id="__more" style="left:${s.x}px;top:${s.y}px;width:${s.w}px;height:${s.h}px"><span class="pl-t">${plural(s.more, 'more ticket')} outside this outcome</span></div>`;
@@ -102,7 +103,7 @@ function forecastHtml(o, f) {
   const step = span <= 3 * 3600e3 ? 1800e3 : span <= 12 * 3600e3 ? 3600e3 : span <= 48 * 3600e3 ? 4 * 3600e3 : 864e5;
   const ticks = []; for (let t = Math.ceil(f.from / step) * step; t < f.to; t += step) ticks.push(t);
   const asks = f.rows.filter(r => r.kind === 'ask' || r.kind === 'will-ask').length, held = f.rows.filter(r => r.kind === 'after-you').length;
-  const head = f.finish ? `Done about <b>${rel(f.finish - f.from, 'eta')}</b>${f.finish - f.from > 864e5 ? ` <span>(${esc(dur(f.finish - f.from))})</span>` : ''}` : `<b>${plural(asks, 'answer')}</b> from you ${asks === 1 ? 'decides' : 'decide'} when this ends${held ? ` <span>· ${plural(held, 'ticket')} wait behind ${asks === 1 ? 'it' : 'them'}</span>` : ''}`;
+  const head = f.finish ? `Done about <b>${rel(f.finish - f.from, 'eta')}</b>${f.finish - f.from > 864e5 ? ` <span>(${esc(duration(f.finish - f.from))})</span>` : ''}` : `<b>${plural(asks, 'answer')}</b> from you ${asks === 1 ? 'decides' : 'decide'} when this ends${held ? ` <span>· ${plural(held, 'ticket')} wait behind ${asks === 1 ? 'it' : 'them'}</span>` : ''}`;
   const bar = r => {
     if (r.kind === 'ask') return `<span class="fc-m ask" style="left:0" title="Waits for you now"><b>Needs you now</b></span>`;
     if (r.kind === 'will-ask') return `<span class="fc-m will" style="left:${at(r.a)}" title="Comes to you about ${esc(clock(r.a))}"><b>Comes to you ${esc(clock(r.a))}</b></span>`;
@@ -125,7 +126,7 @@ export function planTabHtml(o, { runs = [], now, avg, slots = 2, sheet = '', arr
   const f = forecast(kids, { now, avg, slots, live, runs });
   return `<div class="body pl">
     <section class="pl-g${sheet ? ' with' : ''}"><div class="gbody"><div class="gcanvas plan" id="graph-canvas" data-own aria-label="Tickets of this outcome by what waits on what"></div>
-      <div class="gfloat gcam"><button type="button" class="btn sm ghost" data-act="gfit">Fit <kbd>0</kbd></button>${arrange ? `<span class="garr">${arrangeHtml(arrange)}</span>` : ''}</div></div>${sheet}</section>
+      <div class="gfloat gcam">${button('sm ghost', `data-act="gfit"`, `Fit <kbd>0</kbd>`)}${arrange ? `<span class="garr">${arrangeHtml(arrange)}</span>` : ''}</div></div>${sheet}</section>
     <section class="sec"><div class="lab">When the rest happens <span>forecast from the last 5 tickets' pace</span></div>${forecastHtml(o, f)}</section></div>`;
 }
 

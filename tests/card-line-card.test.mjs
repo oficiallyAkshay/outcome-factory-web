@@ -12,9 +12,9 @@ import { stepPanelHtml } from '../web/card/step-panel.js';
 import { chartHtml } from '../web/card/proof-chart.js';
 import { cardModel } from './helpers/ctx.mjs';
 import { tabs, selected, answer, chart, values, notes, count, mark, text } from './helpers/panel.mjs';
+import { ticketRow as T } from './helpers/rows.mjs';
 
 const LIVE = JSON.parse(readFileSync(new URL('./fixtures/typed-proof-live.json', import.meta.url), 'utf8'));
-const T = (id, parent, stage, extra = {}) => ({ id, parent, stage, title: id, body: '', updated: 1, ...extra });
 const d = n => Date.UTC(2026, 11, n, 14, 0), NOW = d(19) + 3_600_000; // 9:00 AM Eastern on Dec n
 const TEXT = 'Checkout opens in under 2 seconds';
 // A line record as GET /api/tickets/:id sends it: the engine's line, its lock, its next check and its typedProof.
@@ -186,12 +186,10 @@ test('keyboard focus on a line opens its card beside the outcome card, Esc close
   Object.assign(globalThis, { innerWidth: 1280, innerHeight: 800 });
   const { dispatcher } = await import('../web/core/dispatch.js');
   const { attachCards } = await import('../web/card/hover.js');
-  const { hear } = await import('../web/core/did.js');
   dispatcher.install(dom.document);
   const { m } = card(rec(LIVE.waiting));
   attachCards(() => ({ get: id => (id === 'P' ? m : undefined) }));
   dom.document.getElementById('root').innerHTML = cardHtml(m);
-  const heard = []; const stop = hear(n => heard.push(n));
   const rows = [...dom.document.querySelectorAll('.oc-row[data-line]')];
   assert.equal(rows.length, 2, 'each line takes focus');
   assert.ok(rows.every(r => r.getAttribute('tabindex') === '0'));
@@ -202,13 +200,11 @@ test('keyboard focus on a line opens its card beside the outcome card, Esc close
   assert.ok(tip(), 'focus opens the line card');
   assert.match(tip().innerHTML, /<b>Checkout opens in under 2 seconds<\/b>[\s\S]*<b>Work<\/b>[\s\S]*<b>Proof<\/b>[\s\S]*<b>Timeline<\/b>[\s\S]*data-pc/);
   assert.equal(tip().getAttribute('role'), 'tooltip');
-  assert.deepEqual(heard, ['line-card'], 'a proof line\'s card tells a waiting walkthrough step');
   ev(proofRow, 'keydown', { key: 'Escape' });
   assert.equal(tip(), null, 'Esc closes it');
   const plain = rows.find(r => r !== proofRow);
   ev(plain, 'focusin');
   assert.match(tip().innerHTML, /Needs no proof: met when its tickets merge\./, 'the card of the focused line');
-  assert.deepEqual(heard, ['line-card'], 'a line with no proof does not count');
   ev(plain, 'focusout', { relatedTarget: null });
   assert.equal(tip(), null, 'focus leaving the line closes it');
   // The panel's controls by keyboard (design review of Check now): Tab from a proof line goes into its panel (the tab, then Edit);
@@ -293,7 +289,6 @@ test('keyboard focus on a line opens its card beside the outcome card, Esc close
   dom.setHover(null); ticker.run(); over(proofRow); over(root); await wait(450);
   assert.equal(tip(), null, 'a line the pointer left before the rest opens nothing');
   Object.assign(globalThis, { innerWidth: 1280, innerHeight: 800 }); oc.getBoundingClientRect = wide;
-  stop();
 });
 
 test('after a source change no check-in of the earlier source is drawn, and a manual one of the present source is', () => {
@@ -319,4 +314,11 @@ test('every fact shows once: the goal, the window, how often, the next check, th
   assert.doesNotMatch(proof, /lc-dl|lc-tks/);
   for (const id of ['AST-2', 'AST-3']) { once(work, new RegExp(`<span class="lc-id">${id}</span>`), `${id} on Work`); assert.doesNotMatch(proof, new RegExp(`lc-id">${id}`), `${id} not on Proof`); }
   assert.doesNotMatch(work, /lc-say|data-pc|pcheck/, 'Work holds no proof');
+});
+
+test('the step panel head shows the line number above the title', () => {
+  const c = card({ text: TEXT, state: 'open' });
+  const { h } = c.line(2);
+  assert.match(h, /<span class="lc-n">Proof 2<\/span><b>Checkout opens/);
+  assert.match(c.line(1).h, /<span class="lc-n">Proof 1<\/span>/);
 });

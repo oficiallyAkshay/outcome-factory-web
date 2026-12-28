@@ -58,6 +58,21 @@ function finishedKept(outs, now) {
   return { waited, recentlyDone: o => o.reached && (waited(o) || (now && now - (o.updated ?? 0) < 7 * DAY)) };
 }
 
+// The first `max` picture addresses in the text of the tickets. A card shows three, so the text of the tickets after the third picture is never
+// read: with 6,400 tickets of many kilobytes each, scanning and listing every picture of every ticket for each rebuild was memory the window held onto.
+const PIC = /!\[[^\]]*\]\(<?([^)\s>]+)>?\)/g;
+export function firstPics(kids, max = 3) {
+  const out = [];
+  for (const k of kids) {
+    const body = k.body;
+    if (typeof body !== 'string' || !body.includes('![')) continue;
+    PIC.lastIndex = 0;
+    for (let m; out.length < max && (m = PIC.exec(body));) out.push(m[1]);
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
 export function graphData(outs = [], { filter = 'open', hideDone = false, show = null, focus = null, now = 0, nest = false, odeps = null, proposed = null, lanes = null, ws = null, place = {}, ctx = undefined } = {}) {
   const isProp = (a, b) => !!proposed?.[b]?.includes(a); // a wait from the local proposal, not the tracker
   const outById = Object.fromEntries(outs.map(x => [x.id, x]));
@@ -74,7 +89,7 @@ export function graphData(outs = [], { filter = 'open', hideDone = false, show =
     const running = new Set(outs.flatMap(x => (x.live ?? []).map(l => l.t.id))), cx = { ...(ctx ?? noCtx()), live: running };
     const named = (b, via) => { const t = lookup(b); return { id: b, title: t ? cap(plain(t.title ?? b)) : null, stage: t ? cellOf(t, cx) : null, ...(via ? { via } : {}) }; };
     const holds = k => (k.stage === 'ready' || k.stage === 'new') && !live.has(k.id) ? openWaits(k, lookup, named) : [];
-    const nodes = o.kids.map(k => ({ id: k.id, kind: 'ticket', key: k.id, outcome: o.id, fy: forYou(k, ctx), title: plain(k.title ?? k.id), stage: live.has(k.id) ? 'live' : k.stage, why: k.stage === 'held' ? k.why ?? null : null, reading: k.stage === 'waiting' && !!cx.reading?.has(k.id), col: stageCol(k), repo: k.repo ?? null, lane: k.lane ?? null, job: k.job ?? null, roles: k.roles ?? null,
+    const nodes = o.kids.map(k => ({ id: k.id, kind: 'ticket', key: k.id, outcome: o.id, fy: forYou(k, ctx), title: plain(k.title ?? k.id), stage: live.has(k.id) ? 'live' : k.stage, why: k.stage === 'held' ? k.why ?? null : null, now: k.now ?? null, reading: k.stage === 'waiting' && !!cx.reading?.has(k.id), col: stageCol(k), repo: k.repo ?? null, lane: k.lane ?? null, job: k.job ?? null, roles: k.roles ?? null,
       face: ticketFace(k, { byId, run: live.get(k.id), now }), holds: holds(k) }));
     const have = new Set(nodes.map(n => n.id)), links = [];
     for (const k of o.kids) for (const b of k.blockers ?? []) {
@@ -113,7 +128,7 @@ export function graphData(outs = [], { filter = 'open', hideDone = false, show =
     lines: o.lines.slice(0, 3).map(l => { const ts = namedTickets(l.text, o, outById); return { text: l.label ?? lineShown(plain(l.text)), met: l.met, cnt: ts ? { d: ts.filter(k => k.stage === 'done').length, n: ts.length } : null }; }), more: Math.max(0, o.lines.length - 3), allMet: o.lines.length > 0 && o.lines.every(l => l.met), live: o.live.map(l => ({ id: l.t.id, title: plain(l.t.title ?? l.t.id), mins: l.run?.started && now ? Math.max(0, Math.round((now - l.run.started) / 60000)) : null })),
     left: o.lines.filter(l => !l.met).map(l => l.label ?? lineShown(plain(l.text))), met: o.met, nl: o.lines.length, seg: o.seg, askId: o.asks[0]?.id ?? null, repo: o.head.repo ?? o.kids.find(k => k.repo)?.repo ?? null,
     lane: o.head.lane ?? null, order: o.head.order ?? null, team: o.head.team ?? null,
-    pics: o.kids.flatMap(k => [...String(k.body ?? '').matchAll(/!\[[^\]]*\]\(<?([^)\s>]+)>?\)/g)].map(x => x[1])).slice(0, 3), card: cardOf(o, outs, outById, place, ctx) }));
+    pics: firstPics(o.kids), card: cardOf(o, outs, outById, place, ctx) }));
   // Columns by what waits on what (an outcome sits right of the one it waits on); within a column, the ones that need you first.
   const rank = { waiting: 0, running: 1, open: 2, done: 3 };
   nodes.sort((a, b) => rank[a.stage] - rank[b.stage] || b.n - a.n);

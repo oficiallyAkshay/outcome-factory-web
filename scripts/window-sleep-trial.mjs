@@ -2,7 +2,7 @@
 // makes no read of the board, that the return shows the board as it is now (a row changed while it slept), and that the page, its
 // draft and its open box are as they were. The result is { checks, mismatches, first, memory }, the shape the guard keeps.
 //
-//   node scripts/window-sleep-trial.mjs [--cycles N] [--record]     exit 0 the same, 1 a difference
+//   node scripts/window-sleep-trial.mjs [--cycles N] [--record|--switch]     exit 0 the same, 1 a difference
 import { S, asleep } from '../web/core/store.js';
 import { load } from '../web/ctl/load.js';
 import { freshen } from '../web/ctl/fresh.js';
@@ -25,7 +25,7 @@ export async function sleepTrial({ cycles = 20 } = {}) {
     tickets[1] = T('P-1', 'P', 'ready', { title: `changed ${i}`, updated: 1 + i }); // the board moves while the window sleeps
     env.calls.length = 0;
     await load(); await freshen(['P-1'], { force: true });
-    check(asleep() && env.calls.length === 0, 'the hidden window read the board', i);
+    check(asleep() && env.sent('GET', /./).length === 0, 'the hidden window read the board', i);
     await setHidden(false); env.frame();
     check(!asleep() && env.sent('GET', /^tickets\?/).length === 1, 'the return did not read the board once', i);
     check(S.tickets?.find(t => t.id === 'P-1')?.title === `changed ${i}`, 'the return did not show the current board', i);
@@ -39,6 +39,6 @@ if (isMain(import.meta.url)) {
   const a = process.argv.slice(2), n = a.includes('--cycles') ? Number(a[a.indexOf('--cycles') + 1]) : 20;
   const r = await sleepTrial({ cycles: n });
   console.log(JSON.stringify(r));
-  if (a.includes('--record')) { const { windowGuard } = await import('./window-guard.mjs'); console.log(`sleeps record: ${windowGuard().record('sleeps', r).result}`); }
+  if (a.includes('--record') || a.includes('--switch')) { const g = (await import('./window-guard.mjs')).windowGuard(); console.log(`sleeps record: ${(a.includes('--switch') ? g.recordAndSwitch('sleeps', r) : g.record('sleeps', r)).result}`); }
   process.exit(r.mismatches ? 1 : 0);
 }

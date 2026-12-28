@@ -13,7 +13,6 @@ import { load } from './load.js';
 import { installNative } from './setup.js';
 import { installUpdateBridge } from './update.js';
 import { tour } from './tour.js';
-import { did } from '../core/did.js';
 import { installDictate } from './dictate.js';
 import { installVoice } from './voice.js';
 import { installWhisper } from './whisper.js';
@@ -32,7 +31,6 @@ export function installWindow() {
     filter: () => (S.r.view === 'outcomes' && S.r.id ? go({ tab: 'tickets' }) : go({ view: 'needs', ticket: null })),
     help: () => toggleHelp(true),
     tour: n => tour(n), // the tour, on the demo engine; from a real page it reloads on ?demo&tour=<n>
-    faultSent: () => did('fault-sent'), // the app's fault report ask was answered with Send report
     grabbed: m => grabbed(m), // the screen region the app grabbed for a box's + menu: { key, name, type, data }, or { key } on Esc
     testGrab: m => testGrab(m), // test mode only (app launched with OF_TEST_GRAB): a fixed region of the page, sent to the ticket at once
     testVoice: m => testVoice(m), // test mode only (app launched with OF_VOICE_TEST_AUDIO and OF_VOICE_TEST_TICKET): the sound file, sent as a voice note at once

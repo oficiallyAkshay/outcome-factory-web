@@ -8,6 +8,7 @@
     "app:op": { "fields": ["op"], "about": "run one of the app's own actions" },
     "save": { "fields": ["name", "text"], "about": "save a file the page holds (a question's report); the app writes it into Downloads and shows it in Finder. Sent only when window.ofSaves is true" },
     "dictate": { "fields": ["on"], "about": "start (on: true) or stop (on: false) dictation into the field whose mic was clicked; the app turns speech into text on this Mac and answers through window.ofDictate. Sent only when window.ofDictates is true" },
+    "chrome": { "fields": ["url"], "about": "open an https address in the owner's own Google Chrome (his normal profile), also when another browser is the default; the app opens it with the Chrome app by its bundle name and falls back to the default browser when Chrome is not installed" },
     "voice": { "fields": ["on", "keep"], "about": "start (on: true) or stop (on: false) a voice note for the box whose wave tool was clicked; keep: false drops it (Cancel). The app records m4a, writes its transcript with the speech engine of dictation, and answers through window.ofVoice. Sent only when window.ofVoiceNotes is true" },
     "grab": { "fields": ["key"], "about": "grab a screen region with the system's crosshair (screencapture -i) for the answer or goal box named by key; the app answers through window.of.grabbed. Sent only when window.ofGrabs is true" }
   },
@@ -25,7 +26,6 @@
       "filter": [],
       "help": [],
       "tour": [],
-      "faultSent": [],
       "grabbed": [],
       "testGrab": [],
       "testVoice": [],

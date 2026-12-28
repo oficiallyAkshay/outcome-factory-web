@@ -9,6 +9,7 @@ import { demoData } from '../web/model/home-data.js';
 import { graphData } from '../web/model/graph-data.js';
 import { graphHtml } from '../web/views/graph-chrome.js';
 import { normalizeLanes } from '../web/model/lanes.js';
+import { ticketRow } from './helpers/rows.mjs';
 
 // The shape GET /api/lanes answers (field names as the engine sends them; made-up stream names).
 const lanes = normalizeLanes({ key: 'repo', total: 6, cap: 6, lanes: [
@@ -16,7 +17,7 @@ const lanes = normalizeLanes({ key: 'repo', total: 6, cap: 6, lanes: [
   { id: 'beta', values: ['beta-repo'], slots: 2, used: 0, mode: 'off' },
   { id: 'gamma', values: ['gamma-repo'], slots: 0, used: 0, mode: 'off' },
 ] }).cfg;
-const T = (id, o = {}) => ({ id, title: id, body: '', stage: 'ready', updated: 1, ...o });
+const T = (id, o = {}) => ticketRow(id, undefined, 'ready', o);
 const DW = 'Done when\n- a\n';
 const tickets = [
   // alpha: a compound outcome (P holds the child outcome C), and an outcome whose tickets are all done but whose line is not met.

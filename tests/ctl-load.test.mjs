@@ -185,13 +185,24 @@ test('an open outcome\'s done-when values are read again after a minute, not on 
 
 test('two full reads within a minute make one ci request per ticket, and one after a minute', async () => {
   const env = makeEnv(engineRoutes({ tickets, details, extra: { 'GET tickets/P-1/ci': { pr: 7 } } }));
-  env.setRoute({ view: 'outcomes', id: 'P' }, '#/outcomes/P');
+  env.setRoute({ view: 'graph' }, '#/graph');
   await load(); await load();
   const asked = () => env.calls.filter(c => /^tickets\/P-1\/ci/.test(c.path)).length;
   assert.equal(asked(), 1);
   S.ciAt['P-1'] = Date.now() - 61000;
   await load();
   assert.equal(asked(), 2);
+});
+
+test('Home reads no checks; the open ticket does', async () => {
+  const env = makeEnv(engineRoutes({ tickets, details, extra: { 'GET tickets/P-1/ci': { pr: 7 } } }));
+  env.setRoute({ view: 'home' }, '#/');
+  await load(); await load();
+  const asked = () => env.calls.filter(c => /\/ci$/.test(c.path)).length;
+  assert.equal(asked(), 0);
+  env.setRoute({ view: 'ticket', ticket: 'P-1' }, '#/ticket/P-1');
+  await load();
+  assert.equal(asked(), 1);
 });
 
 test('a step event on the stream says why a run waits, and the ticket\'s old why is dropped', () => {
@@ -305,4 +316,12 @@ test('only the read of the runs fails: the running review stays on the outcome, 
   await load();
   assert.equal(S.runsOld, null);
   assert.equal(S.runs.length, 0);
+});
+
+test('the page makes no request for the local deps file', async () => {
+  const seen = [], real = globalThis.fetch;
+  globalThis.fetch = u => { seen.push(String(u)); return Promise.resolve({ ok: false }); };
+  try { await import('../web/ctl/load.js'); } finally { globalThis.fetch = real; }
+  const src = (await import('node:fs')).readFileSync(new URL('../web/ctl/load.js', import.meta.url), 'utf8');
+  assert.ok(!/deps\.json/.test(src) && !seen.length);
 });

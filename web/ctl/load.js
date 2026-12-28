@@ -1,26 +1,26 @@
 // Reading the engine: the full read (load), the per-ticket reads (details, checks, why), the live stream's wiring and the
 // saved snapshot. The only place that reads the engine for the page, and it changes S and asks for a redraw; it never draws.
 import { get, optional, allTickets, noteEngine, base, streamUrl, dataGen } from '../core/api.js';
-import { S, invalidate, asleep, pressed } from '../core/store.js';
+import { S, invalidate, asleep, pressed, touch } from '../core/store.js';
 import { derive } from '../core/model.js';
 import { send as toApp, TYPES } from '../core/bridge.js';
 import { createLive } from '../core/live.js';
 import { settleRoute } from '../core/router.js';
-import { KEYS, kept, set as keep } from '../core/persist.js';
-import { START_TIMEOUT_MS, RUNNING_DRAW_MS, METRICS_TTL_MS, METERS_MS, METERS_LATE_MS } from '../core/timing.js';
-import { history, machineNames } from '../model/meters.js';
+import { KEYS, kept, set as keep, remove as unkeep } from '../core/persist.js';
+import { START_TIMEOUT_MS, RUNNING_DRAW_MS, METRICS_TTL_MS } from '../core/timing.js';
+import { slimDetail } from './slim.js';
 import { asCancelled, withLineReads } from '../model/tickets.js';
 import { finished } from '../model/report.js';
 import { splitWaits, withOpenQuestions, openQuestion } from '../model/questions.js';
-import { snapPack, snapUnpack } from '../model/status.js';
+import { snapPack, snapUnpack, snapFits, snapSmall, madeUp } from '../model/status.js';
 import { normalizeLanes, inOrder } from '../model/lanes.js';
 import { lanesDirty } from '../model/setup.js';
 import { viewModel } from '../core/vm.js';
 import { deepKids } from '../model/tree.js';
 import { holdEdits } from '../model/graph-edit.js';
-import { layoutChanged } from './layout.js';
+import { layoutChanged } from './layout.js'; import { notePressRoute } from './pagepress.js';
 import { canHold, heldBoard } from '../model/held.js';
-import { homeChanged } from './home.js';
+import { homeChanged } from './home.js'; import { caughtUp } from '../core/away.js';
 import { turnWords } from '../model/home-plan.js';
 
 const enc = encodeURIComponent;
@@ -41,11 +41,24 @@ export function setLive(state) {
 }
 
 // ---- The saved snapshot -----------------------------------------------------------------------------------------------
-// The last answer is kept in this browser, so a paused engine still shows every outcome and ticket.
-const saveSnap = () => { keep(KEYS.snapshot, snapPack({ tickets: S.tickets, lanes: S.lanesRaw, next: S.next, runs: S.runs, stats: S.stats }, S.lastOk)); };
+// The last answer is kept in this browser, so a paused engine still shows every outcome. Written at most once each SNAP_EVERY_MS, never once per read.
+const SNAP_EVERY_MS = 30_000; let snapAt = 0, snapTimer = null;
+const writeSnap = () => {
+  snapTimer = null; snapAt = performance.now();
+  const board = { tickets: S.tickets, lanes: S.lanesRaw, next: S.next, runs: S.runs, stats: S.stats };
+  // Past the store's size the board keeps only its open work, so a restart draws the last real graph at once; the full read fills in history.
+  const small = snapFits(board) ? board : { ...board, tickets: snapSmall(S.tickets) };
+  if (snapFits(small)) keep(KEYS.snapshot, snapPack(small, S.lastOk)); else unkeep(KEYS.snapshot);
+};
+const saveSnap = () => {
+  const wait = snapAt + SNAP_EVERY_MS - performance.now();
+  if (snapAt === 0 || wait <= 0) { clearTimeout(snapTimer); writeSnap(); return; }
+  if (!snapTimer) { snapTimer = setTimeout(writeSnap, wait); snapTimer.unref?.(); }
+};
 export function restoreSnapshot() {
   const snap = snapUnpack(kept(KEYS.snapshot));
   if (!snap) return false;
+  if (madeUp(snap.tickets)) { unkeep(KEYS.snapshot); return false; } // a demo or samples board an older page saved is never the real board
   S.tickets = snap.tickets.map(asCancelled); S.lanesRaw = snap.lanes; ({ legacy: S.lanes, cfg: S.laneCfg } = normalizeLanes(snap.lanes));
   S.next = snap.next ?? []; S.runs = snap.runs ?? []; S.stats = snap.stats ?? null; S.lastOk = snap.at;
   derive();
@@ -54,9 +67,14 @@ export function restoreSnapshot() {
 
 // ---- The full read ----------------------------------------------------------------------------------------------------
 let loading = null, loadGen = -1, sig = '', recheckEngine = false, live = null;
+// A start with no saved board reads its closed tickets as short rows (the engine's `closed=short`), so the first cards come from a read
+// a fraction of the size; the closed history is read in full once the graph is drawn (fillHistory), and a short row is the same card.
+let started = false, history_ = false;
 
 // One full read at a time. A caller that arrives while one is running joins it, unless a write happened since that read began: it would
 // show the data from before the write (M14), so the caller gets a read that starts after the write.
+// A full read is on its way: a window that hides now waits for it (ctl/sleep.js), so the page it finishes is the page it wakes to.
+export const loadRunning = () => loading !== null;
 export function load() {
   if (asleep()) return Promise.resolve(); // a hidden window asleep reads nothing (ctl/sleep.js); it reads once when it wakes
   if (loading && loadGen === dataGen()) return loading;
@@ -72,16 +90,17 @@ async function run() {
   // The engine's version: read once, and again after an outage (an upgrade brings routes the page marked missing).
   if (S.engine === undefined || recheckEngine) {
     recheckEngine = false;
-    try { S.engine = await optional('version'); noteEngine(S.engine); } catch { /* the version stays unknown; the next read asks again */ }
+    try { S.engine = await optional('version'); noteEngine(S.engine); notePressRoute(); } catch { /* the version stays unknown; the next read asks again */ }
   }
   // An engine without the lane routes answers 404 or 405: the page keeps today's graph and Setup.
   // A write that lands while these are read makes them older than the engine: they are dropped and read again (a few times at most).
   // A whole held board is the ticket list: its rows are not read again. Every other read (lanes, next, runs, stats, questions) is as before.
   let got, kept;
+  const firstLight = !started && S.tickets === null && !S.lightRows; started = true; // no saved board: the first read is light
   for (let i = 0; ; i++) {
     const g = dataGen();
     kept = holdsWhole();
-    got = await Promise.allSettled([kept ? Promise.resolve([]) : allTickets({ short: S.lightRows }), optional('lanes'), get('next'), get('runs?limit=500'), get('stats'), optional('questions?state=open&limit=1000')]);
+    got = await Promise.allSettled([kept ? Promise.resolve([]) : allTickets({ short: S.lightRows || firstLight }), optional('lanes'), get('next'), get('runs?limit=500'), get('stats'), optional('questions?state=open&limit=1000')]);
     if (kept && !board.whole()) continue; // a gap came while the rest was read: the tickets are read in full
     if (g === dataGen() || i >= WRITE_REREAD_MAX) break;
   }
@@ -94,6 +113,7 @@ async function run() {
     setLive('offline');
     return invalidate();
   }
+  if (!kept) S.cut = t.value?.cut === true;
   if (kept) { placeRows(board.rows); fillShort(); } else { board.full(t.value, seq, holding() && (!live || live.connected())); placeRows(t.value); }
   S.lanesRaw = l.value;
   ({ legacy: S.lanes, cfg: S.laneCfg } = normalizeLanes(l.value));
@@ -107,18 +127,37 @@ async function run() {
   // The engine's open questions: the one truth for which waiting ticket asks you (a waiting ticket may only wait on a merge).
   S.asking = sameSet(S.asking, qs.status === 'fulfilled' && Array.isArray(qs.value) ? qs.value.map(q => q.ticket) : null);
   S.qrows = qs.status === 'fulfilled' && Array.isArray(qs.value) ? qs.value : null;
-  S.error = null; S.lastOk = Date.now();
+  S.error = null; S.lastOk = Date.now(); S.readDone = true; // a read has finished: only now may the graph say it is empty
   if (live?.connected()) live.stopPolling(); // the open stream carries the changes again
   if (S.live === 'offline' || S.live === 'loading') setLive(live?.connected() ? 'live' : 'polling');
   derive();
   if (sig === '') invalidate(); // the first read shows the outcomes at once; the details of waiting tickets fill in after
   await loadDetails();
-  S.detail = withOpenQuestions(S.detail, S.qrows);
-  derive(); // again: a waiting ticket's entries say whether it asks you or waits on a check
-  if (S.r.view === 'ticket' || (S.r.view === 'graph' && !S.r.ws)) settleRoute(); // and a graph address gets its workstream // a ticket page of an outcome that now exists opens on the outcome
+  S.detail = withOpenQuestions(S.detail, S.qrows); caughtUp(); // after an engine was away, the window has what changed (core/away.js)
+  // Again: a waiting ticket's entries say whether it asks you or waits on a check. With the engine's open-question list that is settled by the list
+  // alone (splitWaits), so the tickets and outcomes of the first derive stand and only the view model is built again: a board of 6,400 tickets
+  // built every outcome twice for each read, and the second build was the same answer.
+  if (S.asking) touch(); else derive();
+  if (S.r.view === 'ticket' || S.r.view === 'graph') settleRoute(); // and a graph address gets its workstream // a ticket page of an outcome that now exists opens on the outcome
   const now = viewModel().key; // the view model's signature: anything that changes what you see
   if (now !== sig) { sig = now; saveSnap(); invalidate(); } else invalidate('bar');
   warmGraph();
+  if (firstLight && !kept && S.tickets?.some(t => t.short)) fillHistory(); // nothing to fill when no closed row came short
+}
+
+// The closed history after a light first read: every ticket in full, put in place of the short rows. The cards stay where they are (a short row
+// has the stage, title, parent and lane a card is placed by), so nothing moves when the rest arrives.
+function fillHistory() {
+  if (history_) return; history_ = true;
+  const t = setTimeout(async () => {
+    try {
+      const seq = board.begin(), rows = await allTickets({ short: false });
+      if (asleep()) return board.gap();
+      S.cut = rows.cut === true; board.full(rows, seq, holding() && (!live || live.connected()));
+      placeRows(rows); fillShort(); derive(); invalidate();
+    } catch { board.gap(); /* the next full read takes the tickets in full */ }
+  }, 0);
+  t.unref?.();
 }
 
 // The graph's first draw is the dearest one: its cards, run order and title text are built cold. Once the board is read, build them
@@ -150,22 +189,22 @@ const holdsWhole = () => holding() && board.whole() && (!live || live.connected(
 export function applyHeld(row) {
   if (asleep()) { board.gap(); return false; } // a sleeping window draws nothing: it reads in full when it wakes
   if (!holding() || !board.apply(row)) return false;
-  // The first row of a burst shows at once; the rows that follow wait and show together, one rebuild each ROWS_MS, and never while a press is down
+  // The first row of a burst shows at once; the rows that follow wait and show together, one rebuild each rowsGap(), and never while a press is down
   // (a click is being handled: the rebuild would move what is under the pointer). A full read rebuilds from the held board too, so nothing is lost.
-  if (rowsTimer || pressed() || burst() >= BURST_ROWS) { rowsTimer ??= startRowsTimer(); return true; }
+  if (rowsTimer || pressed() || burst() >= BURST_ROWS || Date.now() - rebuiltAt < rowsGap() - ROWS_MIN_MS) { rowsTimer ??= startRowsTimer(); return true; }
   rebuildRows();
   return true;
 }
-const ROWS_MS = 250, BURST_ROWS = 5; // a rebuild at most each ROWS_MS once BURST_ROWS rows came inside that time
-let rowsTimer = null, recent = [];
-const burst = () => { const t = Date.now(); recent = recent.filter(x => t - x < ROWS_MS); recent.push(t); return recent.length; };
-function rebuildRows() { placeRows(board.rows); fillShort(); derive(); invalidate(); }
+// Rebuilds of a big board allocate tens of megabytes: space them by board size (250 ms small, 1.5 s at 6,400 tickets).
+const ROWS_MIN_MS = 250, ROWS_MAX_MS = 1500, BURST_ROWS = 5; let recent = [], rowsTimer = null, rebuiltAt = 0;
+const burst = () => { const t = Date.now(); recent = recent.filter(x => t - x < ROWS_MIN_MS); recent.push(t); return recent.length; };
+const rowsGap = () => Math.min(ROWS_MAX_MS, Math.max(ROWS_MIN_MS, Math.round((S.tickets?.length ?? 0) / 4)));
+function rebuildRows() { if (!board.whole()) return; rebuiltAt = Date.now(); placeRows(board.rows); fillShort(); derive(); invalidate(); }
 function startRowsTimer() {
-  const t = setTimeout(() => { rowsTimer = null; if (asleep()) return; if (pressed()) { rowsTimer = startRowsTimer(); return; } rebuildRows(); }, ROWS_MS);
-  t.unref?.();
-  return t;
+  const t = setTimeout(() => { rowsTimer = null; if (asleep()) return; if (pressed()) { rowsTimer = startRowsTimer(); return; } rebuildRows(); }, rowsGap());
+  t.unref?.(); return t;
 }
-export function heldGap() { board.gap(); }
+export function heldGap() { board.gap(); clearTimeout(rowsTimer); rowsTimer = null; } // a gap leaves no held board: a waiting rebuild is dropped, the full read rebuilds
 
 // A short row (a closed ticket the engine sent without its text) that has been read in full, opened, searched for or linked to, is that full
 // ticket again: the page shows the whole of it. The rows of closed tickets nobody opened stay short.
@@ -215,9 +254,8 @@ export const ticketOf = id => { if (!S.tickets) return undefined; if (indexFor !
 export const rowKey = id => { const t = ticketOf(id); return t ? JSON.stringify([t.stage, t.updated, t.title, t.parent, t.rank, t.blockers, t.lane]) : null; };
 // Does this ticket's detail need reading? It has none, the last read failed or was only a question row, its row changed since, or the
 // engine's open question for it is not the one the detail holds.
-function stale(id) {
-  const d = S.detail[id];
-  if (!d || d.error || d.partial || S.detailAt[id] !== rowKey(id)) return true;
+function stale(id, whole = null) {
+  const d = S.detail[id]; if (!d || d.error || d.partial || S.detailAt[id] !== rowKey(id) || (d.slim && whole?.has(id))) return true;
   const row = S.qrows?.find(q => q.ticket === id);
   return !!row && openQuestion(d.entries ?? [])?.round !== row.round;
 }
@@ -245,6 +283,7 @@ function pruneDetail(keep) {
   const drop = id => { delete S.detail[id]; delete S.detailAt[id]; delete S.why[id]; delete S.whyKey[id]; delete S.ci[id]; delete S.waitWhy[id]; delete S.metrics[id]; delete S.metricsAt[id]; delete S.ciAt[id]; }; // everything read about the ticket goes with it (L11)
   const ids = new Set(S.tickets.map(t => t.id));
   for (const id of new Set([...Object.keys(S.detail), ...Object.keys(S.why), ...Object.keys(S.ci), ...Object.keys(S.detailAt), ...Object.keys(S.waitWhy), ...Object.keys(S.metrics)])) if (!ids.has(id) && !keep.has(id)) drop(id);
+  for (const id of Object.keys(S.waitWhy)) if (!keep.has(id) && ticketOf(id)?.stage !== 'waiting') { delete S.waitWhy[id]; delete S.why[id]; delete S.whyKey[id]; } // a ticket that no longer waits on a check keeps no reason for it
   const all = Object.keys(S.detail);
   for (const id of all.slice(0, Math.max(0, all.length - DETAIL_KEEP))) if (!keep.has(id)) drop(id);
 }
@@ -261,15 +300,16 @@ export async function loadDetails() {
   if (r.ticket) want.add(r.ticket);
   // A closed outcome sent as a short row (a root, or any ticket with tickets under it) is read whole, so its card keeps its Done-when lines
   // and their met count. Each is read once and none is left out: a cap here made the count differ from the full window.
-  const heads = new Set(S.tickets.map(t => t.parent).filter(Boolean));
-  for (const t of S.tickets) if (t.short && (t.intent === 'outcome' || !t.parent || heads.has(t.id))) want.add(t.id);
+  const heads = new Set(S.tickets.map(t => t.parent).filter(Boolean)), whole = new Set(want), shut = [];
+  for (const t of S.tickets) if (t.short && (t.intent === 'outcome' || !t.parent || heads.has(t.id))) { if (!whole.has(t.id) && (t.stage === 'done' || t.stage === 'cancelled')) shut.push(t.id); want.add(t.id); }
   // Only a ticket whose row changed (or that has no read yet) is read; the ticket on screen is read every time. A long list is read a few at a time.
-  const reads = [...want].filter(id => id === r.ticket || stale(id));
+  const reads = [...want].filter(id => id === r.ticket || stale(id, whole));
   for (let i = 0; i < reads.length; i += SHORT_BATCH) await Promise.all(reads.slice(i, i + SHORT_BATCH).map(readDetail));
+  for (const id of shut) if (S.detail[id] && id !== r.ticket) S.detail[id] = slimDetail(S.detail[id]);
   fillShort();
   pruneDetail(want);
-  // Its pull request and checks, read from GitHub through the engine: the ticket in view, and the tickets waiting on a merge or a check.
-  const ciWant = [r.ticket, ...S.tickets.filter(t => (t.stage === 'waiting' || t.stage === 'held') && !(S.asking?.has(t.id))).slice(0, 40).map(t => t.id)].filter(Boolean);
+  // Its pull request and checks, read from GitHub through the engine: the ticket in view, and the waiting cards drawn on the graph. Home and the other pages ask for none.
+  const ciWant = [r.ticket, ...(r.view !== 'graph' ? [] : S.tickets.filter(t => (t.stage === 'waiting' || t.stage === 'held') && !(S.asking?.has(t.id))).slice(0, 40).map(t => t.id))].filter(Boolean);
   // Read again only when older than a minute, as the metrics below are: two full reads close together ask once (the ticket on screen is read every time).
   await Promise.all([...new Set(ciWant)].filter(id => id === r.ticket || !(S.lastOk - (S.ciAt[id] ?? -Infinity) < METRICS_TTL_MS)).map(async id => {
     const current = begin(`ci:${id}`);
@@ -340,8 +380,6 @@ export function startLive(params = new URLSearchParams(globalThis.location?.sear
   live.connect();
   return live;
 }
-// Proposed waits: a local file that previews ordering by a graph. Absent is the usual case.
-export const loadDeps = () => globalThis.fetch('local/deps.json').then(r => (r.ok ? r.json() : null)).then(d => { if (d) { S.deps = d; derive(); invalidate(); } }).catch(() => {});
 // A running ticket's "for 12 min" is time-derived: the page redraws now and then, but only while a run is running (L5). The timer is
 // started when a read finds a running run and stopped when none is left; nothing ticks on an idle board.
 let clock = null;
@@ -356,29 +394,6 @@ export function startClocks() {
   syncClock();
   // A read that never answers: after 10 seconds the page says so instead of showing a skeleton forever. The wait ends with the first answer.
   startWait = setTimeout(() => { startWait = null; if (S.live === 'loading') { S.error = `Outcome Factory did not answer in ${START_TIMEOUT_MS / 1000} seconds.`; setLive('offline'); invalidate(); } }, START_TIMEOUT_MS);
-}
-
-// ---- The machine meters -------------------------------------------------------------------------------------------------
-// Their own slow clock, apart from the full read: only the graph shows them. Nothing is read while the page is hidden, on another
-// view, or with the Meters switch off. An engine without the route answers 404 once and is not asked again (api.optional); a failed read keeps the last figures.
-let metersAsked = 0; // when the read under way was sent, 0 with none
-export async function readMeters(doc = globalThis.document) {
-  if (!S.meterOn || S.r.view !== 'graph' || doc?.visibilityState === 'hidden' || asleep()) return;
-  if (metersAsked && Date.now() - metersAsked < METERS_LATE_MS) return; // one read at a time: a slow answer is shown, never overtaken by the next ask
-  const asked = metersAsked = Date.now(), current = begin('meters');
-  let m;
-  try { m = await optional('meters', { poll: true }); } catch { return; } finally { if (metersAsked === asked) metersAsked = 0; }
-  if (!current() || (!m && !S.meters)) return;
-  S.meters = m; S.meterHist = history(S.meterHist, m);
-  const far = machineNames(m)?.remote ?? '';
-  if (far !== S.meterRemote) { S.meterRemote = far; keep(KEYS.meterRemote, far); }
-  invalidate('meters');
-}
-export function startMeters() {
-  readMeters();
-  const t = setInterval(readMeters, METERS_MS);
-  t?.unref?.();
-  return t;
 }
 
 // The set of ticket ids that ask you: the same Set object when a read brought the same ids, so what is built from it (the cards) is kept.

@@ -13,13 +13,14 @@ import { optional } from './core/api.js';
 import { viewModel } from './core/vm.js';
 import { ticketCell } from './model/card.js';
 import { cellWord } from './model/cells.js';
+import { duration } from './model/words.js';
+import { asleep } from './core/store.js';
 import { cellHtml, syncTracesSoon } from './ui/cells.js';
 
 const ago = (since, now) => {
   const t = typeof since === 'number' ? since : Date.parse(since ?? '');
   if (!Number.isFinite(t)) return '';
-  const m = Math.max(0, Math.round((now - t) / 60000));
-  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
+  return duration(Math.max(0, now - t));
 };
 
 // One machine's meters as a line, or '' when they are not read: "Processor 40% · load 3.2 of 10 cores · memory 37% free".
@@ -35,7 +36,8 @@ export function meterLine(m) {
 // cellFor(ticket id) is the cell letter of that ticket on its card (model/cells.js); a busy cell takes it as its mark, or 'r' (a run) when the
 // board does not hold the ticket. A Railway cell that is not up yet is 'starting'.
 export function cellRows(data, now = Date.now(), meters = null, cellFor = null) {
-  if (!data || !Array.isArray(data.remote) || !data.remote.length) return null;
+  const each = Number.isInteger(data?.limits?.['local']); // one count for each machine, no total
+  if (!data || !Array.isArray(data.remote) || (!data.remote.length && !each)) return null;
   const held = Number(data.remoteDownUntil ?? 0) > now;
   const group = (id, name, list, mark, meter, wait = () => null) => {
     const cells = (list ?? []).map((c, i) => {
@@ -54,8 +56,18 @@ export function cellRows(data, now = Date.now(), meters = null, cellFor = null) 
   const slots = [...rail].sort((a, b) => rank(a) - rank(b));
   const free = slots.findIndex(c => rank(c) > 0), pad = Math.max(0, limit - slots.length);
   slots.splice(free < 0 ? slots.length : free, 0, ...Array.from({ length: pad }, () => ({ state: 'up', run: null })));
-  return { groups: [group('local', 'Local', data['local'], false, meters), group('remote', 'Remote', data.remote, held, meters?.remote),
-    ...(slots.length ? [group('burst', 'Railway', slots.map(c => c.run ?? null), false, null, i => (slots[i].state === 'up' ? null : 'Starting'))] : [])] };
+  const groups = [group('local', each ? 'This Mac' : 'Local', data['local'], false, meters), group('remote', each ? 'Production Mac' : 'Remote', data.remote, held, meters?.remote),
+    ...(slots.length ? [group('burst', 'Railway', slots.map(c => c.run ?? null), false, null, i => (slots[i].state === 'up' ? null : 'Starting'))] : [])];
+  // The engine's own sentence for each free slot (data.free: { kind, code, why }, in slot order for each kind) replaces the plain "Free"; an engine
+  // that sends none leaves the strip as it was. The app writes no reason of its own.
+  const freeWhy = Array.isArray(data.free) ? data.free.filter(e => e && typeof e.why === 'string' && e.why) : [];
+  for (const g of groups) {
+    const mine = freeWhy.filter(e => (e.kind ?? e.slot) === g.id);
+    for (const c of g.cells) if ((c.state === 'free' || c.state === 'held') && mine.length) c.line = mine.shift().why;
+  }
+  // The ready tickets that do not run, each with the engine's sentence (data.waiting: { ticket, title, code, why }).
+  const waiting = (Array.isArray(data.waiting) ? data.waiting : []).filter(w => w?.ticket && typeof w.why === 'string' && w.why).map(w => ({ ticket: w.ticket, title: String(w.title ?? ''), why: w.why }));
+  return { groups, ...(waiting.length ? { waiting } : {}) };
 }
 
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
@@ -80,6 +92,13 @@ export function drawCells(host, rows) {
     list.append(el('div', 'tb-cells-h', `${g.name}: ${g.used} of ${g.total} in use`));
     if (g.meter) list.append(el('div', 'tb-cells-m', g.meter));
     for (const c of g.cells) { const row = el('div', `tb-cells-r ${c.state}`); row.append(square(c), el('b', '', c.label), el('span', '', c.line)); list.append(row); }
+  }
+  if (rows.waiting?.length) {
+    list.append(el('div', 'tb-cells-h', `Waiting: ${rows.waiting.length}`));
+    for (const w of rows.waiting) {
+      const row = el('a', 'tb-cells-r tb-cells-w'); row.href = `#/ticket/${encodeURIComponent(w.ticket)}`;
+      row.append(el('b', '', w.ticket), el('span', '', [w.title, w.why].filter(Boolean).join(' · '))); list.append(row);
+    }
   }
   host.append(list);
   syncTracesSoon(host.ownerDocument);
@@ -108,7 +127,10 @@ export async function readCells() {
 export function startCells(host = globalThis.document?.getElementById('cells'), every = 5000) {
   if (!host) return;
   host.tabIndex = 0; strip = host;
-  const tick = () => readCells().catch(() => { /* the next read tries again */ });
+  const doc = host.ownerDocument, napping = () => doc?.visibilityState === 'hidden' || asleep(); // a hidden or sleeping window reads nothing
+  const tick = () => { if (!napping()) readCells().catch(() => { /* the next read tries again */ }); };
   tick();
-  setInterval(tick, every);
+  const timer = setInterval(tick, every);
+  doc?.addEventListener?.('visibilitychange', tick); // it reads once when it wakes
+  return timer;
 }

@@ -10,10 +10,11 @@ import { nodeCell, segOfStages } from '../web/graph/render.js';
 import { stageCell, outcomeSeg as viewSeg } from '../web/views/shared.js';
 import { ticketCell as planCell } from '../web/views/plan.js';
 import { cardModel, ctx as pageCtx, resetCtx } from './helpers/ctx.mjs';
+import { ticketRow } from './helpers/rows.mjs';
 
 const STAGES = ['done', 'running', 'waiting', 'held', 'stopped', 'ready', 'new'];
 const letterOf = html => html.match(/class="c ([a-z])"/)[1];
-const T = (id, stage, extra = {}) => ({ id, stage, title: id, body: '', updated: 1, ...extra });
+const T = (id, stage, extra = {}) => ticketRow(id, undefined, stage, extra);
 
 test('the alphabet and its words cover each other', () => {
   assert.equal(CELLS, 'drapqgxn');
@@ -115,6 +116,7 @@ test('every class the cell CSS names is one cellHtml produces, and every class c
   const inCss = new Set([...cells.matchAll(/\.([a-zA-Z_][\w-]*)/g)].map(m => m[1]));
   const made = new Set();
   for (const l of CELLS) for (const html of [cellHtml(l), cellHtml(l, { label: 'x', num: 1, asked: true })]) for (const m of html.matchAll(/class="([^"]*)"/g)) m[1].split(/\s+/).forEach(c => made.add(c));
+  for (const k of ['of', 'claude', 'codex', 'gemini', 'github', 'spillproof', 'poolshark']) for (const m of cellHtml('r', { holder: { key: k, word: k } }).matchAll(/class="([^"]*)"/g)) m[1].split(/\s+/).forEach(c => made.add(c));
   for (const c of inCss) assert.ok(made.has(c), `cells.css names .${c} but cellHtml never makes it`);
   for (const c of made) assert.ok(inCss.has(c), `cellHtml makes .${c} but cells.css never styles it`);
 });

@@ -42,7 +42,11 @@ export async function outcomePause(id, how) {
 // rest of a double-click on the card (its second click, its dblclick) opens nothing: justSigned() says so to the graph's pick and open.
 let signedAt = -Infinity;
 export const justSigned = () => performance.now() - signedAt < DOUBLE_CLICK_MS;
-export function signMode(on = !S.gsign) { S.gsign = !!on; invalidate(); }
+export function signMode(on = !S.gsign) { // Stop sign and Move cards are never on together: turning this one on ends the other (graph.js endArrange does the same to S.garr)
+  S.gsign = !!on;
+  if (S.gsign && S.garr.on) S.garr = { scope: null, on: false, undo: S.garr.undo };
+  invalidate();
+}
 export function signPick(n) {
   if (n?.kind !== 'outcome') return;
   S.gsign = false; signedAt = performance.now(); invalidate();
@@ -53,7 +57,7 @@ export function signPick(n) {
 // Resume also lifts the factory-wide pause; Pause sets each workstream off. A workstream that fails does not stop the others,
 // and the message names the ones that did not change (SM5).
 const keepStopped = ids => { setJson(KEYS.pauseAll, ids); }; // no storage: Resume all resumes every one
-const stopped = () => { const v = getJson(KEYS.pauseAll); return Array.isArray(v) ? v : []; };
+const stopped = () => getJson(KEYS.pauseAll, []);
 export async function pauseAll(how) { // how: 'pause' | 'resume'
   const mode = how === 'pause' ? 'off' : 'live', all = S.laneCfg?.lanes ?? [], failed = [];
   // Resume all brings back only what Pause all stopped: a workstream paused on its own stays paused. With no record, it resumes every one.

@@ -18,6 +18,20 @@ func Q(_ t: String, _ r: Int, at: Double = ms) -> Question { Question(ticket: t,
 
 // The bundled telemetry allowlist (mac/test.sh passes its path): every event below is checked against it.
 let allowPath = CommandLine.arguments.dropFirst().first ?? "telemetry-allowlist.json"
+do { // the vectors the page also answers (tests/vectors/rules.json)
+  let vp = CommandLine.arguments.dropFirst(2).first ?? "../tests/vectors/rules.json"
+  if let d = FileManager.default.contents(atPath: vp), let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any] {
+    for c in j["doneHeading"] as? [[String: Any]] ?? [] { eq(Rules.isDoneHeading(c["line"] as! String), c["heading"] as! Bool, "heading vector \(c["line"]!)") }
+    for c in j["intentOpen"] as? [[String: Any]] ?? [] { eq(Rules.isOpen(c["intent"] as? String), c["open"] as! Bool, "intent vector \(c["intent"]!)") }
+    for c in j["waitingQuestions"] as? [[String: Any]] ?? [] { // the waiting-questions list, read the way an engine without the questions route is
+      let name = c["name"] as! String
+      let r = await OpenQuestions.read(waiting: [T("V-1", c["stage"] as! String)], routeMissing: true) { _ in (["entries": c["entries"] as Any] as [String: Any], 200) }
+      let want = c["open"] as? [String: Any]
+      eq(r.questions.count, want == nil ? 0 : 1, "waiting vector \(name): count")
+      if let w = want, let q = r.questions.first { eq(q.round, w["round"] as! Int, "waiting vector \(name): round"); eq(q.text, w["text"] as! String, "waiting vector \(name): text") }
+    }
+  } else { check(false, "vector file not readable at \(vp)") }
+}
 guard let L0 = Allowlist(data: FileManager.default.contents(atPath: allowPath)) else { print("FAIL: no telemetry allowlist at \(allowPath)"); exit(1) }
 // As the app reads it: the given list (the engine's, when there is one), with the events only the app's own copy has.
 let L = L0.adding(Allowlist(data: FileManager.default.contents(atPath: "telemetry-allowlist.json")))
@@ -171,6 +185,87 @@ do {
   eq(some.count, 3, "older pages are not read once they cannot count")
   let none = await Paging.all(size: 3, fetch: { _ in nil })
   eq(none.count, 0, "a failed read gives nothing")
+}
+
+// A page cut by the cap says so
+do {
+  let board = (0..<6).map { ["n": $0] as [String: Any] }
+  func slice(_ size: Int) -> (Int) async -> [[String: Any]]? { { off in Array(board.dropFirst(off).prefix(size)) } }
+  let capped = await Paging.allCut(size: 3, maxPages: 2, fetch: slice(3))
+  check(capped.cut && capped.rows.count == 6, "a full last page at the cap is a cut list")
+  let whole = await Paging.allCut(size: 3, maxPages: 3, fetch: slice(3))
+  check(!whole.cut && whole.rows.count == 6, "a list that ends within the cap is not cut")
+  check(Board(Snapshot(up: true, ticketsCut: true)).ticketsCut, "the board carries the notice")
+  check(!Board(Snapshot(up: false, ticketsCut: true)).ticketsCut, "no notice while the engine is down")
+}
+
+// ---- Open questions: the reads one tick makes ----
+actor Reads { var paths: [String] = []; func add(_ p: String) { paths.append(p) } }
+do {
+  let waiting = (0..<30).map { T("W-\($0)", "waiting") }
+  let rows: [[String: Any]] = (0..<30).map { ["ticket": "W-\($0)", "round": 1, "at": 5, "text": "Pick"] }
+  let log = Reads()
+  let got = await OpenQuestions.read(waiting: waiting, routeMissing: false) { p in await log.add(p); return (p == OpenQuestions.route ? rows : nil, 200) }
+  eq(await log.paths.count, 1, "30 waiting questions are one read")
+  eq(got.questions.count, 30, "every row is a question")
+  eq(got.questions.first?.text, "Pick", "the text comes from the row")
+  // With stats, tickets, runs and config that is 5 reads; with none waiting, 4 and no read of the questions.
+  let idleLog = Reads()
+  let idle = await OpenQuestions.read(waiting: [T("D-1", "done")], routeMissing: false) { p in await idleLog.add(p); return (nil, 200) }
+  eq(await idleLog.paths.count, 0, "an idle tick reads no questions")
+  eq(idle.questions.count, 0, "no question")
+  // An engine without the route: the old reads, and the route is not asked again.
+  let oldLog = Reads()
+  let old = await OpenQuestions.read(waiting: [T("W-1", "waiting")], routeMissing: false) { p in
+    await oldLog.add(p)
+    if p == OpenQuestions.route { return (nil, 404) }
+    return (["entries": [["kind": "question", "round": 1, "body": ["text": "Old?"], "at": 1] as [String: Any]]] as [String: Any], 200)
+  }
+  eq(old.questions.first?.text, "Old?", "the fallback reads the entries")
+  check(old.routeMissing, "a 404 marks the route missing")
+  let again = Reads()
+  _ = await OpenQuestions.read(waiting: [T("W-1", "waiting")], routeMissing: true) { p in await again.add(p); return (nil, 200) }
+  eq(await again.paths, ["api/tickets/W-1"], "a missing route is not asked again")
+}
+
+// ---- The tick's reads: the day's runs only for the usage report ----
+do {
+  let nowD = Date(), nowMs = nowD.timeIntervalSince1970 * 1000
+  // A fake engine with 11,000 runs in the last 24 hours, newest first, a fifth of them failed and the rest done.
+  var day: [[String: Any]] = []
+  for i in 0..<11_000 {
+    let started: Double = nowMs - Double(i) * 1000
+    day.append(["id": "r\(i)", "state": i % 5 == 0 ? "failed" : "done", "started": started, "ended": started + 500])
+  }
+  func engine(_ log: Reads) -> (String) async -> (Any?, Int) {
+    { p in
+      await log.add(p)
+      if p == "api/stats" { return (["slots": ["used": 0, "total": 2]] as [String: Any], 200) }
+      if p == "api/config" { return (["paused": false] as [String: Any], 200) }
+      if p.hasPrefix("api/runs?limit=200&offset=") {
+        let off = Int(p.split(separator: "=").last ?? "0") ?? 0
+        return (Array(day.dropFirst(off).prefix(200)), 200)
+      }
+      return (nil, 404)
+    }
+  }
+  // A held board (no ticket read) and no waiting ticket (no question read): an idle tick is at most 4 reads, and it takes no run page.
+  let idle = Reads()
+  let quiet = await TickReads.read(wantRuns: false, now: nowD, get: engine(idle))
+  let qq = await OpenQuestions.read(waiting: [T("D-1", "done")], routeMissing: false, get: engine(idle))
+  let idlePaths = await idle.paths
+  check(idlePaths.count <= 4, "an idle tick makes at most 4 reads (made \(idlePaths.count))")
+  check(!idlePaths.contains { $0.hasPrefix("api/runs") }, "an idle tick reads no run page")
+  check(quiet.runs == nil && qq.questions.isEmpty, "an idle tick holds no runs")
+  // The report is due: the same engine gives the runs, and the report counts them as before.
+  let due = Reads()
+  let full = await TickReads.read(wantRuns: true, now: nowD, get: engine(due))
+  eq(full.runs?.count, 4_000, "the due read takes the pages it always took: 20 of 200")
+  var snap = Snapshot(up: true); snap.runs = Parse.runs(full.runs); snap.runsRead = true
+  let p = Metrics.payload(snap, installId: "i", appVersion: "0.3.0", osVersion: "15.1", now: nowD)
+  let r24 = p["runs_24h"] as? [String: Any]
+  eq(r24?["total"] as? Int, 4_000, "the report's runs_24h total is what its own read gave")
+  eq((r24?["by_state"] as? [String: Int]) ?? [:], ["failed": 800, "done": 3_200], "the report's by_state counts")
 }
 
 // ---- Metrics ----
@@ -789,6 +884,7 @@ do {
   check(UpdateText.shouldReportFailure("The download failed.", last: nil), "the first failure is reported")
   check(!UpdateText.shouldReportFailure("The download failed.", last: "The download failed."), "the same failure again is not")
   check(UpdateText.shouldReportFailure("The update feed is not readable.", last: "The download failed."), "another cause is")
+  check(UpdateText.skipsFailedBuild("7", failed: "7") && !UpdateText.skipsFailedBuild("8", failed: "7") && !UpdateText.skipsFailedBuild("7", failed: nil), "a failed build is skipped until a newer one is out")
 }
 
 // ---- A downloaded front end must be signed by the key built into the app ----
@@ -1244,6 +1340,28 @@ do {
   check(f.report("crash", CodePlace(file: "mac/core.swift", line: 9)) != nil, "the same kind at another place is a new report")
   check(f.report("engine_crash", here, ["exit_code": 2]) == nil, "another exit code at the same place is the same report")
   check(f.report("made_up", nil) == nil, "a kind outside the list is never sent")
+  // A cause class: the code place and the kind, once an hour.
+  eq(Faults.faultClass("slow", CodePlace(file: "mac/main.swift", line: 4, function: "run")), "mac/main.swift:slow", "a class is place and kind")
+  eq(Faults.faultClass("slow", CodePlace(file: "mac/main.swift", line: 4)), "mac/main.swift:slow", "a place with no function is still a place")
+  eq(Faults.faultClass("shown", nil), "unplaced:shown", "no place is unplaced")
+  var clockNow = Date(timeIntervalSince1970: 1_800_000_000)
+  let hourly = Faults(limits: limits, sharing: { true },
+                      make: { Telemetry.event($0, $1, installId: ID, appVersion: "0.3.0", osVersion: "15.1") }, send: { _ in })
+  hourly.now = { clockNow }
+  let hp = CodePlace(file: "mac/page.swift", line: 5, function: "draw")
+  let first = hourly.report("slow", hp)
+  eq(L.problem("app_fault", (first?["properties"] as? [String: Any]) ?? [:]), nil, "a report is on the allowlist")
+  eq((first?["properties"] as? [String: Any])?["file"] as? String, "mac/page.swift", "a report carries its code place")
+  clockNow += 3599
+  check(hourly.report("slow", hp) == nil, "the same class is not sent again within the hour")
+  clockNow += 2
+  check(hourly.report("slow", hp) != nil, "the same class is sent again after the hour")
+  for bad in ["Cannot read x of ada", "/home/x/a.swift", "../x.swift", "mac/main.swift Fix the login"] {
+    check(L.problem("app_fault", ["kind": "slow", "file": bad]) != nil, "the allowlist refuses \(bad) as a code place")
+  }
+  check(L.problem("app_fault", ["kind": "slow", "message": "x"]) != nil, "a field outside the list is refused")
+  check(L.problem("app_fault", ["kind": "slow", "path": "/a/b"]) != nil, "a path field is refused")
+  check(L.problem("daily_usage", ["diag_schema": 1]) == nil, "the daily event takes diag_schema")
   check(f.report("shown", nil, ["problem": "Fix the login page"]) == nil, "a field that is a title refuses the report")
 
   sharing = false
@@ -1322,12 +1440,11 @@ do {
 
 // ---- What the person is told: once per launch, about a fault they saw; with sharing off, one tap sends that one ----
 do {
-  var sharing = true, watcher = false
+  var sharing = true
   var told: [FaultNotice] = [], sent: [[String: Any]] = [], asked: [[String: Any]] = []
   func launch() -> Faults {
     let f = Faults(limits: FaultLimits([FileManager.default.contents(atPath: "fault-thresholds.json")]), sharing: { sharing },
                    make: { Telemetry.event($0, $1, installId: ID, appVersion: "0.3.0", osVersion: "15.1") }, send: { sent.append($0) })
-    f.watcherLive = { watcher }
     f.tell = { told.append($0) }
     f.sendAsked = { asked.append($0) }
     return f
@@ -1351,13 +1468,10 @@ do {
   f.report("crash", b)
   eq(told.count, 1, "and only once")
 
-  // The second sentence waits for the watcher flag.
-  check(!FaultNotice.reported.contains("Outcome Factory"), "the second sentence is hidden while the watcher flag is off")
-  watcher = true; told = []
-  launch().report("shown", a)
-  eq(told, [.reported(FaultNotice.fixing)], "the watcher flag on adds the second sentence")
-  eq(FaultNotice.fixing, "Something went wrong. We've reported it, and our own Outcome Factory is already working on a fix. Updates install on their own.", "the notice text")
-  watcher = false
+  // One text for every fault, and no promise of a fix.
+  eq(FaultNotice.reported, "Something went wrong. We've reported it.", "the notice text")
+  check(!FaultNotice.reported.lowercased().contains("working on a fix"), "the notice never promises a fix")
+  for k in FaultNotice.seen { told = []; launch().report(k, a); eq(told, [.reported(FaultNotice.reported)], "\(k) shows the one text") }
 
   // Sharing off: ask; one tap sends exactly that one error, a second tap nothing; sharing stays off.
   sharing = false; told = []; sent = []

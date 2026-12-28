@@ -24,7 +24,7 @@
 /* While lines wait for proof: one quiet line under the title; only the not met count is red */
 .oc .oc-pw { font-size:12px; color:var(--muted); margin-top:2px }
 .oc .oc-out { font-size:12px; color:var(--muted); margin-top:2px }
-.oc-out a { color:inherit; font-weight:600 }
+.oc-out a { color:inherit; font-weight:600; position:relative } .oc-out a::after { content:''; position:absolute; inset:-5px -2px } /* a 24 px hit area round the text */
 .oc-out b { color:var(--text); font-weight:inherit }
 .oc-pw b { color:var(--bad-text); font-weight:inherit }
 .oc.has-badge.review .oc-hd { padding-top:max(var(--c-pt), calc(var(--badge-h) / 2 + var(--c-gap))) }
@@ -74,7 +74,7 @@
 .oc-met svg { width:9px; height:9px; stroke:currentColor; fill:none; stroke-width:3.5; stroke-linecap:round; stroke-linejoin:round }
 .oc-row.m .lb { color:var(--faint) } .oc-row.loose .lb { color:var(--faint); font-style:italic }
 .oc-row .tks { display:flex; gap:var(--cell-gap); align-items:center; justify-content:flex-end; width:max-content; min-width:calc(6 * var(--cell) + 5 * var(--cell-gap)); flex:none } /* a row with more than six marks widens its own column; it never spills over the line text */
-.oc-tk.more { box-shadow:none; width:auto; min-width:var(--cell); padding:0 4px; background:var(--line2); color:var(--text); font-size:12px; font-weight:600; cursor:default }
+.oc-tk.more { box-shadow:none; width:auto; min-width:var(--cell); padding:0 4px; background-color:var(--line2); color:var(--text); font-size:12px; font-weight:600; cursor:default }
 .oc-all { position:absolute; z-index:var(--z-tip); right:var(--tip-x); bottom:100%; padding-bottom:var(--tip-y); visibility:hidden; cursor:default }
 .oc-all::before { content:""; position:absolute; inset:0 0 var(--tip-y); background:var(--tip-bg); border:1px solid var(--tip-line); border-radius:var(--tip-r); box-shadow:var(--tip-shadow) }
 .oc-all .h, .oc-all .g { position:relative } .oc-all .h { display:block; padding:var(--c-gap) var(--c-pad) 0; font-size:12px; font-weight:400; color:var(--faint); text-align:left }
@@ -83,13 +83,18 @@
 
 /* cells: one per ticket. Filled done, numbered to do, a turning edge while running, accent when it asks, red stopped */
 .oc-tk { width:var(--cell); height:var(--cell); border-radius:var(--r-cell); position:relative; display:grid; place-items:center; flex:none; font-style:normal; text-decoration:none; font-size:12px; font-weight:560; font-variant-numeric:tabular-nums; line-height:1; cursor:pointer }
-.oc-tk:hover { box-shadow:var(--cell-ring, inset 0 0 0 1px var(--line2)), 0 0 0 1.5px var(--text) }
+.oc-tk:hover { outline:1.5px solid var(--text); outline-offset:-3px }
+/* A 24 px hit area round the 18 px cell: a transparent 3 px border and an equal negative margin. The fill and the ring stay on the padding box, so the look and the spacing hold. */
+.oc-tk { border-width:3px; border-style:solid; border-color:transparent; margin:-3px; background-clip:padding-box; box-sizing:border-box }
+.oc-tk:not(.more) { width:calc(var(--cell) + 6px); height:calc(var(--cell) + 6px) }
+.oc-tk.more { height:calc(var(--cell) + 6px); border-inline-width:0; margin-inline:0 }
 /* The look of each letter, and the running light, are in cells.css (.c.<letter>): the card's cell is that cell as a link, and .oc-tk only lays it out. */
 /* Card size on the one look per letter (cells.css): the tick fills more of the square, so a done cell is never taken for a waiting one. */
 .oc-tk.d::after { width:88%; height:88% }
 .oc-tk .od { position:absolute; left:50%; top:50%; width:6px; height:6px; margin:-3px 0 0 -3px; border-radius:50%; background:var(--text); pointer-events:none } /* his next step: the only glyph in the square, centred */
 .oc-tk.to-you::before { content:""; position:absolute; inset:14%; background:var(--ask); -webkit-mask:var(--qmark) center/contain no-repeat; mask:var(--qmark) center/contain no-repeat; pointer-events:none } /* running, and it ends with a question for him */
 .oc-tk.n3 { font-size:12px; letter-spacing:-.02em } .oc-tk:not(.more) { min-width:var(--cell); max-width:var(--cell); padding:0; box-sizing:border-box }
+.oc-tk:not(.more) { min-width:calc(var(--cell) + 6px); max-width:calc(var(--cell) + 6px) } /* the hit area above: 18 px painted, 24 px to press */
 
 /* a cell's hover: its ID and state, its title, what it does now */
 .oc-tip { position:absolute; z-index:var(--z-pane); right:var(--tip-x); bottom:calc(100% + var(--tip-y)); width:260px; padding:var(--c-gap) var(--c-pad); background:var(--tip-bg); border:1px solid var(--tip-line); border-radius:var(--tip-r); box-shadow:var(--tip-shadow); visibility:hidden; pointer-events:none; text-align:left; display:grid; gap:4px; font-weight:400; cursor:default }
@@ -158,7 +163,7 @@ body.no-nums .oc-tk.n { font-size:0 } body.no-nums .oc-tk.n .oc-tip { font-size:
 /* A child row whose own review is running. */
 .oc-kid .kq.rv { height:18px; padding:0 8px; border-radius:9px; display:inline-flex; align-items:center; font-size:12px; color:var(--acc); background:color-mix(in srgb, var(--acc) 10%, var(--surf)); border:1px solid color-mix(in srgb, var(--acc) 45%, transparent) }
 
-/* Done-when lines open on hover, and stay open while the card runs or is in review (the card study's rule). The open
+/* Done-when lines open on hover, and stay open while the card runs, is in review or waits for proof (the card study's rule). The open
    lines sit over what is below, so a card keeps its size and its wires do not move. */
 .oc:not(.run):not(.ci):not(.review) .oc-rows:not(.kids) { display:none }
 .oc:not(.run):not(.ci):not(.review):hover .oc-rows:not(.kids), .oc:not(.run):not(.ci):not(.review):focus-within .oc-rows:not(.kids) { display:grid; position:absolute; left:0; right:0; top:100%; z-index:var(--z-over); background:var(--surf); border:1px solid var(--line2); border-top:0; box-shadow:0 12px 28px var(--shade-450) }
@@ -169,7 +174,7 @@ body.no-nums .oc-tk.n { font-size:0 } body.no-nums .oc-tk.n .oc-tip { font-size:
 .oc:not(.run):not(.ci):not(.review):hover .oc-hd, .oc:not(.run):not(.ci):not(.review):focus-within .oc-hd { border-bottom-left-radius:0; border-bottom-right-radius:0 }
 .oc-kid .kq.mg { color:var(--dim); border:1px solid var(--line2); border-radius:999px; width:20px; height:18px; padding:0; display:inline-grid; place-items:center } /* the GitHub mark alone, no word; its title and aria-label name it */
 
-.oc-tk.more.done { width:auto; min-width:var(--cell); padding:0 5px; gap:3px; display:inline-flex; align-items:center; justify-content:center; background:var(--done); color:var(--done-ink) }
+.oc-tk.more.done { width:auto; min-width:var(--cell); padding:0 5px; gap:3px; display:inline-flex; align-items:center; justify-content:center; background-color:var(--done); color:var(--done-ink) }
 .oc-tk.more.done svg { width:10px; height:10px; stroke:currentColor; fill:none; stroke-width:3.2; stroke-linecap:round; stroke-linejoin:round }
 
 /* A line's cells take the room they need (up to 5 cells and two chips) and the label shortens, never the other way round. */
@@ -181,6 +186,7 @@ body.no-nums .oc-tk.n { font-size:0 } body.no-nums .oc-tk.n .oc-tip { font-size:
 .oc-tk-tip.oc-lt { width:360px; padding:0; gap:0; font-size:12px; line-height:1.45; color:var(--dim); overflow-wrap:anywhere; pointer-events:auto; box-shadow:0 10px 28px var(--shade-550) }
 .oc-lt > span { display:block }
 .oc-lt .lc-h { display:grid; grid-template-columns:18px minmax(0,1fr); gap:10px; align-items:start; padding:12px 14px 10px }
+.oc-lt .lc-h .lc-n { display:block; font-size:11px; font-weight:560; color:var(--muted); line-height:1.3 }
 .oc-lt .lc-h b { display:block; font-size:13px; font-weight:560; color:var(--text); line-height:1.35 }
 .oc-lt .lc-sec { display:grid; gap:4px; border-top:1px solid var(--line2); padding:9px 14px }
 .oc-lt .lc-trk { display:grid; column-gap:6px; border-top:1px solid var(--line2); padding:6px 8px }
@@ -199,30 +205,6 @@ body.no-nums .oc-tk.n { font-size:0 } body.no-nums .oc-tk.n .oc-tip { font-size:
 .oc-lt .lc-tks { display:grid; gap:4px } .oc-lt .lc-tks > .lc-tk { display:grid; padding:2px 4px; margin:0 -4px; border-radius:6px; text-decoration:none; cursor:pointer; grid-template-columns:18px 72px minmax(0,1fr); gap:8px; align-items:center; color:var(--muted) }
 .oc-lt .lc-tk:hover { background:var(--lift-50) } .oc-lt .lc-tk:hover .lc-id { text-decoration:underline } .oc-lt .lc-tk:focus-visible { outline:2px solid var(--acc); outline-offset:0 }
 .oc-lt .lc-id { color:var(--text); font-variant-numeric:tabular-nums } .oc-lt .lc-sq { width:var(--cell); height:var(--cell) }
-/* The proof editor says when a draft loosens the proof. */
-.oc-lt .pe-own { display:inline-flex; align-items:center; gap:5px; font-size:12px; color:var(--acc); text-transform:none; letter-spacing:0; white-space:nowrap }
-.oc-lt .pe-own::before { content:""; width:6px; height:6px; border-radius:50%; background:var(--acc) } .oc-lt .pe-own[hidden] { display:none }
-/* The editor (the proof study, option C, its edit state): one field a part of the proof, its engine fault under it in red. */
-.oc-tk-tip.oc-lt.editing { width:400px }
-.oc-lt .pe-form { display:grid; gap:11px }
-.oc-lt .pe-fld { display:grid; gap:5px } .oc-lt .pe-l { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12px; color:var(--faint) }
-.oc-lt .pe-row { display:flex; gap:6px; align-items:center; flex-wrap:wrap }
-.oc-lt :is(.pe-in, .pe-sel) { width:auto; height:28px; font-size:12px; padding:0 8px; min-width:0 } .oc-lt .pe-sel { padding-right:4px }
-.oc-lt .pe-n { width:56px; text-align:right } .oc-lt .pe-t { width:116px } .oc-lt .pe-why, .oc-lt .pe-sr .pe-in { width:100% } .oc-lt .pe-grow { flex:1 }
-.oc-lt .pe-in.mono { font-family:var(--mono); font-size:12px }
-.oc-lt [aria-invalid="true"] { border-color:var(--bad) }
-.oc-lt .pe-seg { display:inline-flex; border:1px solid var(--line2); border-radius:var(--r-sm); overflow:hidden; height:28px; flex:none }
-.oc-lt .pe-seg > button { padding:0 9px; font-size:12px; color:var(--muted); background:none; border:0; cursor:pointer } .oc-lt .pe-seg > button + button { border-left:1px solid var(--line2) }
-.oc-lt .pe-seg > button.on { background:var(--lift-90); color:var(--text) } .oc-lt .pe-seg > button:focus-visible { outline:2px solid var(--acc); outline-offset:-2px }
-.oc-lt .pe-hint { font-size:12px; color:var(--muted) }
-.oc-lt .pe-sub { display:grid; gap:6px; padding:2px 0 2px 10px; border-left:2px solid var(--line2); margin-left:2px }
-.oc-lt .pe-sr { display:grid; grid-template-columns:64px minmax(0,1fr); gap:6px; align-items:center } .oc-lt .pe-sr > .pe-seg { justify-self:start } .oc-lt .pe-sl { color:var(--faint); font-size:12px }
-.oc-lt .pe-src > summary { color:var(--faint); font-size:12px } .oc-lt .pe-src > .pe-sub { margin-top:6px }
-.oc-lt .pe-ro { font-size:12px; color:var(--muted); overflow-wrap:anywhere } .oc-lt .pe-ro.mono { font-family:var(--mono); font-size:12px }
-.oc-lt .pe-fault { color:var(--bad-text); font-size:12px }
-.oc-lt .pe-foot { display:flex; justify-content:flex-end; align-items:center; flex-wrap:wrap; gap:8px; padding:10px 14px; border-top:1px solid var(--line2) }
-.oc-lt .pe-foot .pe-fault { flex:1 1 100% }
-.oc-lt .pe-foot .btn { height:28px; font-size:12px }
 
 .oc-badge.rev > span.flip { animation:oc-flip .45s cubic-bezier(.2,.7,.2,1) } @keyframes oc-flip { from { transform:translateY(70%); opacity:0 } to { transform:none; opacity:1 } }
 @media (prefers-reduced-motion:reduce) { .oc-badge.rev > span.flip { animation:none } }

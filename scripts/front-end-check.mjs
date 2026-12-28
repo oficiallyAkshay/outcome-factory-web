@@ -1,10 +1,16 @@
 #!/usr/bin/env node
 // The front-end check: does the page look and act the same as it did when it was recorded?
 //   node scripts/front-end-check.mjs same [result.json]      prints ONE number: the differences counted, and nothing else
+//   node scripts/front-end-check.mjs same --pair [before.json after.json]   prints ONE number: the differences between one fixed pair of recordings (the screens before this
+//                                                           outcome's first change and at its last merge, kept as the release front-end-pair), never the newest result of main
+//   node scripts/front-end-check.mjs parts                  prints ONE number: the second copies of a button, card, row, dialog or badge in the page and the Mac app
+//                                                           (reads the sources, under a second); 999 when it cannot read an app or a planted restyled copy of any part is not counted
 //   node scripts/front-end-check.mjs audit [result.json]     prints ONE number: the files-and-topics of the structure audit that hold a finding
 //                                                           (scripts/structure-audit.mjs record saves the result); 999 when unreadable, over an hour old, or a planted case is missed
 //   node scripts/front-end-check.mjs record <dir> [--baseline model.json]    (CI) draws every screen in headless Chrome, writes
 //                                                           <dir>/model.json, <dir>/result.json and <dir>/pictures/*.png
+//                                                           with --shard i/n it records that part of the screens, model.json and pictures only
+//   node scripts/front-end-check.mjs join <dir> <shard dir>... [--baseline model.json]    (CI) puts the parts together and compares
 //   node scripts/front-end-check.mjs fetch                  (the Mac) downloads the newest result of the CI run with gh
 //
 // The page is the real web/index.html on its ?demo engine (made-up data), at three sizes: desktop, phone and the Mac app's window.
@@ -23,7 +29,7 @@ import { fileURLToPath } from 'node:url';
 import { isMain } from './is-main.mjs';
 import { count as auditCount, FAIL as AUDIT_FAIL, auditRepo } from './structure-audit.mjs';
 
-export const FAIL = 999, MAX_AGE = 36e5, MOVE = 2; // a control that shifts or changes size by more than MOVE px has moved
+export const FAIL = 999, MAX_AGE = 36e5, MOVE = 4; // a control that shifts or changes size by more than MOVE px has moved (a centred panel can settle 1 to 3 px apart between two loads)
 export const SIZES = { desktop: [1440, 900], phone: [390, 844], mac: [1360, 860] }; // the Mac window opens at 1360 x 860 (mac/main.swift)
 export const SCREENS = { home: '#/', graph: '#/graph', needs: '#/needs', learning: '#/learning', setup: '#/setup', outcome: '#/outcomes/OF-40', ticket: '#/ticket/OF-45', activity: '#/outcomes/OF-40/activity' };
 export const KEYS = ['Escape', '?', '/', '0', 'ArrowDown'];
@@ -68,6 +74,11 @@ export function plantsCaught(model, count = compare) {
 }
 
 // What `same` prints. A result is { at, count, first, model }; the number is its count, or FAIL.
+// True when `same` should bring the newest result first: the saved file is missing, unreadable or over an hour old.
+export function needsFetch(file, now = Date.now()) {
+  try { const r = JSON.parse(readFileSync(file, 'utf8')); return !(now - r.at <= MAX_AGE && r.at - now <= 6e4); } catch { return true; }
+}
+
 export function same(resultText, { now = Date.now(), count = compare } = {}) {
   try {
     const r = JSON.parse(resultText);
@@ -76,6 +87,87 @@ export function same(resultText, { now = Date.now(), count = compare } = {}) {
     if (!plantsCaught(r.model, count)) return FAIL;
     return r.count;
   } catch { return FAIL; }
+}
+
+// ---- the parts check: is each part drawn once in each app? ----
+// The five parts are the button, the card, the row, the dialog and the badge. Each app (the page in web/, the Mac app's guide in
+// mac/onboarding/) has ONE copy of each: its markup in a parts file and its style in one style file. A second copy is markup of a part
+// written out in any other script of the app, or a rule that styles a part's own class in any other style file. `parts` prints how many second copies
+// there are (0 when there are none), and 999, never 0, when it could not read an app, or when its own planted restyled copy of any
+// part, in either app, was not counted. Variants (.btn.lg, .garr .tbtn) are not copies: only the part's own class on its own is.
+export const PART_CLASSES = { button: ['btn', 'tbtn'], badge: ['chip', 'pill'], dialog: ['dialog'], row: ['st-row'], card: ['st-card'] };
+export const PART_APPS = {
+  page: { dir: 'web', home: 'web/ui/parts.js', skip: /(^|\/)(vendor|fixtures|art)\//, css: { btn: 'app.css', tbtn: 'graph.css', chip: 'app.css', pill: 'app.css', dialog: 'app.css', 'st-row': 'setup.css', 'st-card': 'setup.css' } },
+  mac: { dir: 'mac/onboarding', home: 'mac/onboarding/parts.js', skip: /(^|\/)art\//, css: { btn: 'appui.css', tbtn: 'appui.css', chip: 'appui.css', pill: 'appui.css', dialog: 'appui.css', 'st-row': 'appui.css', 'st-card': 'appui.css' } },
+};
+const stripCss = css => css.replace(/\/\*[\s\S]*?\*\//g, '');
+// The part-classes written out as markup in one script.
+export const markupCopies = text => Object.entries(PART_CLASSES).flatMap(([part, names]) => names.flatMap(n => [...text.matchAll(new RegExp(`class=["'\`]${n}[ "'\`$]`, 'g'))].map(() => part)));
+// The rules of one style file that style a part's own class on its own (with states, with the app's isolation prefix).
+export const cssCopies = (css, file, app) => {
+  const out = [];
+  for (const m of stripCss(css).matchAll(/([^{}]+)\{/g)) for (let sel of m[1].split(',')) {
+    sel = sel.trim().replace(/^\.appui\.appui\s+/, '');
+    const c = /^\.([\w-]+)(?::[\w-]+(?:\([^)]*\))?)*$/.exec(sel)?.[1];
+    if (c && app.css[c] && app.css[c] !== file) out.push(c);
+  }
+  return out;
+};
+// Second copies in one app. files: [{ path (from the repository root), text }].
+export function partCopies(files, app) {
+  let n = 0; const first = [];
+  for (const f of files) {
+    if (f.path === app.home || app.skip.test(f.path)) continue;
+    const here = f.path.endsWith('.css') ? cssCopies(f.text, f.path.split('/').pop(), app) : /\.m?js$/.test(f.path) ? markupCopies(f.text) : [];
+    n += here.length; if (here.length && first.length < 5) first.push(`${f.path}: ${[...new Set(here)].join(', ')}`);
+  }
+  return { count: n, first };
+}
+// Each part drawn a second time in a restyled copy, in each app: the markup in a script and the style in another style file. Each must count.
+export const plants = app => Object.entries(PART_CLASSES).flatMap(([part, names]) => [
+  { path: `${app.dir}/planted-${part}.js`, text: `export const x = () => \`<div class="${names[0]}" style="color:red">x</div>\`;` },
+  { path: `${app.dir}/planted-${part}.css`, text: `.${names[0]} { border-radius: 40px }`, css: names[0] },
+]);
+export function plantsCounted(files, app, count = partCopies) {
+  const now = count(files, app).count;
+  return plants(app).every(p => count([...files, p], app).count === now + 1) && count([...files, ...plants(app)], app).count === now + plants(app).length;
+}
+// What `parts` prints: the second copies in both apps, or FAIL.
+export function parts(read, { count = partCopies, apps = PART_APPS } = {}) {
+  try {
+    let n = 0;
+    for (const app of Object.values(apps)) {
+      const files = read(app);
+      if (!files.some(f => f.path === app.home) || !files.some(f => f.path.endsWith('.css')) || files.filter(f => /\.m?js$/.test(f.path)).length < 3) return FAIL;
+      if (!plantsCounted(files, app, count)) return FAIL;
+      n += count(files, app).count;
+    }
+    return n;
+  } catch { return FAIL; }
+}
+export function readApp(app, root = fileURLToPath(new URL('../', import.meta.url))) {
+  const out = [], walk = d => { for (const e of readdirSync(join(root, d), { withFileTypes: true })) { const p = `${d}/${e.name}`; if (e.isDirectory()) walk(p); else if (/\.(m?js|css)$/.test(e.name)) out.push({ path: p, text: readFileSync(join(root, p), 'utf8') }); } };
+  walk(app.dir); return out;
+}
+
+// ---- the fixed pair: this outcome's own screens, not the merges of other outcomes ----
+// The release `front-end-pair` keeps two recordings (model.json files of the record step): before.json is the page just before the shared-parts merge
+// and after.json the page at it; each file names its `commit`, and a pair with the same bytes or the same or a missing commit reads 999. `gh` finds the repository from GH_REPO (a fresh copy of main has no git folder to read it from). `same --pair` counts their differences, so a later merge of another outcome never moves the number.
+export const PAIR = { release: 'front-end-pair', files: ['before.json', 'after.json'] };
+export function samePair(beforeText, afterText, { count = compare } = {}) {
+  try {
+    // One recording twice is no pair: the same bytes, or commits that are the same or not named, read 999 (never 0).
+    if (beforeText === afterText) return FAIL;
+    const a = JSON.parse(beforeText), b = JSON.parse(afterText);
+    if (!a?.commit || !b?.commit || a.commit === b.commit) return FAIL;
+    const drawn = m => Object.values(m?.sizes ?? {}).reduce((n, s) => n + Object.keys(s).length, 0);
+    if (!drawn(a) || !drawn(b) || !plantsCaught(b, count)) return FAIL;
+    return count(a, b).count;
+  } catch { return FAIL; }
+}
+function fetchPair(dir) { // the two recordings of the release, into a folder
+  execFileSync('gh', ['release', 'download', PAIR.release, ...PAIR.files.flatMap(f => ['-p', f]), '-D', dir, '--clobber'], { stdio: ['ignore', 'ignore', 'inherit'] });
+  return PAIR.files.map(f => join(dir, f));
 }
 
 export const resultPath = (env = process.env) => join(env.OF_HOME || join(homedir(), '.outcome-factory'), 'front-end-result.json');
@@ -109,11 +201,10 @@ export const STATE = `(() => { let h = 5381; const t = (document.getElementById(
   for (let i = 0; i < t.length; i++) h = (h * 33 + t.charCodeAt(i)) | 0; return String(h >>> 0); })()`;
 // No animation or transition: a panel that slides in would else be measured at whatever width it had when the chart in it was drawn.
 const STILL = `{ const put = () => { if (document.getElementById('front-end-check-still')) return; const root = document.head || document.documentElement; if (!root) return; const s = document.createElement('style'); s.id = 'front-end-check-still'; s.textContent = '*, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }'; root.append(s); }; put(); for (const ev of ['readystatechange', 'DOMContentLoaded']) document.addEventListener(ev, put); }`;
-// A chart is drawn once, at the width its box has at that moment, and not again when the box grows; so the same page reads two heights
-// depending on a race at the first draw. The charts are drawn again at their settled width before anything is measured.
-const REDRAW = `(async () => { await new Promise(r => setTimeout(r, 400)); const els = document.querySelectorAll('[data-chart]'); if (!els.length) return; els.forEach(e => { delete e.dataset.drawn; e.replaceChildren(); }); (await import('./chart.js')).drawCharts(document); })()`;
 // The page's font swaps in when it arrives (font-display: swap) and every line is then measured again: on a slow runner that shift fell between two recordings, so a recording waits for the fonts and the pictures first.
 export const ASSETS = `(async () => { await document.fonts.ready; await Promise.all([...document.images].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; setTimeout(r, 3000); }))); })()`;
+// Each new document of a recording starts with empty storage, so a pick one action kept does not make the next action's click do nothing.
+const CLEAR = 'try { localStorage.clear(); sessionStorage.clear(); } catch {}';
 const FREEZE = `{ const T = ${NOW}, D = Date; globalThis.Date = class extends D { constructor(...a) { super(...(a.length ? a : [T])); } static now() { return T; } }; }`;
 
 export async function openChrome(chrome) {
@@ -125,14 +216,21 @@ export async function openChrome(chrome) {
   let n = 0; const wait = new Map();
   sock.onmessage = e => { const m = JSON.parse(e.data); wait.get(m.id)?.(m); wait.delete(m.id); };
   const send = (method, params = {}, sessionId) => new Promise(r => { const id = ++n; wait.set(id, r); sock.send(JSON.stringify({ id, method, params, sessionId })); });
-  const { result: { targetId } } = await send('Target.createTarget', { url: 'about:blank' });
-  const { result: { sessionId } } = await send('Target.attachToTarget', { targetId, flatten: true });
+  let sessionId, browserContextId;
   const s = (m, p) => send(m, p, sessionId);
-  await s('Page.enable'); // the script below runs on each new document only once the page domain is on
-  await s('Page.addScriptToEvaluateOnNewDocument', { source: FREEZE + STILL });
+  // A new tab in a browser context of its own, the old one thrown away: no storage, cookie, cache or mouse position carries over.
+  const fresh = async () => {
+    if (browserContextId) await send('Target.disposeBrowserContext', { browserContextId });
+    ({ result: { browserContextId } } = await send('Target.createBrowserContext'));
+    const { result: { targetId } } = await send('Target.createTarget', { url: 'about:blank', browserContextId });
+    ({ result: { sessionId } } = await send('Target.attachToTarget', { targetId, flatten: true }));
+    await s('Page.enable'); // the script below runs on each new document only once the page domain is on
+    await s('Page.addScriptToEvaluateOnNewDocument', { source: FREEZE + STILL });
+  };
+  await fresh();
   const evalIn = async expression => (await s('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })).result?.result?.value;
   const close = () => { proc.kill(); try { rmSync(prof, { recursive: true, force: true, maxRetries: 5 }); } catch { /* left to the temp folder */ } };
-  return { s, evalIn, close };
+  return { s, evalIn, fresh, close };
 }
 
 export const nap = ms => new Promise(r => setTimeout(r, ms));
@@ -163,13 +261,31 @@ const clickAt = async (s, x, y) => { for (const type of ['mouseMoved', 'mousePre
 // by a pixel of layout, so a click there does something in one recording and nothing in the next.
 export const clickable = c => c.act && !c.ext && c.inView && !c.k.startsWith('form|');
 
-// Records the model of the page. opts: { sizes, screens, keys, clicks, picturesDir }
-export async function record({ sizes = SIZES, screens = SCREENS, keys = KEYS, clicks = CLICKS, picturesDir, chrome = findChrome() } = {}) {
+// CI records the screens on several runners at once: shard i of n takes every n-th cell (a size and a screen), staggered by size so
+// no runner gets one screen at all three sizes. Every cell is in exactly one shard.
+export const inShard = (size, screen, [i, n] = [1, 1], sizes = SIZES, screens = SCREENS) =>
+  (Object.keys(screens).indexOf(screen) + Object.keys(sizes).indexOf(size) * 3) % n === i - 1;
+// The shards' models put back into one, in the order a single recording makes. A cell no shard holds is an error, never a shorter model.
+export function joinShards(models, sizes = SIZES, screens = SCREENS) {
+  const out = { sizes: {} };
+  for (const size of Object.keys(sizes)) {
+    out.sizes[size] = {};
+    for (const screen of Object.keys(screens)) {
+      const cell = models.map(m => m.sizes?.[size]?.[screen]).find(Boolean);
+      if (!cell) throw new Error(`no shard recorded ${size}/${screen}`);
+      out.sizes[size][screen] = cell;
+    }
+  }
+  return out;
+}
+
+// Records the model of the page. opts: { sizes, screens, keys, clicks, picturesDir, shard, root }
+export async function record({ sizes = SIZES, screens = SCREENS, keys = KEYS, clicks = CLICKS, picturesDir, shard, root = web, chrome = findChrome() } = {}) {
   if (!chrome) throw new Error('no Chrome here');
   const srv = await new Promise(ok => {
     const s = createServer((req, res) => {
-      const u = decodeURIComponent(req.url.split('?')[0]), p = normalize(join(web, u === '/' ? 'index.html' : u));
-      if (!p.startsWith(web) || !existsSync(p)) { res.writeHead(404); return res.end(); }
+      const u = decodeURIComponent(req.url.split('?')[0]), p = normalize(join(root, u === '/' ? 'index.html' : u));
+      if (!p.startsWith(root) || !existsSync(p)) { res.writeHead(404); return res.end(); }
       res.writeHead(200, { 'content-type': types[extname(p)] ?? 'application/octet-stream' }); res.end(readFileSync(p));
     }).listen(0, '127.0.0.1', () => ok(s));
   });
@@ -180,14 +296,18 @@ export async function record({ sizes = SIZES, screens = SCREENS, keys = KEYS, cl
     await b.s('Page.navigate', { url: url(hash) });
     for (let i = 0; i < 60; i++) { await nap(100); if (await b.evalIn(`!!document.getElementById('main')?.children.length`)) break; }
     await b.evalIn(ASSETS);
-    await b.evalIn(REDRAW);
     await settled(b.evalIn);
   };
   try {
     for (const [size, [width, height]] of Object.entries(sizes)) {
-      await b.s('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: size === 'phone' });
       model.sizes[size] = {};
       for (const [screen, hash] of Object.entries(screens)) {
+        if (!inShard(size, screen, shard, sizes, screens)) continue;
+        // Each screen starts in a browser with nothing in it, so it reads the same whatever this run recorded before it, and the
+        // shards join into one recording's model.
+        await b.fresh();
+        await b.s('Page.addScriptToEvaluateOnNewDocument', { source: CLEAR });
+        await b.s('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: size === 'phone' });
         const found = await agreed(async () => { await load(hash); await settled(b.evalIn); return stable(() => b.evalIn(CONTROLS)); });
         if (picturesDir) { mkdirSync(picturesDir, { recursive: true }); writeFileSync(join(picturesDir, `${size}-${screen}.png`), Buffer.from((await b.s('Page.captureScreenshot', { format: 'png' })).result.data, 'base64')); }
         const actions = {};
@@ -209,12 +329,44 @@ export async function record({ sizes = SIZES, screens = SCREENS, keys = KEYS, cl
   return model;
 }
 
+function fetchResult(to) { // newest green run of the workflow, its result artifact, into the place `same` reads
+  const tmp = mkdtempSync(join(tmpdir(), 'front-end-result-'));
+  try {
+    const id = execFileSync('gh', ['run', 'list', '--workflow', 'front-end.yml', '--branch', 'main', '--status', 'success', '--limit', '1', '--json', 'databaseId', '-q', '.[0].databaseId'], { encoding: 'utf8' }).trim();
+    if (!id) throw new Error('no finished run yet');
+    execFileSync('gh', ['run', 'download', id, '-n', 'front-end-result', '-D', tmp], { stdio: ['ignore', 'ignore', 'inherit'] });
+    mkdirSync(dirname(to), { recursive: true }); writeFileSync(to, readFileSync(join(tmp, 'result.json')));
+    console.error(`saved run ${id} to ${to}`);
+  } finally { rmSync(tmp, { recursive: true, force: true }); }
+}
+
 async function main(argv) {
   const [part, ...rest] = argv;
+  if (part === 'same' && rest[0] === '--pair') { // the fixed pair: two named files, else the release's
+    const stop = setTimeout(() => { process.stdout.write(`${FAIL}\n`); process.exit(0); }, 55e3);
+    let out = FAIL, tmp;
+    try {
+      let files = rest.slice(1, 3);
+      if (files.length < 2) { tmp = mkdtempSync(join(tmpdir(), 'front-end-pair-')); files = fetchPair(tmp); }
+      out = samePair(readFileSync(files[0], 'utf8'), readFileSync(files[1], 'utf8'));
+    } catch { /* unreadable: FAIL */ }
+    if (tmp) rmSync(tmp, { recursive: true, force: true });
+    clearTimeout(stop); process.stdout.write(`${out}\n`); return;
+  }
   if (part === 'same') { // one number and nothing else, in under a minute, whatever goes wrong
     const stop = setTimeout(() => { process.stdout.write(`${FAIL}\n`); process.exit(0); }, 55e3);
     let out = FAIL;
-    try { out = same(readFileSync(rest[0] || resultPath(), 'utf8')); } catch { /* unreadable: FAIL */ }
+    try {
+      const file = rest[0] || resultPath();
+      if (!rest[0] && needsFetch(file)) { try { fetchResult(file); } catch { /* no fetch: the read below gives FAIL */ } }
+      out = same(readFileSync(file, 'utf8'));
+    } catch { /* unreadable: FAIL */ }
+    clearTimeout(stop); process.stdout.write(`${out}\n`); return;
+  }
+  if (part === 'parts') { // one number and nothing else, in under a minute, whatever goes wrong
+    const stop = setTimeout(() => { process.stdout.write(`${FAIL}\n`); process.exit(0); }, 55e3);
+    let out = FAIL;
+    try { out = parts(readApp); } catch { /* unreadable: FAIL */ }
     clearTimeout(stop); process.stdout.write(`${out}\n`); return;
   }
   if (part === 'audit') { // one number and nothing else, in under a minute, whatever goes wrong
@@ -231,29 +383,30 @@ async function main(argv) {
     } catch { /* unreadable: FAIL */ }
     clearTimeout(stop); process.stdout.write(`${out}\n`); return;
   }
-  if (part === 'record') {
-    const dir = rest[0], bi = rest.indexOf('--baseline');
-    if (!dir) { console.error('usage: front-end-check.mjs record <dir> [--baseline model.json]'); process.exit(2); }
-    const model = await record({ picturesDir: join(dir, 'pictures') });
-    const base = bi > 0 ? JSON.parse(readFileSync(rest[bi + 1], 'utf8')) : null, { count, first } = base ? compare(base, model) : { count: 0, first: [] };
+  if (part === 'record' || part === 'join') {
+    const bi = rest.indexOf('--baseline'), si = rest.indexOf('--shard'), dir = rest[0];
+    if (!dir) { console.error('usage: front-end-check.mjs record <dir> [--shard i/n | --baseline model.json] | join <dir> <shard dir>... [--baseline model.json]'); process.exit(2); }
+    let model, shard;
+    if (si > 0) {
+      shard = String(rest[si + 1]).split('/').map(Number);
+      if (!(shard.length === 2 && shard.every(Number.isInteger) && shard[0] >= 1 && shard[0] <= shard[1])) throw new Error(`--shard wants i/n, got ${rest[si + 1]}`);
+    }
+    if (part === 'record') model = await record({ picturesDir: join(dir, 'pictures'), shard });
+    else model = joinShards(rest.slice(1, bi > 0 ? bi : undefined).map(d => JSON.parse(readFileSync(join(d, 'model.json'), 'utf8'))));
+    model.commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(); // the commit this recording drew, so a pair of two recordings of one commit is refused
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, 'model.json'), JSON.stringify(model));
+    if (shard) return; // a part of the page: only the joined model is compared
+    const base = bi > 0 ? JSON.parse(readFileSync(rest[bi + 1], 'utf8')) : null, { count, first } = base ? compare(base, model) : { count: 0, first: [] };
     writeFileSync(join(dir, 'result.json'), JSON.stringify({ at: Date.now(), count, first, baseline: !base, model }));
     console.log(`${new Date().toISOString()} recorded ${Object.values(model.sizes).reduce((a, s) => a + Object.keys(s).length, 0)} screens, ${count} differences${first.length ? `: ${first.join('; ')}` : ''}`);
     return;
   }
-  if (part === 'fetch') { // newest green run of the workflow, its result artifact, into the place `same` reads
-    const to = resultPath(), tmp = mkdtempSync(join(tmpdir(), 'front-end-result-'));
-    const id = execFileSync('gh', ['run', 'list', '--workflow', 'front-end.yml', '--branch', 'main', '--status', 'success', '--limit', '1', '--json', 'databaseId', '-q', '.[0].databaseId'], { encoding: 'utf8' }).trim();
-    if (!id) throw new Error('no finished run yet');
-    execFileSync('gh', ['run', 'download', id, '-n', 'front-end-result', '-D', tmp], { stdio: 'inherit' });
-    mkdirSync(dirname(to), { recursive: true }); writeFileSync(to, readFileSync(join(tmp, 'result.json'))); rmSync(tmp, { recursive: true, force: true });
-    console.log(`saved run ${id} to ${to}`); return;
-  }
-  console.error('usage: front-end-check.mjs same [result.json] | audit [result.json] | record <dir> [--baseline model.json] | fetch'); process.exit(2);
+  if (part === 'fetch') { fetchResult(resultPath()); return; }
+  console.error('usage: front-end-check.mjs same [result.json] | parts | audit [result.json] | record <dir> [--shard i/n | --baseline model.json] | join <dir> <shard dir>... | fetch'); process.exit(2);
 }
 
 if (isMain(import.meta.url)) await main(process.argv.slice(2)).catch(e => {
-  if (process.argv[2] === 'same' || process.argv[2] === 'audit') { process.stdout.write(`${FAIL}\n`); return; }
+  if (['same', 'audit', 'parts'].includes(process.argv[2])) { process.stdout.write(`${FAIL}\n`); return; }
   console.error(String(e.message ?? e)); process.exit(1);
 });

@@ -28,6 +28,34 @@ export const fullPageError = (live, hasData) => live === 'offline' && !hasData;
 
 export const snapPack = ({ tickets, lanes, next, runs, stats }, at) => JSON.stringify({ v: 1, at, tickets, lanes, next, runs, stats });
 
+// Does the snapshot fit the browser's store? A store keeps about 5 million characters for the page and refuses a write past that, so a
+// board whose text is larger could never be kept: the text of it is not built at all. Walks the rows with no text built and stops at the limit.
+export const SNAP_MAX_CHARS = 2_500_000;
+export function snapFits(v, limit = SNAP_MAX_CHARS) {
+  let n = 0;
+  const walk = x => {
+    if (n > limit) return;
+    if (typeof x === 'string') n += x.length + 2;
+    else if (x !== null && typeof x === 'object') { for (const k in x) { n += k.length + 4; walk(x[k]); if (n > limit) return; } }
+    else n += 5;
+  };
+  walk(v);
+  return n <= limit;
+}
+
+// A saved board that holds the demo's or the samples' tickets (their source) is made up, never the real board.
+export const madeUp = tickets => Array.isArray(tickets) && tickets.some(t => t?.source === 'demo' || t?.source === 'sample');
+
+// The open work of a board that is too big to keep whole: every ticket not finished, and the tickets of an open outcome.
+const SHUT = new Set(['done', 'cancelled', 'canceled']);
+export function snapSmall(tickets = []) {
+  const open = new Set(tickets.filter(t => !SHUT.has(t.stage)).map(t => t.id));
+  const top = new Map(tickets.map(t => [t.id, t.parent ?? null]));
+  const root = id => { let at = id, n = 0; while (top.get(at) && n++ < 20) at = top.get(at); return at; };
+  const live = new Set([...open].map(root));
+  return tickets.filter(t => open.has(t.id) || live.has(root(t.id)));
+}
+
 export function snapUnpack(text) {
   try { const s = JSON.parse(text); return s?.v === 1 && Array.isArray(s.tickets) && Number.isFinite(s.at) ? s : null; } catch { return null; }
 }

@@ -46,7 +46,7 @@ jobs:
       # public CI. The leak scan of the repository's own files, scripts/leak-scan.mjs, stays in the gate job.
       - name: spillproof
         if: ${{ !cancelled() }}
-        uses: oficiallyAkshay/spillproof@0d75456e6d075f2447c77567db00dee024f2349d # v0.3.1
+        uses: oficiallyAkshay/spillproof@ab70fbb6ce53da212970f7d22e8e0d5318c9770c # v0.3.3
 
       # Blocks a hole this pull request adds: the head's holes against the base's. A hole already on the base branch does not.
       - name: osv-scanner
@@ -100,10 +100,14 @@ jobs:
           EVENT: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
 
-      # Unused files, exports and dependencies. The exceptions, each with its reason, are in knip.jsonc.
+      # Unused files, exports and dependencies, set in .github/knip.json. Each test file and each script is its own entry; the
+      # browser page loads tests/helpers/home-faults.js by absolute path and tests/fixtures/capture-proof-check.mjs is run by hand
+      # to refresh a fixture. Exceptions: scripts/chat/** is the vendored source of the Chat tab (scripts/vendor-chat.mjs bundles
+      # it in a scratch folder, so no React or AI SDK package is listed here); base/** is the copy of the base branch the workflow
+      # checks out beside the pull request; swiftc is the Mac's Swift compiler, which tests/window-compare.test.mjs skips when absent.
       - name: knip
         if: ${{ !cancelled() }}
-        run: .github/repo-checks/node_modules/.bin/knip
+        run: .github/repo-checks/node_modules/.bin/knip --config .github/knip.json
 
       - name: shellcheck
         if: ${{ !cancelled() }}

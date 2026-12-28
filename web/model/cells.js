@@ -52,6 +52,19 @@ export function heldCell(why = null, ci = null) {
 // The words of a ticket's state, the same on every surface (card, rail, graph, plan, ticket row): a held ticket says the engine's reason,
 // capital first; every other ticket says its cell's word.
 export const stateWords = (t, ctx) => (t?.stage === 'held' && t.why ? t.why[0].toUpperCase() + t.why.slice(1) : cellWord(cellOf(t, ctx)));
+// Who holds a running ticket's work right now, from `now.holder` (and `now.agent` for an agent step), as the mark its cell draws. The engine says
+// the holder: Outcome Factory (its own steps), an agent (Claude, ChatGPT (Codex) or Gemini, by the agent in use), GitHub or Spillproof. The owner's
+// question is the blue cell and has no mark. No holder (an older engine) or an agent with no logo on hand: no mark, the running cell as it was.
+export const HOLDER_WORD = { of: 'Outcome Factory', claude: 'Claude', codex: 'ChatGPT (Codex)', gemini: 'Gemini', github: 'GitHub', spillproof: 'Spillproof', poolshark: 'Pool Shark' };
+const HOLDER_KEY = { 'outcome-factory': 'of', engine: 'of', github: 'github', spillproof: 'spillproof', poolshark: 'poolshark' };
+const AGENT_KEY = { 'claude-code': 'claude', claude: 'claude', codex: 'codex', chatgpt: 'codex', openai: 'codex', 'gemini-cli': 'gemini', gemini: 'gemini' };
+export function holderOf(t, c) {
+  const n = t?.now;
+  if (c !== 'r' || !n?.holder) return null;
+  const h = String(n.holder).toLowerCase();
+  const key = h === 'agent' ? AGENT_KEY[String(n.agent ?? '').toLowerCase()] : HOLDER_KEY[h] ?? AGENT_KEY[h];
+  return key ? { key, word: HOLDER_WORD[key] } : null;
+}
 // The head word of a cell's hover: a still waiting cell that has the engine's reason says only Waiting; the reason follows it.
 export const headWord = (c, why = null) => (c === 'p' && why ? 'Waiting' : cellWord(c));
 
@@ -68,3 +81,19 @@ export const FINDINGS_ROLES = ['owner-review', 'audit-pick', 'design-review'];
 export const noCtx = () => ({ asking: null, reading: new Map(), paused: false });
 
 export const forYou = (t, ctx = noCtx()) => (t?.job === 'owner' ? (ctx.asking?.has(t.id) ? 'q' : 'y') : (t?.roles ?? []).some(r => FINDINGS_ROLES.includes(r)) ? 'f' : null);
+
+// A logo stays at least one turn of the light (2 s) before the next holder's logo: a pick takes about 1 to 1.7 s, so a cell would flash.
+// `mem` is the caller's Map (ticket id to {key, since, now}); the list is the same one when nothing changes. A cell that stops running changes at once.
+export const LOGO_MIN_MS = 2000;
+export function stickHolders(tickets, mem, now) {
+  let out = null;
+  tickets.forEach((t, i) => {
+    const key = t.stage === 'running' ? holderOf(t, 'r')?.key : null;
+    if (!key) { mem.delete(t.id); return; }
+    const m = mem.get(t.id);
+    if (!m || m.key === key) { if (!m) mem.set(t.id, { key, since: now, now: t.now }); return; }
+    if (now - m.since < LOGO_MIN_MS) { (out ??= tickets.slice())[i] = { ...t, now: m.now }; return; }
+    mem.set(t.id, { key, since: now, now: t.now });
+  });
+  return out ?? tickets;
+}

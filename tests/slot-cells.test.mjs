@@ -95,7 +95,8 @@ test('a free slot says why in short plain words, and a paused machine says until
   assert.equal(say('machine-down', '[cell] the disk is read only: read only'), `Paused until ${at}: the disk is read only`, 'no mark, and no part said twice');
   assert.equal(say('machine-down', null), `Paused until ${at}`);
   assert.equal(say('over-load'), 'Paused: the machine is too busy');
-  assert.equal(say('none-may-run-here', null, 'no waiting ticket may run here: 246 wait on a blocker, 3 are gates'), 'Free: no waiting ticket can run here');
+  for (const [code, why] of [['none-may-run-here', 'Free: No this-mac-only tickets waiting'], ['none-may-run-here', 'Free: None of the 17 ready tickets can run here'], ['no-ready-ticket', 'Free: No ticket is ready'], ['machine-down', 'Full: it runs 4 jobs. Tries again in 30 seconds']])
+    assert.equal(say(code, '[cell] the job service is at capacity: at capacity', why), why, "the engine's own words, exactly");
   assert.equal(say('starts-next', null, 'A-1 starts here next'), 'A-1 starts here next', "every other reason is the engine's own");
 });
 

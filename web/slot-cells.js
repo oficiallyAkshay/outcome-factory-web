@@ -79,13 +79,12 @@ export function cellRows(data, now = Date.now(), meters = null, cellFor = null, 
   return { groups, ...(waiting.length ? { waiting } : {}) };
 }
 
-// A free slot's reason in a few plain words, by the engine's code; a code this page does not know keeps the engine's sentence.
+// A free slot's reason: the engine's own words, except for a machine that is too busy or paused.
+// A full machine keeps the engine's words too, unless they are the long sentence of an older engine.
 // A paused machine says until when and why: the engine's cause without its "[cell]" mark or a part said twice.
 export function freeLine(e, data = {}) {
   if (e.code === 'over-load') return 'Paused: the machine is too busy';
-  if (e.code === 'no-ready-ticket') return 'Free: nothing is ready to start here';
-  if (e.code === 'none-may-run-here') return 'Free: no waiting ticket can run here';
-  if (e.code !== 'machine-down' || !Number.isFinite(data.remoteDownUntil)) return e.why;
+  if (e.code !== 'machine-down' || !Number.isFinite(data.remoteDownUntil) || /^Full\b/.test(e.why)) return e.why;
   const parts = String(data.remoteDownReason ?? '').replace(/^\s*\[\w+\]\s*/, '').split(': ').filter(Boolean), cause = parts.filter((p, i) => !parts.slice(0, i).some(q => q.endsWith(p))).join(': ');
   return `Paused until ${clock(data.remoteDownUntil)}${/at capacity/.test(cause) ? ': the machine was full' : cause ? `: ${cause}` : ''}`;
 }

@@ -81,5 +81,4 @@ const Z = { timeZone: 'America/New_York' };
 export const etDay = t => new Date(t).toLocaleDateString('en-US', { ...Z, month: 'short', day: 'numeric' });
 export const etTime = t => new Date(t).toLocaleTimeString('en-US', { ...Z, hour: 'numeric', minute: '2-digit' });
 export const etAt = t => `${etDay(t)}, ${etTime(t)}`;
-export const len = ms => { const s = Math.max(0, Math.round(ms / 1000)), m = Math.round(s / 60); return s < 60 ? `${s}s` : m <= 90 ? `${m}m` : m < 2880 ? `${Math.round(m / 60)}h` : `${Math.round(m / 1440)}d`; };
 export const SOURCE_FIELDS = type => { const s = SOURCES[type]; return s ? [...(s.scope ? [s.scope[0]] : []), ...s.fields, ...(s.select ? ['select'] : [])] : []; };

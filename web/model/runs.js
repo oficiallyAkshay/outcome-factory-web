@@ -1,5 +1,5 @@
 // The outcome Activity tab's data functions: pure, no clock (now comes in as an option), no markup. The view is web/views/runs.js.
-import { DAY, dur, dayLabel } from './words.js';
+import { DAY, duration, dayLabel } from './words.js';
 
 
 // ---- Run states ---------------------------------------------------------------------------------------
@@ -178,7 +178,7 @@ function items(details = {}, runs = [], byId = {}) {
     const s = stateOf(r), p = proofs.get(r.id);
     const kind = { finished: 'Finished', paused: 'Paused', stopped: 'Stopped' }[s[2]] ?? 'Failed';
     const word = kind === 'Failed' && r.state !== 'failed' ? `${s[0].toLowerCase()} · ` : '';
-    out.push({ at: r.ended, kind, who: 'Outcome Factory', ticket: r.ticket, title: t, text: kind === 'Stopped' ? stopWhy(r, details[r.ticket]?.entries) : '', meta: `${word}${dur(r.ended - r.started)}${proofMeta(p, true)}`, run: true });
+    out.push({ at: r.ended, kind, who: 'Outcome Factory', ticket: r.ticket, title: t, text: kind === 'Stopped' ? stopWhy(r, details[r.ticket]?.entries) : '', meta: `${word}${duration(r.ended - r.started)}${proofMeta(p, true)}`, run: true });
   }
   return out;
 }
@@ -187,7 +187,7 @@ function proofMeta(b, lead = false) {
   const bits = [];
   if (b.model) bits.push(String(b.model));
   if (Number.isFinite(b.costUsd) && b.costUsd > 0) bits.push(money(b.costUsd));
-  if (!lead && Number.isFinite(b.durationMs) && b.durationMs > 0) bits.unshift(dur(b.durationMs));
+  if (!lead && Number.isFinite(b.durationMs) && b.durationMs > 0) bits.unshift(duration(b.durationMs));
   return bits.length ? `${lead ? ' · ' : ''}${bits.join(' · ')}` : '';
 }
 

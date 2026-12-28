@@ -2,10 +2,11 @@
 // sentence and its chart, the checks, the hold, what comes next, the changes). Everything is drawn from the edit in S.pedit
 // (ctl/proof.js) and the engine's rules (model/proof-preview.js); nothing here reads the page or sends a request.
 import { esc } from '../ui/html.js';
+import { duration } from '../model/words.js';
 import { shareIcon } from '../ui/icons.js';
 import { S } from '../core/store.js';
 import { windowMs, preview, changesOf, meets, valueOf, SOURCES, SPANS, DAYS, EVENTS } from '../model/proof-preview.js';
-import { proofFrom, sentence, rhythm, sourceLine, amount, spanWord, etAt, etDay, etTime, len, draftOf, FAMILY, FAMILY_WORD, CMP_WORD, CMP_ORDER,
+import { proofFrom, sentence, rhythm, sourceLine, amount, spanWord, etAt, etDay, etTime, draftOf, FAMILY, FAMILY_WORD, CMP_WORD, CMP_ORDER,
   PRESETS, EVENT_WORD, SOURCE_WORD, FIELD_WORD, MACHINES, SOURCE_FIELDS } from '../model/proof-draft.js';
 
 const E = () => S.pedit;
@@ -132,12 +133,12 @@ export function pvHtml(P) {
   else if (P.next.at == null) { next = 'On the event'; }
   else if (P.trigEdited && any) { next = 'On save'; nsub = rhythm(p.trigger); }
   else if (P.next.at - E().now < 30000) next = 'Due now';
-  else { next = `In ${len(P.next.at - E().now)}`; nsub = etAt(P.next.at); }
+  else { next = `In ${duration(P.next.at - E().now, 'short')}`; nsub = etAt(P.next.at); }
   const early = st.state === 'met' ? 'On save' : P.earliestWhy === 'event' ? (P.span ? `Not before ${etAt(P.need)}` : 'First passing event') : P.earliestWhy === 'invalid' ? '\u2014' : etAt(P.earliest);
   const cmpHead = any ? `${wasPass} \u2192 ${pass}` : `${pass}`;
   const marks = P.rows.slice().sort((a, b) => a.made - b.made).map(r => `<i class="ep-mk ${!r.counted ? 'h' : r.pass ? 'p' : 'm'}" title="${esc(`${etAt(r.made)}${r.counted ? (r.pass ? ' \u2022 passes' : ' \u2022 misses') : ` \u2022 ${r.why ?? 'does not count'}`}`)}"></i>`).join('');
   const checks = sec('Checks', `<div class="ep-kvs">${kv('Pass', cmpHead, any ? 'Before \u2192 after this edit' : `of ${cnt.length} counted`)}${kv('Miss', String(miss))}${kv('History', String(hist), hist ? [...new Set(P.rows.filter(r => !r.counted && !r.manual).map(r => r.why))].join(', ') : 'Count as before')}</div><div class="ep-marks" role="img" aria-label="${pass} pass, ${miss} miss, ${hist} history">${marks}</div><div class="ep-key"><span><i class="ep-mk p"></i>Pass</span><span><i class="ep-mk m"></i>Miss</span><span><i class="ep-mk h"></i>History</span></div>`);
-  const hold = sec('Hold', span ? `<div class="ep-kvs">${kv('Needs', len(span), held?.reason || '')}${kv('Run so far', st.state === 'met' ? len(span) : len(runMs), st.state === 'met' ? 'Met' : st.run ? `Since ${etAt(st.at)}` : 'Not running')}</div><div class="ep-bar"><i style="width:${Math.min(100, Math.round(((st.state === 'met' ? span : runMs) / span) * 100))}%"></i></div>` : `<div class="ep-kvs">${kv('Needs', 'One passing check')}</div>`);
+  const hold = sec('Hold', span ? `<div class="ep-kvs">${kv('Needs', duration(span, 'short'), held?.reason || '')}${kv('Run so far', st.state === 'met' ? duration(span, 'short') : duration(runMs, 'short'), st.state === 'met' ? 'Met' : st.run ? `Since ${etAt(st.at)}` : 'Not running')}</div><div class="ep-bar"><i style="width:${Math.min(100, Math.round(((st.state === 'met' ? span : runMs) / span) * 100))}%"></i></div>` : `<div class="ep-kvs">${kv('Needs', 'One passing check')}</div>`);
   const when = sec('Next', `<div class="ep-kvs">${kv('Next check', next, nsub)}${kv('Earliest met', early, P.earliestWhy === 'event' ? '' : st.state === 'met' ? '' : 'If every check passes')}</div>`);
   const tn = notes.filter(n => n[0] === 'title');
   const goalBlock = `<section class="ep-ps"><h4>Goal</h4><p class="ep-goal2">${esc(sentence(p))}</p><div class="ep-viz" data-chart="pv"></div>${faults}${tn.map(([k, t, copy]) => `<p class="ep-note ${k}"><span>${esc(t)}</span><button type="button" class="ep-icb sm" data-act="pedit:copy" data-t="${esc(copy)}" aria-label="Copy the suggested title" title="Copy the suggested title">${I('copy', 14)}</button></p>`).join('')}</section>`;

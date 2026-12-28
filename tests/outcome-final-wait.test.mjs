@@ -73,3 +73,15 @@ test('the card says when the final review runs, or what holds it', () => {
   assert.ok(says({ explain: 'running now' }).includes('Final review runs now'));
   assert.ok(!says({ stage: 'done' }).includes('Final review'));
 });
+
+test('a review waiting for a slot says its place; running and set win, no field changes nothing', () => {
+  const says = over => { const o = one(head({ stage: 'ready', ...over })); return cardHtml(cardModel(o, { W: o })); };
+  const here = { job: 'review', place: 2 };
+  assert.ok(says({ hereLine: here }).includes('Final review is #2 in line'));
+  assert.ok(says({ hereLine: here, explain: 'running now' }).includes('Final review runs now'));
+  assert.ok(!says({ hereLine: here, explain: 'running now' }).includes('in line'));
+  assert.match(says({ hereLine: here, explain: 'Watching until 2026-12-29 20:00 UTC' }), /Final review set for Dec (29|30)/);
+  assert.ok(says({ hereLine: here, explain: 'held: O-2 waits out a fault' }).includes('Final review is #2 in line')); // in line comes before on hold
+  assert.ok(says({ hereLine: { job: 'proof-check', place: 2 } }).includes('Final review is next')); // another job's place is not the review's
+  assert.ok(says({}).includes('Final review is next') && !says({}).includes('in line'));
+});

@@ -161,12 +161,14 @@ export const FINAL_WAIT = 'All lines met, waiting for final review';
 // When the final review of an outcome with every line met runs: { at, state } for a time the engine knows (its start while it runs, or
 // the next look of a watched outcome), { why } for what holds it, else { state: 'next' }. A review with no time set starts at once
 // when nothing holds it, so no time is made up for it. explain: the engine's own reason on the head's row.
-export function finalReview(explain, started = null) {
+// here: the engine's `hereLine` on the head's row ({ job, place }); a review waiting for a slot reads "#n in line" after running and set, before held.
+export function finalReview(explain, started = null, here = null) {
   if (Number.isFinite(started)) return { state: 'running', at: started };
   const text = String((typeof explain === 'object' ? explain?.text : explain) ?? '').trim();
   const look = /^Watching until (\d{4}-\d\d-\d\d) (\d\d:\d\d) UTC$/.exec(text);
   if (look) return { state: 'set', at: Date.parse(`${look[1]}T${look[2]}:00Z`) };
   if (/^running now/i.test(text)) return { state: 'running' };
+  if (here?.job === 'review' && Number.isInteger(here.place) && here.place > 0) return { state: 'line', place: here.place };
   const why = text.replace(/^held: /, '');
   return why && !/^(ready|starts )/i.test(why) ? { state: 'held', why } : { state: 'next' };
 }

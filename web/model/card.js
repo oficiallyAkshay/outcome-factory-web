@@ -172,7 +172,7 @@ export function cardModel(o, outById = {}, { place = {}, depth = 0, ctx = noCtx(
   // The line under the title: how many lines wait for proof, how many of them are not met, and the soonest next
   // check. null when no line needs proof or every proof line is met.
   const pw = (o.lines ?? []).filter(l => l.proof && l.proof !== 'met'), checks = pw.map(l => l.check).filter(Number.isFinite);
-  const proofWait = pw.length && !(o.reached && !o.ongoing) && !o.finalWait ? { n: pw.length, of: o.lines.length, bad: pw.filter(l => l.proof === 'not met').length, next: checks.length ? Math.min(...checks) : null } : null;
+  const proofWait = pw.length && !(o.reached && !o.ongoing) && !o.finalWait ? { n: pw.length, of: o.lines.length, bad: pw.filter(l => l.proof === 'not met').length, next: checks.length ? Math.min(...checks) : null, ...(head.hereLine?.job === 'proof-check' && Number.isInteger(head.hereLine.place) && head.hereLine.place > 0 ? { place: head.hereLine.place } : {}) } : null;
   // Waits for proof: a line's proof is not met yet, whatever its tickets do, or every ticket is done and a Done-when line is not met.
   // Its lines show without a click, like CI work.
   const proof = !!proofWait || (!(o.reached && !o.ongoing) && !o.finalWait && all.length > 0 && all.every(k => k.stage === 'done') && (o.lines ?? []).some(l => !l.met));
@@ -286,6 +286,6 @@ export function cardModel(o, outById = {}, { place = {}, depth = 0, ctx = noCtx(
     const rest = live(o.kids).filter(k => !used.has(k.id));
     if (rest.length) lines.push({ text: o.lines.length ? 'Not tied to a line' : 'Tickets', met: false, cells: rest.map(cell), loose: true });
   }
-  return { id: o.id, ...(urgent ? { urgent } : {}), title: cap(bareTitle(o.title)), done: o.reached && !o.ongoing, finalWait: !!o.finalWait && !o.ongoing, finalReview: o.finalWait && !o.ongoing ? finalReview(head.explain, reviews.find(r => r.id === head.id)?.since) : null, doneAt: o.reached ? (o.updated || null) : null,
+  return { id: o.id, ...(urgent ? { urgent } : {}), title: cap(bareTitle(o.title)), done: o.reached && !o.ongoing, finalWait: !!o.finalWait && !o.ongoing, finalReview: o.finalWait && !o.ongoing ? finalReview(head.explain, reviews.find(r => r.id === head.id)?.since, head.hereLine) : null, doneAt: o.reached ? (o.updated || null) : null,
     fy: forYou(head.synthetic ? null : head, ctx), asks, askId: all.find(k => asks_(k, ctx))?.id ?? heads[0]?.id ?? null, stopped, running, ci, proof, proofWait, outside, review: lineNow, lines, ...(byN ? { byN } : {}), kids, reviews: [...reviews, ...readings], held: !!o.held, signed: !!head.signed, holdsWork: !!head.holdsWork, filed: filed.length, justFiled };
 }

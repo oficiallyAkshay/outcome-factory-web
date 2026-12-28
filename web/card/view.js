@@ -116,10 +116,10 @@ function kidHtml(k, i, parent, now) {
 
 // The line under a title while lines wait for proof: the count, the ones not met in red when there are any, the next check in the reader's own time zone.
 const ET_AT = { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' };
-const proofWaitHtml = p => (p ? `<div class="oc-pw">${p.n} of ${p.of} lines ${p.n === 1 ? 'waits' : 'wait'} for proof${p.bad ? ` · <b>${p.bad} not met</b>` : ''}${p.next ? ` · next check ${new Date(p.next).toLocaleString('en-US', ET_AT)}` : ''}</div>` : '');
+const proofWaitHtml = p => (p ? `<div class="oc-pw">${p.n} of ${p.of} lines ${p.n === 1 ? 'waits' : 'wait'} for proof${p.bad ? ` · <b>${p.bad} not met</b>` : ''}${p.next ? ` · next check ${new Date(p.next).toLocaleString('en-US', ET_AT)}` : ''}${p.place ? ` · Proof check is #${p.place} in line` : ''}</div>` : '');
 // The same line once every line is met: when the final review started or is set to run, what holds it, or that it is next.
 const at = t => new Date(t).toLocaleString('en-US', ET_AT);
-const finalReviewHtml = f => (f ? `<div class="oc-pw">Final review ${f.state === 'running' ? (f.at ? `started ${at(f.at)}` : 'runs now') : f.state === 'set' ? `set for ${at(f.at)}` : f.state === 'held' ? `on hold: ${esc(f.why)}` : 'is next'}</div>` : '');
+const finalReviewHtml = f => (f ? `<div class="oc-pw">Final review ${f.state === 'running' ? (f.at ? `started ${at(f.at)}` : 'runs now') : f.state === 'set' ? `set for ${at(f.at)}` : f.state === 'line' ? `is #${f.place} in line` : f.state === 'held' ? `on hold: ${esc(f.why)}` : 'is next'}</div>` : '');
 // One line a ticket of another outcome that this card's tickets wait on: its id opens it; "Waits for your answer" when it has an open question.
 const outsideHtml = os => (os?.length ? os.map(w => `<div class="oc-out">Waits on <a href="${makeHash({ view: 'ticket', ticket: w.id })}" data-oc-go data-tk="${esc(w.id)}">${esc(w.id)}</a> ${esc(w.title)}${w.asks ? ' · <b>Waits for your answer</b>' : ''}</div>`).join('') : '');
 // The review's border spinner (the graph card study): an SVG rect traced by a dash, so it moves at one speed along every edge and corner.

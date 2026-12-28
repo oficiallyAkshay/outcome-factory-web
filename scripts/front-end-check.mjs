@@ -7,6 +7,8 @@
 //                                                           (scripts/structure-audit.mjs record saves the result); 999 when unreadable, over an hour old, or a planted case is missed
 //   node scripts/front-end-check.mjs record <dir> [--baseline model.json]    (CI) draws every screen in headless Chrome, writes
 //                                                           <dir>/model.json, <dir>/result.json and <dir>/pictures/*.png
+//                                                           with --shard i/n it records that part of the screens, model.json only
+//   node scripts/front-end-check.mjs join <dir> <shard dir>... [--baseline model.json]    (CI) puts the parts together and compares
 //   node scripts/front-end-check.mjs fetch                  (the Mac) downloads the newest result of the CI run with gh
 //
 // The page is the real web/index.html on its ?demo engine (made-up data), at three sizes: desktop, phone and the Mac app's window.
@@ -226,8 +228,26 @@ const clickAt = async (s, x, y) => { for (const type of ['mouseMoved', 'mousePre
 // by a pixel of layout, so a click there does something in one recording and nothing in the next.
 export const clickable = c => c.act && !c.ext && c.inView && !c.k.startsWith('form|');
 
-// Records the model of the page. opts: { sizes, screens, keys, clicks, picturesDir }
-export async function record({ sizes = SIZES, screens = SCREENS, keys = KEYS, clicks = CLICKS, picturesDir, chrome = findChrome() } = {}) {
+// CI records the screens on several runners at once: shard i of n takes every n-th cell, staggered by size so no runner gets
+// one screen at all three sizes. Every cell is in exactly one shard.
+export const inShard = (size, screen, [i, n] = [1, 1], sizes = SIZES, screens = SCREENS) =>
+  (Object.keys(screens).indexOf(screen) + Object.keys(sizes).indexOf(size) * 3) % n === i - 1;
+// The shards' models put back into one, in the order a single recording makes. A cell no shard holds is an error, never a shorter model.
+export function joinShards(models, sizes = SIZES, screens = SCREENS) {
+  const out = { sizes: {} };
+  for (const size of Object.keys(sizes)) {
+    out.sizes[size] = {};
+    for (const screen of Object.keys(screens)) {
+      const cell = models.map(m => m.sizes?.[size]?.[screen]).find(Boolean);
+      if (!cell) throw new Error(`no shard recorded ${size}/${screen}`);
+      out.sizes[size][screen] = cell;
+    }
+  }
+  return out;
+}
+
+// Records the model of the page. opts: { sizes, screens, keys, clicks, picturesDir, shard }
+export async function record({ sizes = SIZES, screens = SCREENS, keys = KEYS, clicks = CLICKS, picturesDir, shard, chrome = findChrome() } = {}) {
   if (!chrome) throw new Error('no Chrome here');
   const srv = await new Promise(ok => {
     const s = createServer((req, res) => {
@@ -251,6 +271,7 @@ export async function record({ sizes = SIZES, screens = SCREENS, keys = KEYS, cl
       await b.s('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: size === 'phone' });
       model.sizes[size] = {};
       for (const [screen, hash] of Object.entries(screens)) {
+        if (!inShard(size, screen, shard, sizes, screens)) continue;
         const found = await agreed(async () => { await load(hash); await settled(b.evalIn); return stable(() => b.evalIn(CONTROLS)); });
         if (picturesDir) { mkdirSync(picturesDir, { recursive: true }); writeFileSync(join(picturesDir, `${size}-${screen}.png`), Buffer.from((await b.s('Page.captureScreenshot', { format: 'png' })).result.data, 'base64')); }
         const actions = {};
@@ -300,13 +321,20 @@ async function main(argv) {
     } catch { /* unreadable: FAIL */ }
     clearTimeout(stop); process.stdout.write(`${out}\n`); return;
   }
-  if (part === 'record') {
-    const dir = rest[0], bi = rest.indexOf('--baseline');
-    if (!dir) { console.error('usage: front-end-check.mjs record <dir> [--baseline model.json]'); process.exit(2); }
-    const model = await record({ picturesDir: join(dir, 'pictures') });
-    const base = bi > 0 ? JSON.parse(readFileSync(rest[bi + 1], 'utf8')) : null, { count, first } = base ? compare(base, model) : { count: 0, first: [] };
+  if (part === 'record' || part === 'join') {
+    const bi = rest.indexOf('--baseline'), si = rest.indexOf('--shard'), dir = rest[0];
+    if (!dir) { console.error('usage: front-end-check.mjs record <dir> [--shard i/n | --baseline model.json] | join <dir> <shard dir>... [--baseline model.json]'); process.exit(2); }
+    let model, shard;
+    if (si > 0) {
+      shard = String(rest[si + 1]).split('/').map(Number);
+      if (!(Number.isInteger(shard[0]) && Number.isInteger(shard[1]) && shard[0] >= 1 && shard[0] <= shard[1])) throw new Error(`--shard wants i/n, got ${rest[si + 1]}`);
+    }
+    if (part === 'record') model = await record({ picturesDir: join(dir, 'pictures'), shard });
+    else model = joinShards(rest.slice(1, bi > 0 ? bi : undefined).map(d => JSON.parse(readFileSync(join(d, 'model.json'), 'utf8'))));
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, 'model.json'), JSON.stringify(model));
+    if (shard) return; // a part of the page: only the joined model is compared
+    const base = bi > 0 ? JSON.parse(readFileSync(rest[bi + 1], 'utf8')) : null, { count, first } = base ? compare(base, model) : { count: 0, first: [] };
     writeFileSync(join(dir, 'result.json'), JSON.stringify({ at: Date.now(), count, first, baseline: !base, model }));
     console.log(`${new Date().toISOString()} recorded ${Object.values(model.sizes).reduce((a, s) => a + Object.keys(s).length, 0)} screens, ${count} differences${first.length ? `: ${first.join('; ')}` : ''}`);
     return;
@@ -319,7 +347,7 @@ async function main(argv) {
     mkdirSync(dirname(to), { recursive: true }); writeFileSync(to, readFileSync(join(tmp, 'result.json'))); rmSync(tmp, { recursive: true, force: true });
     console.log(`saved run ${id} to ${to}`); return;
   }
-  console.error('usage: front-end-check.mjs same [result.json] | parts | audit [result.json] | record <dir> [--baseline model.json] | fetch'); process.exit(2);
+  console.error('usage: front-end-check.mjs same [result.json] | parts | audit [result.json] | record <dir> [--shard i/n | --baseline model.json] | join <dir> <shard dir>... | fetch'); process.exit(2);
 }
 
 if (isMain(import.meta.url)) await main(process.argv.slice(2)).catch(e => {

@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { PART_APPS, PART_CLASSES, partCopies, plants, plantsCounted, parts, readApp, clickable, compare, plantsCaught, same, stable, record, findChrome, openChrome, STATE, ASSETS, agreed, FAIL, SIZES, SCREENS } from '../scripts/front-end-check.mjs';
+import { PART_APPS, PART_CLASSES, partCopies, plants, plantsCounted, parts, readApp, clickable, compare, plantsCaught, same, stable, record, findChrome, openChrome, STATE, ASSETS, agreed, inShard, joinShards, FAIL, SIZES, SCREENS } from '../scripts/front-end-check.mjs';
 
 const model = () => ({ sizes: {
   desktop: { home: { controls: [{ k: 'button|go|Go#0', x: 10, y: 10, w: 80, h: 30 }, { k: 'a||Docs#0', x: 100, y: 10, w: 50, h: 30 }], actions: { 'key ?': { changed: true }, 'key Escape': { changed: false }, 'click button|go|Go#0': { changed: true } } } },
@@ -213,4 +213,16 @@ test('parts: prints 999, never 0, when an app cannot be read or a planted copy i
   assert.equal(parts(() => { throw new Error('unreadable'); }), FAIL);
   assert.equal(parts(read, { count: () => ({ count: 0, first: [] }) }), FAIL, 'a counter that misses the planted copies');
   assert.equal(parts(app => files(app).filter(f => f.path !== app.home)), FAIL, 'no parts file');
+});
+
+test('the recording splits into shards that together hold every screen once, and joins back to the single recording', () => {
+  const cells = Object.keys(SIZES).flatMap(s => Object.keys(SCREENS).map(n => [s, n]));
+  for (const n of [1, 8]) for (const [s, c] of cells)
+    assert.equal(Array.from({ length: n }, (_, i) => i + 1).filter(i => inShard(s, c, [i, n])).length, 1, `${s}/${c} of ${n}`);
+  const whole = { sizes: {} };
+  for (const [s, c] of cells) (whole.sizes[s] ??= {})[c] = { controls: [], actions: { at: { changed: `${s}/${c}` } } };
+  const part = i => ({ sizes: Object.fromEntries(Object.keys(SIZES).map(s => [s, Object.fromEntries(Object.entries(whole.sizes[s]).filter(([c]) => inShard(s, c, [i, 8])))])) });
+  const parts8 = [1, 2, 3, 4, 5, 6, 7, 8].map(part);
+  assert.equal(JSON.stringify(joinShards(parts8)), JSON.stringify(whole));
+  assert.throws(() => joinShards(parts8.slice(1)), /no shard recorded/);
 });

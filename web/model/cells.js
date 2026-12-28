@@ -55,14 +55,21 @@ export const stateWords = (t, ctx) => (t?.stage === 'held' && t.why ? t.why[0].t
 // Who holds a running ticket's work right now, from `now.holder` (and `now.agent` for an agent step), as the mark its cell draws. The engine says
 // the holder: Outcome Factory (its own steps), an agent (Claude, ChatGPT (Codex) or Gemini, by the agent in use), GitHub or Spillproof. The owner's
 // question is the blue cell and has no mark. No holder (an older engine) or an agent with no logo on hand: no mark, the running cell as it was.
-export const HOLDER_WORD = { of: 'Outcome Factory', claude: 'Claude', codex: 'ChatGPT (Codex)', gemini: 'Gemini', github: 'GitHub', spillproof: 'Spillproof' };
-const HOLDER_KEY = { 'outcome-factory': 'of', engine: 'of', github: 'github', spillproof: 'spillproof' };
+export const HOLDER_WORD = { of: 'Outcome Factory', claude: 'Claude', codex: 'ChatGPT (Codex)', gemini: 'Gemini', github: 'GitHub', spillproof: 'Spillproof', poolshark: 'Pool Shark' };
+const HOLDER_KEY = { 'outcome-factory': 'of', engine: 'of', github: 'github', spillproof: 'spillproof', poolshark: 'poolshark' };
 const AGENT_KEY = { 'claude-code': 'claude', claude: 'claude', codex: 'codex', chatgpt: 'codex', openai: 'codex', 'gemini-cli': 'gemini', gemini: 'gemini' };
-export function holderOf(t, c) {
+// A pick by Pool Shark takes about 1 to 1.7 seconds, so once a ticket shows its logo that logo stays for HOLD_MS before the next holder's; a cell that stops running changes at once.
+export const POOLSHARK_HOLD_MS = 2000;
+const shown = new Map();
+export function holderOf(t, c, at = Date.now()) {
   const n = t?.now;
-  if (c !== 'r' || !n?.holder) return null;
+  if (c !== 'r' || !n?.holder) { if (t?.id) shown.delete(t.id); return null; }
   const h = String(n.holder).toLowerCase();
-  const key = h === 'agent' ? AGENT_KEY[String(n.agent ?? '').toLowerCase()] : HOLDER_KEY[h] ?? AGENT_KEY[h];
+  let key = h === 'agent' ? AGENT_KEY[String(n.agent ?? '').toLowerCase()] : HOLDER_KEY[h] ?? AGENT_KEY[h];
+  const prev = t.id ? shown.get(t.id) : null;
+  if (prev && prev.key === 'poolshark' && key !== 'poolshark' && at - prev.since < POOLSHARK_HOLD_MS) key = 'poolshark';
+  else if (t.id && key && prev?.key !== key) shown.set(t.id, { key, since: at });
+  else if (t.id && !key) shown.delete(t.id);
   return key ? { key, word: HOLDER_WORD[key] } : null;
 }
 // The head word of a cell's hover: a still waiting cell that has the engine's reason says only Waiting; the reason follows it.

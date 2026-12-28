@@ -366,6 +366,7 @@ export function answerFooterHtml(a, { pick, draft = '', sent = null, note = fals
   const ph = rec ? 'Recording a voice note' : voiced && !draft ? 'Add text, or send the note as it is' : listeningHint(mic, notePlaceholder({ many, mw, kind, chosenAll, follow }));
   const p = card?.primary;
   const addNote = card ? `<button type="button" class="qsec" data-act="npmnote:${id}">Add note</button>` : open ? '' : `<button type="button" class="qsec" data-act="gnote:${id}">Add note</button>`;
+  const stop = card?.secondary ? `<button type="button" class="qsec" data-act="${card.secondary.act}" data-id="${id}">${esc(card.secondary.label)}</button>` : '';
   const send = card ? (p ? `<button type="button" class="qadd" data-act="${p.act}" data-id="${id}"${p.busy ? ' disabled aria-busy="true"' : ''}>${esc(p.label)}</button>` : '<span class="qadd qghost" aria-hidden="true"></span>')
     : sent?.busy ? '<button type="submit" class="qadd" disabled aria-busy="true">Sending…</button>' : `<button type="submit" class="qadd">${many ? mw.send : 'Send answer'}</button>`;
   // Files go with the answer (views/attach.js). With the note open, the chips, the field and the footer sit in one bordered box, the
@@ -373,7 +374,7 @@ export function answerFooterHtml(a, { pick, draft = '', sent = null, note = fals
   // covers that box. With the note shut, the footer stands alone. A paste or drop on a shut note finds its key from the form's
   // data-id (ctl/attach.js opens the note).
   const foot = rec ? `<div class="qft">${recordingHtml(key, attach.rec, attach.now)}</div>` // a voice note records: stop, its time and bars, and Cancel (views/voice.js)
-    : `<div class="qft">${open && !card ? attachToolHtml(key, attach) : ''}${micHtml(fid, mic)}${voiceToolHtml(key, attach.voice)}${navHtml(id, pos)}<div class="qtools">${all}${fullBtn}${err}</div>${addNote}${send}</div>`;
+    : `<div class="qft">${open && !card ? attachToolHtml(key, attach) : ''}${micHtml(fid, mic)}${voiceToolHtml(key, attach.voice)}${navHtml(id, pos)}<div class="qtools">${all}${fullBtn}${err}</div>${stop}${addNote}${send}</div>`;
   const field = `<textarea class="field qnote" id="${fid}" name="text" rows="3" ${open ? '' : 'hidden'} placeholder="${ph}" aria-label="Answer">${esc(draft)}</textarea>`;
   const body = `${attachHeadHtml(key, attach)}${field}
       ${foot}`;

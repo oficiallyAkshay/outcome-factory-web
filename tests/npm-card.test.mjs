@@ -9,7 +9,7 @@ import { openQuestion } from '../web/model/questions.js';
 import { npmCardOf } from '../web/model/npm-card.js';
 import { askNodeHtml, needsHtml } from '../web/views/question.js';
 import { load, reread } from '../web/ctl/load.js';
-import { startNpm, npmNote, npmPrimary } from '../web/ctl/npm.js';
+import { startNpm, stopNpm, npmNote, npmPrimary } from '../web/ctl/npm.js';
 import { sendByKey } from '../web/ctl/answer.js';
 import { makeEnv, engineRoutes, T, Qe } from './fe-env.mjs';
 
@@ -186,4 +186,52 @@ test('the card is one component: page and box both draw it', () => {
   const a = ask(SIX.ready.n), n = needsHtml([{ t: a.t, q: a.q, at: 1 }], { sel: 'P-1', detail: { 'P-1': { entries: [{ kind: 'question', ...a.q }] } }, preview: {} });
   assert.match(n, /qstep/); assert.match(draw(SIX.ready.n), /qstep/);
   off();
+});
+
+// ---- Stop, Open the release and Try again ----
+const RUN = 'https://github.com/sample-org/sample-pkg/actions/runs/1';
+
+test('Set up npm runs through running, approval and done, and the done card opens the release run', async () => {
+  on();
+  const doneN = { state: 'done', release: RUN, steps: steps('d', 'd', 'd', 'd') };
+  const env = engine([{ state: 'running', steps: steps('d', 'r', 'n', 'n') }, { state: 'running', url: 'https://npm.example/approve/1', steps: steps('d', 'd', 'r', 'n') }, doneN]);
+  await load(); await reread('P-1');
+  const opened = [], seen = [];
+  await startNpm('P-1', { wait: async () => { seen.push(cardNow().id); }, open: h => opened.push(h) });
+  assert.deepEqual(opened, ['https://npm.example/approve/1']);
+  assert.deepEqual(seen.slice(0, 2), ['running', 'approve']);
+  const c = cardNow();
+  assert.equal(c.id, 'done'); assert.deepEqual(c.primary, { act: 'npmrelease', label: 'Open the release' }); assert.equal(c.release, RUN);
+  assert.match(draw(doneN && npm(doneN)), /data-act="npmrelease"[^>]*>Open the release/);
+  const rel = []; await npmPrimary('P-1', { open: h => rel.push(h) });
+  assert.deepEqual(rel, [RUN]);
+  assert.equal(env.sent('POST', /npm$/).length, 1);
+});
+
+test('Stop shows in running and approval, calls the Stop route, and the card keeps its finished steps', async () => {
+  on();
+  for (const n of [npm({ state: 'running', steps: steps('d', 'r', 'n', 'n') }), npm({ state: 'running', url: 'https://npm.example/approve/1', steps: steps('d', 'd', 'r', 'n') })]) assert.match(draw(n), /data-act="npmstop" data-id="P-1">Stop</);
+  for (const n of [SIX.ready.n, SIX.done.n, SIX.failed.n]) assert.doesNotMatch(draw(n), /npmstop/);
+  const env = engine([]);
+  let now = npm({ state: 'running', steps: steps('d', 'r', 'n', 'n') });
+  env.routes['GET tickets/P-1'] = () => ({ id: 'P-1', entries: [Qe(1, { choices: [], npm: now })] });
+  env.routes['POST tickets/P-1/npm/stop'] = () => { now = npm({ state: 'idle', steps: steps('d', 'n', 'n', 'n') }); return { ok: true }; };
+  await load(); await reread('P-1');
+  assert.equal(cardNow().id, 'running');
+  await stopNpm('P-1');
+  assert.equal(env.sent('POST', /npm\/stop$/).length, 1);
+  assert.deepEqual(cardNow().steps.map(s => s.word), ['done', 'not started', 'not started', 'not started']);
+  assert.equal(cardNow().id, 'ready');
+});
+
+test('a failed step shows its reason and Try again, which presses the same route again', async () => {
+  on();
+  const failed = { state: 'failed', error: 'npm refused the request.', steps: steps('d', 'x', 'n', 'n') };
+  const env = engine([failed]);
+  await load(); await reread('P-1');
+  S.detail['P-1'].entries = [Qe(1, { choices: [], npm: npm(failed) })];
+  assert.match(draw(npm(failed)), /npm refused the request[^]*data-act="npmsetup"[^>]*>Try again/);
+  await startNpm('P-1', { wait: async () => {}, open: () => {} });
+  await startNpm('P-1', { wait: async () => {}, open: () => {} });
+  assert.equal(env.sent('POST', /npm$/).length, 2);
 });

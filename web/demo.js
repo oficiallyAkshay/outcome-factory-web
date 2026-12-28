@@ -4,6 +4,7 @@
 
 import { currentFetch, useFetch } from './core/api.js';
 import { NOTES_FEED } from './fixtures/notes/feed.js';
+import { bigBoard } from './fixtures/big-board.js';
 
 const MIN = 6e4, HOUR = 36e5, DAY = 864e5;
 
@@ -400,6 +401,7 @@ export function installDemo({ mix = false } = {}) {
     pools: [{ id: 'review', jobs: ['review', 'sort'], slots: 2 }],
   };
   const placed = { 'OF-40': ['games', 0], 'OF-90': ['games', 1], 'OF-70': ['games', 2], 'OF-60': ['apps', 0], 'OF-80': ['apps', 1], 'OF-50': ['rest', 0] };
+  if (globalThis.location?.search && new URLSearchParams(globalThis.location.search).has('big')) Object.assign(placed, bigBoard(add, { ago, run })); // ?demo&big: a board as big as a real one
   for (const [id, [lane, order]] of Object.entries(placed)) Object.assign(tickets.get(id), { lane, order });
   const heads = () => [...tickets.values()].filter((t) => t.job === 'outcome' || [...tickets.values()].some((k) => k.parent === t.id));
   const laneBody = () => ({ key: laneCfg.key,

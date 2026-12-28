@@ -6,7 +6,7 @@ import { outcomes } from '../web/model/outcomes.js';
 import { cardModel } from '../web/model/card.js';
 import { noCtx } from '../web/model/cells.js';
 import { prFacts } from '../web/model/ci.js';
-import { cardHtml } from '../web/card/view.js';
+import { cardHtml, shortWhy } from '../web/card/view.js';
 import { tipLinks } from '../web/card/hover.js';
 import { ticketRow } from './helpers/rows.mjs';
 
@@ -73,4 +73,14 @@ test('a blocker that waits too says what for by title, with the pull request at 
   const h = cardHtml(cardModel(by.P, by, { ctx: { ...noCtx(), ci: { A: ci([ck('a', 'in_progress')]) } } })).match(/data-tk="C"[^>]*>.*?(<span class="oc-tip">.*?)<\/a>/)[1];
   assert.match(h, /Waits for <b[^>]*>B<\/b>.*?Not started\. It waits for: Publish it.*?PR: <b[^>]*>tool#9/);
   assert.doesNotMatch(h, />A</, 'no third ticket number');
+});
+
+test('a long reason is one line: the detail stays on the ticket page', () => {
+  for (const [why, line] of [
+    ["waits for a free slot on the other machine: a Railway cell could not run it (This step changes the engine's live settings. No change was made.)", 'Waits for a free slot on the other machine'],
+    ['waits for a free slot on : this machine could not run it (x) (11th of 19)', 'Waits for a free slot'],
+    ['runs its step again at 1:04 PM after a failure: invalid result: $.faultTest: required', 'Runs its step again at 1:04 PM after a failure: invalid result: $.faultTest: required'],
+    ['held: nothing changed since its last run ended (its last run was stopped)', 'Nothing changed since its last run ended'],
+    ['waits for checks on pull request 9', 'Waits for checks on pull request 9'],
+  ]) assert.equal(shortWhy(why), line);
 });

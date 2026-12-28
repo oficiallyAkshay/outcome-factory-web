@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { samePair, FAIL } from '../scripts/front-end-check.mjs';
+import { samePair, sumPairs, FAIL } from '../scripts/front-end-check.mjs';
 
 const model = (commit = 'aaa111') => ({ commit, sizes: {
   desktop: { home: { controls: [{ k: 'button|go|Go#0', x: 10, y: 10, w: 80, h: 30 }, { k: 'a||Docs#0', x: 100, y: 10, w: 50, h: 30 }], actions: { 'key ?': { changed: true }, 'click button|go|Go#0': { changed: true } } } },
@@ -46,4 +46,17 @@ test('same --pair reads two named files and prints one number', () => {
     assert.equal(run('a.json', 'd.json'), `${FAIL}\n`);
     assert.equal(run('a.json', 'missing.json'), `${FAIL}\n`);
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('sumPairs adds the differences of every pair and needs each before to be the first parent of its after', () => {
+  const moved = model('bbb222'); moved.sizes.phone.home.controls[0].y += 60;
+  const parents = { bbb222: 'aaa111', ddd444: 'ccc333', zzz999: 'qqq000' };
+  const parentOf = sha => parents[sha];
+  const ok = [{ before: text(model('aaa111')), after: text(moved) }, { before: text(model('ccc333')), after: text(model('ddd444')) }];
+  assert.equal(sumPairs(ok, { parentOf }), 1);
+  // a before commit that is not the parent of its after commit reads 999, even when the screens are the same
+  assert.equal(sumPairs([...ok, { before: text(model('aaa111')), after: text(model('zzz999')) }], { parentOf }), FAIL);
+  assert.equal(sumPairs([{ before: text(model('aaa111')), after: text(model('ddd444')) }], { parentOf }), FAIL);
+  assert.equal(sumPairs([], { parentOf }), FAIL); // no pair at all
+  assert.equal(sumPairs(ok, { parentOf: () => { throw new Error('gh down'); } }), FAIL); // a missing commit
 });

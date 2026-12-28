@@ -153,7 +153,7 @@ export function pickedKeys(opts, pick, many) {
 // its labels joined by commas), each as a whole item, never a part of another label or of a written sentence.
 export function answeredLabels(labels, answer) {
   if (answer?.choice) return labels.filter(l => l === answer.choice);
-  let line = `, ${String(answer?.text ?? '').split('\n')[0].trim()}, `;
+  let line = `, ${String(answer?.text ?? '').split('\n')[0].trim().replace(/[.!]+$/, '')}, `;
   const found = [];
   for (const l of [...labels].sort((a, b) => b.length - a.length)) if (line.includes(`, ${l}, `)) { found.push(l); line = line.replace(`, ${l}, `, ', '); }
   return line.replace(/[, ]/g, '') ? [] : found; // words that are no label: a written answer marks nothing

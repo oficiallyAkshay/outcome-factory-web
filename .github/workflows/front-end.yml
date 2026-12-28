@@ -1,7 +1,7 @@
 # Records every screen and a fixed list of clicks and keys at three sizes (scripts/front-end-check.mjs) and counts the differences
-# against the recording made first, before the front-end changes of this outcome. Free runner, no secret.
-# The recording is the release "front-end-baseline" of this repository (model.json). With none, this run makes it. Run by hand
-# with "rebaseline" to record the page again after a change that was meant to look different.
+# against the recording of the merge before it, so a run counts only what its own merge changed. Free runner, no secret.
+# The recording is the release "front-end-baseline" of this repository (model.json). Each green run replaces it with its own
+# model, for the next run. With none, the first run makes it. Run by hand with "rebaseline" to ignore the old one.
 # The result (result.json: the count and the model) and the pictures are kept as artifacts of the run, never in the repository.
 # `node scripts/front-end-check.mjs fetch` brings the newest result to the Mac, `same` reads it.
 name: front-end
@@ -46,7 +46,7 @@ jobs:
           if [ "$HAVE" = "true" ]; then base=(--baseline "$RUNNER_TEMP/base/model.json"); fi
           node scripts/front-end-check.mjs record "$RUNNER_TEMP/out" "${base[@]}" 2>&1 | tee "$RUNNER_TEMP/record.log"
       - name: Keep the baseline
-        if: steps.base.outputs.have != 'true'
+        if: success()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

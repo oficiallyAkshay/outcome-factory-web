@@ -31,5 +31,5 @@ export function prFacts(ci) {
   const open = all.filter(c => OPEN.includes(c.s)).sort((a, b) => OPEN.indexOf(a.s) - OPEN.indexOf(b.s));
   const conflict = String(ci.merge ?? '').toUpperCase() === 'DIRTY';
   return { name: `${/^https:\/\/[^/]+\/[^/]+\/([^/]+)\/pull\//.exec(ci.url ?? '')?.[1] ?? ''}#${ci.pr}`, url: ci.url ?? null, conflict,
-    state: conflict ? 'conflict' : k, rows: open.slice(0, MAX), more: Math.max(0, open.length - MAX), passed: all.filter(c => c.s === 'pass').length };
+    state: conflict ? 'conflict' : k, rows: open.slice(0, MAX), more: Math.max(0, open.length - MAX), moreIs: open[MAX]?.s ?? null, passed: all.filter(c => c.s === 'pass').length };
 }

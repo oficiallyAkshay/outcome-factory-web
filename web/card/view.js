@@ -55,7 +55,7 @@ const ckWord = x => (x.s === 'run' && x.from ? `Running, ${rel(x.from, 'dur')}` 
 const prHtml = pr => {
   const passed = pr.rows.length ? `${pr.passed} other${pr.passed === 1 ? '' : 's'}` : plural(pr.passed, 'check');
   // With every check passed, the line under the name says so: no row repeats it.
-  const rows = !pr.rows.length && PR_NEXT[pr.state] ? '' : `${pr.rows.map(x => ckRow(x.s, esc(x.name), ckWord(x))).join('')}${pr.more ? ckRow('queued', `${pr.more} more`, 'Not passed') : ''}${pr.passed ? ckRow('pass', passed, 'Passed') : ''}`;
+  const rows = !pr.rows.length && PR_NEXT[pr.state] ? '' : `${pr.rows.map(x => ckRow(x.s, esc(x.name), ckWord(x))).join('')}${pr.more ? ckRow(pr.moreIs, `${pr.more} more`, CK_WORD[pr.moreIs]) : ''}${pr.passed ? ckRow('pass', passed, 'Passed') : ''}`;
   return `<span class="prb"><span class="prn">${prName(pr)}</span><span>${PR_NEXT[pr.state] ?? 'Merges when its checks pass'}</span></span>${rows ? `<span class="cks"><span>Checks</span>${rows}</span>` : ''}`;
 };
 // A ticket a held cell waits for: its ID and title, where it stands, and the pull request that moves it. A blocker that waits too says what

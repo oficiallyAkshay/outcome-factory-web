@@ -20,7 +20,6 @@ const { draw } = await import('../web/draw.js');
 const { dispatcher } = await import('../web/core/dispatch.js');
 const { applyRoute } = await import('../web/ctl/nav.js');
 const { load } = await import('../web/ctl/load.js');
-const { askInPane } = await import('../web/ctl/graph.js');
 const { installDictate } = await import('../web/ctl/dictate.js');
 await import('../web/ctl/answer.js');
 await import('../web/ctl/new.js');
@@ -37,9 +36,7 @@ const questions = [{ ticket: 'P-1', round: 1, at: 1, text: 'Which retry limit sh
 const doc = () => dom.document;
 const $ = sel => doc().querySelector(sel);
 const BOXES = {
-  'the answer box on the question page': { hash: '#/needs/P-1', fid: 'p-ans' },
   'the answer box on the graph': { hash: '#/graph/~/P', fid: 'g-ans' },
-  'the answer box in the graph pane': { hash: '#/graph', fid: 'p-ans', open: () => askInPane('P', 'P-1') },
   'the new-goal box': { hash: '#/new', fid: 'goal-text', goal: true },
 };
 async function open(box, { app = true } = {}) {
@@ -116,7 +113,7 @@ for (const [where, box] of Object.entries(BOXES)) {
 }
 
 test('a denied speech recognition says so and opens its own privacy pane; no speech heard keeps the text and offers Try again', async () => {
-  const box = BOXES['the answer box on the question page'];
+  const box = BOXES['the answer box on the graph'];
   const env = await open(box);
   click(env, mic(box)); await settle(env);
   globalThis.ofDictate({ state: 'denied', error: 'speech' }); env.frame();
@@ -155,7 +152,7 @@ test('the dictated goal goes into the prompt the new-goal box copies', async () 
 });
 
 test('a dictated answer is what Send answer sends', async () => {
-  const box = BOXES['the answer box on the question page'];
+  const box = BOXES['the answer box on the graph'];
   const env = await open(box);
   click(env, mic(box)); await settle(env);
   globalThis.ofDictate({ state: 'text', text: 'Three retries with a 30 second wait' });

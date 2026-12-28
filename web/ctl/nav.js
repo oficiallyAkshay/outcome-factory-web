@@ -28,7 +28,7 @@ function paneAddress(r) {
   if (r.view !== 'outcomes' || S.outcomesPage) return null;
   if (!r.id) return '#/graph';
   S.gtab = r.tab === 'plan' || r.tab === 'needs' ? 'overview' : r.tab;
-  if (r.tab === 'needs') { S.gq = r.ticket ?? null; S.gshut = null; S.askOnly = r.id; }
+  if (r.tab === 'needs') { S.gq = r.ticket ?? null; S.gshut = null; S.askOnly = r.id; } else S.askOnly = null; // another tab opens the pane itself, not only the question box
   return makeHash({ view: 'graph', id: null, ticket: r.tab === 'tickets' && r.ticket ? r.ticket : r.id });
 }
 

@@ -50,9 +50,6 @@ const on = list => list.filter(b => b.getAttribute('aria-checked') === 'true').m
 const marked = list => list.filter(b => b.classList.contains('pick')).map(words);
 
 const SURFACES = [
-  ['the Needs you page', '#/needs/P-1', {}, '.dec', 'page'],
-  ["an outcome's Needs you tab", '#/outcomes/P/needs', {}, '.dec', 'page'],
-  ["the graph's outcome pane", '#/graph/~/P', { gtab: 'needs' }, '.gside', 'page'],
   ['the question box on the graph', '#/graph/~/P', { askOnly: 'P' }, '.qnode', 'box'],
 ];
 

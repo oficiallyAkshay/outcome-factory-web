@@ -27,6 +27,13 @@ const report = (contract, kind, id, event, extra) => {
   try { Promise.resolve(contract?.press?.(body)).catch(() => {}); } catch { /* a press that cannot be reported stays in the log */ }
 };
 
+// The design's mic and wave beside the + : dictation types into the chat field, the wave records a voice note into the chat box's files
+// (the same two controls as the answer box). The field gets an id and its form a data-id of its own, so a dictation never writes the answer's draft.
+function tools(el, kind, id) {
+  const t = el.querySelector?.('[data-cp-text]'), at = el.querySelector?.('.attool'); if (!t || !at || el.querySelector('[data-cp-mic]')) return;
+  const fid = `cp-text-${kind}`, key = `chat:${kind}:${id}`; t.id = fid; t.closest('form')?.setAttribute('data-id', key);
+  at.parentElement.insertAdjacentHTML('beforeend', `<button type="button" class="attb" data-cp-mic data-act="dictate:${fid}" aria-label="Dictate" title="Dictate"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button type="button" class="attb" data-act="voice:${key}" aria-label="Record a voice note" title="Record a voice note"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg></button>`);
+}
 export function mountPanel(el, kind, id, { now = Date.now } = {}) {
   if (!lib) { let off = () => {}, gone = false; panelLib().then(() => { if (!gone) off = mountPanel(el, kind, id, { now }); }).catch(() => { if (!gone) el.innerHTML = '<p class="cp-status" role="alert">The chat could not load. Open it again to retry.</p>'; }); return () => { gone = true; off(); }; }
   const contract = contractOf(kind, id);
@@ -38,6 +45,7 @@ export function mountPanel(el, kind, id, { now = Date.now } = {}) {
     if (!live) return;
     const t = el.querySelector?.('[data-cp-text]'), had = t && el.ownerDocument?.activeElement === t ? [t.selectionStart, t.selectionEnd] : null;
     el.innerHTML = localHtml(chatPanelHtml(lib, kind, id, { ...chat, closed: chat.closed || !!contract.closed }, { words: contract.words, above: contract.above?.(chat) ?? '' }));
+    tools(el, kind, id);
     if (had) { const n = el.querySelector('[data-cp-text]'); n?.focus(); try { n?.setSelectionRange(had[0], had[1]); } catch { /* a field with no caret */ } }
   };
   const redraw = () => draw();

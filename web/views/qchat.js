@@ -11,4 +11,4 @@ export const qChatButton = (id, chat) => {
   return `<button type="button" class="lc-chatb${open ? ' on' : ''}" data-act="qchat:toggle" data-id="${esc(id)}" aria-pressed="${open}" aria-label="Chat" title="Chat">${shareIcon(chat?.has ? 'chat-lines' : 'chat', 14)}<span>Chat</span></button>`;
 };
 // The footer while the chat is open: one plain line, and the two answer buttons drawn but off.
-export const lockHtml = () => `<p class="qlock" role="status">${LOCK_WORDS}</p><button type="button" class="qsec" disabled tabindex="-1">Add note</button><button type="button" class="qadd" disabled tabindex="-1">Send answer</button>`;
+export const lockHtml = () => `<div class="qft"><span class="qlock" role="status">${LOCK_WORDS}</span><span class="sp"></span><button type="button" class="qsec" disabled tabindex="-1">Add note</button><button type="button" class="qadd" disabled tabindex="-1">Send answer</button></div>`;

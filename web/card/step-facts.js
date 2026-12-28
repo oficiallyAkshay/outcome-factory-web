@@ -12,7 +12,7 @@ const DOING = {
   queued: a => `<span class="lx-queued">Queued${since(a.since)}</span>`,
   held: a => `<span class="lx-queued">Held${since(a.since)}</span>`,
   running: a => `<span class="lx-now">Checking now${since(a.since)}</span>`,
-  asked: a => `<span class="lx-now">Running your check${since(a.since)}</span>`,
+  asked: a => `<span class="lx-now">Checking now${since(a.since)}</span>`,
   none: () => '',
 };
 // meta: { checkedAt, every, event }. What holds a held check is said last, in the engine's own words.

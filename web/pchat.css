@@ -54,3 +54,17 @@
 .cp-wrap .cp-box [data-slot="input-group-addon"] .attb { margin-right:var(--s1) }
 .oc-chatp[data-mode="below"] { border-left:1px solid var(--tip-line, var(--line3)); border-top:0; border-radius:0 0 var(--r-sm) var(--r-sm) }
 .oc-chatp[data-mode="below"] .pc-hd { min-height:var(--h-lg) }
+/* Messages as the design draws them: the owner's words in a right-aligned bubble, the reply plain. */
+.cp-list [data-msg].is-user { margin-left:auto; width:auto; max-width:85% }
+.cp-list [data-msg].is-user > div:first-child { background:var(--lift-120); border-radius:12px; padding:var(--s2) var(--s3); width:fit-content; margin-left:auto }
+.cp-list [data-msg] p { margin:0 }
+.cp-list .flex-col { display:flex; flex-direction:column; gap:var(--s4); padding:var(--s3) var(--s3) var(--s2) }
+.cp-wrap .cp-box [data-slot="input-group-addon"] .attb .ico { fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round }
+/* A reply on its way keeps the 32px amber send button (the stop square lives inside it) and the composer does not move. */
+.cp-wrap .cp-box button[type="submit"] { flex:none; min-width:32px }
+.cp-wrap .cp-box button[type="submit"]:disabled, .cp[data-state="replying"] .cp-box button { background:var(--acc); color:var(--acc-ink) }
+.cp-wrap .cp-box { flex:none }
+.cp-wrap .cp-box textarea { field-sizing:fixed; height:44px; max-height:44px }
+/* The empty chat and the met chat, centred in every engine. */
+.cp[data-state="never"] .cp-list :is(h1,h2,h3,h4,p):not([data-msg] *) { text-align:center }
+.cp[data-state="closed"] .cp-closed { border:0; padding:var(--s3); margin-top:auto; border-top:1px solid var(--line2); background:none }

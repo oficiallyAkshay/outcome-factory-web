@@ -37,7 +37,7 @@ registerContract('proofline', id => {
   const [of, n] = [id.slice(0, id.lastIndexOf(':')), +id.slice(id.lastIndexOf(':') + 1)];
   const base = contractOf('proof', id) ?? {};
   const act = async a => { if (a.id !== 'edit') return base.act?.(a); const { of: o, n: k } = S.pchat ?? { of, n }; closeChat({ focus: false }); if (openEdit(o, k) && a.proposed) setField('measure', a.proposed); }; // the chat closes first, then the form opens with the proposed text
-  return { ...base, act, above: () => (isMet(of, n) ? '' : aboveHtml()), closed: isMet(of, n), words: { ...base.words, closed: 'Met. The chat stays here to read.' } };
+  return { ...base, act, above: () => (isMet(of, n) ? '' : aboveHtml()), closed: isMet(of, n), words: { ...base.words, closed: 'This proof is met. Its chat stays here to read.' } };
 });
 
 // ---- the panel ----

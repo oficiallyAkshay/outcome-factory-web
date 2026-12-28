@@ -1,8 +1,7 @@
 /* A question's chat (ctl/qchat.js): the one chat panel (pchat.css) joined to the question's box. It is a popover, so it sits in the top layer
    where a transformed graph canvas cannot move or clip it. While it is open the options stay readable and nothing in the answer acts. Tokens only. */
 #qchat { inset:auto; margin:0; padding:0; overflow:visible }
-.qans:has(> .qlock) { display:flex; align-items:center; gap:var(--s2); padding:0 }
-.qlock { margin:0 auto 0 0; color:var(--muted); font:400 var(--t3)/1.4 var(--ui) }
-.qans:has(> .qlock) button:disabled { opacity:.45; cursor:default }
+.qlock { margin:0; color:var(--muted); font:400 var(--t3)/1.4 var(--ui) }
+.qft:has(> .qlock) button:disabled { opacity:.45; cursor:default }
 .op[disabled] { cursor:default; color:inherit; opacity:1 }
 .dq .id .lc-chatb { margin:0 0 0 auto }

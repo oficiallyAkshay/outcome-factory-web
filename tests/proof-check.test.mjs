@@ -60,7 +60,7 @@ test('a click on an unmet proof code reads: Checking… while it reads, then the
   const before = line(1), cellsBefore = before.card.checkIns.length;
   const asking = checkNow('G', 1);
   assert.ok(button(card(1)) && !free(card(1)), 'the button waits while the engine reads');
-  assert.match(card(1), /<span class="lx-now">Running your check <span class="tm" data-since="\d+" data-mode="sfor"><\/span><\/span>/, 'and says so, for how long');
+  assert.match(card(1), /<span class="lx-now">Checking now <span class="tm" data-since="\d+" data-mode="sfor"><\/span><\/span>/, 'and says so, for how long');
   assert.match(card(1), /class="oc-fp run fp-wait"/, 'with the ring');
   assert.equal(await checkNow('G', 1), false, 'a second click while it reads asks nothing');
   hold(); assert.equal(await asking, true);
@@ -102,7 +102,7 @@ test('a proof code cannot read is queued for the proof check run: the button say
   assert.equal(env.sent('POST', /^tickets\/G\/lines\/2\/check$/).length, 1);
   assert.deepEqual(line(2).card.next, LIVE.queued.body.proof.next, 'the engine reads it now');
   assert.ok(button(card(2)) && !free(card(2)), 'the button waits for the run');
-  assert.match(card(2), /Running your check|Checking now|Queued/);
+  assert.match(card(2), /Checking now|Checking now|Queued/);
   assert.equal(line(2).proof, 'waiting', 'the state does not change');
 });
 

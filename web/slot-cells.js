@@ -15,7 +15,8 @@ import { localTimes } from './model/local-time.js';
 import { ticketCell, ticketNow, stepName } from './model/card.js';
 import { cellWord } from './model/cells.js';
 import { cap, clock, duration } from './model/words.js';
-import { asleep } from './core/store.js';
+import { S, asleep } from './core/store.js';
+import { localSet } from './model/home-data.js';
 import { cellHtml, syncTracesSoon } from './ui/cells.js';
 
 const ago = (since, now) => {
@@ -150,11 +151,18 @@ export function refreshCells() {
   if (key !== shown) { shown = key; drawCells(strip, rows); }
 }
 
+// Each Mac's name, its busy slots and its slots, for the hover of a ticket that waits for one of them (model/machine-wait.js).
+export const machinesOf = (cells, meters) => {
+  if (!Array.isArray(cells?.remote)) return null;
+  const busy = list => (list ?? []).filter(Boolean).length;
+  return { local: { used: busy(cells['local']), total: localSet(cells) }, remote: { name: meters?.remote?.name ?? null, used: busy(cells.remote), total: cells.limits?.remote ?? cells.remote.length } };
+};
+
 // Read the cells and the meters now and draw the strip; gives the cells read (null from an engine without the route). Settings > Capacity
 // reads its Cells row through it, so a save there redraws the strip at once.
 export async function readCells() {
   const [cells, meters] = await Promise.all([optional('cells'), optional('meters').catch(() => null)]);
-  last = { cells, meters }; refreshCells(); onRead?.(cells);
+  last = { cells, meters }; S.machines = machinesOf(cells, meters); refreshCells(); onRead?.(cells);
   return cells;
 }
 

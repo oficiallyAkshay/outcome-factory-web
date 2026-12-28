@@ -99,14 +99,18 @@
 .oc-tk-tip { width:300px; font-size:13px; line-height:1.5; color:var(--text); position:fixed; right:auto; bottom:auto; z-index:var(--z-hover); white-space:normal; visibility:hidden }
 .oc-tip .t { white-space:nowrap }
 .oc-tip .h { display:flex; justify-content:space-between; gap:10px; font-size:12px; color:var(--faint); font-variant-numeric:tabular-nums }
-.oc-tip .w.r, .oc-tip .w.a, .oc-tip .w.q { color:var(--acc) } .oc-tip .w.g, .oc-tip .m.g, .oc-tip .w.p, .oc-tip .m.p { color:var(--muted) } .oc-tip .w.x { color:var(--bad-text) }
+.oc-tip .w.r, .oc-tip .w.a, .oc-tip .w.q { color:var(--acc) } .oc-tip .w.g, .oc-tip .m.g, .oc-tip .w.p, .oc-tip .m:is(.p, .n, .d) { color:var(--muted) } .oc-tip .w.x { color:var(--bad-text) }
 .oc-tip .n { font-size:12.5px; color:var(--text); line-height:1.4 }
 .oc-tip .m { font-size:12px; color:var(--acc) }
 /* A ticket's pull request in its hover: the name, then one line a check. The mark's shape says the state, the word says it too. */
-.oc-tip .prb { display:grid; gap:var(--s1); margin-top:var(--s1); font-size:12px; color:var(--muted) } .oc-tip .prn { color:var(--text); margin-bottom:2px } .oc-tip .prn b { font-weight:500 }
-.oc-tip .ck { display:grid; grid-template-columns:12px minmax(0,1fr) auto; gap:var(--s2); align-items:center } .oc-tip .ck span { overflow-wrap:anywhere } .oc-tip .ck em { font-style:normal }
-.oc-tip .ck i { width:8px; height:8px; box-sizing:border-box; border:1.5px solid var(--muted); border-radius:50%; justify-self:center }
-.oc-tip .ck:is(.fail, .cancelled, .run) { color:var(--text) } .oc-tip .ck.run i { border-color:var(--acc) } .oc-tip .ck.pass i { border:0; border-radius:0; width:5px; height:9px; border-right:1.5px solid var(--muted); border-bottom:1.5px solid var(--muted); transform:translateY(-1px) rotate(45deg) }
+/* A cell's hover: the top names the ticket, the darker part under it says what matters now. Groups keep 16px between them, lines of a group 2 to 6. */
+.oc-tk-tip:not(.oc-lt) { width:340px; padding:0; gap:0; overflow:hidden } .oc-tip .th { display:grid; gap:2px; padding:var(--s3) 14px } .oc-tip .tb { display:grid; gap:var(--s4); padding:14px; background:var(--surf); font-size:12px; line-height:1.45; color:var(--muted); font-variant-numeric:tabular-nums; overflow-wrap:anywhere }
+.oc-tk-tip .th .n { font-size:15px; font-weight:500; line-height:1.35 } .oc-tip .tb .act { margin-top:calc(var(--s2) - var(--s4)) }
+.oc-tip .mw { display:grid; gap:6px } .oc-tip .mr { display:grid; grid-template-columns:32px minmax(0,1fr); gap:var(--s2) } .oc-tip .mr i { font-style:normal; color:var(--dim) } .oc-tip .mr span { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:4; overflow:hidden }
+.oc-tip .m.one { overflow:hidden; text-overflow:ellipsis; white-space:nowrap } .oc-tip :is(.prb, .blk) { display:grid; gap:2px } .oc-tip :is(.prn, .bt) { font-size:14px; font-weight:500; line-height:1.35; color:var(--text) } .oc-tip .cks { display:grid; gap:6px } .oc-tip .blk .cks { margin-top:6px } .oc-tip .blk + .blk { margin-top:var(--s2) }
+.oc-tip .ck { display:grid; grid-template-columns:14px minmax(0,1fr) auto; gap:var(--s2); align-items:center } .oc-tip .ck span { overflow-wrap:anywhere } .oc-tip .ck em { font-style:normal }
+.oc-tip .ck i { width:12px; height:12px; box-sizing:border-box; border:2px solid var(--muted); border-radius:50%; justify-self:center }
+.oc-tip .ck em { color:var(--dim) } .oc-tip .prb + .cks .ck:not(.pass) > span { font-size:13px; color:var(--text) } .oc-tip .ck.pass em { color:inherit } .oc-tip .ck.run i { border-color:var(--acc) } .oc-tip .ck.pass i { border:0; border-radius:0; width:5px; height:9px; border-right:1.5px solid var(--muted); border-bottom:1.5px solid var(--muted); transform:translateY(-1px) rotate(45deg) }
 .oc-tip .ck:is(.fail, .cancelled) i { border:0; border-radius:0; width:10px; height:10px; background:linear-gradient(45deg, transparent 43%, var(--bad-text) 43% 57%, transparent 57%), linear-gradient(-45deg, transparent 43%, var(--bad-text) 43% 57%, transparent 57%) }
 .oc-tk-tip.oc-go { pointer-events:auto } .oc-tip .tip-go { color:var(--text); font-weight:500; text-decoration:underline; text-decoration-color:var(--faint); text-underline-offset:3px } .oc-tip .tip-go:hover { text-decoration-color:currentColor } .oc-tip .tip-go:focus-visible { outline:2px solid var(--acc); outline-offset:2px }
 

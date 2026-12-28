@@ -152,11 +152,14 @@ export function readApp(app, root = fileURLToPath(new URL('../', import.meta.url
 
 // ---- the fixed pair: this outcome's own screens, not the merges of other outcomes ----
 // The release `front-end-pair` keeps two recordings (model.json files of the record step): before.json is the page just before the shared-parts merge
-// and after.json the page at it. `gh` finds the repository from GH_REPO (a fresh copy of main has no git folder to read it from). `same --pair` counts their differences, so a later merge of another outcome never moves the number.
+// and after.json the page at it; each file names its `commit`, and a pair with the same bytes or the same or a missing commit reads 999. `gh` finds the repository from GH_REPO (a fresh copy of main has no git folder to read it from). `same --pair` counts their differences, so a later merge of another outcome never moves the number.
 export const PAIR = { release: 'front-end-pair', files: ['before.json', 'after.json'] };
 export function samePair(beforeText, afterText, { count = compare } = {}) {
   try {
+    // One recording twice is no pair: the same bytes, or commits that are the same or not named, read 999 (never 0).
+    if (beforeText === afterText) return FAIL;
     const a = JSON.parse(beforeText), b = JSON.parse(afterText);
+    if (!a?.commit || !b?.commit || a.commit === b.commit) return FAIL;
     const drawn = m => Object.values(m?.sizes ?? {}).reduce((n, s) => n + Object.keys(s).length, 0);
     if (!drawn(a) || !drawn(b) || !plantsCaught(b, count)) return FAIL;
     return count(a, b).count;
@@ -390,6 +393,7 @@ async function main(argv) {
     }
     if (part === 'record') model = await record({ picturesDir: join(dir, 'pictures'), shard });
     else model = joinShards(rest.slice(1, bi > 0 ? bi : undefined).map(d => JSON.parse(readFileSync(join(d, 'model.json'), 'utf8'))));
+    model.commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(); // the commit this recording drew, so a pair of two recordings of one commit is refused
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, 'model.json'), JSON.stringify(model));
     if (shard) return; // a part of the page: only the joined model is compared

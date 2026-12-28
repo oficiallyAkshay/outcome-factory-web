@@ -1,3 +1,4 @@
+process.env.TZ = 'America/New_York'; // the reader's own zone in these tests
 // The pieces of the step panel (card/step-*.js): pure markup from the shapes of panelModel (model/step-panel.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

@@ -28,9 +28,10 @@ const reason = (e: Error) => { try { return JSON.parse(e.message).error ?? e.mes
 // A chat about a question (views/question.js) passes the words that frame it: messages (its history, from the engine), readOnly (a closed
 // question keeps its chat but takes no new message), and the empty state, the placeholder and the reading line it shows.
 type Props = { outcome: { id: string; title: string }; api: string; headers?: Record<string, string>; fetch?: typeof fetch;
-  messages?: any[]; readOnly?: boolean; placeholder?: string; emptyTitle?: string; emptyText?: string; reading?: string };
+  messages?: any[]; readOnly?: boolean; placeholder?: string; emptyTitle?: string; emptyText?: string; reading?: string;
+  say?: (text: string) => string }; // say: the page's last word on a message's text (its times in the reader's own zone)
 
-function ChatPane({ outcome, api, headers, fetch, messages: past, readOnly, placeholder, emptyTitle, emptyText, reading }: Props) {
+function ChatPane({ outcome, api, headers, fetch, messages: past, readOnly, placeholder, emptyTitle, emptyText, reading, say = (t) => t }: Props) {
   const [transport] = useState(() => new DefaultChatTransport({ api, headers, fetch }));
   const { messages, sendMessage, status, error, stop, regenerate } = useChat({ transport, messages: past });
   const busy = status === "submitted" || status === "streaming";
@@ -48,7 +49,7 @@ function ChatPane({ outcome, api, headers, fetch, messages: past, readOnly, plac
               <Message from={m.role} key={m.id}>
                 <MessageContent>
                   {m.parts.map((p, i) => {
-                    if (p.type === "text") return <MessageResponse key={i} isAnimating={busy && m === messages.at(-1)}>{p.text}</MessageResponse>;
+                    if (p.type === "text") return <MessageResponse key={i} isAnimating={busy && m === messages.at(-1)}>{say(p.text)}</MessageResponse>;
                     if (isToolUIPart(p)) {
                       const name = getToolName(p);
                       return (

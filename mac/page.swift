@@ -64,7 +64,7 @@ final class AppPage: NSObject, WKURLSchemeHandler, URLSessionDataDelegate {
   func urlSession(_ s: URLSession, dataTask t: URLSessionDataTask, didReceive r: URLResponse, completionHandler done: @escaping (URLSession.ResponseDisposition) -> Void) {
     if let p = page(t), let h = r as? HTTPURLResponse, let u = p.request.url {
       var headers: [String: String] = [:]
-      for (k, v) in h.allHeaderFields { if let k = k as? String, let v = v as? String, ["content-type", "x-total-count", "cache-control"].contains(k.lowercased()) { headers[k] = v } }
+      for (k, v) in h.allHeaderFields { if let k = k as? String, let v = v as? String, PageAnswer.headers.contains(k.lowercased()) { headers[k] = v } }
       p.didReceive(HTTPURLResponse(url: u, statusCode: h.statusCode, httpVersion: nil, headerFields: headers)!)
     }
     done(.allow)

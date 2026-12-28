@@ -6,7 +6,7 @@ import { trimShared, plural, shortDay } from '../model/words.js';
 import { runEndWord } from '../model/runs.js';
 import { activity } from '../model/activity.js';
 import { openQuestion, options } from '../model/questions.js';
-import { bareTitle, namedTickets, lineOutcome, lineShown, proofNow } from '../model/outcomes.js';
+import { FINAL_WAIT, bareTitle, namedTickets, lineOutcome, lineShown, proofNow } from '../model/outcomes.js';
 import { cellHtml, cells } from '../ui/cells.js';
 import { esc } from '../ui/html.js';
 import { unlink } from '../model/text.js';
@@ -27,7 +27,7 @@ function ongoingLine(o) {
   return `${holdDot(o.asks.length)}<span><b>${word}</b> · ${state}${o.running.length ? ' · Checking' : ''}</span>`;
 }
 function doneLine(o, now, byOut, side, ctx) {
-  const when = o.reached ? '<b>Reached</b>' : o.left != null ? `<b>Done about ${rel(o.left, 'eta')}</b>` : o.n ? '' : '<span>No tickets yet</span>';
+  const when = o.reached ? '<b>Reached</b>' : o.finalWait ? `<b>${esc(FINAL_WAIT)}</b>` : o.left != null ? `<b>Done about ${rel(o.left, 'eta')}</b>` : o.n ? '' : '<span>No tickets yet</span>';
   const m = o.n ? outcomeMarks(o, { byOut, ctx }) : null;
   return `${o.n ? `<a class="strip" href="${side ? '#' : outHref(o.id, 'tickets')}" data-act="gstrip:${esc(o.id)}" title="Open the tickets">${cells(m.seg, 30, { ids: m.ids })}</a>` : ''}${when}`;
 }

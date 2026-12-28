@@ -3,6 +3,7 @@
 // is a new agent session. The engine answers POST /api/outcomes/:id/chat in the AI SDK's UI message stream format.
 // A question's chat is not here: it is the one chat panel (chatpanel.js), opened by ctl/qchat.js.
 import { base, token, authedFetch } from './core/api.js';
+import { localTimes } from './model/local-time.js';
 
 // Every call of the chat goes through here: the engine's current token goes with it, even after the engine restarted.
 export const chatFetch = authedFetch;
@@ -30,7 +31,7 @@ export function mountChats(root, { doc = globalThis.document, importChat = load 
     importChat(doc).then(mod => {
       if (e.dead || !box.isConnected) return;
       const guard = async (url, init) => { if (e.dead) throw new DOMException('The chat moved to another outcome', 'AbortError'); return chatFetch(url, init); };
-      e.off = mod.mountChat(inner, { outcome: { id, title: box.dataset.title ?? id }, api: `${base()}${chatRoute(id).path}`, headers, fetch: guard });
+      e.off = mod.mountChat(inner, { outcome: { id, title: box.dataset.title ?? id }, api: `${base()}${chatRoute(id).path}`, headers, fetch: guard, say: t => localTimes(t) });
     }).catch(() => { lib = undefined; e.dead = true; open.set(box, { ...e, off: () => {} }); box.innerHTML = '<p class="chat-wait" role="alert">The chat could not load. Open the tab again to retry.</p>'; });
   }
 }

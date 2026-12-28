@@ -18,3 +18,16 @@ export function ciState(ci) {
   for (const k of ['fail', 'cancelled', 'run', 'queued', 'unknown']) if (ks.includes(k)) return k;
   return ks.every(k => k === 'skipped') ? 'skipped' : 'pass';
 }
+
+// What a ticket's hover says about its pull request: its name as repository#number, its address, the word for its wait, each check that is
+// not fine (failed first, then running, then queued) and how many passed. Null when there is no open pull request, or the read is stale.
+const OPEN = ['fail', 'cancelled', 'run', 'queued', 'unknown'], MAX = 4;
+export function prFacts(ci) {
+  const k = ciState(ci);
+  if (!ci?.pr || ci.stale || k === 'merged' || k === 'closed') return null;
+  const all = (ci.checks ?? []).map(c => ({ name: String(c.name ?? 'Check'), s: checkState(c) }));
+  const open = all.filter(c => OPEN.includes(c.s)).sort((a, b) => OPEN.indexOf(a.s) - OPEN.indexOf(b.s));
+  const conflict = String(ci.merge ?? '').toUpperCase() === 'DIRTY';
+  return { name: `${/^https:\/\/[^/]+\/[^/]+\/([^/]+)\/pull\//.exec(ci.url ?? '')?.[1] ?? ''}#${ci.pr}`, url: ci.url ?? null, conflict,
+    state: conflict ? 'conflict' : k, rows: open.slice(0, MAX), more: Math.max(0, open.length - MAX), passed: all.filter(c => c.s === 'pass').length };
+}

@@ -358,7 +358,9 @@ export function installDemo({ mix = false } = {}) {
       settings: [{ key: 'cpu_limit', label: 'CPU limit per core', type: 'number', value: 80, min: 10, max: 100, unit: '%' }],
       figures: [['2', 'holds today'], ['11 min', 'longest hold'], ['0', 'runs lost']] },
   ];
-  const config = { paused: false, slots: 6, companions: { agent: 'claude', logins: 'claude-swap', cleanup: 'trash-panda', resources: 'virama' } };
+  const demoPauses = new URLSearchParams(globalThis.location?.search ?? '').get('pauses');
+  const pausesOf = () => (!config.paused ? [] : demoPauses === 'none' ? [{ way: 'owner', who: null, at: ago(2 * HOUR), why: null }] : [{ way: 'owner', who: 'Outcome Factory app on this Mac', at: ago(2 * HOUR), why: 'Holding for the release freeze' }, { way: 'guard', who: 'engine', at: ago(40 * MIN), why: 'Three runs in a row failed' }, { way: 'capacity', who: 'engine', at: ago(10 * MIN), why: 'No machine has a free slot' }]);
+  const config = { paused: new URLSearchParams(globalThis.location?.search ?? '').has('held'),  slots: 6, companions: { agent: 'claude', logins: 'claude-swap', cleanup: 'trash-panda', resources: 'virama' } };
   // Tools by role: the defaults are recommended and well tested; the others are what an owner may already use.
   const roleDefs = [
     { role: 'agent', name: 'Agent', question: 'Which agent does the work?', tools: [
@@ -437,7 +439,7 @@ export function installDemo({ mix = false } = {}) {
     const ls = lanes();
     return { stages, lanes: ls.map((l) => ({ id: l.id, used: l.running, max: l.max })),
       slots: { used: ls.reduce((a, l) => a + l.running, 0), total: config.slots }, claim_to_done: { last5: { avg_ms: avgMs } },
-      paused: config.paused, host };
+      paused: config.paused, host, pauses: pausesOf() };
   };
   const why = (t) => {
     const q = (entries.get(t.id) ?? []).filter((e) => e.kind === 'question').at(-1);
@@ -599,7 +601,7 @@ export function installDemo({ mix = false } = {}) {
       if (a === 'stats' && !b) return json(stats());
       if (a === 'lessons' && !b) return json(lessons);
       if (a === 'integrations' && !b) return json(integrations);
-      if (a === 'config' && !b) return json({ ...config });
+      if (a === 'config' && !b) return json({ ...config, pauses: pausesOf() });
       if (a === 'roles' && !b) return json(roles());
       if (a === 'statuses' && !b) return json(statusesBody());
       if (a === 'questions' && !b) return json([...tickets.keys()].flatMap((id) => { const q = openQ(id); return q ? [{ ticket: id, round: q.round, at: q.at, ...q.body }] : []; }));

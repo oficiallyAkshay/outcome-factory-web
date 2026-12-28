@@ -9,6 +9,7 @@ import { cellOf, stateWords } from '../model/cells.js';
 import { cellHtml } from '../ui/cells.js';
 import { esc } from '../ui/html.js';
 import { pauseIconBtn } from '../ui/pause.js';
+import { pauseTitle } from '../model/pauses.js';
 import { outHref } from './shared.js';
 import { slotBtnsHtml, slotCellsHtml, slotStepHtml } from './slots.js';
 import { button, toolButton } from '../ui/parts.js';
@@ -93,7 +94,7 @@ function workstreamMenu(streams, ws, { slotsOf, pause, pending, notes }) {
 // One pause for the whole workstream graph (every outcome in it); "all" when no single workstream is open. Home's pause icon,
 // on the title card; the factory pause shows it paused and held, with where to lift it in its tooltip.
 function pauseButton(p) {
-  if (p?.factory) return pauseIconBtn({ off: true, held: true, label: 'The whole factory is paused', title: 'The whole factory is paused. Resume it from Home.' });
+  if (p?.factory) return pauseIconBtn({ off: true, held: true, label: 'The whole factory is paused', title: `The whole factory is paused. Resume it from Home.\n${pauseTitle(p.pauses?.length ? p.pauses : [{}])}` });
   if (!p) return '';
   const verb = p.off ? 'resume' : 'pause', Verb = p.off ? 'Resume' : 'Pause';
   return pauseIconBtn({ act: p.all ? `ws:all:${verb}` : `ws:${verb}:${p.id}`, off: p.off, label: `${Verb} ${p.label}`, title: `${Verb} ${p.label}` });

@@ -146,7 +146,7 @@ export function buildViewModel(s) {
     // The graph's one pause: the open workstream's lane, or every lane when the graph shows all of them.
     pause: () => {
       const lanes = s.laneCfg?.lanes ?? []; if (!lanes.length) return null;
-      if (s.config?.paused ?? s.stats?.paused) return { id: 'factory', off: true, label: 'workstream', factory: true }; // the engine's own pause: no lane runs
+      if (s.config?.paused ?? s.stats?.paused) return { id: 'factory', off: true, label: 'workstream', factory: true, pauses: s.config?.pauses ?? s.stats?.pauses ?? [] }; // the engine's own pause: no lane runs
       const one = s.r.ws && lanes.find(l => l.id === s.r.ws);
       if (one) return { id: one.id, off: one.mode === 'off', label: 'workstream' };
       const off = lanes.every(l => l.mode === 'off');

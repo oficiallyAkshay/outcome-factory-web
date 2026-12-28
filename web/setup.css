@@ -204,3 +204,5 @@
 .st-vok { display:flex; align-items:center; gap:var(--s3); min-width:0 }
 .st-okmark { width:28px; height:28px; border-radius:50%; background:var(--done); color:var(--done-ink); display:grid; place-items:center; flex:none }
 @media (prefers-reduced-motion:reduce) { .st-bar i { transition:none } }
+
+.pause-by { list-style:none; margin:var(--s2) 0 0; padding:0; display:grid; gap:var(--s1); font-size:var(--t4); color:var(--muted) } .pause-by li { overflow-wrap:anywhere } .pause-by li[data-way=guard], .pause-by li[data-way=capacity] { color:var(--text) }

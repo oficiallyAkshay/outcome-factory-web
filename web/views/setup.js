@@ -4,6 +4,7 @@ import { NAME_MAX } from '../model/status.js';
 import { cellHtml } from '../ui/cells.js';
 import { esc } from '../ui/html.js';
 import { MAX_SLOTS, LIMIT_WORD, gb, pausedOf, totalOf, cellCounts, cellRange, railwayLine, rolesView, ACCENT, ACCENTS, accentOk, laneDraft, laneClash, lanesDirty } from '../model/setup.js';
+import { pauseListHtml } from '../model/pauses.js';
 import { wsName } from '../model/words.js';
 import { streamSlots } from '../model/lanes.js';
 import { slotStepHtml, holdMark, countInput } from './slots.js';
@@ -52,7 +53,7 @@ function factoryHtml(view) {
   return section('Factory', card('st-factory', `
     <div class="st-run">${sw('set:pause', !paused, 'Factory running', 'pause', view.pending, 'lg')}
       <div class="st-t"><b class="st-word">${paused ? 'Paused' : 'Running'}</b><span>${paused ? 'Starts no new tickets. Runs already going finish.' : 'Starts tickets as slots come free.'}</span></div>${busyMark('pause', view.pending)}</div>
-    ${result('pause', view.msg)}`));
+    ${paused ? pauseListHtml(view.config?.pauses ?? view.stats?.pauses ?? [{}], Date.now(), esc) : ''}${result('pause', view.msg)}`));
 }
 
 // ---- Phone alerts: this device's switch. `p` is S.push (ctl/push.js); null until the page has read the engine and the browser.

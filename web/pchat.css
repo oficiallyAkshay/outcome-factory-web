@@ -45,3 +45,10 @@
 /* The send control draws the design's up arrow. */
 .cp-wrap .cp-box button[type="submit"] svg { display:none }
 .cp-wrap .cp-box button[type="submit"]::before { content:""; width:16px; height:16px; background:currentColor; -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V5M5 12l7-7 7 7'/%3E%3C/svg%3E") center/contain no-repeat; mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V5M5 12l7-7 7 7'/%3E%3C/svg%3E") center/contain no-repeat }
+/* The design: the Chat button stays an outlined amber word at rest and open (open adds a wash); the proof card's head is one line, the title only. */
+.lc-chatb.on { background:var(--acc-wash); color:var(--acc); border-color:var(--acc) }
+.oc-lt .lc-hc .lc-n { display:none }
+.oc-lt .lc-hc b { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.oc-lt .lc-hc { align-items:center }
+.cp-wrap .cp-box button[type="submit"]:focus-visible { outline:2px solid var(--acc); outline-offset:2px }
+.cp-wrap .cp-box [data-slot="input-group-addon"] .attb { margin-right:var(--s1) }

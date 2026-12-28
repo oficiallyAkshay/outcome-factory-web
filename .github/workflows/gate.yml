@@ -82,13 +82,16 @@ jobs:
       skip: ${{ steps.scope.outputs.skip }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        if: github.event_name == 'push'
         with: { fetch-depth: 0, filter: "blob:none", persist-credentials: false }
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - if: github.event_name == 'push'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: ${{ vars.PAGE_RELEASE_REPO || format('{0}/outcome-factory', github.repository_owner) }}
           path: engine
           persist-credentials: false
       - id: scope
+        if: github.event_name == 'push'
         env:
           PUSH: ${{ github.event_name == 'push' }}
           GH_TOKEN: ${{ github.token }}
@@ -100,13 +103,15 @@ jobs:
               && [ "$(git -C engine log -1 --format=%ct)" -le "$(git show -s --format=%ct "$tested")" ]; then skip=true; fi
           fi
           echo "skip=$skip" >> "$GITHUB_OUTPUT"
-  tests-a:
+  # The suite in four parts, each file in one of them, one runner each.
+  tests:
     needs: scope
     if: ${{ !(github.event_name == 'pull_request' && github.event.action == 'edited') && needs.scope.outputs.skip != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    outputs:
-      count: ${{ steps.run.outputs.count }}
+    strategy:
+      fail-fast: false
+      matrix: { shard: [1, 2, 3, 4] }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with: { persist-credentials: false }
@@ -117,65 +122,37 @@ jobs:
           repository: ${{ vars.PAGE_RELEASE_REPO || format('{0}/outcome-factory', github.repository_owner) }}
           path: engine
           persist-credentials: false
-      - id: run
-        run: |
+      - run: |
           set -o pipefail
-          node --test --test-timeout=300000 --test-shard=1/2 tests/*.test.mjs 2>&1 | tee "$RUNNER_TEMP/out.txt"
-          echo "count=$(sed -n 's/^[ℹ#] tests //p' "$RUNNER_TEMP/out.txt" | tail -n 1)" >> "$GITHUB_OUTPUT"
-        env: { OF_ENGINE_DIR: engine }
-  tests-b:
-    needs: scope
-    if: ${{ !(github.event_name == 'pull_request' && github.event.action == 'edited') && needs.scope.outputs.skip != 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    outputs:
-      count: ${{ steps.run.outputs.count }}
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with: { persist-credentials: false }
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with: { node-version: 22 }
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          repository: ${{ vars.PAGE_RELEASE_REPO || format('{0}/outcome-factory', github.repository_owner) }}
-          path: engine
-          persist-credentials: false
-      - id: run
-        run: |
-          set -o pipefail
-          node --test --test-timeout=300000 --test-shard=2/2 tests/*.test.mjs 2>&1 | tee "$RUNNER_TEMP/out.txt"
-          echo "count=$(sed -n 's/^[ℹ#] tests //p' "$RUNNER_TEMP/out.txt" | tail -n 1)" >> "$GITHUB_OUTPUT"
-        env: { OF_ENGINE_DIR: engine }
-  # The one required check. It fails unless the checks and both shards pass; a skipped shard counts only on an edited
-  # description (the head's earlier run must then hold both shards green) or on a push whose tree was tested.
+          node --test --test-timeout=300000 --test-shard="$SHARD/4" tests/*.test.mjs 2>&1 | tee "$RUNNER_TEMP/out.txt"
+          count="$(sed -n 's/^[ℹ#] tests //p' "$RUNNER_TEMP/out.txt" | tail -n 1)"
+          [ "${count:-0}" -gt 0 ] || { echo "shard $SHARD ran no cases"; exit 1; }
+        env: { OF_ENGINE_DIR: engine, SHARD: '${{ matrix.shard }}' }
+  # The one required check. It fails unless the checks and every shard pass; a skipped shard counts only on an edited
+  # description (the head's earlier run must then hold every shard green) or on a push whose tree was tested.
   gate:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    needs: [checks, scope, tests-a, tests-b]
+    needs: [checks, scope, tests]
     if: ${{ always() }}
     permissions: { contents: read, actions: read }
     steps:
       - env:
           R: ${{ needs.checks.result }} ${{ needs.scope.result }}
-          A: ${{ needs.tests-a.result }}
-          B: ${{ needs.tests-b.result }}
-          CA: ${{ needs.tests-a.outputs.count }}
-          CB: ${{ needs.tests-b.outputs.count }}
+          T: ${{ needs.tests.result }}
           SKIP: ${{ needs.scope.outputs.skip }}
           EDITED: ${{ github.event_name == 'pull_request' && github.event.action == 'edited' }}
           SHA: ${{ github.event.pull_request.head.sha }}
           GH_TOKEN: ${{ github.token }}
         run: |
           [ "$R" = "success success" ] || { echo "checks or scope: $R"; exit 1; }
-          if [ "$A" = success ] && [ "$B" = success ]; then
-            [ "${CA:-0}" -gt 0 ] && [ "${CB:-0}" -gt 0 ] || { echo "a shard ran no cases: $CA, $CB"; exit 1; }
-            echo "cases: $CA + $CB = $((CA + CB))"
-          elif [ "$A" = skipped ] && [ "$B" = skipped ] && [ "$SKIP" = true ]; then echo "tree already tested: tests skipped"
-          elif [ "$A" = skipped ] && [ "$B" = skipped ] && [ "$EDITED" = true ]; then
+          if [ "$T" = success ]; then echo "every shard passed"
+          elif [ "$T" = skipped ] && [ "$SKIP" = true ]; then echo "tree already tested: tests skipped"
+          elif [ "$T" = skipped ] && [ "$EDITED" = true ]; then
             for id in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/gate.yml/runs?head_sha=$SHA&event=pull_request&status=success" --jq ".workflow_runs[].id"); do
               [ "$id" = "$GITHUB_RUN_ID" ] && continue
-              n="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs" --jq '[.jobs[] | select((.name == "tests-a" or .name == "tests-b") and .conclusion == "success")] | length')"
-              [ "$n" = 2 ] && { echo "run $id tested this head"; exit 0; }
+              n="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs" --jq '[.jobs[] | select((.name | startswith("tests (")) and .conclusion == "success")] | length')"
+              [ "$n" = 4 ] && { echo "run $id tested this head"; exit 0; }
             done
             echo "no passed run tested this head"; exit 1
-          else echo "tests: $A $B"; exit 1; fi
+          else echo "tests: $T"; exit 1; fi

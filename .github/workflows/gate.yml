@@ -17,7 +17,7 @@ jobs:
     timeout-minutes: 20
     permissions: { contents: read, pull-requests: read, actions: read }
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0, persist-credentials: false }
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version: 22 }
@@ -32,7 +32,7 @@ jobs:
           "$RUNNER_TEMP/gitleaks" dir . --config .github/gitleaks.toml --redact --no-banner
       # The engine's note rules (its scripts/pr-kind.mjs, plain-note.mjs and note-check.mjs), for tests/note-gate.test.mjs
       # and the note check below.
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ vars.PAGE_RELEASE_REPO || format('{0}/outcome-factory', github.repository_owner) }}
           path: engine
@@ -58,7 +58,7 @@ jobs:
       # The check is the base's: a pull request cannot weaken the rule it is judged by (and the one that adds it is not judged).
       - name: Note checks before tests
         if: github.event_name == 'pull_request'
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false, ref: '${{ github.event.pull_request.base.sha }}', path: base }
       - if: github.event_name == 'pull_request'
         run: if [ -f base/scripts/pr-kind.mjs ]; then node base/scripts/pr-kind.mjs; else echo "the base has no kind check yet"; fi

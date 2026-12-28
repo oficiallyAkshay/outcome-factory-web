@@ -1567,6 +1567,12 @@ extension URLRequest {
   }
 }
 
+/// The headers of an engine answer the app's page gets (page.swift). The last two keep a stored file a job made from running
+/// as the app's page: its script would call the engine, and the app adds the token to every call of its page.
+enum PageAnswer {
+  static let headers = ["content-type", "x-total-count", "cache-control", "content-security-policy", "x-content-type-options"]
+}
+
 enum EngineChoice: Equatable {
   case use(port: Int), start
 

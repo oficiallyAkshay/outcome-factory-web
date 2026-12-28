@@ -804,6 +804,7 @@ do {
     try? fm.removeItem(at: file)
     check(sent() == nil, "no engine.json: no token leaves the app")
   }
+  check(PageAnswer.headers.contains("content-security-policy"), "the page gets a stored file's sandbox, so its script cannot call the engine")
   check(EngineFile(Data(#"{"pid":4242}"#.utf8)) == nil && EngineFile(Data("nope".utf8)) == nil && EngineFile(Data(#"{"pid":1,"port":0}"#.utf8)) == nil, "a broken file is no file")
   eq(EngineChoice.configPort(Data(#"{"port":7436,"x":1}"#.utf8)), 7436, "config port")
   check(EngineChoice.configPort(Data("{}".utf8)) == nil && EngineChoice.configPort(nil) == nil, "no config port")

@@ -58,7 +58,7 @@ export function arrangeHtml(arrange) {
 // The notes of the open work stream, under its name in the title card (replacing, for these notes only, "the header holds only the
 // picker and its pause"). Reading only: they change no plan, order or run. notes: { items: [{ id, text }], edit: { id, fresh, text?, err? } | null }.
 // Each note is a button that opens it in place; the list scrolls inside the card past a few lines. The Add note control is the card note's: it shows on hover or focus
-// below the card and takes no room, so a stream with no note takes no more room.
+// as a strip joined to the card's bottom edge and takes no room, so a stream with no note takes no more room.
 export const STREAM_NOTE_MAX = 80;
 const addNoteBtn = notes => (notes ? '<button type="button" class="sn-add" data-act="snote" data-id="new" title="Add a note about this work stream">Add note</button>' : '');
 function streamNotesHtml(notes) {
@@ -144,8 +144,6 @@ export function zeroHtml({ ws, hideDone, anyDone, ownDone }) {
   if (ws) return `<div class="gempty center calm" role="status"><h2>No open outcomes here</h2><p>${ownDone ? 'Every outcome in this workstream is done.' : 'Nothing is filed in this workstream yet.'}</p>${ownDone ? button('acc', 'data-act="ghidedone"', 'Show done outcomes') : ''}${button(ownDone ? '' : 'acc', `href="#/new"`, 'New outcome <kbd>c</kbd>', { tag: 'a' })}</div>`;
   return `<div class="gempty center calm" role="status"><h2>No outcomes yet</h2><p>Each outcome you start shows here as a card, with its tickets.</p>${button('acc lg', `href="#/new"`, `New outcome <kbd>c</kbd>`, { tag: 'a' })}</div>`;
 }
-// noun: what the number counts (tickets on an outcome's graph, outcomes on the graph of all), so it never reads as Home's question count.
-const beaconHtml = (n, noun) => (n ? `<button type="button" class="gneed" data-act="gneed"><i aria-hidden="true"></i><span>${n} ${noun}${n === 1 ? ' needs' : 's need'} you</span><kbd>n</kbd></button>` : '');
 const toolBtn = (act, label, key) => `${toolButton('', `data-act="${act}"${act === 'gfind' ? ' aria-label="Find a ticket or outcome"' : ''}`, `${label} <kbd>${key}</kbd>`)}`;
 
 // Options the caller may pass: sel, msg, sign (the Stop sign mode is on), wsSlots (the open work stream's slots: model/lanes.js streamSlots) and pending (the writes on their way), undo (the last change on the graph, which an Undo takes back), search, hits, findAt (the hit the arrow keys highlight), sheet, ws, wsPause, nums, meters (filter, filters, pieces, runsN, nest are accepted and ignored).
@@ -157,12 +155,10 @@ export function graphHtml(data, { sel, msg = null, sign = false, search = null, 
   const streams = data.streams ?? [];
   const wsMenu = ws && streams.length > 1 ? workstreamMenu(streams, ws, { slotsOf: slotsOf ?? (() => null), pause: wsPause, pending, notes: ws ? streamNotes : null }) : '';
   // With tickets on the canvas each one already shows its own question, so only the outcome view lists them here.
-  const waiting = byT ? tix.filter(n => n.stage === 'waiting').length : outsN.filter(o => o.asks).length;
   const pick = sel && data.nodes.find(n => n.key === sel);
   const picked = pickedHtml(pick);
   // The graph fills the window. Its controls float over it: tools at the top left, the camera at the top right,
   // the beacon for what needs you top left under the title, and the picked node's card at the bottom right.
-  const asksN = byT ? waiting : outsN.reduce((a, o) => a + (o.asks ? 1 : 0), 0);
   // The graph's own title card, top left: its name (the workstream picker when there is a choice), its pause and its slots
   //. Every other tool sits in one bar, top right; the beacon floats on its own under the title card, clear of the
   // cards and the meters, as in the approved mock (it is never part of the title card).
@@ -186,7 +182,7 @@ export function graphHtml(data, { sel, msg = null, sign = false, search = null, 
   const bare = !ws && empty && read; // nothing to find, fit or pause: the tools wait for the first outcome
   return `<div class="graph home"><h1 class="vh">Graph</h1>
     <div class="gbody"><div class="gcanvas" id="graph-canvas" data-own aria-label="${label}"></div>
-      ${bare ? '' : `<div class="gleft"><div class="gfloat gtools gtitle${wsMenu ? ' ws' : ''}">${wsMenu ? `${wsMenu}${gmsg}` : `<div class="gt-row">${titleHtml}${pauseButton(wsPause)}${slots}${gmsg}</div>${ws ? streamNotesHtml(streamNotes) + addNoteBtn(streamNotes) : ''}`}${handles}</div>${asksN && search == null ? `<div class="gfloat gbeacon">${beaconHtml(asksN, byT ? 'ticket' : 'outcome')}</div>` : ''}</div>
+      ${bare ? '' : `<div class="gleft"><div class="gfloat gtools gtitle${wsMenu ? ' ws' : ''}">${wsMenu ? `${wsMenu}${gmsg}` : `<div class="gt-row">${titleHtml}${pauseButton(wsPause)}${slots}${gmsg}</div>${ws ? streamNotesHtml(streamNotes) + addNoteBtn(streamNotes) : ''}`}${handles}</div></div>
       <div class="gfloat gcam gbar" role="toolbar" aria-label="Graph tools">${bar}${hint}${strip}${findBox(search, hits, findAt)}</div>`}
       ${empty && read ? zeroHtml({ ws, hideDone: !!hideDone, anyDone, ownDone }) : graphSkeletonHtml()}
       ${bare ? findBox(search, hits, findAt) : ''}

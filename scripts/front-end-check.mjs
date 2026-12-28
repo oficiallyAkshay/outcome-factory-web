@@ -9,6 +9,8 @@
 //                                                           (scripts/structure-audit.mjs record saves the result); 999 when unreadable, over an hour old, or a planted case is missed
 //   node scripts/front-end-check.mjs record <dir> [--baseline model.json]    (CI) draws every screen in headless Chrome, writes
 //                                                           <dir>/model.json, <dir>/result.json and <dir>/pictures/*.png
+//                                                           with --shard i/n it records that part of the screens, model.json and pictures only
+//   node scripts/front-end-check.mjs join <dir> <shard dir>... [--baseline model.json]    (CI) puts the parts together and compares
 //   node scripts/front-end-check.mjs fetch                  (the Mac) downloads the newest result of the CI run with gh
 //
 // The page is the real web/index.html on its ?demo engine (made-up data), at three sizes: desktop, phone and the Mac app's window.
@@ -204,6 +206,8 @@ const STILL = `{ const put = () => { if (document.getElementById('front-end-chec
 const REDRAW = `(async () => { await new Promise(r => setTimeout(r, 400)); const els = document.querySelectorAll('[data-chart]'); if (!els.length) return; els.forEach(e => { delete e.dataset.drawn; e.replaceChildren(); }); (await import('./chart.js')).drawCharts(document); })()`;
 // The page's font swaps in when it arrives (font-display: swap) and every line is then measured again: on a slow runner that shift fell between two recordings, so a recording waits for the fonts and the pictures first.
 export const ASSETS = `(async () => { await document.fonts.ready; await Promise.all([...document.images].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; setTimeout(r, 3000); }))); })()`;
+// Each new document of a recording starts with empty storage, so a pick one action kept does not make the next action's click do nothing.
+const CLEAR = 'try { localStorage.clear(); sessionStorage.clear(); } catch {}';
 const FREEZE = `{ const T = ${NOW}, D = Date; globalThis.Date = class extends D { constructor(...a) { super(...(a.length ? a : [T])); } static now() { return T; } }; }`;
 
 export async function openChrome(chrome) {
@@ -215,14 +219,21 @@ export async function openChrome(chrome) {
   let n = 0; const wait = new Map();
   sock.onmessage = e => { const m = JSON.parse(e.data); wait.get(m.id)?.(m); wait.delete(m.id); };
   const send = (method, params = {}, sessionId) => new Promise(r => { const id = ++n; wait.set(id, r); sock.send(JSON.stringify({ id, method, params, sessionId })); });
-  const { result: { targetId } } = await send('Target.createTarget', { url: 'about:blank' });
-  const { result: { sessionId } } = await send('Target.attachToTarget', { targetId, flatten: true });
+  let sessionId, browserContextId;
   const s = (m, p) => send(m, p, sessionId);
-  await s('Page.enable'); // the script below runs on each new document only once the page domain is on
-  await s('Page.addScriptToEvaluateOnNewDocument', { source: FREEZE + STILL });
+  // A new tab in a browser context of its own, the old one thrown away: no storage, cookie, cache or mouse position carries over.
+  const fresh = async () => {
+    if (browserContextId) await send('Target.disposeBrowserContext', { browserContextId });
+    ({ result: { browserContextId } } = await send('Target.createBrowserContext'));
+    const { result: { targetId } } = await send('Target.createTarget', { url: 'about:blank', browserContextId });
+    ({ result: { sessionId } } = await send('Target.attachToTarget', { targetId, flatten: true }));
+    await s('Page.enable'); // the script below runs on each new document only once the page domain is on
+    await s('Page.addScriptToEvaluateOnNewDocument', { source: FREEZE + STILL });
+  };
+  await fresh();
   const evalIn = async expression => (await s('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })).result?.result?.value;
   const close = () => { proc.kill(); try { rmSync(prof, { recursive: true, force: true, maxRetries: 5 }); } catch { /* left to the temp folder */ } };
-  return { s, evalIn, close };
+  return { s, evalIn, fresh, close };
 }
 
 export const nap = ms => new Promise(r => setTimeout(r, ms));
@@ -253,13 +264,31 @@ const clickAt = async (s, x, y) => { for (const type of ['mouseMoved', 'mousePre
 // by a pixel of layout, so a click there does something in one recording and nothing in the next.
 export const clickable = c => c.act && !c.ext && c.inView && !c.k.startsWith('form|');
 
-// Records the model of the page. opts: { sizes, screens, keys, clicks, picturesDir }
-export async function record({ sizes = SIZES, screens = SCREENS, keys = KEYS, clicks = CLICKS, picturesDir, chrome = findChrome() } = {}) {
+// CI records the screens on several runners at once: shard i of n takes every n-th cell (a size and a screen), staggered by size so
+// no runner gets one screen at all three sizes. Every cell is in exactly one shard.
+export const inShard = (size, screen, [i, n] = [1, 1], sizes = SIZES, screens = SCREENS) =>
+  (Object.keys(screens).indexOf(screen) + Object.keys(sizes).indexOf(size) * 3) % n === i - 1;
+// The shards' models put back into one, in the order a single recording makes. A cell no shard holds is an error, never a shorter model.
+export function joinShards(models, sizes = SIZES, screens = SCREENS) {
+  const out = { sizes: {} };
+  for (const size of Object.keys(sizes)) {
+    out.sizes[size] = {};
+    for (const screen of Object.keys(screens)) {
+      const cell = models.map(m => m.sizes?.[size]?.[screen]).find(Boolean);
+      if (!cell) throw new Error(`no shard recorded ${size}/${screen}`);
+      out.sizes[size][screen] = cell;
+    }
+  }
+  return out;
+}
+
+// Records the model of the page. opts: { sizes, screens, keys, clicks, picturesDir, shard, root }
+export async function record({ sizes = SIZES, screens = SCREENS, keys = KEYS, clicks = CLICKS, picturesDir, shard, root = web, chrome = findChrome() } = {}) {
   if (!chrome) throw new Error('no Chrome here');
   const srv = await new Promise(ok => {
     const s = createServer((req, res) => {
-      const u = decodeURIComponent(req.url.split('?')[0]), p = normalize(join(web, u === '/' ? 'index.html' : u));
-      if (!p.startsWith(web) || !existsSync(p)) { res.writeHead(404); return res.end(); }
+      const u = decodeURIComponent(req.url.split('?')[0]), p = normalize(join(root, u === '/' ? 'index.html' : u));
+      if (!p.startsWith(root) || !existsSync(p)) { res.writeHead(404); return res.end(); }
       res.writeHead(200, { 'content-type': types[extname(p)] ?? 'application/octet-stream' }); res.end(readFileSync(p));
     }).listen(0, '127.0.0.1', () => ok(s));
   });
@@ -275,9 +304,14 @@ export async function record({ sizes = SIZES, screens = SCREENS, keys = KEYS, cl
   };
   try {
     for (const [size, [width, height]] of Object.entries(sizes)) {
-      await b.s('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: size === 'phone' });
       model.sizes[size] = {};
       for (const [screen, hash] of Object.entries(screens)) {
+        if (!inShard(size, screen, shard, sizes, screens)) continue;
+        // Each screen starts in a browser with nothing in it, so it reads the same whatever this run recorded before it, and the
+        // shards join into one recording's model.
+        await b.fresh();
+        await b.s('Page.addScriptToEvaluateOnNewDocument', { source: CLEAR });
+        await b.s('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: size === 'phone' });
         const found = await agreed(async () => { await load(hash); await settled(b.evalIn); return stable(() => b.evalIn(CONTROLS)); });
         if (picturesDir) { mkdirSync(picturesDir, { recursive: true }); writeFileSync(join(picturesDir, `${size}-${screen}.png`), Buffer.from((await b.s('Page.captureScreenshot', { format: 'png' })).result.data, 'base64')); }
         const actions = {};
@@ -353,20 +387,27 @@ async function main(argv) {
     } catch { /* unreadable: FAIL */ }
     clearTimeout(stop); process.stdout.write(`${out}\n`); return;
   }
-  if (part === 'record') {
-    const dir = rest[0], bi = rest.indexOf('--baseline');
-    if (!dir) { console.error('usage: front-end-check.mjs record <dir> [--baseline model.json]'); process.exit(2); }
-    const model = await record({ picturesDir: join(dir, 'pictures') });
+  if (part === 'record' || part === 'join') {
+    const bi = rest.indexOf('--baseline'), si = rest.indexOf('--shard'), dir = rest[0];
+    if (!dir) { console.error('usage: front-end-check.mjs record <dir> [--shard i/n | --baseline model.json] | join <dir> <shard dir>... [--baseline model.json]'); process.exit(2); }
+    let model, shard;
+    if (si > 0) {
+      shard = String(rest[si + 1]).split('/').map(Number);
+      if (!(shard.length === 2 && shard.every(Number.isInteger) && shard[0] >= 1 && shard[0] <= shard[1])) throw new Error(`--shard wants i/n, got ${rest[si + 1]}`);
+    }
+    if (part === 'record') model = await record({ picturesDir: join(dir, 'pictures'), shard });
+    else model = joinShards(rest.slice(1, bi > 0 ? bi : undefined).map(d => JSON.parse(readFileSync(join(d, 'model.json'), 'utf8'))));
     model.commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(); // the commit this recording drew, so a pair of two recordings of one commit is refused
-    const base = bi > 0 ? JSON.parse(readFileSync(rest[bi + 1], 'utf8')) : null, { count, first } = base ? compare(base, model) : { count: 0, first: [] };
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, 'model.json'), JSON.stringify(model));
+    if (shard) return; // a part of the page: only the joined model is compared
+    const base = bi > 0 ? JSON.parse(readFileSync(rest[bi + 1], 'utf8')) : null, { count, first } = base ? compare(base, model) : { count: 0, first: [] };
     writeFileSync(join(dir, 'result.json'), JSON.stringify({ at: Date.now(), count, first, baseline: !base, model }));
     console.log(`${new Date().toISOString()} recorded ${Object.values(model.sizes).reduce((a, s) => a + Object.keys(s).length, 0)} screens, ${count} differences${first.length ? `: ${first.join('; ')}` : ''}`);
     return;
   }
   if (part === 'fetch') { fetchResult(resultPath()); return; }
-  console.error('usage: front-end-check.mjs same [result.json] | parts | audit [result.json] | record <dir> [--baseline model.json] | fetch'); process.exit(2);
+  console.error('usage: front-end-check.mjs same [result.json] | parts | audit [result.json] | record <dir> [--shard i/n | --baseline model.json] | join <dir> <shard dir>... | fetch'); process.exit(2);
 }
 
 if (isMain(import.meta.url)) await main(process.argv.slice(2)).catch(e => {

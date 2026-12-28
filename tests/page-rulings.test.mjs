@@ -52,7 +52,7 @@ test('the style pins the action bar to the bottom of the pane and of the box', (
   assert.deepEqual(barStyle(css('graph.css')), []);
 });
 test('must fail: a bar moved above its body, or pinned to the top, or left without its margin, is refused', () => {
-  const html = boxHtml(), bar = html.slice(html.indexOf('<div class="qans')), top = html.replace(bar, '').replace('<div class="qscroll">', `${bar.replace('</form>', '')}<div class="qscroll">`) + '</form>';
+  const html = boxHtml(), at = html.indexOf('<div class="qans'), bar = html.slice(at, html.indexOf('</form>', at)), top = html.replace(bar, '').replace('<div class="qscroll">', `${bar}<div class="qscroll">`);
   assert.equal(barLast(top), false, 'the bar drawn first');
   const real = css('graph.css');
   assert.deepEqual(barStyle(real.replace('position:sticky; bottom:0;', 'position:sticky; top:0;')), ['.qans is not pinned to the bottom']);

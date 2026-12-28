@@ -8,7 +8,10 @@ import { shareIcon } from '../ui/icons.js';
 export const stepMark = (mark, ring = null) => markHtml({ proof: mark }, ring);
 
 // The Chat button at the head's top right: amber while the chat is open, lines in its bubble when a chat exists, no count.
-export const chatButtonHtml = ({ open = false, has = false }) => `<button type="button" class="lc-chatb${open ? ' on' : ''}" data-act="pchat:toggle" aria-pressed="${open}" aria-label="Chat" title="Chat">${shareIcon(has ? 'chat-lines' : 'chat', 16)}</button>`;
+export const chatButtonHtml = ({ open = false, has = false, act = 'pchat:toggle', id = '' }) => {
+  const own = id ? ` data-id="${esc(id)}"` : '';
+  return `<button type="button" class="lc-chatb${open ? ' on' : ''}" data-act="${act}"${own} aria-pressed="${open}" aria-label="Chat" title="Chat">${shareIcon(has ? 'chat-lines' : 'chat', 16)}</button>`;
+};
 export const headHtml = ({ mark, ring = null, title, icon = null, chat = null }) => `<span class="lc-h${chat ? ' lc-hc' : ''}">${icon ?? stepMark(mark, ring)}<span><b>${esc(title)}</b></span>${chat ? chatButtonHtml(chat) : ''}</span>`;
 
 // Edit belongs to the proof: an icon button on the Proof tab, seen while the pointer or the keyboard is on that tab.

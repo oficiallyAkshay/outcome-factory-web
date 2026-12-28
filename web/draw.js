@@ -33,6 +33,7 @@ import { drawn } from './core/times.js';
 import { $, setHtml, setCls, setText, keepUi, restoreUi, fillTimes } from './core/mount.js';
 import { drawCharts } from './chart.js';
 import { mountChats } from './chat.js';
+import { chatOf } from './model/qchat.js';
 import { syncTracesSoon } from './ui/cells.js';
 import { drawGraph } from './graph/render.js';
 import { planTabHtml } from './views/plan.js';
@@ -171,7 +172,7 @@ function drawPage() {
   let html = null; // what the view says, written once below, only when it differs from the last write
   if (S.r.view === 'outcomes') html = outcomesHtml(vm);
   else if (S.r.view === 'ticket') html = vm.loaded ? ticketPageHtml(vm.detail[S.r.ticket], { id: S.r.ticket, t: vm.byId[S.r.ticket], now: vm.now, ctx: vm.sheetCtx, note: S.note, why: vm.why[S.r.ticket], redo: S.redo ?? {}, ci: vm.ci?.[S.r.ticket] ?? null, api: base(), docs: S.docs, play: S.play, preview: S.preview, render: paneOn(globalThis.location?.search) ? paneHtml : sheetHtml }) : loadingHtml();
-  else if (S.r.view === 'needs') html = !vm.loaded ? loadingHtml() : needsHtml(vm.asks, { sel: S.r.ticket, detail: vm.detail, pick: pickOf(S.r.ticket), draft: S.draft[S.r.ticket] ?? '', note: !!S.noteOpen[S.r.ticket], sent: S.sent?.id === S.r.ticket ? S.sent : null, answered: vm.answered, api: base(), now: vm.now, copied: S.copied, browse: vm.openIds, docs: S.docs, tabs: S.roundTab, attach: attachView(), mic: micFor('p-ans'), preview: S.preview });
+  else if (S.r.view === 'needs') html = !vm.loaded ? loadingHtml() : needsHtml(vm.asks, { sel: S.r.ticket, detail: vm.detail, pick: pickOf(S.r.ticket), draft: S.draft[S.r.ticket] ?? '', note: !!S.noteOpen[S.r.ticket], sent: S.sent?.id === S.r.ticket ? S.sent : null, answered: vm.answered, api: base(), now: vm.now, copied: S.copied, browse: vm.openIds, docs: S.docs, tabs: S.roundTab, attach: attachView(), mic: micFor('p-ans'), preview: S.preview, chat: chatOf });
   else if (S.r.view === 'home') html = homePage(vm);
   else if (S.r.view === 'graph') html = outs ? graphHtml(vm.graph, graphOpts(vm)) + graphSideHtml(vm) : graphLoadingHtml();
   else if (S.r.view === 'learning') html = S.missing.has('lessons') ? tooOldHtml('lessons', S.engine) : learningHtml(vm.lessons, { sel: S.lesson, now: vm.now, tab: S.ltab, scope: S.lscope, edit: S.ledit, msg: S.lmsg, busy: S.lbusy, run: runOf });
@@ -200,6 +201,7 @@ function drawPage() {
   requestAnimationFrame(() => {
     drawn({ view: S.r.view, placeholder: !!main.querySelector('[aria-busy="true"]') }); // a click's page is drawn: its time stops (core/times.js)
     drawCharts(main);
+    document.dispatchEvent(new Event('qchatplace')); // the question's chat panel follows its box
     mountChats(main); // the Chat tab's island: a fresh session in a new box, and one whose box left the page ends
     if (S.r.view === 'outcomes' && S.r.tab === 'plan' && outs && S.r.id) // the Plan tab draws the same graph component as home
       drawGraph(main, vm.planGraph, { scope: `plan:${S.r.id}`, sel: S.r.ticket, onPick: n => call('plan:pick', n), onOpen: n => call('plan:open', n), arrange: arrangeOf(`plan:${S.r.id}`), onArrange: (id, xy) => call('graph:arrange', id, xy), onGroup: groupTo(`plan:${S.r.id}`) });
@@ -251,7 +253,7 @@ export function outcomeBody(o, tab, ticket, vm = viewModel(), side = false) {
   } else if (tab === 'needs') { // what this outcome asks you, answered here
     const owned = ownedIds(o, vm.outById), mine = vm.ownAsks(o); // the outcome's own question is one of them
     const sel = ticket ?? (side && vm.paneAsks(o).some(a => a.t.id === S.gq) ? S.gq : mine.find(a => !vm.answered.some(x => x.id === a.t.id))?.t.id);
-    body = `<div class="body onds">${needsHtml(mine, { rail: !side, sel, detail: vm.detail, pick: pickOf(sel), draft: S.draft[sel] ?? '', note: !!S.noteOpen[sel], sent: S.sent?.id === sel ? S.sent : null, answered: vm.answered.filter(x => owned.has(x.id)), link: id => makeHash({ view: 'outcomes', id: o.id, tab: 'needs', ticket: id }), api: base(), now, copied: S.copied, browse: vm.openIds, docs: S.docs, tabs: S.roundTab, attach: attachView(), mic: micFor('p-ans'), preview: S.preview })}</div>`;
+    body = `<div class="body onds">${needsHtml(mine, { rail: !side, sel, detail: vm.detail, pick: pickOf(sel), draft: S.draft[sel] ?? '', note: !!S.noteOpen[sel], sent: S.sent?.id === sel ? S.sent : null, answered: vm.answered.filter(x => owned.has(x.id)), link: id => makeHash({ view: 'outcomes', id: o.id, tab: 'needs', ticket: id }), api: base(), now, copied: S.copied, browse: vm.openIds, docs: S.docs, tabs: S.roundTab, attach: attachView(), mic: micFor('p-ans'), preview: S.preview, chat: chatOf })}</div>`;
   } else if (tab === 'chat') body = chatHtml(o); // a fresh agent session on the outcome; web/chat.js mounts it after the draw
   else if (tab === 'activity') {
     const details = Object.fromEntries(o.kids.map(k => [k.id, vm.detail[k.id]]));
@@ -286,7 +288,7 @@ function graphOverlay(vm) {
   const o = vm.overlay;
   if (!o) return null;
   const { n, a, id, pos } = o;
-  return { kind: 'ask', node: n.id, of: id, key: `${askState(id)}|${S.copied ?? ''}|${pos?.n}/${pos?.of}|${docsKey(S.docs)}|${vm.detail[id]?.entries?.length ?? 0}|${JSON.stringify(S.roundTab[id] ?? '')}|${attachKey(id, attachView())}|${micKey('g-ans')}|${previewKey(id)}`, html: askNodeHtml(a, { pick: pickOf(id), draft: S.draft[id] ?? '', note: !!S.noteOpen[id], sent: S.sent?.id === id ? S.sent : null, pos, api: base(), split: S.split, copied: S.copied, docs: S.docs, entries: vm.detail[id]?.entries, tab: S.roundTab[id], attach: attachView(), mic: micFor('g-ans'), preview: S.preview }) };
+  return { kind: 'ask', node: n.id, of: id, key: `${askState(id)}|${S.copied ?? ''}|${pos?.n}/${pos?.of}|${docsKey(S.docs)}|${vm.detail[id]?.entries?.length ?? 0}|${JSON.stringify(S.roundTab[id] ?? '')}|${attachKey(id, attachView())}|${micKey('g-ans')}|${previewKey(id)}|${S.qchat?.id === id}`, html: askNodeHtml(a, { pick: pickOf(id), draft: S.draft[id] ?? '', note: !!S.noteOpen[id], sent: S.sent?.id === id ? S.sent : null, pos, api: base(), split: S.split, copied: S.copied, docs: S.docs, entries: vm.detail[id]?.entries, tab: S.roundTab[id], attach: attachView(), mic: micFor('g-ans'), preview: S.preview, chat: chatOf }) };
 }
 
 export function drawNew() {

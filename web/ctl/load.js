@@ -73,6 +73,8 @@ let started = false, history_ = false;
 
 // One full read at a time. A caller that arrives while one is running joins it, unless a write happened since that read began: it would
 // show the data from before the write (M14), so the caller gets a read that starts after the write.
+// A full read is on its way: a window that hides now waits for it (ctl/sleep.js), so the page it finishes is the page it wakes to.
+export const loadRunning = () => loading !== null;
 export function load() {
   if (asleep()) return Promise.resolve(); // a hidden window asleep reads nothing (ctl/sleep.js); it reads once when it wakes
   if (loading && loadGen === dataGen()) return loading;

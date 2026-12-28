@@ -252,8 +252,7 @@
    chrome's corner, never over the cards in the middle of the canvas or the meters strip under the bar. The title card lies over the beacon,
    so the workstream list opens over it. */
 .gleft { position:absolute; left:var(--s3); top:var(--s3); z-index:var(--z-float); display:flex; flex-direction:column; align-items:flex-start; gap:var(--s2); max-width:min(40%, 560px); pointer-events:none }
-.gleft > .gfloat { position:relative; pointer-events:auto } .gleft > .gbeacon { z-index:var(--z-back) }
-.gbeacon { max-width:100%; padding:var(--s1) }
+.gleft > .gfloat { position:relative; pointer-events:auto }
 .gbar .vsep { width:1px; align-self:stretch; margin:var(--s1) 0; background:var(--line2); flex:none }
 .garr, .garr-in { display:inline-flex; align-items:center; gap:var(--s2) }
 .gnav { display:flex; flex-wrap:wrap; justify-content:flex-end; align-self:stretch; align-items:center; gap:var(--s2) } /* the camera tools wrap as one row, never one control alone */
@@ -325,11 +324,6 @@
 .mc-chip.ok { color:var(--ok) } .mc-chip.warn { color:var(--acc) }
 
 /* The beacon: what needs you, one press away. It glows; the card that asks glows with it. */
-.gneed { display:inline-flex; align-items:center; gap:var(--s2); min-height:var(--h-sm); max-width:100%; padding:var(--s0) var(--s2); border-radius:999px; background:none; border:1px solid var(--acc-line); cursor:pointer; color:var(--text); font:inherit; font-size:var(--t4); font-weight:var(--w-med) }
-.gneed kbd { font:var(--t4) var(--mono); color:var(--faint) }
-.gneed > i { flex:none } .gneed > span { line-height:1.25; text-align:left } .gneed > kbd { flex:none; overflow:visible } /* a narrow title card: the pill wraps its words, never clips them */
-.gneed i { width:8px; height:8px; border-radius:50%; background:var(--acc); box-shadow:0 0 0 0 color-mix(in srgb, var(--acc) 55%, transparent) }
-.gneed:hover { border-color:var(--acc) }
 /* Work that runs now has a faint warm light under it. */
 .graph.home .gn.live { box-shadow:0 0 0 1px color-mix(in srgb, var(--acc) 28%, transparent), 0 6px 26px color-mix(in srgb, var(--acc) 10%, transparent) }
 .graph.home .gn { box-shadow:0 1px 0 var(--lift-30) inset, 0 4px 14px var(--shade-250) }
@@ -358,7 +352,7 @@
 
 /* Pinned heads: lane names at the left edge, wave labels at the top, over the cards that pass under them. */
 .graph.home .lhead { z-index:var(--z-over) } .gcanvas.pinned-x .lhead { box-shadow:8px 0 16px -8px var(--shade-600) }
-@media (prefers-reduced-motion:reduce) { .gneed i, .graph.home .gn.waiting::after { animation:none } .gcanvas.fly .gworld, .gcanvas.fly .lhead { transition:none } }
+@media (prefers-reduced-motion:reduce) { .graph.home .gn.waiting::after { animation:none } .gcanvas.fly .gworld, .gcanvas.fly .lhead { transition:none } }
 /* A long question scrolls inside its node, and the picked card steps aside while a question is open. */
 .graph.home .gbody:has(.qnode.on) .gins { display:none }
 
@@ -457,7 +451,6 @@
 
 /* No pulsing rings: a waiting card, the needs-you dot and the Home ping hold still. */
 .graph .gn.waiting::after, .graph.home .gn.waiting::after { animation:none !important; display:none }
-.gneed i { animation:none !important; box-shadow:none }
 
 /* A portal's hover list: what in the other workstream the outcomes here wait on. Hidden until hover, set below the pill, in plain case. */
 .gn.portal { overflow:visible }
@@ -706,7 +699,10 @@
 .gempty h2 { margin:0 0 var(--s2); font-size:var(--t2); color:var(--text); font-weight:var(--w-med) } .gempty p { margin:0 0 var(--s3); max-width:46ch }
 .gempty .btn + .btn { margin-left:var(--s2) }
 /* Notes about the open work stream, under its name in the title card. Reading only. Long text wraps; past a few lines the list scrolls inside the card. */
-.sn-add { position:absolute; top:100%; left:0; display:none; margin:0; padding:var(--s1) var(--s3); background:transparent; border:1px dashed var(--line3); border-radius:var(--r-sm); color:var(--faint); font:inherit; font-size:12px; cursor:pointer; white-space:nowrap } .gtitle.ws:hover > .sn-add, .sn-add:focus-visible { display:block } .sn-add:hover, .sn-add:focus-visible { color:var(--text) } /* as a card's Add a note: on hover or focus, below the card, in no row of its own */
+.sn-add { --sn-h:28px; min-height:var(--sn-h); z-index:var(--z-base); position:absolute; top:100%; left:-1px; right:-1px; box-sizing:border-box; display:none; margin:0; padding:var(--s1) var(--s3); background:var(--float-bg); border:1px solid var(--line2); border-top:0; border-radius:0 0 var(--r) var(--r); color:var(--faint); font:inherit; font-size:12px; text-align:left; cursor:pointer; white-space:nowrap }
+.gtitle:is(:hover, :focus-within) > .sn-add { display:block } .sn-add:hover, .sn-add:focus-visible { color:var(--text) }
+.gtitle { --sn-h:28px } .gtitle:is(:hover, :focus-within):has(> .sn-add) { border-bottom-color:transparent; border-bottom-left-radius:0; border-bottom-right-radius:0 } /* the card squares its bottom corners and the strip carries them: one outline, straight down both sides, curved at the foot */
+.gtitle.ws:is(:hover, :focus-within):has(> .sn-add) > .gmsg { top:calc(100% + var(--sn-h) + var(--s1)) } /* the message hangs under the strip, never over it */
 .wscells { overflow:hidden } .wscells > .wslots { flex-wrap:wrap }
 .snotes { display:flex; flex-direction:column; gap:var(--s1); max-height:calc(5.5 * 1.4em + 4 * var(--s2)); overflow-y:auto; overscroll-behavior:contain; min-width:0 }
 .snotes { margin-top:var(--s1); padding-top:var(--s1); border-top:1px dashed var(--line3) }

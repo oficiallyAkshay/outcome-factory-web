@@ -62,4 +62,6 @@ export async function npmNote(id) {
 register('npmsetup', ({ el }) => startNpm(el.dataset.id));
 register('npmopen', ({ el }) => npmPrimary(el.dataset.id));
 register('npmnote', ({ arg }) => npmNote(arg));
-register('npmlater', ({ el }) => set(el.dataset.id, { ...(S.preview[key(el.dataset.id)] ?? {}), later: true }));
+register('npmlater', ({ el }) => set(el.dataset.id, { ...(S.preview[key(el.dataset.id)] ?? {}), later: true, at: Date.now() }));
+// The Not now list's button: the question comes back with its card.
+register('notnowopen', ({ el }) => { const { later, at, ...rest } = S.preview[key(el.dataset.id)] ?? {}; set(el.dataset.id, Object.keys(rest).length ? rest : null); });

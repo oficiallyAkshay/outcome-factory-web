@@ -863,7 +863,9 @@ test("outcomes: reached reads the engine's line records, not the tracker's ticks
   const ticked = outcomes([T('P', 'ready', { body, lines: [rec('met'), rec('open')] }), T('P-1', 'done', { parent: 'P' })], { now })[0];
   assert.deepEqual(ticked.lines.map(l => l.met), [true, false]);
   const judged = outcomes([T('P', 'ready', { body, lines: [rec('met'), rec('met', '12')] }), T('P-1', 'done', { parent: 'P' })], { now })[0];
-  assert.equal(judged.reached, true);
+  assert.equal(judged.reached, false); // every line met, but the head is not closed: it waits for the final review
+  assert.equal(judged.finalWait, true);
+  assert.equal(outcomes([T('P', 'done', { body, lines: [rec('met'), rec('met', '12')] }), T('P-1', 'done', { parent: 'P' })], { now })[0].reached, true);
   assert.equal(judged.lines[1].now, '12');
   const handTicked = outcomes([T('P', 'ready', { body: 'Done when\n- [x] a\n- [x] b', lines: [rec('met'), rec('not met')] }), T('P-1', 'done', { parent: 'P' })], { now })[0];
   assert.equal(handTicked.reached, false);

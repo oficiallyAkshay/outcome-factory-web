@@ -13,6 +13,7 @@ import { FY } from '../ui/fy.js';
 import { cellHtml, cells } from '../ui/cells.js';
 import { rel } from '../ui/time.js';
 import { fillTimes } from '../core/mount.js';
+import { localHtml, localTimes } from '../model/local-time.js';
 import { CARD, NEST_W, layout, laneFlow, stablePositions, separate, curveD, placeSaved, stubSpots, outStubSpots, makeRoom, fitFrames, NOTE_SLOT } from './layout.js';
 import { graphState, apply, boundsOf, firstView, focusOf, syncSize, flyView, seenW, seenTop, glide } from './camera.js';
 import { attachInput, lightWire, markSel } from './input.js';
@@ -83,7 +84,7 @@ export function graphCardHtml(n, mini = false, note = null) { // exported for th
   const title = f.title ?? n.title;
   const sc = n.reading ? 'a' : nodeCell(n.stage, n.why), state = cellHtml(sc, { holder: holderOf(n, sc) }); // the one state mark: a cell, the same as the rail (an answer being read: 'a')
   // A ready ticket held by an open blocker: the card's held look (one small, even dashed edge) and its tip, one line a blocker.
-  const hold = n.kind === 'ticket' && n.holds?.length && !STATE[n.stage]
+  const hold = n.kind === 'ticket' && n.holds?.length && (!STATE[n.stage] || n.stage === 'held')
     ? { cls: ' wait', html: `<svg class="wring" aria-hidden="true"><rect x=".5" y=".5" rx="7.5"/></svg><div class="ptip wtip" role="tooltip">${waitsTip({ waits: n.holds })}</div>` } : { cls: '', html: '' };
   if (mini) return `<div class="${cls}${hold.cls} mini" data-id="${esc(n.id)}">${hold.html}${ports}<div class="nh"><span class="ni">${esc(n.key)}</span>${tag}${state}</div><div class="nb"><div class="tt">${esc(cap(title))}</div>${f.pics?.length ? faceHtml(n, { pics: f.pics, picsMore: f.picsMore }) : ''}</div></div>`;
   // The only state words: a running ticket's time, an answer being read, and what a held ticket waits on, in the engine's words (no cell says that).
@@ -181,7 +182,7 @@ export function drawGraph(root, data, { scope = 'all', sel = null, onPick, onOpe
   // The question box is one node of the world, filled by hand below: the same ticket on the same card keeps it.
   const ovKey = overlay ? `ov:${overlay.kind}:${overlay.node}:${overlay.of ?? ''}` : null;
   const boxWas = !!patch?.querySelector('.qnode');
-  const body = `${inner}${ovKey ? `<div data-own data-key="${esc(ovKey)}" class="qnode on${overlay.cls ? ` ${overlay.cls}` : ''}"></div>` : ''}`;
+  const body = localHtml(`${inner}${ovKey ? `<div data-own data-key="${esc(ovKey)}" class="qnode on${overlay.cls ? ` ${overlay.cls}` : ''}"></div>` : ''}`);
   if (patch) {
     // the classes the page set on a card (picked, in focus, lit, kept by an open card beside it) go back before anything is measured, so no filter eases from dimmed again
     const held = [...patch.querySelectorAll('.gn, .pt-row')].map(e => [e, ['sel', 'focus', 'lit', 'oc-keep'].filter(k => e.classList.contains(k))]);
@@ -373,5 +374,5 @@ export function drawGraph(root, data, { scope = 'all', sel = null, onPick, onOpe
   box.classList.toggle('arranging', arr.on);
   box.classList.toggle('reorder', !!onReorder);
 
-  if (linkErr) { const m = document.createElement('div'); m.className = 'gfloat glinkerr'; m.setAttribute('role', 'alert'); if (linkWhy) m.dataset.why = linkWhy; m.textContent = linkErr; box.append(m); }
+  if (linkErr) { const m = document.createElement('div'); m.className = 'gfloat glinkerr'; m.setAttribute('role', 'alert'); if (linkWhy) m.dataset.why = linkWhy; m.textContent = localTimes(linkErr); box.append(m); }
 }

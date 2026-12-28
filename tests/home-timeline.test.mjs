@@ -1,5 +1,6 @@
 // Home's time line: proof waits in the plan, a proof drawn as one line with one fingerprint (bending into the lane it holds, up or down),
 // the day and hour under the pointer, and zoom and pan that keep their place (model/home-plan.js, model/proof-time.js, ui/timescale.js).
+process.env.TZ = 'America/New_York'; // before any Date is made: the reader's own zone, here the engine's too
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { homePlan, HOURS } from '../web/model/home-plan.js';
@@ -24,6 +25,8 @@ test('a ticket that waits for an outcome starts at the earliest end of its proof
   assert.ok(start(event) < 1e-6, 'an awaited event comes at once');
   const held = plan({ text: 'Held', proof: { window: { count: 9, unit: 'days' }, trigger: { type: 'event' } }, mark: { state: 'waiting', reason: 'held since 2026-12-22 09:00 until 2026-12-24 15:00' } });
   assert.ok(Math.abs(start(held) - 48) < 1e-6, 'the exact end of the mark wins over the window');
+  const own = plan({ text: 'Held', proof: { window: { count: 9, unit: 'days' }, trigger: { type: 'event' } }, mark: { state: 'waiting', reason: 'held since 4:00 AM on 22 Dec, until 10:00 AM on 24 Dec' } });
+  assert.ok(Math.abs(start(own) - 48) < 1e-6, "the same end in the engine's own zone");
   assert.equal(lineProof({ state: 'met', proof: {} }, now, false).after, 0, 'a met line waits for nothing');
 });
 

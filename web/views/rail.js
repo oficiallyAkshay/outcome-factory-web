@@ -1,5 +1,6 @@
 // The outcome rail: one card per outcome, grouped Running, Open, Ongoing, Reached.
 import { esc } from '../ui/html.js';
+import { FINAL_WAIT } from '../model/outcomes.js';
 import { plural } from '../model/words.js';
 import { trace, cells } from '../ui/cells.js';
 import { outHref, outcomeMarks } from './shared.js';
@@ -26,7 +27,7 @@ function card(o, sel, tab, byOut, ctx) {
   const m = o.ongoing ? null : outcomeMarks(o, { byOut, ctx });
   const marks = m ? cells(m.seg, 10, { ids: m.ids, act: `gstrip:${o.id}` }) : '';
   return `<a class="${cls}" href="${outHref(o.id, tab)}" data-out="${esc(o.id)}" ${cur}>${review ? trace() : ''}
-    <span class="k">${idRow(o)}${cardRight(o, byOut)}</span><span class="t"><span>${esc(o.title)}</span></span>${marks}</a>`;
+    <span class="k">${idRow(o)}${cardRight(o, byOut)}</span><span class="t"><span>${esc(o.title)}</span></span>${o.finalWait && !review ? `<span class="s">${esc(FINAL_WAIT)}</span>` : ''}${marks}</a>`;
 }
 
 const SKEL_ROW = '<div style="padding:var(--s3)"><div class="skel" style="width:70%"></div><div class="skel" style="width:40%;margin-top:var(--s2)"></div></div>';

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 384" width="640" height="384" role="img" aria-label="A proof card with a Chat button at its top right, and the chat panel joined to the card with four quick actions">
+<title>A proof card with a Chat button at its top right, and the chat panel joined to the card with four quick actions</title>
+<defs><pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="rgba(255,255,255,.08)"/></pattern></defs>
+<rect width="640" height="384" fill="#0D1117"/><rect width="640" height="384" fill="url(#dots)"/>
+<g font-family="Inter, -apple-system, Segoe UI, sans-serif">
+<rect x="32" y="32" width="296" height="320" rx="10" fill="#141516" stroke="#34343A"/>
+<text x="52" y="66" font-size="16" font-weight="600" fill="#F7F8F8">Goal: at least 3</text>
+<rect x="258" y="46" width="56" height="28" rx="6" fill="#18191b" stroke="#E0A458"/>
+<text x="286" y="65" font-size="14" font-weight="600" fill="#F7F8F8" text-anchor="middle">Chat</text>
+<rect x="52" y="86" width="110" height="8" rx="4" fill="#34343A"/>
+<rect x="52" y="110" width="36" height="36" rx="6" fill="#18191b" stroke="#34343A"/>
+<rect x="96" y="110" width="36" height="36" rx="6" fill="#18191b" stroke="#34343A"/>
+<rect x="140" y="110" width="36" height="36" rx="6" fill="none" stroke="#A4A9B2" stroke-dasharray="4 4"/>
+<rect x="192" y="124" width="44" height="8" rx="4" fill="#34343A"/>
+<rect x="52" y="166" width="256" height="40" rx="6" fill="#18191b" stroke="#34343A"/>
+<rect x="68" y="182" width="120" height="8" rx="4" fill="#34343A"/>
+<rect x="52" y="232" width="130" height="8" rx="4" fill="#34343A"/>
+<rect x="52" y="256" width="150" height="8" rx="4" fill="#34343A"/>
+<rect x="52" y="280" width="170" height="8" rx="4" fill="#34343A"/>
+<path d="M328 32 H598 a10 10 0 0 1 10 10 V342 a10 10 0 0 1 -10 10 H328" fill="#141516" stroke="#34343A"/>
+<line x1="328" y1="50" x2="328" y2="334" stroke="#E0A458"/>
+<rect x="348" y="58" width="130" height="8" rx="4" fill="#34343A"/>
+<rect x="348" y="82" width="240" height="44" rx="6" fill="#18191b" stroke="#34343A"/>
+<rect x="360" y="96" width="150" height="8" rx="4" fill="#34343A"/>
+<rect x="360" y="110" width="110" height="8" rx="4" fill="#34343A"/>
+<g font-size="14" fill="#F7F8F8">
+<rect x="348" y="196" width="100" height="28" rx="14" fill="none" stroke="#34343A"/><text x="398" y="215" text-anchor="middle">Check now</text>
+<rect x="454" y="196" width="134" height="28" rx="14" fill="none" stroke="#34343A"/><text x="521" y="215" text-anchor="middle">Check and count</text>
+<rect x="348" y="232" width="88" height="28" rx="14" fill="none" stroke="#34343A"/><text x="392" y="251" text-anchor="middle">Mark met</text>
+<rect x="442" y="232" width="76" height="28" rx="14" fill="none" stroke="#34343A"/><text x="480" y="251" text-anchor="middle">Remove</text></g>
+<rect x="348" y="288" width="196" height="40" rx="6" fill="#18191b" stroke="#E0A458"/>
+<rect x="360" y="304" width="110" height="8" rx="4" fill="#34343A"/>
+<rect x="550" y="288" width="38" height="40" rx="6" fill="#E0A458"/>
+<path d="M562 308 H576 M570 301 L577 308 L570 315" stroke="#141516" stroke-width="2" fill="none"/>
+</g>
+</svg>

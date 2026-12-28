@@ -19,9 +19,9 @@ async function browser() {
   const wsUrl = await new Promise((ok, no) => { let b = ''; proc.stderr.on('data', d => { b += d; const m = b.match(/ws:\/\/\S+/); if (m) ok(m[0]); }); proc.on('exit', () => no(new Error(`Chrome ended: ${b.slice(0, 300)}`))); });
   const sock = new WebSocket(wsUrl);
   await new Promise((ok, no) => { sock.onopen = ok; sock.onerror = no; });
-  let n = 0; const wait = new Map();
-  sock.onmessage = e => { const m = JSON.parse(e.data); wait.get(m.id)?.(m); wait.delete(m.id); };
-  const send = (method, params = {}, sessionId) => new Promise(r => { const id = ++n; wait.set(id, r); sock.send(JSON.stringify({ id, method, params, sessionId })); });
+  let n = 0; const wait = [];
+  sock.onmessage = e => { const m = JSON.parse(e.data), i = wait.findIndex(w => w.id === m.id); if (i >= 0) wait.splice(i, 1)[0].ok(m); };
+  const send = (method, params = {}, sessionId) => new Promise(ok => { const id = ++n; wait.push({ id, ok }); sock.send(JSON.stringify({ id, method, params, sessionId })); });
   const tab = async (url, width = 1440, phone = false) => {
     const { result: { targetId } } = await send('Target.createTarget', { url: 'about:blank' });
     const { result: { sessionId } } = await send('Target.attachToTarget', { targetId, flatten: true });
@@ -38,7 +38,7 @@ async function browser() {
 }
 
 const cardIs = id => `document.querySelector('.qnpm')?.dataset.npm === '${id}'`;
-const press = text => `(() => { const b = [...document.querySelectorAll('.qadd')].find(x => x.textContent.includes(${JSON.stringify(text)})); if (!b) return false; b.click(); return true; })()`;
+const press = text => `(() => { const b = [...document.querySelectorAll('.qadd')].find(x => x.textContent.includes('${text.replace(/[^A-Za-z ]/g, '')}')); if (!b) return false; b.click(); return true; })()`;
 const stepsOf = `[...document.querySelectorAll('li.qstep')].map(x => x.dataset.step).join()`;
 
 async function approveOn(b, sim) {

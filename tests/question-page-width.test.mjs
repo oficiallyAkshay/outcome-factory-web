@@ -45,11 +45,17 @@ test('at 1440 px the question page keeps its text narrower than the limit and ma
     await settle(300);
     const m = await evalIn(`(() => ({ marked: [...document.querySelectorAll('#tabs a[aria-current]')].map(a => a.textContent.trim()),
       text: document.querySelector('.dec .dq h1').getBoundingClientRect().width, opts: document.querySelector('.dec .qopts').getBoundingClientRect().width,
-      prose: [...document.querySelectorAll('.dec .qtext, .dec .ctx')].map(e => { const c = document.createElement('span'); c.style.cssText = 'width:72ch;position:absolute;visibility:hidden'; e.appendChild(c); const lim = c.getBoundingClientRect().width; c.remove(); return { cls: e.className, w: e.getBoundingClientRect().width, lim }; }) }))()`);
+      lines: [...document.querySelectorAll('.dec .qtext, .dec .ctx, .dec .dq h1.long')].map(e => {
+        const out = [], w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+        for (let t; (t = w.nextNode());) { const tops = new Map(); const r = document.createRange();
+          for (let i = 0; i < t.length; i++) { r.setStart(t, i); r.setEnd(t, i + 1); const q = r.getClientRects()[0]; if (!q || !q.width) continue; const k = Math.round(q.top); tops.set(k, (tops.get(k) ?? 0) + 1); }
+          out.push(...tops.values()); }
+        return { cls: e.className || e.tagName, counts: out };
+      }) }))()`);
     assert.deepEqual(m.marked, ['Learning'], 'the tab you came from is marked');
     assert.ok(m.opts <= 960, `the option cards stay within 960 px (are ${m.opts})`);
-    assert.ok(m.prose.some(p => p.cls.includes('qtext')), 'the question text is on the page');
-    for (const p of m.prose) assert.ok(p.w <= p.lim + 1, `${p.cls} stays within 72ch (${p.w} > ${p.lim})`);
+    assert.ok(m.lines.some(p => p.cls.includes('qtext')), 'the question text is on the page');
+    for (const p of m.lines) assert.ok(Math.max(0, ...p.counts) <= 80, `${p.cls} holds at most 80 characters on a line (longest ${Math.max(0, ...p.counts)})`);
     assert.ok(m.text <= 960, `the question text stays within 960 px (is ${m.text})`);
   } finally { proc.kill(); srv.close(); await new Promise(r => setTimeout(r, 500)); rmSync(prof, { recursive: true, force: true, maxRetries: 5 }); }
 });

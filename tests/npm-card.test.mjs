@@ -243,3 +243,12 @@ test('on a phone a failed card keeps the step reason and the names stay whole', 
   assert.match(card.text, /Open this question on the Mac/);
   assert.match(draw(SIX.ready.n), /<span class="nb">sample-pkg<\/span>/);
 });
+
+test('on a phone Stop stays in running and approval, with no setup button', () => {
+  on();
+  for (const k of ['running', 'approve']) {
+    const card = npmCardOf(ask(SIX[k].n).q, { on: true, phone: true });
+    assert.equal(card.secondary?.act, 'npmstop', k);
+    assert.equal(card.primary, null, k);
+  }
+});

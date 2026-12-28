@@ -717,5 +717,5 @@ button.sn:hover { color:var(--text) } button.sn:focus-visible { outline:2px soli
 .qnpm { display:grid; gap:var(--s3); margin-top:var(--s3) } .qnpm .qd, .qnpm .qcmds, .qnpm .st-card { margin:0 }
 .qsteps { margin:0; padding:0; list-style:none; display:grid; gap:var(--s2) }
 .qstep { display:grid; grid-template-columns:18px minmax(0,1fr) auto; gap:var(--s2); align-items:center; font-size:var(--t4) } .qstep span:last-child { color:var(--muted) }
-.nb { white-space:nowrap } @media (max-width:700px) and (hover:none) { .qft .qadd::after { display:none } .qft { column-gap:var(--s1) } .qft .qsec, .qft .qadd { padding:0 var(--s2) } } /* no keyboard on a phone: the shortcut hint goes and the buttons sit closer, so the bar keeps one row */
+.nb { white-space:nowrap } @media (max-width:700px) and (hover:none) { .qft .qadd::after { display:none } .qft .qghost { display:none } .qft { column-gap:var(--s1) } .qft .qsec, .qft .qadd { padding:0 var(--s2) } } /* no keyboard on a phone: the shortcut hint goes and the buttons sit closer, so the bar keeps one row */
 .qwhere { color:var(--dim) } .qft .qghost { visibility:hidden; min-width:var(--h-btn) }

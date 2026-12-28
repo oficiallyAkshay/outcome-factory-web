@@ -305,7 +305,7 @@ function decisionHtml(a, { pick, draft, sent, note = false, d, api, graph = fals
   return `<div class="body" style="gap:var(--s5)">
     ${roundTabsHtml(a.t.id, past, q?.round, null)}${questionHeadHtml(a, { card, link: !graph, extra, copied, follow, api, preview })}
     <form class="answer qbody" data-act="answer" data-id="${esc(a.t.id)}" autocomplete="off">
-      ${choicesHtml(q, a.t.id, { pick, api, page: true })}${files}${testsTable(ts, opts, chosenAll)}
+      ${card ? '' : choicesHtml(q, a.t.id, { pick, api, page: true })}${files}${testsTable(ts, opts, chosenAll)}
     ${found}
       ${picsHtml(q?.body?.images)}
       ${answerFooterHtml(a, { card, pick, draft, sent, note: note || !!follow, pos, fid: 'p-ans', follow: !!follow, attach, mic })}
@@ -413,7 +413,7 @@ export function askNodeHtml(a, { pick, draft = '', sent = null, note = false, po
   const media = qMedia(q, api, chosen, split), follow = followUp(entries, q, api);
   return `<div class="qwrap"><form class="qbody" data-act="ganswer" data-id="${id}" data-kind="${kind}" autocomplete="off">
       <div class="qscroll">${roundTabsHtml(a.t.id, past, q?.round, null)}${questionHeadHtml(a, { card, copied, follow, api, preview })}${docsHtml(q, api, docs, { history: questionBodies(entries, q) })}${media}
-      ${choicesHtml(q, a.t.id, { pick, api, media })}</div>
+      ${card ? '' : choicesHtml(q, a.t.id, { pick, api, media })}</div>
       ${answerFooterHtml(a, { card, pick, draft, sent, note: note || !!follow, pos, full: true, follow: !!follow, attach, mic })}
     </form>${qChatHtml(a)}</div>`;
 }

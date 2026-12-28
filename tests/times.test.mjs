@@ -283,3 +283,12 @@ test('through the real route call a 400 from the engine drops only the refused r
   assert.equal(await sendTimes(), true);
   assert.equal(r.rows().length, 0);
 });
+
+test('an old six-key row with ts and no other fault is mended before it is sent', async () => {
+  rig();
+  const store = new Map([['of.window-times', JSON.stringify([{ ts: 55, kind: 'read', ms: 3, jobs: 0, ok: true, what: 'GET stats' }])]]);
+  configureTimes({ store: () => ({ getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: k => store.delete(k) }) });
+  const sent = [];
+  await flushTimes(async rows => { sent.push(...rows); return true; });
+  assert.deepEqual(sent, [{ at: 55, kind: 'read', ms: 3, jobs: 0, ok: true, what: 'GET stats' }]);
+});

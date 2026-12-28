@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { askNodeHtml, needsHtml, qCommand } from '../web/views/question.js';
 import { readQuestion } from '../web/model/questions.js';
 import { stash, keepIf, askKey } from '../web/keep.js';
+import { ticketRow } from './helpers/rows.mjs';
 
 const ask = body => ({ t: { id: 'OSS-9', title: 'Pick' }, q: { round: 1, body }, outcome: null, at: Date.now() });
 const CMD = 'node worker/ship.mjs --sync && git push origin "claude/x y"\nnpm test -- --grep \'a&b\'';
@@ -140,7 +141,7 @@ test('an answered question drops from the badge count at once and the badge says
   const { cardHtml } = await import('../web/card/view.js'), { READING_LINE, READING_STEPS } = await import('../web/model/card.js');
   const { cardModel, ctx, resetCtx } = await import('./helpers/ctx.mjs');
   const { outcomes } = await import('../web/model/outcomes.js');
-  const T = (id, parent, stage) => ({ id, title: id, parent, stage, updated: 1 });
+  const T = ticketRow;
   const o = outcomes([T('P', null, 'ready'), T('k1', 'P', 'waiting'), T('k2', 'P', 'waiting')], { now: 5 })[0];
   try {
     ctx.asking = new Set(['k1', 'k2']); ctx.reading = new Map();

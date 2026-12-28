@@ -5,6 +5,7 @@ import { trace, cells } from '../ui/cells.js';
 import { outHref, outcomeMarks } from './shared.js';
 import { deepKids, holdsOutcomes } from '../model/tree.js';
 import { railGroups } from '../model/lists.js';
+import { button } from '../ui/parts.js';
 
 // The card says state through its marks: the cells (an ember cell is a question waiting), or for an ongoing outcome one dot
 // (ember when a question waits). No status line under them.
@@ -39,7 +40,7 @@ export function railHtml(outs, sel, { q = '', showDone = false, tab = 'overview'
   const all = outs.length, { list, ql, live, one, on, done, doneOpen, doneShown } = railGroups(outs, { q, showDone, sel, byOut });
   const cd = o => card(o, sel, tab, byOut, ctx);
   const noneText = live.length ? '' : '<p class="zero" style="padding:0 var(--s3)">No outcomes</p>';
-  return `<a class="btn sm ghost rail-new" href="#/new">New outcome <kbd>${app ? '⌘N' : 'c'}</kbd></a>${all > 8 ? findBox(q) : ''}
+  return `${button('sm ghost rail-new', `href="#/new"`, `New outcome <kbd>${app ? '⌘N' : 'c'}</kbd>`, { tag: 'a' })}${all > 8 ? findBox(q) : ''}
     ${live.length ? `<div class="grp">Running</div>${live.map(cd).join('')}<div class="grp">Open</div>` : ''}
     ${one.map(cd).join('') || noneText}
     ${on.length ? `<div class="grp">Ongoing</div>${on.map(cd).join('')}` : ''}

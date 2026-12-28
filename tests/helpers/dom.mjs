@@ -322,7 +322,7 @@ class HTMLInputElement extends HTMLElement {
 class HTMLTextAreaElement extends HTMLElement {
   get type() { return 'textarea'; }
   get value() { return this._v ?? this.textContent; } set value(v) { this._v = String(v); this._ss = this._se = this._v.length; }
-  get defaultValue() { return this.textContent; }
+  get defaultValue() { return this.textContent; } set defaultValue(v) { this.textContent = String(v); }
   get form() { return this.closest('form'); }
 }
 for (const C of [HTMLInputElement, HTMLTextAreaElement]) Object.defineProperties(C.prototype, Object.getOwnPropertyDescriptors(caret));
@@ -622,7 +622,7 @@ export function makeDom(html = '') {
     setTimeout: globalThis.setTimeout.bind(globalThis), clearTimeout: globalThis.clearTimeout.bind(globalThis), setInterval: globalThis.setInterval.bind(globalThis), clearInterval: globalThis.clearInterval.bind(globalThis), queueMicrotask: globalThis.queueMicrotask.bind(globalThis),
     Node, Element, HTMLElement, SVGElement, Text, Comment, DocumentFragment, Document, EventTarget, Event, CustomEvent, MouseEvent, KeyboardEvent, InputEvent, FocusEvent, PointerEvent, SubmitEvent,
     HTMLInputElement, HTMLTextAreaElement, HTMLSelectElement, HTMLOptionElement, HTMLButtonElement, HTMLFormElement, HTMLAnchorElement, HTMLTemplateElement,
-    NodeFilter, TreeWalker, Selection, Storage, MutationObserver: Observer, ResizeObserver: Observer, IntersectionObserver: Observer,
+    HTMLIFrameElement: class HTMLIFrameElement extends HTMLElement {}, NodeFilter, TreeWalker, Selection, Storage, MutationObserver: Observer, ResizeObserver: Observer, IntersectionObserver: Observer,
   });
   const GLOBALS = ['window', 'document', 'localStorage', 'sessionStorage', 'requestAnimationFrame', 'cancelAnimationFrame', 'getComputedStyle', 'matchMedia', 'location', 'Node', 'Element', 'HTMLElement', 'SVGElement', 'Text', 'Comment', 'DocumentFragment', 'Event', 'CustomEvent', 'MouseEvent', 'KeyboardEvent', 'InputEvent', 'FocusEvent', 'NodeFilter', 'HTMLInputElement', 'HTMLTextAreaElement', 'MutationObserver', 'ResizeObserver', 'IntersectionObserver'];
   // Puts window's members on globalThis (so web/*.js that read bare `document` work); returns a function that puts them back.

@@ -18,8 +18,9 @@ import { load } from '../web/ctl/load.js';
 import { applyRoute } from '../web/ctl/nav.js';
 import { makeEnv, engineRoutes, Qe } from './fe-env.mjs';
 import { cardModel, ctx, resetCtx } from './helpers/ctx.mjs';
+import { ticketRow } from './helpers/rows.mjs';
 
-const T = (id, parent, stage, extra = {}) => ({ id, parent, stage, title: id, body: '', updated: 1, lane: 'l', ...extra });
+const T = (id, parent, stage, extra = {}) => ticketRow(id, parent, stage, { lane: 'l', ...extra });
 const wait = ms => new Promise(r => setTimeout(r, ms));
 afterEach(() => wait(20));
 

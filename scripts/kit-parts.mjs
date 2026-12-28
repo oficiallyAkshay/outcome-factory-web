@@ -18,7 +18,7 @@ export const PARTS = [
   { id: 'radio', kind: 'input', name: 'Radio and tick box', pic: '.radio', owns: re('radio|pmulti|pick|many|pc|plist|opw|opts|op|ot|ol|okey|okn|onds|tpick|tn|st-radio|ro|reorder|ordering|whit') },
   { id: 'dialog', kind: 'dialog', name: 'Dialog and scrim', pic: '.dialog', owns: re('dialog|scrim|tmodal|tv-h|tv-a|tv-redo|cap|wide|busy|long|nowrap|solo|open') },
   { id: 'proof-drawer', kind: 'dialog', name: 'Edit proof drawer', pic: '.ep-drawer', owns: re('ep-[a-z0-9]+') },
-  { id: 'toast', kind: 'text', name: 'Message lines', pic: '.msg-ok', owns: re('msg|msg-ok|msg-err|nw-msg|nw-err|st-note|st-pnote|sp-ask|calm|fy|fyi|hint|ghint|gnote|gmsg|gmtrs|ghtip|ghostw|glinkerr|wtip|wt|ptip|tipbox|oc-tip|oc-tk-tip|oc-tips|ug-tip|hx-tip|xws-tip|hx-err|us-never|us-empty') },
+  { id: 'toast', kind: 'text', name: 'Message lines', pic: '.msg-ok', owns: re('msg|msg-ok|msg-err|nw-msg|nw-err|st-note|st-pnote|sp-ask|calm|fy|fyi|hint|ghint|gnote|sn|sn-add|sn-err|sn-in|snotes|gmsg|gmtrs|ghtip|ghostw|glinkerr|wtip|wt|ptip|tipbox|oc-tip|oc-tk-tip|oc-tips|ug-tip|hx-tip|xws-tip|hx-err|us-never|us-empty') },
   // ---- text and marks ----
   { id: 'text-marks', kind: 'text', name: 'Text marks', pic: '.m', owns: re('id|m|f|need|bad|ok|dim|dn|faint|lab|sub|h|b|t|n|d|e|w|x|s|mono|mc-note|nt|mk|rnd|why|quote|exp|val|met|tick|due|past|nil|level|lev|left|more|line|end|up|bent|moved|was|hold|held|free|ink|cool|hot|hatch|has|with|to|of|all|one|two|three|out|in|dw-dt|dw-f|dw-b|dw-t|dw-s|dw-x|dw|dwl|dw-b|done|good|idle|err|fin|r|a|c|g|p|q|o|l|u|v|y|z|k|rn|rt|rd|ro|rec|rr|rv|rq|ra|rch|rrow|rl') },
   { id: 'icon', kind: 'icon', name: 'Icon', pic: '.ico', owns: re('ico|mk|ofmark|blk|key|dmark|sign-oct|oc-sign|sign|signs|ring|signed|gsign|gsignz|hx-sign|hx-idea|sw|st-sw|wssw|gsw|gsws|wsdd|ws|wsn|wsr|wnm|wset|wscells|hstate|wslist|wslots|tlogo|tl|tmono|tmenu|trec|port|ghost|wring|wr|br|blk-lit') },
@@ -37,7 +37,7 @@ export const PARTS = [
   { id: 'attachment', kind: 'row', name: 'Attachment and voice note', pic: '.atchip', owns: re('at[a-z]+|pdf|new|vn|vrec|pft|vrow|vplay|vwave|vtime|vtr|vgrow|vdot|soon|athead|atmsg|attool|attb') },
   // ---- screens ----
   { id: 'home-view', kind: 'screen', name: 'Home view', pic: '.wshome', owns: re('wshome|hbg|hglow|hhero|htitle|hsub|hpulse|hcta|hl|hgrip|hx[a-z-]*|signs|units|lit|ug-hchip|hold|undated|area|was|moved|bent|use|try|zoom|pan|drag|tbtn|home|gl|now|will|stopped|running|wait') },
-  { id: 'graph-view', kind: 'screen', name: 'Graph canvas and tools', pic: '.graph', owns: re('graph|gbar|gz|crumb|gbody|gcanvas|gfind[a-z-]*|gmeasure|gfloat|over-tools|gbeacon|vsep|garr|garr-in|gundo|gempty|gt|gl|gnow|gtabs|gtab|gh|gsws|gfr|tight|edit|add|ts[a-zA-Z-]*|ghead|nowrap|alt|lband|lhead|lid|lv|lanes|gtitle|signs|dw|fh|ne|nw|se|n|s|e|w|hdl|aft|cmp|drag|noroom') },
+  { id: 'graph-view', kind: 'screen', name: 'Graph canvas and tools', pic: '.graph', owns: re('graph|gbar|gz|crumb|gbody|gcanvas|painted|gskel|gsk-[a-z]+|gfind[a-z-]*|gmeasure|gfloat|over-tools|gbeacon|vsep|garr|garr-in|gundo|gempty|gt|gl|gnow|gtabs|gtab|gh|gsws|gfr|tight|edit|add|ts[a-zA-Z-]*|ghead|nowrap|alt|lband|lhead|lid|lv|lanes|gtitle|signs|dw|fh|ne|nw|se|n|s|e|w|hdl|aft|cmp|drag|noroom') },
   { id: 'meter', kind: 'chart', name: 'Machine meters', pic: '.hx-track', owns: re('mtr[a-z-]*|mc|mc-[a-z]+|mtr|gmtrs|chart|cool|hot|ink|free|hatch|live|faint|gneed|ug-meter|hx-bar|hx-track|hx-axis|hx-plot|hx-scale|hx-units|hx-uleft|hx-wsteps|hx-wstep') },
   { id: 'chart', kind: 'chart', name: 'Chart and plan calendar', pic: '[data-chart]', owns: re('pl-[a-z]+|s-waiting|s-done|s-stopped|fc|fc-[a-z]+|rn-bd[a-z-]*|rn-fh|good|after-you|after-stop|late|stopped|tipbox|zero|gl|now|plot') },
   { id: 'learning-view', kind: 'screen', name: 'Learning view', pic: '.lrn', owns: re('lrn|lchips|ltree|lsheet|lcrumb|lev|proposed|kept|retired|lrow|lhist|lmain|lbar|lgrp|level|tx|lrn|rlrn') },
@@ -47,7 +47,7 @@ export const PARTS = [
   { id: 'whats-new', kind: 'overlay', name: 'What is new', pic: '.wn-page', owns: re('wn-[a-z]+|wn|wn-corner|wn-thumb|wn-pic|wn-cw|wn-x|wn-of|wn-ring|wn-coach|wn-ctxt|wn-cver') },
   { id: 'urgent', kind: 'badge', name: 'Urgent mark and lane', pic: '.ug-lane', owns: re('ug-[a-z]+|ug-bolt|ug-id|ug-urgent|ug-mk|ug-host|ug-pop|ug-run|ug-hot|ug-wait|ug-fx|hrow|use|res|ug-r|ug-f|ug-o|ug-j|ug-s|ug-t|ug-sp|ug-nm|ug-hd|ug-eta|ug-n|ug-meter|ug-cells|ug-cell') },
   { id: 'update', kind: 'overlay', name: 'Update window', pic: '.upd', owns: re('upd[a-z-]*|upd-[a-z]+|mm-ver|busy') },
-  { id: 'chat', kind: 'panel', name: 'Chat', pic: '.chat', owns: re('chat|of-chat|chat-wait|msg|me|saved|qchat(-[a-z]+)?') },
+  { id: 'chat', kind: 'panel', name: 'Chat', pic: '.chat', owns: re('chat|of-chat|chat-wait|msg|me|saved|qchat(-[a-z]+)?|cp|cp-[a-z]+|agent') },
   { id: 'paused', kind: 'screen', name: 'Paused and empty screens', pic: '.paused', owns: re('paused|down|empty|center|calm|inbox|hd|dmark|zero|gempty|us-empty|wn-none|f') },
   { id: 'resize', kind: 'layout', name: 'Resize edge', pic: '.rz-hot', owns: re('rz-edge|rz-drag|rz-hot|panning|nosheet|sr') },
 ];

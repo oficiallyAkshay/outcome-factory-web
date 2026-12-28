@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { outcomes } from '../web/model/outcomes.js';
 import { cardModel } from '../web/model/card.js';
 import { cardHtml } from '../web/card/view.js';
+import { ticketRow } from './helpers/rows.mjs';
 
 // axe-core is not a dependency here, so the two rules its color-contrast and link-name checks apply to a card are computed directly.
 const css = f => readFileSync(new URL(`../web/${f}`, import.meta.url), 'utf8');
@@ -18,7 +19,7 @@ test('a card id and the done date use the faint token, 4.5:1 or more on the card
 });
 
 test('every ticket link on a card, open or done, has a name with its id and title', () => {
-  const T = (id, parent, extra = {}) => ({ id, parent, title: `Title of ${id}`, stage: 'ready', blockers: [], updated: 1, ...extra });
+  const T = (id, parent, extra = {}) => ticketRow(id, parent, 'ready', { title: `Title of ${id}`, blockers: [], ...extra });
   const ts = [T('P', null, { body: 'Done when\n- first thing\n' }), T('a', 'P', { line: 1 }), T('b', 'P', { stage: 'done' }), T('c', 'P', { stage: 'running' })];
   const by = Object.fromEntries(outcomes(ts, { now: 5 }).map(o => [o.id, o]));
   const html = cardHtml(cardModel(by.P, by));

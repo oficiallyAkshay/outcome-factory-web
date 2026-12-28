@@ -9,11 +9,12 @@ import { STAGE_WORD } from '../model/cells.js';
 import { checkState, ciState } from '../model/ci.js';
 import { makeHash } from '../model/route.js';
 import { esc, prose } from '../ui/html.js';
-import { unlink } from '../model/text.js';
+import { unlink, isWebUrl } from '../model/text.js';
 import { rel, runDur } from '../ui/time.js';
 import { choiceCardsHtml, docsHtml, pageBtnHtml, previewHtml } from './question.js';
 import { storedNotes } from '../model/voice.js';
 import { storedNoteHtml } from './voice.js';
+import { button } from '../ui/parts.js';
 
 // ---- Pull request and checks ------------------------------------------------------------------------------
 
@@ -26,7 +27,8 @@ const CI_WORD = {
 };
 const CK_WORD = { fail: 'failed', cancelled: 'cancelled', run: 'running', queued: 'queued', unknown: 'no result' };
 export { checkState, ciState };
-const extLink = (url, text) => `<a href="${esc(url)}" target="_blank" rel="noopener" class="lnk">${text}</a>`;
+// Only a web address becomes a link: engine text never reaches a javascript:, file: or data: address.
+const extLink = (url, text) => !isWebUrl(url) ? text : `<a href="${esc(url)}" target="_blank" rel="noopener" class="lnk">${text}</a>`;
 const isBad = x => x === 'fail' || x === 'cancelled';
 function checkRows(ci) {
   const rows = (ci.checks ?? []).map(c => [c, checkState(c)]).filter(([, x]) => CK_WORD[x]);
@@ -80,8 +82,8 @@ function factsHtml(d, { now, ctx, ci }) {
 }
 export function headHtml(d, wide) {
   const meta = [d.id, d.lane, d.job].filter(Boolean);
-  const btn = wide ? '<button type="button" class="btn sm ghost" data-act="tmodal:close" aria-label="Close">Close <kbd>Esc</kbd></button>'
-    : '<button type="button" class="btn sm ghost" data-act="tmodal:open" title="Open the full ticket">Expand <kbd>e</kbd></button>';
+  const btn = wide ? button('sm ghost', 'data-act="tmodal:close" aria-label="Close"', 'Close <kbd>Esc</kbd>')
+    : button('sm ghost', 'data-act="tmodal:open" title="Open the full ticket"', 'Expand <kbd>e</kbd>');
   return `<div class="tv-h"><div class="id">${meta.map(esc).join(' · ')}</div><h3>${prose(d.title ?? d.id)}</h3>
     <div class="tv-a">${btn}</div></div>`;
 }
@@ -98,7 +100,7 @@ export function changeForm(r, redo, said, live) {
   const busy = live || redo.state === 'busy' ? 'disabled' : '';
   const msg = redo.msg ? status(redo.state, redo.msg) : '';
   const field = `<input type="hidden" name="round" value="${r.round}"><textarea class="inp" name="text" rows="3" aria-label="Your new answer">${esc(redo.draft ?? said)}</textarea>`;
-  const go = `<button class="btn acc sm" ${busy}>Change and redo <kbd>⌘↩</kbd></button><button type="button" class="btn sm ghost" data-act="redo:cancel">Cancel</button>`;
+  const go = `${button('acc sm', `${busy}`, `Change and redo <kbd>⌘↩</kbd>`, { type: null })}${button('sm ghost', `data-act="redo:cancel"`, `Cancel`)}`;
   return `<form data-act="redo" class="rch">${field}<div class="rrow">${go}${msg}</div></form>`;
 }
 function answerLine(r, said, now) {
@@ -111,7 +113,7 @@ function roundHtml(r, { d, now, redo, live, api, docs, rs = [], preview = {} }) 
   const tag = `<span class="k ${r.answer ? '' : 'need'}">Round ${r.round}${r.at ? ` · ${rel(r.at, 'ago')}` : ''}${r.answer ? '' : ' · Open'}</span>`;
   const pg = pageBtnHtml({ body: r }, api);
   const pv = r.answer ? '' : previewHtml({ t: { id: d.id }, q: { body: r } }, { preview }); // the controls act on the open question
-  const reply = !r.answer ? `<a class="btn acc sm" style="justify-self:start" href="${makeHash({ view: 'needs', ticket: d.id })}">Answer</a>`
+  const reply = !r.answer ? `${button('acc sm', `style="justify-self:start" href="${makeHash({ view: 'needs', ticket: d.id })}"`, `Answer`, { tag: 'a' })}`
     : redo.round === r.round ? changeForm(r, redo, said, live) : answerLine(r, said, now);
   return `<div class="rnd ${r.answer ? 'ans' : 'open'}">${tag}${pg}${pv}<p class="rq">${prose(r.text)}</p>
       ${docsHtml({ body: r }, api, docs, { history: rs, earlier: false })}
@@ -130,13 +132,13 @@ export function redoFormHtml(redo, live) {
   const msg = redo.msg && redo.round == null ? status(redo.state, redo.msg) : '';
   return `<form data-act="redo" class="tv-redo"><label class="lab" for="redo-text">Redo this ticket</label>
       <textarea class="inp" id="redo-text" name="text" rows="2" placeholder="What should change?">${esc(redo.open ? redo.draft ?? '' : '')}</textarea>
-      <div class="rrow"><button class="btn sm" ${busy} title="${live ? 'A run is going' : ''}">Redo</button>${msg}</div></form>`;
+      <div class="rrow">${button('sm', `${busy} title="${live ? 'A run is going' : ''}"`, `Redo`, { type: null })}${msg}</div></form>`;
 }
 export function noteFormHtml(d, note) {
   const hint = openQuestion(d.entries ?? []) ? 'Your answer. It goes to the next run…' : 'Write a note. It goes into the next run…';
   return `<form data-act="note" class="tv-note"><label class="lab" for="note-text">Note to this ticket</label>
       <textarea class="inp" id="note-text" name="text" rows="2" placeholder="${hint}">${esc(note.draft ?? '')}</textarea>
-      <div class="rrow"><button class="btn sm" ${note.state === 'busy' ? 'disabled' : ''}>Send <kbd>⌘↩</kbd></button>${note.msg ? status(note.state, note.msg) : ''}</div></form>`;
+      <div class="rrow">${button('sm', `${note.state === 'busy' ? 'disabled' : ''}`, `Send <kbd>⌘↩</kbd>`, { type: null })}${note.msg ? status(note.state, note.msg) : ''}</div></form>`;
 }
 export function runsHtml(d, now, wide) {
   if (!(d.runs ?? []).length) return '';
@@ -155,7 +157,7 @@ const SKELETON = '<div class="skel" style="width:40%"></div><div class="skel" st
 export function sheetHtml(d, { now, ctx, note = {}, why, inList = false, wide = false, redo = {}, ci = null, api = '', docs = {}, play = null, preview = {} }) {
   const cls = `sheet${wide ? ' wide' : ''}`;
   if (!d) return `<aside class="${cls}" aria-busy="true">${SKELETON}</aside>`;
-  if (d.error) return `<aside class="${cls}"><p class="empty">${esc(d.error)}</p><button type="button" class="btn sm" data-act="reopen">Try again</button></aside>`;
+  if (d.error) return `<aside class="${cls}"><p class="empty">${esc(d.error)}</p>${button('sm', `data-act="reopen"`, `Try again`)}</aside>`;
   const rs = rounds(d.entries ?? []);
   const live = (d.runs ?? []).some(r => r.ended == null && ['running', 'cancelling'].includes(r.state));
   const head = headHtml(d, wide), facts = factsHtml(d, { now, ctx, ci });
@@ -177,8 +179,8 @@ export const ticketModalHtml = sheet => `<div class="tmodal" role="dialog" aria-
 // with a way back to where the link was.
 export function ticketPageHtml(d, { id, t, now, ctx, note, why, redo, ci, api, docs, play = null, preview, render = sheetHtml }) {
   const head = t ? `<span class="f">${esc(id)} · ${esc(stageWord(t.stage))}${t.repo ? ` · ${esc(t.repo)}` : ''}</span>` : `<span class="f">${esc(id)}</span>`;
-  const none = `<div class="center"><h2>No ticket ${esc(id)}</h2><p>Outcome Factory has no ticket with this ID.</p><a class="btn sm" href="#/outcomes">Outcomes</a></div>`;
+  const none = `<div class="center"><h2>No ticket ${esc(id)}</h2><p>Outcome Factory has no ticket with this ID.</p>${button('sm', `href="#/outcomes"`, `Outcomes`, { tag: 'a' })}</div>`;
   const parent = d?.parent ?? t?.parent, up = parent ? `<a href="#/ticket/${esc(parent)}">${esc(parent)}</a>` : '<span>No outcome</span>';
-  return `<div class="solo"><nav class="crumb"><button type="button" class="btn sm ghost" data-act="back">← Back</button>${up}<span>›</span><b>${esc(id)}</b></nav>${head}
+  return `<div class="solo"><nav class="crumb">${button('sm ghost', `data-act="back"`, `← Back`)}${up}<span>›</span><b>${esc(id)}</b></nav>${head}
     ${t || d ? render(d, { now, ctx, note, why, redo, ci, api, docs, play, preview }) : none}</div>`;
 }

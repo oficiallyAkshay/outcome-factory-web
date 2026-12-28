@@ -114,3 +114,41 @@ test("the header's slot figure is the sum of the Local, Remote and Railway figur
   assert.match(slotWait(cfg, 'x', { slots: { used: 7, total: 3, burst: 4 } }), /All 7 of the factory/);
   assert.equal(summary([], [], { slots: { used: 1, total: 3 } }, NOW).total, 3, 'no burst: the total alone');
 });
+
+test('with the page hidden the cell strip reads nothing, and it reads again when the page shows', async () => {
+  const { startCells } = await import('../web/slot-cells.js');
+  const urls = [], realFetch = globalThis.fetch;
+  globalThis.fetch = async u => { urls.push(String(u)); return { ok: true, status: 200, json: async () => null, text: async () => 'null', headers: { get: () => null } }; };
+  let state = 'hidden', wake = null;
+  const doc = { get visibilityState() { return state; }, addEventListener: (_, f) => { wake = f; } };
+  const host = { ownerDocument: doc };
+  let timer;
+  try {
+    timer = startCells(host, 5);
+    await new Promise(r => setTimeout(r, 60));
+    assert.equal(urls.length, 0, 'hidden: no read of the cells or the meters');
+    state = 'visible'; wake();
+    await new Promise(r => setTimeout(r, 30));
+    assert.ok(urls.length >= 2, 'visible: both routes are read');
+  } finally { clearInterval(timer); globalThis.fetch = realFetch; }
+});
+
+test("a free slot shows the engine's sentence, a waiting ticket is listed with its sentence and opens its page; an engine with no lists draws as before", () => {
+  const dom = makeDom('<span id="cells"></span>'), undo = dom.install();
+  try {
+    const host = dom.document.getElementById('cells');
+    const base = { local: [{ ticket: 'A-1', step: 'build' }, null], remote: [null] };
+    const rows = cellRows({ ...base, free: [{ kind: 'local', code: 'idle', why: 'No ready ticket fits this slot' }, { kind: 'remote', code: 'hot', why: 'The other machine is hot' }],
+      waiting: [{ ticket: 'W-7', title: 'Add a page', code: 'pr', why: 'Waits its turn to open a pull request' }] }, NOW);
+    assert.deepEqual(rows.groups.map(g => g.cells.map(c => c.line).slice(-1)[0]), ['No ready ticket fits this slot', 'The other machine is hot']);
+    drawCells(host, rows);
+    const text = host.textContent;
+    assert.match(text, /No ready ticket fits this slot/); assert.match(text, /The other machine is hot/);
+    assert.match(text, /W-7/); assert.match(text, /Waits its turn to open a pull request/);
+    assert.equal(host.querySelector('a.tb-cells-w').getAttribute('href'), '#/ticket/W-7');
+    drawCells(host, cellRows(base, NOW));
+    assert.equal(host.querySelector('a.tb-cells-w'), null, 'no lists: no waiting section');
+    assert.deepEqual(cellRows(base, NOW).groups[0].cells.map(c => c.line).slice(-1), ['Free']);
+    assert.equal(cellRows({ ...base, free: [], waiting: [] }, NOW).waiting, undefined, 'empty lists show nothing extra');
+  } finally { undo(); }
+});

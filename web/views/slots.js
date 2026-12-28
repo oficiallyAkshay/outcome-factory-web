@@ -4,6 +4,7 @@
 import { cellHtml } from '../ui/cells.js';
 import { esc } from '../ui/html.js';
 import { wsName } from '../model/words.js';
+import { toolButton } from '../ui/parts.js';
 
 const MAXC = 10;
 // A cell in use is the running cell, a free one an empty well, and one the factory holds back a dashed well (the words by the count say why).
@@ -20,7 +21,7 @@ export function slotStepHtml(ss, pending = {}) {
   if (!ss) return '';
   const busy = !!pending[`slot:${ss.id}`], name = wsName(ss.id);
   const cells = slotCellsHtml(ss);
-  const btn = (n, sign, label, ok) => `<button type="button" class="tbtn slstep" data-act="lslot:${esc(ss.id)}:${n}" aria-label="${label}"${ok ? '' : ' disabled'}>${sign}</button>`;
+  const btn = (n, sign, label, ok) => `${toolButton('slstep', `data-act="lslot:${esc(ss.id)}:${n}" aria-label="${label}"${ok ? '' : ' disabled'}`, `${sign}`)}`;
   const count = countInput(`lslotin:${ss.id}`, ss.slots, `Slots of ${name}`, { lo: 0, hi: ss.max, busy, cls: 'slin' });
   return `<span class="slots" role="group" aria-label="${esc(`Slots of ${name}`)}" title="${esc(ss.held || `${ss.used} of ${name}'s ${ss.slots} slots in use`)}">`
     + `${cells}<span class="slnum">${esc(`${ss.used} of `)}${count}${esc(' slots')}</span>${ss.note ? `<span class="slwhy">· ${esc(ss.note)}</span>` : ''}`
@@ -30,6 +31,6 @@ export function slotStepHtml(ss, pending = {}) {
 export function slotBtnsHtml(ss, pending = {}) {
   if (!ss) return '';
   const busy = pending[`slot:${ss.id}`] ? ' aria-busy="true"' : '';
-  const btn = (n, sign, label, ok) => `<button type="button" class="tbtn slstep" data-act="lslot:${esc(ss.id)}:${n}" aria-label="${esc(`${label} for ${wsName(ss.id)}`)}"${busy}${ok ? '' : ' disabled'}>${sign}</button>`;
+  const btn = (n, sign, label, ok) => toolButton('slstep', `data-act="lslot:${esc(ss.id)}:${n}" aria-label="${esc(`${label} for ${wsName(ss.id)}`)}"${busy}${ok ? '' : ' disabled'}`, sign);
   return `${btn(ss.slots - 1, '−', 'One fewer slot', ss.slots > 0)}${btn(ss.slots + 1, '+', 'One more slot', ss.slots < ss.max)}`;
 }

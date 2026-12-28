@@ -7,6 +7,7 @@ import { folderAskHtml } from './permissions.js';
 import { setupImportHtml } from './setup-import.js';
 import { STORIES } from './stories.js';
 import { SPRING, EASE, reduced } from './motion.js';
+import { button } from './parts.js';
 
 const $ = id => document.getElementById(id);
 const STEPS = [
@@ -169,12 +170,12 @@ export class Setup {
     const label = { connect: 'Continue', project: 'Continue', choices: 'Confirm', first: 'Start this outcome' }[st.id];
     const skip = (st.id === 'connect' || st.id === 'project') && !ok;
     const busy = S.applying || S.saving, why = !ok && !S.msg ? this.why() : '';
-    const foot = `${S.i > 0 ? `<button class="btn ghost" data-act="back" ${busy ? 'disabled' : ''}>Back</button>` : ''}<span class="sp"></span>
+    const foot = `${S.i > 0 ? `${button('ghost', `data-act="back" ${busy ? 'disabled' : ''}`, `Back`)}` : ''}<span class="sp"></span>
       ${S.msg ? `<span class="su-msg ${S.msg.err ? 'err' : ''}" role="status">${esc(S.msg.text)}</span>` : ''}
       ${why ? `<span class="su-msg" role="status">${esc(why)}</span>` : ''}
-      ${skip ? '<button class="btn ghost" data-act="skip">Skip for now</button>' : ''}
-      ${st.id === 'first' ? '<button class="btn ghost" data-act="finish">Not now</button>' : ''}
-      <button class="btn pri big" data-act="next" ${ok ? '' : 'disabled'}>${S.applying || S.saving ? `<i class="su-mk spin dark"></i>${S.saving ? 'Starting' : 'Applying'}` : esc(label)}<kbd>↵</kbd></button>`;
+      ${skip ? button('ghost', 'data-act="skip"', 'Skip for now') : ''}
+      ${st.id === 'first' ? button('ghost', 'data-act="finish"', 'Not now') : ''}
+      ${button('pri big', `data-act="next" ${ok ? '' : 'disabled'}`, `${S.applying || S.saving ? `<i class="su-mk spin dark"></i>${S.saving ? 'Starting' : 'Applying'}` : esc(label)}<kbd>↵</kbd>`)}`;
     const html = head + '\u0000' + body + '\u0000' + foot;
     if (!force && html === this.drawn) return;
     this.drawn = html;
@@ -205,8 +206,8 @@ export class Setup {
       // Linear is optional: one Connect button first; its own steps (Open Linear, Paste key) once the person starts.
       const folded = opt && c.state === 'todo' && !c.pick && !S.linearOpen;
       // A waiting card keeps its own buttons too (open the sign-in page, try again): it must never be a wait with no end.
-      const btn = (a, cls = '') => `<button class="btn ${cls}" data-act="${a.act}" ${a.url ? `data-url="${esc(a.url)}"` : ''}${held}>${esc(a.label)}</button>`;
-      const act = folded ? '<button class="btn" data-act="linear-open">Connect</button>'
+      const btn = (a, cls = '') => button(cls, `data-act="${a.act}" ${a.url ? `data-url="${esc(a.url)}"` : ''}${held}`, esc(a.label));
+      const act = folded ? button('', 'data-act="linear-open"', 'Connect')
         : c.state === 'todo' || busy || (c.state === 'busy' && c.action) ? `${c.action ? btn(c.action, opt ? '' : 'acc') : ''}${c.second ? btn(c.second) : ''}` : '';
       return `<div class="su-row ${c.state}${opt ? ' opt' : ''}" aria-label="${esc(c.name)}"><span class="su-logo" aria-hidden="true">${LOGOS[t] ?? ''}</span>
         <div class="su-t"><b>${esc(c.name)}${opt ? ' <em class="su-opt">Optional</em>' : ''}</b><span>${esc(folded ? c.why : c.line)}</span></div><div class="su-a">${act}</div>${folded || c.pick ? '<span class="su-mks"></span>' : mk(c.state)}
@@ -215,13 +216,13 @@ export class Setup {
     };
     const imp = S.imp.open ? setupImportHtml(S.imp)
       : `<div class="su-row su-impcard"><span class="su-logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h6l2 2h8v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M12 12v5M9.5 14.5 12 17l2.5-2.5"/></svg></span>
-        <div class="su-t"><b>Use an existing setup</b><span>Start from a repository that holds your settings, runbooks and dotfiles.</span></div><div class="su-a"><button class="btn" data-act="import-open">Choose…</button></div><span class="su-mks"></span></div>`;
+        <div class="su-t"><b>Use an existing setup</b><span>Start from a repository that holds your settings, runbooks and dotfiles.</span></div><div class="su-a">${button('', `data-act="import-open"`, `Choose…`)}</div><span class="su-mks"></span></div>`;
     // GitHub Issues in use: Linear has no tickets to give, so its card says so and offers nothing.
     const linearOff = t => `<div class="su-row off opt" aria-label="Linear"><span class="su-logo" aria-hidden="true">${LOGOS.linear ?? ''}</span>
         <div class="su-t"><b>Linear <em class="su-opt">Optional</em></b><span>Off. Tickets come from GitHub Issues.</span></div><div class="su-a"></div><span class="su-mks"></span></div>`;
     const on = issuesCard(S.issues, cards.github.state === 'ok').state === 'ok';
     return `<div class="su-list">${[...TOOLS, ...OPTIONAL_TOOLS].map(t => t === 'linear' && on ? linearOff(t) : row(t)).join('')}${this.issuesRow(cards.github.state === 'ok')}</div>
-      <div class="su-ready ${rd.state}" role="status">${mk(rd.state)}<span>${esc(rd.line)}</span>${rd.action ? `<button class="btn sm" data-act="${rd.action.act}">${esc(rd.action.label)}</button>` : ''}</div>
+      <div class="su-ready ${rd.state}" role="status">${mk(rd.state)}<span>${esc(rd.line)}</span>${rd.action ? `${button('sm', `data-act="${rd.action.act}"`, `${esc(rd.action.label)}`)}` : ''}</div>
       <div class="su-imp">${imp}</div>`;
   }
 
@@ -231,7 +232,7 @@ export class Setup {
     const chip = `<span class="su-lab">${ISSUES_LABEL}</span>`;
     const line = esc(c.line).replace(ISSUES_LABEL, chip);
     const held = c.state === 'busy' ? ' aria-disabled="true"' : '';
-    const acts = c.acts.map((a, i) => `<button class="btn ${i ? 'ghost' : ''}" data-act="${a.act}"${held}>${esc(a.label)}</button>`).join('');
+    const acts = c.acts.map((a, i) => button(i ? 'ghost' : '', `data-act="${a.act}"${held}`, esc(a.label))).join('');
     const pick = c.pick ? `<div class="su-pick" role="radiogroup" aria-label="Private repository">${c.pick.repos.map(r => `<label class="su-repo ${r === c.pick.on ? 'on' : ''}">
         <input type="radio" name="issues-repo" data-issues-pick="${esc(r)}" ${r === c.pick.on ? 'checked' : ''} ${c.pick.held ? 'disabled' : ''}><i class="su-box" aria-hidden="true"></i>
         <span class="su-rn">${esc(r.split('/')[0])}/<b>${esc(r.split('/').slice(1).join('/'))}</b></span></label>`).join('')}</div>` : '';
@@ -248,7 +249,7 @@ export class Setup {
     const row = r => {
       const on = p.checked.includes(r), busy = p.busy[r], path = p.paths[r];
       const state = !on ? '' : busy ? `<span class="su-where">${mk('busy')}${esc(busy)}</span>` : path ? `<span class="su-where ok">${esc(path.replace(/^\/Users\/[^/]+/, '~'))}</span>`
-        : `<span class="su-where"><button class="btn sm" data-act="clone-choose" data-repo="${esc(r)}">Choose folder</button><button class="btn sm acc" data-act="clone" data-repo="${esc(r)}">Get a copy</button></span>`;
+        : `<span class="su-where">${button('sm', `data-act="clone-choose" data-repo="${esc(r)}"`, `Choose folder`)}${button('sm acc', `data-act="clone" data-repo="${esc(r)}"`, `Get a copy`)}</span>`;
       return `<label class="su-repo ${on ? 'on' : ''}"><input type="checkbox" data-repo-check="${esc(r)}" ${on ? 'checked' : ''}><i class="su-box" aria-hidden="true"></i>
         <span class="su-rn">${esc(r.split('/')[0])}/<b>${esc(r.split('/').slice(1).join('/'))}</b></span>${state}
         ${p.err?.[r] ? `<span class="su-err">${esc(p.err[r])}</span>` : ''}</label>`;
@@ -271,7 +272,7 @@ export class Setup {
   first() {
     const S = this.S, f = S.first, entries = this.ready();
     const wait = !f ? '<div class="su-ready busy" role="status"><i class="su-mk spin"></i><span>Starting Outcome Factory…</span></div>'
-      : !f.up ? `<div class="su-ready todo" role="status">${mk('todo')}<span>Could not start Outcome Factory. ${esc(f.error ?? 'It did not answer in 20 seconds.')}</span><button class="btn sm" data-act="first-again">Try again</button></div>` : '';
+      : !f.up ? `<div class="su-ready todo" role="status">${mk('todo')}<span>Could not start Outcome Factory. ${esc(f.error ?? 'It did not answer in 20 seconds.')}</span>${button('sm', `data-act="first-again"`, `Try again`)}</div>` : '';
     return `<div class="su-goal"><textarea id="own-title" class="su-title" rows="1" spellcheck="false" aria-label="Your outcome" placeholder="What should be true when it is done?">${esc(S.own.title)}</textarea>
       <label class="su-dw"><span>Done when</span><textarea id="own-lines" rows="3" spellcheck="false" placeholder="One line each. Leave it empty and it writes them with you.">${esc(S.own.lines)}</textarea></label>
       ${entries.length > 1 ? `<label class="su-dw"><span>Repository</span><select class="inp" id="goal-repo">${entries.map(e => `<option value="${esc(e.name)}" ${e.name === S.goalRepo ? 'selected' : ''}>${esc(e.repo)}</option>`).join('')}</select></label>` : ''}

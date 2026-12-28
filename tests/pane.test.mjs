@@ -4,8 +4,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { paneModel, stateOf, STATES, BUDGET } from '../web/model/pane.js';
 import { paneHtml, paneOn } from '../web/views/pane.js';
+import { ticketRow } from './helpers/rows.mjs';
 
-const NOW = 1e12, T = (id, extra = {}) => ({ id, title: `Title of ${id}`, stage: 'ready', body: '', entries: [], runs: [], blockers: [], ...extra });
+const NOW = 1e12, T = (id, extra = {}) => ticketRow(id, undefined, 'ready', { title: `Title of ${id}`, entries: [], runs: [], blockers: [], ...extra });
 const Q = (round, text = 'Which one?') => ({ kind: 'question', round, at: round, body: { text, choices: [{ label: 'Yes' }] } });
 const A = round => ({ kind: 'answer', round, at: round + 1, body: { text: 'Yes' } });
 const pic = { kind: 'attachment', body: { name: 'after.png', hash: 'abc123' } };

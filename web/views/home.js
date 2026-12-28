@@ -14,6 +14,7 @@ import { fixesWord, ticketsWord } from '../model/urgent.js';
 import { view } from '../ui/timescale.js';
 import { refillLabels, UNITS_PER_HOUR } from '../model/usage-plan.js';
 import { atSlots } from '../model/pace.js';
+import { button, toolButton } from '../ui/parts.js';
 
 const H = 36e5;
 // The options of the draw in hand: demo (sample data: its buttons change the sample in place), pending (writes on their way), moving (the
@@ -46,7 +47,7 @@ const grip = s => `<button type="button" class="hgrip" id="hgrip-${esc(s.id)}" d
 const title = () => `<h1 class="htitle">${rel(0, 'greet')}</h1>`;
 const glow = () => `<div class="hbg" aria-hidden="true">${['a', 'b', 'c', 'd'].map(k => `<div class="hglow ${k}"></div>`).join('')}</div>`;
 // The factory's slots: a bar of its own under the panel, the machines one below the other, one square for each slot, with − and +.
-const step = (p, n, sign, label, ok) => `<button type="button" class="tbtn slstep" data-act="mslot:${p.id}:${n}" aria-label="${label} on ${esc(p.name)}" title="${label}"${ok && !ctx.busy ? '' : ' disabled'}>${sign}</button>`;
+const step = (p, n, sign, label, ok) => `${toolButton('slstep', `data-act="mslot:${p.id}:${n}" aria-label="${label} on ${esc(p.name)}" title="${label}"${ok && !ctx.busy ? '' : ' disabled'}`, `${sign}`)}`;
 const capacity = (D, nameOf) => {
   const used = D.places.reduce((n, p) => n + p.slots.filter(Boolean).length, 0), all = D.places.reduce((n, p) => n + p.slots.length, 0);
   return `<section class="hx-cap" aria-label="Slots by machine" data-region="capacity"><p class="hx-busy"><b>${used} of ${all}</b><span>${plural(all, 'slot').replace(/^\d+ /, '')} busy</span></p><div class="hx-places">${D.places.map(p => `<div role="group" aria-label="${esc(p.name)}" data-group="machines" data-id="${esc(p.id)}"><span class="hx-pname">${esc(p.name)}</span><span class="cells">${p.slots.map(x => (x ? cellHtml('r', { attrs: `title="${esc(`${nameOf(x[0])} • ${x[2]}`)}"` }) : cellHtml('n', { attrs: 'title="Free"' }))).join('')}</span>${step(p, p.slots.length - 1, '−', 'One fewer slot', p.slots.length > (p.id === 'local' ? 1 : 0))}${step(p, p.slots.length + 1, '+', 'One more slot', p.slots.length < (p.max ?? 40))}</div>`).join('')}</div>${ctx.slotErr ? `<p class="hx-err" role="alert">${esc(ctx.slotErr)}</p>` : ''}</section>`;
@@ -64,7 +65,7 @@ const parkedLine = by => {
 const fig = (n, label, cls = '', to = null, more = '') => `<${to ? `a href="${to}"` : 'div'} class="hx-figure ${cls}"><b>${n}</b><span>${label}</span>${more}</${to ? 'a' : 'div'}>`;
 
 // − and + at the top right zoom around the middle, Show all goes back (ctl/home.js: hxzoom).
-const zoomBtns = () => { const btn = (f, sign, label, ok) => `<button type="button" class="tbtn slstep" data-act="hxzoom:${f}" aria-label="${label}" title="${label}"${ok ? '' : ' disabled'}>${sign}</button>`; return `<div class="hx-zoom" role="group" aria-label="Time line zoom">${view.z > 1.001 ? '<button type="button" class="tbtn" data-act="hxzoom:0">Show all</button>' : ''}${btn(.5, '−', 'Zoom out', view.z > 1.001)}${btn(2, '+', 'Zoom in', true)}</div>`; };
+const zoomBtns = () => { const btn = (f, sign, label, ok) => `${toolButton('slstep', `data-act="hxzoom:${f}" aria-label="${label}" title="${label}"${ok ? '' : ' disabled'}`, `${sign}`)}`; return `<div class="hx-zoom" role="group" aria-label="Time line zoom">${view.z > 1.001 ? toolButton('', 'data-act="hxzoom:0"', 'Show all') : ''}${btn(.5, '−', 'Zoom out', view.z > 1.001)}${btn(2, '+', 'Zoom in', true)}</div>`; };
 
 // a. The time line: one track for each workstream, from now to when it runs dry; what your answers add is the dashed part.
 // The work nobody has filed yet (model/expected-extra.js), rounded and marked ~: it is an estimate. On the time line it is the fainter end of each stretch.
@@ -84,7 +85,7 @@ function timeline(D, now) {
     const a = Math.max(0, day(k - 1, 22)), b = Math.min(span, day(k, 7)); if (b > a && seen <= 60) nights.push([a, b]);
   }
   // The end of the furthest bar: a line down the page, its time on the axis in place of any tick too near it.
-  const last = D.hours > 0 ? D.hours : null, clear = ticks.filter(([h]) => last == null || Math.abs(h - last) > seen * .13);
+  const last = D.hours > 0 ? D.hours : null, axisPx = Math.max(200, ctx.width <= 760 ? ctx.width - 232 : Math.min(ctx.width, 1600) - 924), clear = ticks.filter(([h]) => h / seen * axisPx > 100 && (last == null || Math.abs(h - last) > seen * Math.max(.13, 150 / axisPx))); // 924 px of the window is not the axis (the left columns, the work column and the margins); 150 px: half the end label and half the widest tick beside it; 100 px from Now: its 25 px label, half the widest tick and a gap
   const pos = (x, y) => `left:${pct(x)};width:calc(${pct(y - x)} - 2px)`, idx = id => streams.findIndex(s => s.id === id);
   const Q = icon('message-circle-question-mark', 14), wide = h => h / seen > .075, len = h => (h < 47.5 ? `${dur(h)}` : `${Math.round(h / 24)} days`);
   const when = h => new Date(now + h * H).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric' });
@@ -197,7 +198,7 @@ function paceFig(p, tryN) {
   const n = tryN ?? p.slots, q = atSlots(p, n); if (q.ratio == null) return '';
   const days = Math.round(p.hours / 24), x = q.ratio.toFixed(q.ratio < 10 ? 2 : 0), moved = n !== p.slots;
   const tip = `Over the last ${days} days: ${hoursWord(p.done)} done each hour with ${p.cells.toFixed(1)} cells running on average. At that rate, ${slotsWord(n)} do ${hoursWord(q.capacity)} each hour.`;
-  const row = `<span class="hx-try${moved ? ' moved' : ''}"><button type="button" class="tbtn slstep" data-act="ptry:${n - 1}" aria-label="Try one fewer slot" title="Try one fewer slot"${n > 1 ? '' : ' disabled'}>−</button><button type="button" class="hx-tryn" data-act="ptry:now" title="${moved ? 'Back to the slots on now' : 'The slots on now'}">${moved ? `if ${slotsWord(n)} <i>${p.slots} now</i>` : `${slotsWord(n)} now`}</button><button type="button" class="tbtn slstep" data-act="ptry:${n + 1}" aria-label="Try one more slot" title="Try one more slot">+</button></span>`;
+  const row = `<span class="hx-try${moved ? ' moved' : ''}">${toolButton('slstep', `data-act="ptry:${n - 1}" aria-label="Try one fewer slot" title="Try one fewer slot"${n > 1 ? '' : ' disabled'}`, '−')}<button type="button" class="hx-tryn" data-act="ptry:now" title="${moved ? 'Back to the slots on now' : 'The slots on now'}">${moved ? `if ${slotsWord(n)} <i>${p.slots} now</i>` : `${slotsWord(n)} now`}</button>${toolButton('slstep', `data-act="ptry:${n + 1}" aria-label="Try one more slot" title="Try one more slot"`, `+`)}</span>`;
   return fig(`${x}×`, 'work added vs capacity', 'pace', null, `<small title="${esc(tip)}"><b>${hoursWord(p.added)}</b> added • <b>${hoursWord(q.capacity)}</b> capacity per hour</small>${row}`);
 }
 
@@ -214,7 +215,7 @@ export function homeHtml(D, { now, tab = 'timeline', pending = {}, msg = null, m
   ctx = { when, urgent, demo: !!D.demo, pending, moving, busy, slotErr, width, movable: !D.demo && D.streams.length > 1 };
   const frame = body => `<div class="wshome hx" data-state="${D.empty ? "empty" : D.paused ? "paused" : "ready"}" style="--hx-slots:${Math.min(10, Math.max(4, ...D.streams.map(s => s.slots)))}">${glow()}${body}</div>`;
   // With no outcome at all there is nothing to run or pause: the one next step is a first outcome.
-  if (D.empty) return frame(`<section class="hhero">${title()}<div class="hsub"><span class="hl">No outcomes yet.</span></div><div class="hcta"><a class="btn acc lg" href="#/new">New outcome <kbd>c</kbd></a></div></section>`);
+  if (D.empty) return frame(`<section class="hhero">${title()}<div class="hsub"><span class="hl">No outcomes yet.</span></div><div class="hcta">${button('acc lg', `href="#/new"`, `New outcome <kbd>c</kbd>`, { tag: 'a' })}</div></section>`);
   const names = new Map(D.streams.map(s => [s.id, s.name])), nameOf = id => names.get(id) ?? 'No workstream';
   const units = D.unitsPlan ? `<small>about <b>${Math.round(D.unitsPlan.uses)}</b> usage units</small>` : '';
   // A headline with expected work in it: the figure is both parts added, and the line under it gives each.

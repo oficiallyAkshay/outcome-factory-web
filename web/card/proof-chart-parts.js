@@ -47,14 +47,16 @@ export function notes(c, ps, form) {
 }
 
 // ---- cells ------------------------------------------------------------------------------------------------------------------
-const CELLS = 35;
+const CELLS = 35, MANUAL = 3;
+// A manual reading (Check now) answers a press and never counts: at most MANUAL of the newest take a cell, so many presses never push the counted ones out.
+export const capManual = ps => ps.filter((p, i) => !(p.manual && ps.slice(i + 1).filter(q => q.manual).length >= MANUAL));
 const stateOf = p => (valued(p) ? (p.ok === false || p.kind === 'miss' || p.kind === 'no' ? 'miss' : 'ok') : 'gap');
 // A streak: a cell an item, oldest first, then a cell for each pass a number target still needs. A yes or no: a cell a reading. The
 // passes since the last failure are the run that counts now.
 export function cellsOf(c, ps) {
   const streak = formOf(c) === 'streak';
   const past = streak ? c.items.map(i => ({ state: i.ok ? 'ok' : 'miss', mark: '', say: `${i.name} \u2022 ${i.ok ? 'Passed' : 'Failed'}`, end: i.name }))
-    : ps.map(p => ({ state: stateOf(p), mark: unread(p) ? '?' : '', say: words(c, p), at: p.t }));
+    : capManual(ps).map(p => ({ state: stateOf(p), mark: unread(p) ? '?' : '', say: words(c, p), at: p.t }));
   let run = 0;
   for (let i = past.length - 1; i >= 0 && past[i].state !== 'miss'; i--) if (past[i].state === 'ok') { past[i].cur = true; run++; }
   const need = streak && c.goal?.unit != null ? Math.max(0, c.goal.number - run) : 0;

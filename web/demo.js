@@ -602,7 +602,9 @@ export function installDemo({ mix = false } = {}) {
       if (a === 'runs' && !b) return json(runs);
       if (a === 'lanes' && !b) return json(laneBody());
       if (a === 'next' && !b) return json(next());
-      if (a === 'cells' && !b) return json({ local: [null, null, null, null], remote: [null, null], burst: null, burstCells: [], limits: { remote: 2, burst: 0, maxCells: 4 } }); // idle cells: Settings and New outcome no longer show a missing-route pill on the demo
+      if (a === 'cells' && !b) return json({ local: [null, null, null, null], remote: [null, null], burst: null, burstCells: [], limits: { remote: 2, burst: 0, maxCells: 4 },
+        free: [{ kind: 'local', code: 'no-ready', why: 'No ready ticket fits this slot' }, { kind: 'remote', code: 'no-ready', why: 'No ready ticket fits this slot' }],
+        waiting: [{ ticket: 'DEMO-12', title: 'Add a page', code: 'pr-turn', why: 'Waits its turn to open a pull request' }] }); // idle cells: Settings and New outcome no longer show a missing-route pill on the demo
       if (a === 'stats' && !b) return json(stats());
       if (a === 'lessons' && !b) return json(lessons);
       if (a === 'integrations' && !b) return json(integrations);

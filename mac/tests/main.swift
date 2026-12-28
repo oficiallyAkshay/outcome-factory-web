@@ -173,6 +173,47 @@ do {
   eq(none.count, 0, "a failed read gives nothing")
 }
 
+// A page cut by the cap says so
+do {
+  let board = (0..<6).map { ["n": $0] as [String: Any] }
+  func slice(_ size: Int) -> (Int) async -> [[String: Any]]? { { off in Array(board.dropFirst(off).prefix(size)) } }
+  let capped = await Paging.allCut(size: 3, maxPages: 2, fetch: slice(3))
+  check(capped.cut && capped.rows.count == 6, "a full last page at the cap is a cut list")
+  let whole = await Paging.allCut(size: 3, maxPages: 3, fetch: slice(3))
+  check(!whole.cut && whole.rows.count == 6, "a list that ends within the cap is not cut")
+  check(Board(Snapshot(up: true, ticketsCut: true)).ticketsCut, "the board carries the notice")
+  check(!Board(Snapshot(up: false, ticketsCut: true)).ticketsCut, "no notice while the engine is down")
+}
+
+// ---- Open questions: the reads one tick makes ----
+actor Reads { var paths: [String] = []; func add(_ p: String) { paths.append(p) } }
+do {
+  let waiting = (0..<30).map { T("W-\($0)", "waiting") }
+  let rows: [[String: Any]] = (0..<30).map { ["ticket": "W-\($0)", "round": 1, "at": 5, "text": "Pick"] }
+  let log = Reads()
+  let got = await OpenQuestions.read(waiting: waiting, routeMissing: false) { p in await log.add(p); return (p == OpenQuestions.route ? rows : nil, 200) }
+  eq(await log.paths.count, 1, "30 waiting questions are one read")
+  eq(got.questions.count, 30, "every row is a question")
+  eq(got.questions.first?.text, "Pick", "the text comes from the row")
+  // With stats, tickets, runs and config that is 5 reads; with none waiting, 4 and no read of the questions.
+  let idleLog = Reads()
+  let idle = await OpenQuestions.read(waiting: [T("D-1", "done")], routeMissing: false) { p in await idleLog.add(p); return (nil, 200) }
+  eq(await idleLog.paths.count, 0, "an idle tick reads no questions")
+  eq(idle.questions.count, 0, "no question")
+  // An engine without the route: the old reads, and the route is not asked again.
+  let oldLog = Reads()
+  let old = await OpenQuestions.read(waiting: [T("W-1", "waiting")], routeMissing: false) { p in
+    await oldLog.add(p)
+    if p == OpenQuestions.route { return (nil, 404) }
+    return (["entries": [["kind": "question", "round": 1, "body": ["text": "Old?"], "at": 1] as [String: Any]]] as [String: Any], 200)
+  }
+  eq(old.questions.first?.text, "Old?", "the fallback reads the entries")
+  check(old.routeMissing, "a 404 marks the route missing")
+  let again = Reads()
+  _ = await OpenQuestions.read(waiting: [T("W-1", "waiting")], routeMissing: true) { p in await again.add(p); return (nil, 200) }
+  eq(await again.paths, ["api/tickets/W-1"], "a missing route is not asked again")
+}
+
 // ---- Metrics ----
 do {
   let s = Snapshot(up: true, tickets: [T("OF-1", "done", body: "secret body \(UD)/x/repo"), T("OF-2", "Weird Stage!")],
@@ -789,6 +830,7 @@ do {
   check(UpdateText.shouldReportFailure("The download failed.", last: nil), "the first failure is reported")
   check(!UpdateText.shouldReportFailure("The download failed.", last: "The download failed."), "the same failure again is not")
   check(UpdateText.shouldReportFailure("The update feed is not readable.", last: "The download failed."), "another cause is")
+  check(UpdateText.skipsFailedBuild("7", failed: "7") && !UpdateText.skipsFailedBuild("8", failed: "7") && !UpdateText.skipsFailedBuild("7", failed: nil), "a failed build is skipped until a newer one is out")
 }
 
 // ---- A downloaded front end must be signed by the key built into the app ----
@@ -1322,12 +1364,11 @@ do {
 
 // ---- What the person is told: once per launch, about a fault they saw; with sharing off, one tap sends that one ----
 do {
-  var sharing = true, watcher = false
+  var sharing = true
   var told: [FaultNotice] = [], sent: [[String: Any]] = [], asked: [[String: Any]] = []
   func launch() -> Faults {
     let f = Faults(limits: FaultLimits([FileManager.default.contents(atPath: "fault-thresholds.json")]), sharing: { sharing },
                    make: { Telemetry.event($0, $1, installId: ID, appVersion: "0.3.0", osVersion: "15.1") }, send: { sent.append($0) })
-    f.watcherLive = { watcher }
     f.tell = { told.append($0) }
     f.sendAsked = { asked.append($0) }
     return f
@@ -1351,13 +1392,10 @@ do {
   f.report("crash", b)
   eq(told.count, 1, "and only once")
 
-  // The second sentence waits for the watcher flag.
-  check(!FaultNotice.reported.contains("Outcome Factory"), "the second sentence is hidden while the watcher flag is off")
-  watcher = true; told = []
-  launch().report("shown", a)
-  eq(told, [.reported(FaultNotice.fixing)], "the watcher flag on adds the second sentence")
-  eq(FaultNotice.fixing, "Something went wrong. We've reported it, and our own Outcome Factory is already working on a fix. Updates install on their own.", "the notice text")
-  watcher = false
+  // One text for every fault, and no promise of a fix.
+  eq(FaultNotice.reported, "Something went wrong. We've reported it.", "the notice text")
+  check(!FaultNotice.reported.lowercased().contains("working on a fix"), "the notice never promises a fix")
+  for k in FaultNotice.seen { told = []; launch().report(k, a); eq(told, [.reported(FaultNotice.reported)], "\(k) shows the one text") }
 
   // Sharing off: ask; one tap sends exactly that one error, a second tap nothing; sharing stays off.
   sharing = false; told = []; sent = []

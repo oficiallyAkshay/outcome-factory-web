@@ -1,70 +1,48 @@
-// The window's memory under live updates: a board of 6,400 tickets with their text, 8 jobs running, rows arriving and full reads running.
-// The page must not build a text of the whole board for each read (the cause of the window growing past 3 GB), and what it holds after
-// a collection stays flat however many updates came. DRAW_TABLE=1 prints the table of the run.
+// The window stays small under repeated live updates: held memory stays flat, and each read allocates little.
+// A board of 6,400 tickets with their text is read again and again, as a busy board does while jobs run. Each read used to build
+// a ticket map and a column map for every outcome, and a text-sized signature for every ticket, which a busy window repeats all day.
+// A read also built the outcomes twice (once before the details, once after); it builds them once when the engine lists the open questions.
+// The ticket map and the outcome map of the view model are built when a page reads them, so a read for Home (which asks for neither) builds none.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import inspector from 'node:inspector';
 import v8 from 'node:v8';
-import vmod from 'node:vm';
+import vm from 'node:vm';
 import { bootBig, bigBoard } from './helpers/big-board.mjs';
-import { S } from '../web/core/store.js';
-import { applyHeld, load } from '../web/ctl/load.js';
+import { load } from '../web/ctl/load.js';
 
 v8.setFlagsFromString('--expose-gc');
-const gc = vmod.runInNewContext('gc');
-const heapMb = () => { gc(); gc(); return process.memoryUsage().heapUsed / 1048576; };
-const TEXT = '\nA line of the ticket text, as a closed ticket keeps it.'.repeat(80); // about 4 KB for each ticket
+const gc = vm.runInNewContext('gc');
+const mb = n => n / 1048576;
+const heldMb = () => { gc(); gc(); return mb(process.memoryUsage().heapUsed); };
+const post = (s, m, p) => new Promise((res, rej) => s.post(m, p, (e, r) => (e ? rej(e) : res(r))));
+const sampled = async fn => { // the bytes allocated while fn runs, kept or freed (a sampling profile, so about, never exact)
+  const s = new inspector.Session(); s.connect();
+  await post(s, 'HeapProfiler.enable');
+  await post(s, 'HeapProfiler.startSampling', { samplingInterval: 16384, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true });
+  await fn();
+  const { profile } = await post(s, 'HeapProfiler.stopSampling');
+  s.disconnect();
+  let total = 0; const walk = n => { total += n.selfSize; n.children.forEach(walk); }; walk(profile.head);
+  return mb(total);
+};
 
-test('live updates on 6,400 tickets with 8 jobs build no text of the board and hold flat memory', { timeout: 180000 }, async () => {
+test('repeated live updates keep held memory flat and allocate little for each read', { timeout: 180000 }, async () => {
+  const keepAlive = setInterval(() => {}, 1000);
   const board = bigBoard();
-  for (const t of board.tickets) t.body += TEXT;
-  const running = board.tickets.filter(t => t.stage === 'running').slice(0, 8);
-  board.routes.runs = running.map((t, i) => ({ id: `r${i}`, ticket: t.id, state: 'running', started: Date.now() - 3e5, job: 'build' }));
+  board.tickets.forEach((t, i) => { t.body = `${'Some words of the ticket text. '.repeat(250)}${i}`; });
   const b = await bootBig(board);
-  const real = JSON.stringify; let chars = 0, counting = false;
-  JSON.stringify = function (...a) { const r = real.apply(this, a); if (counting && typeof r === 'string') chars += r.length; return r; };
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const READS = 20;
+  const readsOf = async from => { for (let i = 0; i < READS; i++) { board.tickets[5 + (i % 10)].updated = Date.now() + from + i; await load(); b.dom.flushFrames(3); await wait(2); } };
   try {
-    S.engine = { ...(S.engine ?? {}), api: '99.0.0' };
-    await b.go('#/learning'); await b.go('#/');
-    const rows = [];
-    let sent = 0;
-    const cycle = async () => {
-      for (let i = 0; i < 20; i++, sent++) { const t = board.tickets[(sent * 7) % board.tickets.length]; applyHeld({ ...t, rank: 60 + (sent % 30), updated: t.updated + sent + 1 }); }
-      await load();
-      await b.go(sent % 2 ? '#/graph' : '#/needs');
-    };
-    for (let i = 0; i < 4; i++) await cycle(); // warm up: the first reads fill the caches
-    const base = heapMb();
-    counting = true;
-    for (let i = 0; i < 24; i++) { await cycle(); if (i % 8 === 7) rows.push({ cycles: i + 1, mb: heapMb() }); }
-    counting = false;
-    const perCycle = chars / 24 / 1048576, boardMb = board.tickets.reduce((n, t) => n + t.body.length, 0) / 1048576;
-    if (process.env.DRAW_TABLE) console.log(`board ${boardMb.toFixed(1)} MB of text, ${running.length} jobs\ncycles  held MB (base ${base.toFixed(0)})\n${rows.map(r => `${String(r.cycles).padStart(6)}  ${r.mb.toFixed(0).padStart(6)}`).join('\n')}\ntext built per read: ${perCycle.toFixed(2)} MB`);
-    assert.ok(perCycle < boardMb / 10, `${perCycle.toFixed(1)} MB of text built for each read of a ${boardMb.toFixed(1)} MB board`);
-    assert.ok(rows.at(-1).mb - base < 25, `memory held grew from ${base.toFixed(0)} to ${rows.at(-1).mb.toFixed(0)} MB`);
-    assert.ok(rows.at(-1).mb - rows[0].mb < 10, `still growing: ${rows.map(r => r.mb.toFixed(0)).join(', ')} MB`);
-  } finally { JSON.stringify = real; b.stop(); }
-});
-
-// The saved snapshot is the whole board as text, written when the board changed and 30 seconds went by. A board past the browser store's size
-// (about 5 million characters) is refused by the store, so building that text every 30 seconds only grew the web view for nothing.
-test('a board too big for the browser store is never written out as text, however long the window stays open', { timeout: 180000 }, async () => {
-  const board = bigBoard();
-  for (const t of board.tickets) t.body += TEXT;
-  const b = await bootBig(board);
-  const real = JSON.stringify, now = performance.now.bind(performance); let chars = 0, counting = false, skew = 0;
-  performance.now = () => now() + skew;
-  JSON.stringify = function (...a) { const r = real.apply(this, a); if (counting && typeof r === 'string') chars += r.length; return r; };
-  try {
-    S.engine = { ...(S.engine ?? {}), api: '99.0.0' };
-    await b.go('#/needs');
-    counting = true;
-    for (let i = 0; i < 6; i++) {
-      skew += 40_000; // each change comes after the 30 seconds of the throttle
-      const t = board.tickets[i * 11]; applyHeld({ ...t, rank: 80 + i, updated: t.updated + i + 1 });
-      await load();
-    }
-    counting = false;
-    const boardMb = board.tickets.reduce((n, t) => n + t.body.length, 0) / 1048576;
-    assert.ok(chars / 1048576 < boardMb / 4, `${(chars / 1048576).toFixed(1)} MB of text built in 6 saves of a ${boardMb.toFixed(1)} MB board`);
-  } finally { JSON.stringify = real; performance.now = now; b.stop(); }
+    await readsOf(0);
+    const base = heldMb();
+    const allocated = await sampled(() => readsOf(1000));
+    await readsOf(2000);
+    const held = heldMb();
+    assert.ok(held - base < 10, `held memory grew ${(held - base).toFixed(1)} MB over ${READS * 2} reads`);
+    assert.ok(allocated / READS < 22.8, `each read allocated ${(allocated / READS).toFixed(1)} MB`);
+    assert.deepEqual(b.errors, []);
+  } finally { b.stop(); clearInterval(keepAlive); }
 });

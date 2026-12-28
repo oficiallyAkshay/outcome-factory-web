@@ -2,9 +2,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { expectedExtra, withExtra, maybeFinished, factsOf, MIN_OUTCOMES } from '../web/model/expected-extra.js';
+import { ticketRow } from './helpers/rows.mjs';
 
 const H = 36e5, now = 1000 * H, day = 24 * H;
-const kid = (id, parent, created, more = {}) => ({ id, parent, created, kind: 'work', job: 'build', stage: 'done', intent: 'closed', updated: now - H, ...more });
+const kid = (id, parent, created, more = {}) => ticketRow(id, parent, 'done', { created, kind: 'work', job: 'build', intent: 'closed', updated: now - H, ...more });
 // Ten finished outcomes of two lines: one ticket at the start, three later, one later but cancelled.
 const done = Array.from({ length: MIN_OUTCOMES }, (_, i) => [{ id: `O${i}`, stage: 'done', intent: 'closed', kind: 'work', updated: now - H, created: 0 },
   kid(`O${i}a`, `O${i}`, now - 3 * day), ...[1, 2, 3].map(n => kid(`O${i}l${n}`, `O${i}`, now - 2 * day)), kid(`O${i}x`, `O${i}`, now - 2 * day, { intent: 'cancelled', stage: 'stopped' })]).flat();
@@ -36,7 +37,7 @@ test('a paused stream keeps its own figure and is not in the total', () => {
 
 test('each unbroken stretch ends with its own expected work, and later work starts after it', async () => {
   const { homePlan } = await import('../web/model/home-plan.js');
-  const t = (id, x) => ({ id, stage: 'ready', intent: 'open', kind: 'work', job: 'build', lane: 'a', rank: 0, created: 0, blockers: [], ...x });
+  const t = (id, x) => ticketRow(id, undefined, 'ready', { kind: 'work', job: 'build', lane: 'a', rank: 0, created: 0, blockers: [], ...x });
   const rows = [
     t('O1', { stage: 'waiting', job: 'review', order: 0, lines: [{ line: 1, state: 'open' }] }), t('K1', { parent: 'O1', line: 1 }),
     t('Z', { lane: 'b', order: 1, blockers: ['O1'] }), t('K2', { order: 2, blockers: ['Z'] }),
@@ -53,7 +54,7 @@ const r1 = n => Math.round(n * 10) / 10;
 
 test('expected work of a line that only waits for its proof is in the first stretch, never alone between two proofs', async () => {
   const { homePlan } = await import('../web/model/home-plan.js');
-  const t = (id, x) => ({ id, stage: 'ready', intent: 'open', kind: 'work', job: 'build', lane: 'a', rank: 0, created: 0, blockers: [], ...x });
+  const t = (id, x) => ticketRow(id, undefined, 'ready', { kind: 'work', job: 'build', lane: 'a', rank: 0, created: 0, blockers: [], ...x });
   const line = { line: 1, state: 'open', text: 'It holds', proof: { trigger: { type: 'clock', every: 1, unit: 'days' }, window: { count: 1, unit: 'days' } }, mark: { state: 'waiting' }, at: 0 };
   const rows = [t('K0', { order: 1 }), t('O1', { stage: 'waiting', job: 'review', order: 0, lines: [line] }), t('K1', { parent: 'O1', line: 1, stage: 'done', intent: 'closed' }), t('K2', { order: 2, blockers: ['O1'] })];
   const s = homePlan(rows, { lanes: [{ id: 'a', slots: 2, off: false }], total: 2, hours: { build: 1, review: 1 }, each: 2, now: 0 }).streams[0];
@@ -63,7 +64,7 @@ test('expected work of a line that only waits for its proof is in the first stre
 
 test('proofs that run with no ticket left keep their lines after the last stretch, one after the other', async () => {
   const { homePlan } = await import('../web/model/home-plan.js');
-  const t = (id, x) => ({ id, stage: 'ready', intent: 'open', kind: 'work', job: 'build', lane: 'a', rank: 0, created: 0, blockers: [], ...x });
+  const t = (id, x) => ticketRow(id, undefined, 'ready', { kind: 'work', job: 'build', lane: 'a', rank: 0, created: 0, blockers: [], ...x });
   const line = (n, days) => ({ line: n, state: 'open', text: `Line ${n}`, proof: { trigger: { type: 'clock', every: 1, unit: 'days' }, window: { count: days, unit: 'days' } }, mark: { state: 'waiting' } });
   const rows = [t('K0', { order: 1 }), t('O1', { stage: 'waiting', job: 'review', order: 0, lines: [line(1, 1), line(2, 2)] }), t('K1', { parent: 'O1', line: 1, stage: 'done', intent: 'closed' })];
   const s = homePlan(rows, { lanes: [{ id: 'a', slots: 2, off: false }], total: 2, hours: { build: 1, review: 1 }, each: 2, now: 0 }).streams[0];
@@ -80,7 +81,7 @@ test('the headline figures count filed and expected work, and say each part', as
 
 test('only what can run next turn takes a slot: a sign, a later try and work a proof may file do not', async () => {
   const { homePlan, holdNow } = await import('../web/model/home-plan.js');
-  const now = Date.UTC(2026, 11, 23, 22, 0), t = (id, x) => ({ id, stage: 'ready', intent: 'open', kind: 'work', job: 'build', lane: 'a', rank: 0, created: 0, blockers: [], ...x });
+  const now = Date.UTC(2026, 11, 23, 22, 0), t = (id, x) => ticketRow(id, undefined, 'ready', { kind: 'work', job: 'build', lane: 'a', rank: 0, created: 0, blockers: [], ...x });
   assert.deepEqual(holdNow(t('x', { explain: 'held: the stop sign on OF-1' }), now, 1), { sign: true });
   assert.equal(holdNow(t('x', { explain: 'waits out a fault, then tries again: no luck: the next try is at 00:30 UTC.' }), now, 1).from, 2.5);
   assert.deepEqual(holdNow(t('x', { explain: 'Watching until 2027-02-01 10:00 UTC' }), now, 1), { far: true });
@@ -102,7 +103,7 @@ test('the answers figure also gives the clock hours the factory then runs', asyn
 
 test('a wait for a turn is read from the engine fields, from the sentence on an older engine, and a long one is a problem with its cause', async () => {
   const { holdNow, turnWords } = await import('../web/model/home-plan.js'), { heldCell } = await import('../web/model/cells.js');
-  const now = Date.UTC(2026, 11, 23, 22, 0), t = x => ({ id: 'x', stage: 'ready', intent: 'open', ...x });
+  const now = Date.UTC(2026, 11, 23, 22, 0), t = x => ticketRow('x', undefined, 'ready', x);
   // Fixtures follow the WaitForTurn schema of the engine's OpenAPI (docs/openapi.json).
   const turn = (ms, over = {}) => ({ turn: true, service: 'github', kind: 'pr.new', since: now, until: now + ms, ms, problem: false, cause: null, ...over });
   const short = t({ wait: turn(0.25 * 36e5) }), long = t({ wait: turn(2 * 36e5, { problem: true, cause: 'queue' }) }), refused = t({ wait: turn(2 * 36e5, { problem: true, cause: 'refusal' }) });
@@ -122,7 +123,7 @@ test('a wait for a turn is read from the engine fields, from the sentence on an 
 
 test('Home counts a long wait for a turn as stopped work with its cause, and a short one as a short wait', async () => {
   const { homePlan } = await import('../web/model/home-plan.js');
-  const now = Date.UTC(2026, 11, 23, 22, 0), row = (id, wait) => ({ id, stage: 'ready', intent: 'open', job: 'build', lane: 'a', wait });
+  const now = Date.UTC(2026, 11, 23, 22, 0), row = (id, wait) => ticketRow(id, undefined, 'ready', { job: 'build', lane: 'a', wait });
   const run = w => homePlan([row('s', w)], { now, each: 0, total: 1, lanes: [{ id: 'a', slots: 1, off: false }] });
   const turn = (ms, over = {}) => ({ turn: true, service: 'github', kind: 'pr.new', since: now, until: now + ms, ms, problem: false, cause: null, ...over });
   const short = run(turn(0.25 * 36e5)), long = run(turn(2 * 36e5, { problem: true, cause: 'refusal' }));

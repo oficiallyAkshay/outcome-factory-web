@@ -61,9 +61,20 @@ test('allTickets reads pages of 500 until one is short', async () => {
   const env = makeEnv({ 'GET tickets?limit=500&offset=0': Array.from({ length: 500 }, (_, i) => ({ id: `T${i}` })), 'GET tickets?limit=500&offset=500': [{ id: 'last' }] });
   const all = await allTickets();
   assert.equal(all.length, 501);
-  assert.equal(env.calls.length, 2);
+  assert.deepEqual(env.calls.slice(0, 2).map(c => c.path), ['tickets?limit=500&offset=0', 'tickets?limit=500&offset=500'], 'the first page alone, then the next pages together');
   makeEnv({ 'GET tickets?limit=500&offset=0': [] });
   assert.deepEqual(await allTickets(), []);
+});
+
+test('allTickets marks a list the 20,000 cap cut, and no other', async () => {
+  const routes = {};
+  for (let off = 0; off < 20000; off += 500) routes[`GET tickets?limit=500&offset=${off}`] = Array.from({ length: 500 }, (_, i) => ({ id: `T${off + i}` }));
+  makeEnv(routes);
+  const cut = await allTickets();
+  assert.equal(cut.length, 20000);
+  assert.equal(cut.cut, true, 'a full last page at the cap is a cut list');
+  makeEnv({ 'GET tickets?limit=500&offset=0': [{ id: 'a' }] });
+  assert.equal((await allTickets()).cut, false);
 });
 
 test('the token goes in the header of a call and in the stream address, and is left out when there is none', async () => {

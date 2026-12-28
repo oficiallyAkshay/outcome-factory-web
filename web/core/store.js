@@ -18,6 +18,7 @@ export const makeState = () => ({
   lanesRaw: undefined, // the lanes route as the engine sent it
   next: [], // what the router starts next, in order
   runs: [], // recent runs
+  cut: false, // the ticket list stopped at its 20,000-row cap: the bar says so
   runsOld: null, // when the last good read of the runs was, while the latest read of them failed; null while they are current
   stats: null, // the stats route: slots, pause, machine, claim-to-done
   meters: null, // the meters route: the engine's machine, null before the first read or with an engine that has none
@@ -43,9 +44,9 @@ export const makeState = () => ({
   why: {}, // the sentence that says why a ticket is where it is, by id (null: none)
   whyKey: {}, // the stage and entry count a ticket's why was read at; it is read again when they change
   missing, // routes the engine answered 404 or 405 for (api.js owns the set; it empties when the engine's version changes)
-  deps: null, // proposed waits from local/deps.json (never committed)
   app: undefined, // the Mac app's own settings, sent through window.ofApp
   live: 'loading', // the connection: 'loading', 'live', 'polling' or 'offline' (never a message)
+  readDone: false, // a full read has finished: the graph may say it is empty only after it
   lastOk: null, // when the last full read worked (ms)
   error: null, // why the last full read failed
 
@@ -59,6 +60,7 @@ export const makeState = () => ({
   // ---- ui: the page you are on -----------------------------------------------------------------------------
   r: { view: 'home', id: null, tab: null, ticket: null }, // the route, copied from the hash by the router and nowhere else
   outcomesPage: false, // true only while the tour runs: it is the one place the Outcomes page still shows
+  needsFrom: null, // the top tab a question page was opened from, so the bar marks it
   origin: null, // the address a ticket was opened from, so Esc goes back there
   lastOut: undefined, // the last outcome you looked at (Settings goes back to its pane)
   tabRoutes: undefined, // { tab: address } each top tab remembers
@@ -86,11 +88,11 @@ export const makeState = () => ({
   gfilter: 'open', // which outcomes the graph shows
   hideDone: getJson(KEYS.hideDone, {}), // { workstream: true } each workstream's graph that hides its done outcomes, kept per workstream
   gnest: false, // outcomes drawn as frames holding their tickets
-  depsOn: kept(KEYS.deps) !== '0', // the proposed waits are shown
   nums: kept(KEYS.cellNums) !== '0', // the cards show their run-order numbers
   meterRemote: kept(KEYS.meterRemote) || '', // the other machine's name in the last read, '' with one machine
   lightRows: kept(KEYS.light) === '1' || globalThis.ofLight === true, // the app sets ofLight only while its guard holds a passed trial record; closed tickets are read as short rows; one opened or searched is read in full (ctl/load.js). Off by default
   meterOn: kept(KEYS.meters) !== '0', // the graph shows the machine meters (and reads them)
+  snote: null, // the work stream note being typed in the graph header: { id, fresh, text?, err? }
   cnote: null, // the outcome card (graph id) whose note is being typed on a work stream's graph
   garr: { scope: null, on: false, undo: [] }, // Move cards: the graph level the mode is on for, the layout before each change on that level (Cmd+Z, ctl/layout.js rememberLayout), newest last: [{ prev | snap, at, scope }]
   layouts: {}, // stream -> its graph's layout as the engine keeps it (ctl/layout.js), or null: the engine has none, so this browser keeps it

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { meters, metersReading, machineNames, history, HISTORY_MS } from '../web/model/meters.js';
 import { metersHtml } from '../web/views/meters.js';
 import { missingHtml } from '../web/views/status.js';
-import { readMeters } from '../web/ctl/load.js';
+import { readMeters } from '../web/ctl/meters-read.js';
 import { S } from '../web/core/store.js';
 import { graphHtml } from '../web/views/graph-chrome.js';
 import { dispatcher } from '../web/core/dispatch.js';

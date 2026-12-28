@@ -13,7 +13,7 @@ import { startNpm, npmNote, npmPrimary } from '../web/ctl/npm.js';
 import { sendByKey } from '../web/ctl/answer.js';
 import { makeEnv, engineRoutes, T, Qe } from './fe-env.mjs';
 
-const STEPS = [['Check the package', 'd'], ['Ask npm for the right', 'r'], ['Wait for your approval', 'n'], ['Confirm', 'n']];
+const STEPS = [['Check the package', 'd'], ['Ask npm for the right to publish', 'r'], ['Wait for your approval', 'n'], ['Confirm', 'n']];
 const steps = (...states) => STEPS.map(([label], i) => ({ label, state: { d: 'done', r: 'running', n: 'todo', x: 'failed' }[states[i]] }));
 const npm = (extra = {}) => ({ package: 'sample-pkg', repo: 'sample-org/sample-pkg', workflow: 'release.yml', where: 'the Mac in the hall', state: 'idle', steps: steps('n', 'n', 'n', 'n'), ...extra });
 const body = n => ({ text: 'Set up npm for sample-pkg. Run this line: npm trust github sample-pkg --repo sample-org/sample-pkg', choices: [], npm: n });
@@ -28,21 +28,22 @@ const SIX = {
   approve: { n: npm({ state: 'running', url: 'https://npm.example/approve/1', steps: steps('d', 'd', 'r', 'n') }), title: 'Approve the right to publish on npm', steps: ['done', 'done', 'running', 'not started'], primary: 'Open the browser page' },
   done: { n: npm({ state: 'done', steps: steps('d', 'd', 'd', 'd') }), title: 'npm is set up', steps: ['done', 'done', 'done', 'done'], primary: null },
   failed: { n: npm({ state: 'failed', error: 'npm refused the request.\nmore', steps: steps('d', 'x', 'n', 'n') }), title: 'The npm setup stopped', steps: ['done', 'failed', 'not started', 'not started'], primary: 'Try again' },
-  cannot: { n: npm({ canRun: false, why: 'npm is not signed in on this Mac.' }), title: 'This Mac cannot set up npm', steps: ['not started', 'not started', 'not started', 'not started'], primary: null },
+  cannot: { n: npm({ canRun: false, why: 'npm is not signed in on this Mac.' }), title: 'This Mac cannot set up npm', steps: [], primary: null },
 };
 
 test('each of the six states shows its title, its steps in words and its buttons', () => {
   on();
   for (const [name, s] of Object.entries(SIX)) {
-    const h = draw(s.n), card = npmCardOf(ask(s.n).q, { on: true });
+    const h0 = draw(s.n), h = h0.replace(/<span class="qname">([^<]*)<\/span>/g, '$1'), card = npmCardOf(ask(s.n).q, { on: true });
     assert.equal(card.id, name);
     assert.ok(h.includes(`<h1 class="">${s.title}</h1>`), `${name}: title`);
     const rows = [...h.matchAll(/<li class="qstep"[^>]*data-step="([a-z ]+)"/g)].map(m => m[1]);
     assert.deepEqual(rows, s.steps, `${name}: each step says its state in words`);
-    assert.match(h, /The setup runs on the Mac in the hall\./, `${name}: where it runs`);
-    assert.match(h, /sample-org\/sample-pkg may publish sample-pkg|gets the right to publish sample-pkg/, `${name}: which repository publishes`);
+    if (name === 'ready') assert.match(h, /It runs on the Mac that hosts Outcome Factory: the Mac in the hall\./, 'ready: where it runs'); else assert.doesNotMatch(h, /Mac in the hall/, `${name}: where it runs is said once, on the first card`);
+    if (name === 'done') assert.match(h, /sample-org\/sample-pkg may now publish sample-pkg/, 'done: which repository publishes');
     if (s.primary) assert.match(h, new RegExp(`class="qadd"[^>]*>${s.primary}`), `${name}: primary`); else assert.doesNotMatch(h, /class="qadd" [^>]*data-act/, `${name}: no primary`);
     assert.doesNotMatch(h, /Send answer/, `${name}: the card replaces Send answer`);
+    if (['ready', 'done'].includes(name)) assert.match(h0, /<span class="qname">sample-pkg[.,;:]?<\/span>/, `${name}: a name stays whole, never broken at its hyphen`);
   }
   assert.equal([...new Set(Object.keys(SIX))].length, 6);
 });
@@ -51,24 +52,44 @@ test('the commands sit in the question fold, and the card draws only existing pa
   on();
   const h = draw(SIX.ready.n);
   assert.match(h, /<details class="qd"><summary>Show the commands<\/summary><div class="qcmds">[^]*data-act="gcopy">Copy/);
-  assert.match(h, /class="st-card"[^]*class="st-row"[^]*data-act="npmlater"[^]*>Not now/, 'the Not now row is a settings card row');
   assert.doesNotMatch(draw(SIX.done.n), /Not now/, 'a finished setup has nothing to put off');
 });
 
 test('a machine that cannot run the setup gives a card with the reason and the commands, and no Set up npm button', () => {
   on();
-  const h = draw(SIX.cannot.n);
+  const h = draw(SIX.cannot.n).replace(/<span class="qtok">([^<]*)<\/span>/g, '$1');
   assert.match(h, /npm is not signed in on this Mac\./);
   assert.match(h, /class="qcmds"[^]*npm trust github sample-pkg[^]*>Copy</);
   assert.doesNotMatch(h, /Set up npm</);
   assert.doesNotMatch(h, /data-act="npmsetup"/);
 });
 
-test('on a phone the card says to open the question on the Mac and has no setup button', () => {
+test('on a phone the card says to open the question on the Mac, has no main button and keeps Not now', () => {
   on();
-  const card = npmCardOf(ask(SIX.ready.n).q, { on: true, phone: true });
-  assert.equal(card.primary, null);
-  assert.match(card.text, /Open this question on the Mac/);
+  for (const k of ['ready', 'failed']) {
+    const c = npmCardOf(ask(SIX[k].n).q, { on: true, phone: true });
+    assert.equal(c.primary, null, `${k}: no main button`);
+    assert.match(c.text, /Open this question on the Mac to (set up npm|try again)\./, k);
+    assert.equal(c.later, true, `${k}: Not now stays`);
+  }
+  for (const k of ['running', 'approve', 'done', 'cannot']) assert.doesNotMatch(npmCardOf(ask(SIX[k].n).q, { on: true, phone: true }).text, /Open this question/, k);
+  assert.ok(npmCardOf(ask(SIX.approve.n).q, { on: true, phone: true }).primary, 'the approval page opens on a phone, so its button stays');
+});
+
+test('Not now is a footer button on ready and failed, and the failed step carries its own reason', () => {
+  on();
+  for (const k of ['ready', 'failed']) assert.match(draw(SIX[k].n), /class="qsec" data-act="npmlater" data-id="P-1">Not now</, k);
+  for (const k of ['running', 'approve', 'done', 'cannot']) assert.doesNotMatch(draw(SIX[k].n), /npmlater/, k);
+  assert.match(draw(SIX.failed.n), /data-step="failed"[^]*<p class="qwhy">npm refused the request\.<\/p>/, 'the reason sits under the step that failed');
+  assert.match(draw(SIX.approve.n), /<p class="qwhy">Waits for your approval in the browser\.<\/p>/);
+  assert.doesNotMatch(draw(SIX.cannot.n), /qstep/, 'a machine that cannot run it shows no steps');
+});
+
+test('the commands fold shut on ready and failed, and stay open where the setup cannot run', () => {
+  on();
+  for (const k of ['ready', 'failed']) assert.match(draw(SIX[k].n), /<details class="qd">/, k);
+  assert.doesNotMatch(draw(SIX.cannot.n), /<details/);
+  for (const k of ['running', 'approve', 'done']) assert.doesNotMatch(draw(SIX[k].n), /Show the commands/, k);
 });
 
 test('Add note is in every state, also on a phone and while the setup runs', () => {

@@ -713,8 +713,20 @@
 button.sn:hover { color:var(--text) } button.sn:focus-visible { outline:2px solid var(--text); outline-offset:-2px }
 .sn.edit { padding:0; border:1px solid var(--acc); border-radius:var(--r-sm) } .sn-in { display:block; box-sizing:border-box; width:100%; min-height:48px; padding:var(--s1) var(--s2); resize:none; border:0; outline:0; background:transparent; color:var(--muted); font:inherit; font-size:var(--t3); line-height:1.4 }
 .sn-err { margin:0; padding:var(--s1) var(--s2); border-top:1px solid var(--line2); color:var(--text); font-size:var(--t4); line-height:1.4; overflow-wrap:anywhere }
-/* The npm setup card (model/npm-card.js): its steps are a row list marked with the ticket cell; the rest are the question's own parts. */
-.qnpm { display:grid; gap:var(--s3); margin-top:var(--s3) } .qnpm .qd, .qnpm .qcmds, .qnpm .st-card { margin:0 }
-.qsteps { margin:0; padding:0; list-style:none; display:grid; gap:var(--s2) }
-.qstep { display:grid; grid-template-columns:18px minmax(0,1fr) auto; gap:var(--s2); align-items:center; font-size:var(--t4) } .qstep span:last-child { color:var(--muted) }
-.qwhere { color:var(--dim) } .qft .qghost { visibility:hidden; min-width:var(--h-btn) }
+/* The npm setup card (model/npm-card.js): the steps are a row list marked with the ticket cell; the rest are the question's own parts. */
+.dq.qcardw { max-width:640px } .dq.qcardw .qtext { max-width:none }
+.qnpm { display:grid; gap:var(--s3); margin-top:var(--s3) } .qnpm .qd, .qnpm .qcmds { margin:0 }
+.qnpm .qd > summary { display:list-item; min-height:var(--h-btn); line-height:var(--h-btn) }
+.qsteps { margin:0; padding:0; list-style:none; display:grid } .qstep { display:grid; grid-template-columns:18px minmax(0,1fr) auto; column-gap:var(--s2); align-items:center; padding:var(--s2) 0; border-top:1px solid var(--line2); font-size:var(--t3) } .qstep:first-child { border-top:0 }
+.qstep span:last-child { color:var(--muted) } .qstep[data-step="done"] span:last-child, .qstep[data-step="running"] span:last-child, .qstep[data-step="failed"] span:last-child { color:var(--text) } .qstep[data-step="running"] > span:nth-child(2) { font-weight:var(--w-med) }
+.qstep .qwhy { grid-column:2 / -1; margin:var(--s0) 0 0; font-size:var(--t4); color:var(--muted) } .qstep[data-step="failed"] .qwhy { color:var(--bad, #e5604d) }
+.dq .qwhere { color:var(--dim) } .qname { display:inline-block; max-width:100%; overflow-wrap:anywhere; vertical-align:bottom; font-variant-numeric:normal } /* tabular figures draw a hyphen wide: names and commands use the plain ones */
+.qnpm .qcode { white-space:pre-wrap; overflow-wrap:normal; font-family:ui-monospace, Monaco, "SF Mono", Consolas, monospace; font-size:var(--t3); font-variant-numeric:normal; font-variant-ligatures:none; font-feature-settings:normal } .qtok { white-space:nowrap }
+/* The footer follows the card, so the main button stays beside its content. */
+.qans.qansc { position:static } .body:has(.qansc) { display:block } .body:has(.qansc) .qscroll { overflow:visible; flex:0 0 auto; min-height:0 }
+.body .qans.qansc { margin:var(--s3) 0 0; box-sizing:border-box; max-width:640px; padding:0 } .qnode .qans.qansc { max-width:none; margin:0; padding:var(--s3) 0 }
+.qft .qadd[data-act="npmwait"] { opacity:1; background:var(--lift-70); color:var(--text); cursor:default; animation:qpulse 1.6s ease-in-out infinite } .qft .qadd[data-act="npmwait"]::after { content:none } @keyframes qpulse { 50% { opacity:.6 } }
+@media (prefers-reduced-motion:reduce) { .qft .qadd[data-act="npmwait"] { animation:none } }
+@media (hover:none) { .qftc button, .qnpm .qcmd button, .qnpm .qd > summary { min-height:44px } .qnpm .qd > summary { line-height:44px } }
+.qft .qghost { visibility:hidden; min-width:var(--h-btn) }
+.qft .qsec.qlast { margin-left:auto }

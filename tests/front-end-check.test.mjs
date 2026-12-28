@@ -153,10 +153,10 @@ test('the shards hold every cell once and join into the model of one recording',
 // A shard records a screen with other screens before it than a single recording does, so nothing an earlier screen leaves may show.
 test('a screen reads the same whatever was recorded before it', { skip: !findChrome() && 'no Chrome here', timeout: 240000 }, async () => {
   const root = mkdtempSync(join(tmpdir(), 'fec-root-')) + '/';
-  // The page shows one more button for each thing an earlier load of it left behind, and leaves all of them.
+  // The page shows one more button for each thing left behind: storage by any earlier load, a cookie by an earlier screen.
   writeFileSync(join(root, 'index.html'), `<!doctype html><body><div id="main"></div><script>
-    const left = { local: localStorage.getItem('k'), session: sessionStorage.getItem('k'), cookie: document.cookie };
-    localStorage.setItem('k', '1'); sessionStorage.setItem('k', '1'); document.cookie = 'k=1';
+    const left = { local: localStorage.getItem('k'), session: sessionStorage.getItem('k'), cookie: document.cookie && document.cookie !== 'k=' + location.hash.slice(2) };
+    localStorage.setItem('k', '1'); sessionStorage.setItem('k', '1'); if (!document.cookie) document.cookie = 'k=' + location.hash.slice(2); // the first screen's cookie stays
     document.getElementById('main').innerHTML = '<button data-act="go">Go</button>' + Object.keys(left).filter(n => left[n]).map(n => '<button>' + n + '</button>').join('');
   </script>`);
   try {
@@ -164,7 +164,7 @@ test('a screen reads the same whatever was recorded before it', { skip: !findChr
     const after = await record({ ...opts, screens: { first: '#/a', second: '#/b' } });
     const alone = await record({ ...opts, screens: { first: '#/a', second: '#/b' }, shard: [2, 2] });
     assert.deepEqual(after.sizes.desktop.second, alone.sizes.desktop.second);
-    assert.deepEqual(after.sizes.desktop.second, after.sizes.desktop.first);
+    for (const cell of Object.values(after.sizes.desktop)) assert.deepEqual(cell.controls.map(c => c.k), ['button|go|Go#0']);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 

@@ -334,7 +334,7 @@ export function drawGraph(root, data, { scope = 'all', sel = null, onPick, onOpe
       const at = hot.length ? hot : [...pos].filter(([id]) => STATE[byId.get(id)?.stage] === 'waiting');
       focus = focusOf(at.map(([id, p]) => ({ x: p.x, y: p.y, ...size.get(id) })));
     }
-    st.view = firstView(bb, W, H, st.fit, focus, String(scope).startsWith('plan:') ? undefined : seenTop(box), [...pos].map(([id, p]) => ({ x: p.x, y: p.y, h: size.get(id).h }))).view; st.fit = false; st.touched = false; st.edge = edge; // first view keeps card text at its real size; Fit shows it all
+    st.view = firstView(bb, W, H, st.fit, focus, String(scope).startsWith('plan:') ? undefined : seenTop(box), [...pos].map(([id, p]) => ({ x: p.x, y: p.y, w: byId.get(id)?.kind === 'outcome' ? size.get(id).w : 0, h: size.get(id).h }))).view; st.fit = false; st.touched = false; st.edge = edge; // first view keeps card text at its real size; Fit shows it all
   }
   const mm = document.createElement('div');
   mm.className = 'gmini';

@@ -65,7 +65,7 @@ export function learningHtml(lessons, { sel, now, tab = 'proposed', scope = 'all
     </aside>` : '';
 
   return `<div class="lrn">
-    <header class="vhead"><h1>Learnings <span>${all.length}</span>${all.some(l => l.sample) ? '<em class="tag">Sample</em>' : ''}</h1><div class="lacts lchips">${tabs}</div></header>
+    <header class="vhead"><h1>Lessons <span>${all.length}</span>${all.some(l => l.sample) ? '<em class="tag">Sample</em>' : ''}</h1><div class="lacts lchips">${tabs}</div></header>
     <nav class="ltree" aria-label="Lesson files">${tree}</nav>
     <div class="lmain">${hist}${groups.map(([g, ls]) => `<section class="lgrp"><h2>${esc(g)} <span>${ls.length}</span></h2>${ls.map(row).join('')}</section>`).join('') || `<div class="zero">${empty}</div>`}</div>
     ${detail}</div>`;

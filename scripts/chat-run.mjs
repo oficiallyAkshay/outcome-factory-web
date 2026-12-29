@@ -1,6 +1,7 @@
-// Runs the chat case tests and writes the one result file: node scripts/chat-run.mjs <out folder> [engine folder]
+// Runs the chat case tests and writes the one result file: node scripts/chat-run.mjs <out folder> [engine folder] [--browsers]
 // Each case is read by the key in square brackets of its test name. The in-process run is the place "dom"; a place no run reached
-// (a browser or the Mac app) stays skipped, never passed. A case that fails, and then passes on the second run, is a fail.
+// (a browser or the Mac app) stays skipped, never passed. With --browsers the cases also run in Chrome and WebKit against the engine folder
+// (scripts/chat-browser.mjs); only the Mac app place stays skipped. A case that fails, and then passes on the second run, is a fail.
 import { spawnSync } from 'node:child_process';
 import { readdirSync, writeFileSync, mkdirSync } from 'node:fs';
 import { buildCases } from '../tests/chat-cases-list.mjs';
@@ -26,21 +27,22 @@ export function outcomesOf(runs, place = 'dom') {
 
 const head = dir => { const r = spawnSync('git', ['-C', dir, 'rev-parse', 'HEAD'], { encoding: 'utf8' }); return r.status === 0 ? r.stdout.trim() : 'unknown'; };
 
-export function run(out, engineDir) {
+export async function run(out, engineDir, { browsers = false } = {}) {
   const root = fileURLToPath(new URL('..', import.meta.url));
   const files = readdirSync(`${root}tests`).filter(f => /^chat-cases-.*\.test\.mjs$/.test(f)).map(f => `tests/${f}`);
   const once = () => readTap(spawnSync('node', ['--test', '--test-reporter=tap', ...files], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 26 }).stdout);
   const runs = [once()];
   if (runs[0].some(x => x.attempt === 'fail')) runs.push(once().filter(x => runs[0].some(y => y.key === x.key && y.attempt === 'fail')));
+  const real = browsers && engineDir ? await (await import('./chat-browser.mjs')).runBrowsers(engineDir, { log: m => console.log(m) }) : [];
   const cases = buildCases().map(c => ({ ...c, places: ['dom', ...c.places] }));
-  const result = buildResult({ cases, outcomes: outcomesOf(runs), commits: { app: head(root), engine: engineDir ? head(engineDir) : 'unknown' } });
+  const result = buildResult({ cases, outcomes: [...outcomesOf(runs), ...real], commits: { app: head(root), engine: engineDir ? head(engineDir) : 'unknown' } });
   mkdirSync(out, { recursive: true });
   writeFileSync(`${out}/chat-results.json`, JSON.stringify(result, null, 1));
   return result;
 }
 
 if (isMain(import.meta.url)) {
-  const r = run(process.argv[2] ?? 'chat-out', process.argv[3]);
+  const r = await run(process.argv[2] ?? 'chat-out', process.argv[3], { browsers: process.argv.includes('--browsers') });
   console.log(`chat cases: ${r.pass} pass, ${r.fail} fail, ${r.skipped} skipped`);
   process.exitCode = r.rows.some(x => x.place === 'dom' && x.result !== 'pass') ? 1 : 0;
 }

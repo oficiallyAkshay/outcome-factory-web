@@ -1,4 +1,0 @@
-[
-  { "fingerprint": "app_fault:shown:pausedHtml", "events": 1, "installs": 1 },
-  { "fingerprint": "app_fault:slow:mac/main.swift#main", "events": 3, "installs": 2 }
-]

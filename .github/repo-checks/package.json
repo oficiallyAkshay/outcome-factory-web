@@ -1,6 +1,0 @@
-{
-  "name": "repo-checks-tools",
-  "private": true,
-  "description": "The checks of .github/workflows/repo-checks.yml that npm installs, each at one exact version. Dependabot raises them.",
-  "devDependencies": { "knip": "6.58.0", "jscpd": "5.4.4" }
-}

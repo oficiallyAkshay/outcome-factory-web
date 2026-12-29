@@ -377,7 +377,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     connect()
     Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in self?.monitor.read() }
     Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in self?.engine.rotateLog() }
-    Timer.scheduledTimer(withTimeInterval: 600, repeats: true) { [weak self] _ in self?.recycleIfIdle() }
+    Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in self?.recycleIfIdle() }
     monitor.read()
     monitor.watch()
     if Onboarding.dryRun && ProcessInfo.processInfo.arguments.contains("--replay") { settings.onReplay?() } // debug: Settings › Replay the introduction
@@ -486,13 +486,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     pageUp = false
     web.load(URLRequest(url: AppPage.home))
   }
-  /// A page open for hours holds memory only a new page frees. Every ten minutes, a page older than an hour that the person is not using
-  /// (the window is not the key window, nothing is recording, uploading or sending) keeps its drafts and loads again on the same route.
-  static let recycleAfter: TimeInterval = 3600
+  /// A page open for hours holds memory only a new page frees. Every minute the app asks PageMemory.due: a page older than an hour that the
+  /// person is not using, or a page whose web process holds 150 MB or more once the person has left it alone for five minutes, keeps its
+  /// drafts and loads again on the same route. Nothing is reloaded while a recording, upload or send is under way (the page says no to keep).
+  func webFootprint() -> UInt64? {
+    guard let pid = (web.value(forKey: "_webProcessIdentifier") as? NSNumber)?.int32Value, pid > 0 else { return nil }
+    var info = rusage_info_v4()
+    let ok = withUnsafeMutablePointer(to: &info) { $0.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(pid, RUSAGE_INFO_V4, $0) } }
+    return ok == 0 ? info.ri_phys_footprint : nil
+  }
   func recycleIfIdle() {
-    guard pageUp, !window.isKeyWindow, Date().timeIntervalSince(pageLoadedAt) >= Self.recycleAfter else { return }
+    guard pageUp else { return }
+    let idle = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: CGEventType(rawValue: ~0)!)
+    guard PageMemory.due(age: Date().timeIntervalSince(pageLoadedAt), footprint: webFootprint(), keyWindow: window.isKeyWindow, idle: idle) else { return }
     web.evaluateJavaScript("window.of?.keep()") { [weak self] ok, _ in
-      guard let self, ok as? Bool == true, self.pageUp, !self.window.isKeyWindow else { return }
+      guard let self, ok as? Bool == true, self.pageUp else { return }
       self.reloadPage()
     }
   }

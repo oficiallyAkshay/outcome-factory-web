@@ -34,3 +34,12 @@ test('the app recycles an unused page on a timer, after keeping its place', () =
   assert.match(read('web/ctl/native.js'), /keep: /);
   assert.match(src, /ok as\? Bool == true/);
 });
+
+test('a page that grows past its ceiling is reloaded once the person leaves it, by the same keep call', () => {
+  assert.match(read('mac/core.swift'), /enum PageMemory/);
+  assert.match(read('mac/core.swift'), /ceiling: UInt64 = 150 << 20/);
+  const src = read('mac/main.swift');
+  assert.match(src, /PageMemory\.due\(/);
+  assert.match(src, /_webProcessIdentifier/);
+  assert.match(src, /proc_pid_rusage/);
+});

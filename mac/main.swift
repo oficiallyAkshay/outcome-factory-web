@@ -491,9 +491,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
   static let recycleAfter: TimeInterval = 3600
   func recycleIfIdle() {
     guard pageUp, !window.isKeyWindow, Date().timeIntervalSince(pageLoadedAt) >= Self.recycleAfter else { return }
-    web.evaluateJavaScript("window.of?.busy?.() === false") { [weak self] ok, _ in
+    web.evaluateJavaScript("window.of?.keep()") { [weak self] ok, _ in
       guard let self, ok as? Bool == true, self.pageUp, !self.window.isKeyWindow else { return }
-      self.web.evaluateJavaScript("window.of?.keep()") { [weak self] _, _ in self?.reloadPage() }
+      self.reloadPage()
     }
   }
   func windowDidResignKey(_ n: Notification) { if pageWaiting { reloadPage() } }

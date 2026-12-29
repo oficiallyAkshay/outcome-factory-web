@@ -32,4 +32,5 @@ test('the app recycles an unused page on a timer, after keeping its place', () =
   assert.match(src, /func recycleIfIdle\(/);
   assert.match(src, /window\.of\?\.keep\(\)/);
   assert.match(read('web/ctl/native.js'), /keep: /);
+  assert.match(src, /ok as\? Bool == true/);
 });

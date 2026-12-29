@@ -115,7 +115,8 @@ for (const kind of ['question', 'proof']) {
     const bad = await via(page, kind, 'no-such-object', c => c.send({ text: 'hi' }).then(() => 'sent', e => 'error:' + e.message));
     ok(String(bad).startsWith('error:'), 'a missing object did not fail');
   };
-  CHECKS[`object.${kind}.act`] = async page => { const r = await via(page, kind, id, c => c.act({ id: 'check' }).then(() => 'ok', e => 'error:' + e.message)); ok(r === 'ok', `the action ${r}`); };
+  // A proof offers the action `check`; a question offers none (it is answered on its own card), so its chat must refuse any action.
+  CHECKS[`object.${kind}.act`] = async page => { const r = await via(page, kind, id, c => c.act({ id: 'check' }).then(() => 'ok', e => 'error:' + e.message)); ok(kind === 'proof' ? r === 'ok' : r.startsWith('error:'), `the action ${r}`); };
   CHECKS[`object.${kind}.press`] = async page => { const r = await via(page, kind, id, c => c.press({ event: 'start', kind: 'x', id: 'y' }).then(x => x.ok ? 'ok' : 'status ' + x.status)); ok(r === 'ok', `the press answered ${r}`); };
 }
 const drawn = (name, kind, id) => async page => { await mount(page, kind, id); await until(async () => (await state(page)) === name, `the ${name} state`); };

@@ -82,6 +82,8 @@ export function mountPanel(el, kind, id, { now = Date.now } = {}) {
     }
   };
   el.oninput = ev => { if (ev.target?.hasAttribute?.('data-cp-text')) chat.draft = ev.target.value; };
+  // Enter sends; Shift+Enter breaks the line.
+  el.onkeydown = ev => { if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing && ev.target?.hasAttribute?.('data-cp-text')) { ev.preventDefault?.(); el.onsubmit({ preventDefault() {} }); } };
   el.onsubmit = ev => {
     ev.preventDefault?.();
     const text = (el.querySelector('[data-cp-text]')?.value ?? '').trim();
@@ -95,7 +97,7 @@ export function mountPanel(el, kind, id, { now = Date.now } = {}) {
     redraw();
     ended(stateOf({ ...chat }) !== 'closed' ? !!el.querySelector('[data-cp-text]') : true);
   })();
-  const off = () => { live = false; el.onclick = null; el.onsubmit = null; el.oninput = null; };
+  const off = () => { live = false; el.onclick = null; el.onsubmit = null; el.oninput = null; el.onkeydown = null; };
   off.redraw = redraw; // the owner of a panel draws it again when what its contract puts above the box changes
   return off;
 }

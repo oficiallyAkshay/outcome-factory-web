@@ -213,3 +213,6 @@ body:has(#pchat) .oc-tk-tip .lc-chatb, body:has(#qchat) .qnode .lc-chatb, body:h
 .oc-chatp[data-mode="sheet"] .pc-quick { flex-wrap:wrap }
 .cp-wrap .cp-box button[type="submit"], .cp-wrap .cp-box button[type="submit"]:focus, .cp-wrap .cp-box button[type="submit"]:focus-visible { outline:0 !important; box-shadow:none !important }
 .cp-wrap .cp-box button[type="submit"] { border:0 }
+/* The design's locked footer: Add note stays an outlined button, Send answer a filled dim amber one; both read as off by their softness, not by a dashed edge. */
+.qnode .qft:has(> .qlock) button.qsec:disabled, .pane .qft:has(> .qlock) button.qsec:disabled { border-style:solid; border-color:var(--line3); color:var(--muted); opacity:.7; background:transparent }
+.qnode .qft:has(> .qlock) button.qadd:disabled, .pane .qft:has(> .qlock) button.qadd:disabled { border-style:solid; border-color:transparent; background:color-mix(in srgb, var(--acc) 38%, var(--surf2)); color:color-mix(in srgb, var(--acc) 55%, var(--text)); opacity:1 }

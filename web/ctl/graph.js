@@ -284,7 +284,7 @@ register('gmeters', () => { S.meterOn = !S.meterOn; keep(KEYS.meters, S.meterOn 
 register('graph:pick', n => pickNode(n), 'call'); register('graph:open', n => openNode(n), 'call'); register('graph:link', l => linkNodes(l), 'call'); register('graph:unlink', l => unlinkNodes(l), 'call'); register('graph:order', m => orderNodes(m), 'call');
 register('gundo', ({ e }) => { e?.preventDefault?.(); return undoEdit(); });
 register('plan:pick', n => planPick(n), 'call'); register('plan:open', n => planOpen(n), 'call'); register('graph:arrange', (id, xy, z, into) => arrangeMove(id, xy, z, into), 'call'); register('graph:group', (sc, m, z) => arrangeGroup(sc, m, z), 'call');
-// Move cards: the mode, Reset layout, and each move kept in the saved layout as it is made (no Save step): in the engine for a work
+// Edit layout: the mode, Reset layout, and each move kept in the saved layout as it is made (no Save step): in the engine for a work
 // stream's graph (ctl/layout.js), else in this browser. The layout before each change goes on the graph level's undo list
 // (rememberLayout), so each Cmd+Z takes one more back. The graph draws the cards where the layout says. Each undo entry names its
 // level, since a group move, a frame and a note are kept outside the mode too.
@@ -361,7 +361,7 @@ export function newFrame() {
   drawNow();
   focusAfterPaint(() => globalThis.document?.querySelector(`.gfr[data-frame="${r.frame.id}"] .gfr-t`));
 }
-// A frame dragged (dx, dy: its cards move with it) or sized by its edges (rect), in the Move cards mode. A refused edit goes back.
+// A frame dragged (dx, dy: its cards move with it) or sized by its edges (rect), in the Edit layout mode. A refused edit goes back.
 export function editFrame({ id, dx = 0, dy = 0, rect = null, pick = false, snap = false }) {
   const scope = gscope(), { ws, saved, frames } = savedLayout(scope);
   if (!ws) return;
@@ -447,14 +447,14 @@ const framedOnly = scope => prev => { const { frames } = savedLayout(scope); ret
 register('garr', ({ arg, data }) => {
   const scope = data.scope;
   if (!scope) return false;
-  if (arg === 'on') { S.gsign = false; S.garr = { scope, on: true, undo: S.garr.undo }; } // Move cards ends the Stop sign mode
+  if (arg === 'on') { S.gsign = false; S.garr = { scope, on: true, undo: S.garr.undo }; } // Edit layout ends the Stop sign mode
   else if (arg === 'off') return endArrange();
   else if (arg === 'grid' || arg === 'snake') return layoutPreset(arg, scope);
   else if (arg === 'reset') { if (S.garr.scope !== scope || !hasLayout(scope)) return; forgetPlaces(scope); return keepLayout(scope, framedOnly(scope), invalidate); }
   else return false;
   invalidate();
 });
-// The Move cards button (pressed) and Esc end the mode. Each move is already kept, so nothing is written; Cmd+Z still takes them back.
+// The Edit layout button (pressed) and Esc end the mode. Each move is already kept, so nothing is written; Cmd+Z still takes them back.
 export function endArrange() {
   if (!S.garr.on) return false;
   S.garr = { scope: null, on: false, undo: S.garr.undo }; S.gframe = null;

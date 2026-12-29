@@ -254,7 +254,7 @@ export function laneFlow(ids, allLinks, byId, size) {
 }
 
 
-// ---- Move cards and Link (the graph card study) ---------------------------------------------------------------------
+// ---- Edit layout and Link (the graph card study) ---------------------------------------------------------------------
 // Arrange: drag cards where they make sense to you, snapped to 8px, also above the top row or left of the first column.
 export const snap8 = v => Math.round(v / 8) * 8 || 0;
 // Only a ticket or an outcome card takes a link, and not onto itself.

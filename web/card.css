@@ -183,7 +183,7 @@ body.no-nums .oc-tk.n { font-size:0 } body.no-nums .oc-tk.n .oc-tip { font-size:
 .oc:not(.run):not(.ci):not(.review):hover .oc-rows:not(.kids), .oc:not(.run):not(.ci):not(.review):focus-within .oc-rows:not(.kids) { display:grid; position:absolute; left:0; right:0; top:100%; z-index:var(--z-over); background:var(--surf); border:1px solid var(--line2); border-top:0; box-shadow:0 12px 28px var(--shade-450) }
 /* A holding card whose own tickets are not all done (.due) always shows them: with every child ticked, nothing else says why it is open. */
 .oc.holds:not(.run):not(.ci):not(.review) .oc-rows.oc-lines.due:not(.kids) { display:grid; position:static; box-shadow:none; border-width:1px 0 0 }
-/* Move cards: a card keeps its closed size while it is picked up, dragged and dropped, so its lines never open over the cards below. */
+/* Edit layout: a card keeps its closed size while it is picked up, dragged and dropped, so its lines never open over the cards below. */
 .arranging .oc:not(.run):not(.ci):not(.review) .oc-rows:not(.kids):not(.due), .arranging .oc.done .oc-rows { display:none !important }
 .oc:not(.run):not(.ci):not(.review):hover .oc-hd, .oc:not(.run):not(.ci):not(.review):focus-within .oc-hd { border-bottom-left-radius:0; border-bottom-right-radius:0 }
 .oc-kid .kq.mg { color:var(--dim); border:1px solid var(--line2); border-radius:999px; width:20px; height:18px; padding:0; display:inline-grid; place-items:center } /* the GitHub mark alone, no word; its title and aria-label name it */

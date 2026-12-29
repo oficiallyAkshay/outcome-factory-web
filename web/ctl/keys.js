@@ -119,8 +119,8 @@ function escape(e, typing) {
   if (S.r.view === 'graph' && S.cnote) { S.cnote = null; return invalidate(); } // Esc drops the note being typed; the kept one stays
   if (S.r.view === 'graph' && !!viewModel().overlay) { S.gshut = S.r.ticket; return invalidate(); } // Esc closes the question box, which has no close button
   if (S.r.view === 'graph' && S.gfind != null) { S.gfind = null; return invalidate(); } // Esc closes Find, even from its box
-  if (S.r.view === 'graph' && clearSelection()) return; // Esc clears the selected cards first, then ends the Move cards mode
-  if (endArrange()) return; // Esc ends the Move cards mode; its moves stay saved
+  if (S.r.view === 'graph' && clearSelection()) return; // Esc clears the selected cards first, then ends the Edit layout mode
+  if (endArrange()) return; // Esc ends the Edit layout mode; its moves stay saved
   if (e.target.id === 'rail-q' && S.railQ) { S.railQ = ''; return invalidate(); }
   if (typing) return e.target.blur();
   if (S.r.view === 'new' || S.r.view === 'setup') return historyLength() > 1 ? back() : go({ view: 'outcomes', ticket: null });

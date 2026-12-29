@@ -133,8 +133,8 @@ export function drawBar() {
 }
 
 let railDone = 0; // the rail-follow request this draw already scrolled for
-// Move cards on the graph of `scope`: { on, has } from the state and the saved layout, and that layout's stored spots and frames.
-// Several selected cards dropped together (graph/input.js): kept at once, in or out of the Move cards mode.
+// Edit layout on the graph of `scope`: { on, has } from the state and the saved layout, and that layout's stored spots and frames.
+// Several selected cards dropped together (graph/input.js): kept at once, in or out of the Edit layout mode.
 const groupTo = scope => (moves, sizes) => call('graph:group', scope, moves, sizes);
 // Notes go under the outcome cards of a work stream's graph only (its layout is kept in the engine): `noted`, and `note` the card typed in.
 // framing: a work stream's graph, where frames are made.

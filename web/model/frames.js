@@ -76,7 +76,7 @@ export function resizeFrame(fid, rect, { frames, boxes }) {
   return err ? { err } : { frame: f };
 }
 
-// A card dropped at [x, y] in the Move cards mode. Its middle inside a frame puts it in that frame, which grows to fit it; its
+// A card dropped at [x, y] in the Edit layout mode. Its middle inside a frame puts it in that frame, which grows to fit it; its
 // middle outside every frame takes it out of its frame. A card is in one frame at most, so joining a frame leaves the old one.
 // Answers the frames that change, in two lists: `before` lose a card (written before the card), `after` gain or grow (after it).
 // into: the frame the card was dragged into (its middle was in it before the card was set clear of the cards there), else none.

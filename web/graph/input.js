@@ -1,5 +1,5 @@
-// The canvas's pointer input: hover, drag to pan, scroll to zoom, click to pick, double-click to open, Move cards and Link;
-// on an outcome graph also a click on a line to remove it. Cards move only in the Move cards mode: there a
+// The canvas's pointer input: hover, drag to pan, scroll to zoom, click to pick, double-click to open, Edit layout and Link;
+// on an outcome graph also a click on a line to remove it. Cards move only in the Edit layout mode: there a
 // drag along the card's column reorders it, and a drag out of the column moves it freely; outside the mode a drag on a card pans.
 // attachInput(box) puts the listeners on the canvas element ONCE (it survives every redraw; only its children are replaced).
 // What they act on is the draw context `box._g`, which each draw (even a skipped one) swaps for the current one:
@@ -7,7 +7,7 @@
 // so a handler never holds a stale card map.
 // Several cards at any time: on a graph whose moves are kept (onGroup), Cmd (Ctrl
 // off a Mac)+drag draws a box and selects the cards it touches (Cmd+Shift adds them to the selection), Shift+click adds or removes
-// one card, and a drag on a selected card moves them all, their lines with them; the drop keeps the move like a Move cards move.
+// one card, and a drag on a selected card moves them all, their lines with them; the drop keeps the move like a Edit layout move.
 // A group never reorders a column. Esc (ctl/keys.js) or a click on empty canvas clears the selection; it lives on the canvas element,
 // so leaving the graph clears it too. A plain drag on empty canvas still pans and a drag from a notch still draws a line.
 import { DOUBLE_CLICK_MS } from '../core/timing.js';
@@ -61,13 +61,13 @@ export function attachInput(box) {
   box.addEventListener('pointerdown', e => {
     const c = g(); if (!c || e.button) return;
     const { pos, svg, byId, cam } = c, st = cam.st;
-    // Move cards: the card follows the pointer. While its left edge stays within half a card of its column and its middle
+    // Edit layout: the card follows the pointer. While its left edge stays within half a card of its column and its middle
     // stays between the column's first and last card, it is a reorder: it keeps to the column, the others make room, and the
     // drop sets the order. Further to the side, above the top card or below the bottom one, it is a free move, snapped to 8px,
     // kept where it lands. A card with no column of outcomes to reorder in only moves freely. Near an edge of the canvas the
     // view pans under the card, so one drag can take it farther than one screen.
     if (c.cb.onGroup && (e.metaKey || e.ctrlKey) && !e.target.closest('.gn .port, .qnode, .gmini, a, .oc-sign')) { e.preventDefault(); e.stopPropagation(); return boxSelect(box, c, e); }
-    // A frame (Move cards mode): a drag on it moves it with its cards; a drag on an edge sizes it. Its name and Remove stay clickable.
+    // A frame (Edit layout mode): a drag on it moves it with its cards; a drag on an edge sizes it. Its name and Remove stay clickable.
     const fr = c.arr?.on && c.cb.onFrame ? e.target.closest('.gfr') : null;
     if (fr && !e.target.closest('.gfr-x')) { e.preventDefault(); e.stopPropagation(); shutRoom(box); return frameDrag(box, c, e, fr, e.target.closest('.gfr-e')?.dataset.edge ?? ''); }
     if (c.arr?.on) {
@@ -131,7 +131,7 @@ export function attachInput(box) {
     box.addEventListener('pointermove', move); box.addEventListener('pointerup', up);
   }, true);
 
-  // Drag to pan (a drag on a card too: cards move only in the Move cards mode, above), scroll to zoom at the pointer, click to
+  // Drag to pan (a drag on a card too: cards move only in the Edit layout mode, above), scroll to zoom at the pointer, click to
   // pick, double-click to open (on a card's note: to edit it). On an outcome graph a click on a line removes it.
   box.addEventListener('pointerdown', e => {
     if (e.button || e.defaultPrevented || e.target.closest('.gmini, a, .oc-sign, .gfr-head') || !g()) return; // the sign on a card is its own button; a frame's name and Remove are their own
@@ -195,7 +195,7 @@ export function attachInput(box) {
   }, { passive: false });
 }
 
-// Reorder (in the Move cards mode): the card follows the pointer up or down its column (the cards with its left edge), and the others in the column
+// Reorder (in the Edit layout mode): the card follows the pointer up or down its column (the cards with its left edge), and the others in the column
 // make room. On release the column's new order goes to onReorder; a drop at its own place sends nothing.
 const ROOM = 26; // the gap the flow keeps between two cards of a column (layout.js flow GY)
 function startOrder(c, node) {
@@ -254,7 +254,7 @@ function endOrder(o, c, kept = false) {
 
 // A hovered card's open lines make room: the cards below it in its column move down by what the lines
 // add, with their wires, and go back when the pointer leaves the card. An open list never lies over another card.
-// Not in the Move cards mode: there a card's lines stay shut (card.css .arranging).
+// Not in the Edit layout mode: there a card's lines stay shut (card.css .arranging).
 export function openRoom(box, c, el) {
   try { openRoomAt(box, c, el); } catch (err) {
     // A failed open leaves the card as it is: nothing is half moved, and the fault names the room and the state it met.
@@ -339,7 +339,7 @@ function dropGroup(c, gr) {
   c.cb.onGroup(Object.fromEntries(gr.ids.map(k => [k, [c.pos.get(k).x, c.pos.get(k).y]])), Object.fromEntries(gr.ids.map(k => [k, c.size.get(k)])));
 }
 
-// ---- Frames (Move cards mode) ----------------------------------------------------------------------------------------------------
+// ---- Frames (Edit layout mode) ----------------------------------------------------------------------------------------------------
 // A drag on a frame moves it and every card in it by the same step, snapped to 8px; a drag on an edge (n, s, e, w or a corner) moves
 // that edge. The drop goes to onFrame, which keeps it or refuses it (model/frames.js); a refused one is drawn back where it was.
 const MIN = 48;

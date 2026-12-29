@@ -175,7 +175,7 @@ export function graphHtml(data, { sel, msg = null, sign = false, search = null, 
   const tools = `${signBtn}${editing ? '' : toolBtn('gfind', 'Find', '/')}${toolBtn('gfit', 'Fit', '0')}<span class="gz" data-zoom>100%</span>`;
   const bar = `${switches ? `<span class="gsws">${switches}</span>` : ''}<span class="gnav">${sep}${tools}${sep}<span class="garr" data-garr>${arrangeHtml(arrange)}</span></span>`;
   // The meters strip: the page fills it on its own clock (draw.js drawMeters), so a reading never redraws the graph.
-  // The Move cards hint: a line under the tools, never over a control; the live region is always there, empty off the mode.
+  // The Edit layout hint: a line under the tools, never over a control; the live region is always there, empty off the mode.
   const hint = arrange ? `<p class="vh" role="status">${editing ? ARRANGE_SAYS : ''}</p>` : '';
   const strip = meters ? '<div class="gmtrs" id="meters" data-key="meters" data-own role="group" aria-label="Machine meters"></div>' : '';
   const card = pick && pick.kind !== 'outcome' && sheet ? `<div class="gfloat gsheet">${sheet}</div>` : picked ? `<aside class="gfloat gins" aria-label="Selected">${picked}</aside>` : '';

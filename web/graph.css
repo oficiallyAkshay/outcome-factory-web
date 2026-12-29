@@ -75,7 +75,7 @@
 .port { position:absolute; top:12px; width:8px; height:8px; margin-top:-4px; border-radius:50%; background:var(--bg); border:1px solid var(--line2); display:none } .port.in { left:-5px } .port.out { right:-5px } /* inside the 1px border, so the dot centre sits 13px down, where graph.js ends each wire */
 .gn.pi .port.in, .gn.po .port.out { display:block }
 .gcanvas.focus .gn:not(.lit) { filter:brightness(.55) } /* a card is dimmed, never made see-through */ .gcanvas.focus .gwires path:not(.lit) { opacity:.2 }
-.gcanvas.arranging.focus .gn:not(.lit) { filter:none } .gcanvas.arranging.focus .gwires path:not(.lit), .gcanvas.arranging.focus .gwires path.xws:not(.lit) { opacity:1 } /* Move cards: nothing dims, so the drop spot is clear */
+.gcanvas.arranging.focus .gn:not(.lit) { filter:none } .gcanvas.arranging.focus .gwires path:not(.lit), .gcanvas.arranging.focus .gwires path.xws:not(.lit) { opacity:1 } /* Edit layout: nothing dims, so the drop spot is clear */
 .gmini { position:absolute; left:var(--s3); bottom:var(--s3); background:var(--surf); border:1px solid var(--line); border-radius:var(--r-sm); overflow:hidden; pointer-events:none; max-width:170px; max-height:110px }
 .gmini i { position:absolute; border-radius:1px; background:var(--line2) } .gmini i.working { background:var(--muted) } .gmini i.done { background:var(--faint) } .gmini i.waiting { background:var(--acc) } .gmini i.failed { background:var(--bad) }
 .gmini .vw { position:absolute; border:1px solid var(--muted); border-radius:2px }
@@ -141,7 +141,7 @@
 .tbtn.add { color:var(--text); font-weight:var(--w-med) } .tbtn.add.active { background:var(--surf2); border-color:var(--muted) }
 
 /* A frame you made on a work stream's graph (look B): a grey area with no line, its name a grey label above it,
-   Remove frame beside the name on hover or focus. In the Move cards mode it drags, and its edges size it (graph/input.js frameDrag). */
+   Remove frame beside the name on hover or focus. In the Edit layout mode it drags, and its edges size it (graph/input.js frameDrag). */
 .gfr { position:absolute; background:color-mix(in srgb, var(--text) 4%, transparent); border-radius:var(--r) }
 .gfr.drag { box-shadow:0 0 0 1.5px var(--acc-line) }
 .gfr-head { position:absolute; left:0; right:0; bottom:100%; display:flex; align-items:flex-end; gap:var(--s2); padding:0 var(--s0) var(--s2) }
@@ -244,7 +244,7 @@
 .gtitle, .gbar { box-sizing:border-box; min-height:var(--bar-h) } /* the two top floats share one height; the title is one fixed block, so the bar under it sits one gap (--s2) below, wrapped or not */
 .graph { --gt-h:64px } .gtitle { height:auto; min-height:var(--gt-h); justify-content:center } /* at least one bar high; it grows with its rows */
 .gfloat.gbar { height:auto }
-.gfloat.gbar { padding-block:calc((var(--bar-h) - 2px - var(--h-btn)) / 2) } /* rows of --h-btn fill --bar-h with no slack, so a second row (the Move cards hint) never moves the first */
+.gfloat.gbar { padding-block:calc((var(--bar-h) - 2px - var(--h-btn)) / 2) } /* rows of --h-btn fill --bar-h with no slack, so a second row (the Edit layout hint) never moves the first */
 .gfloat .tbtn kbd { font:var(--t4) var(--mono); color:var(--faint); margin-left:var(--s1) }
 .gt-row { display:flex; flex-wrap:wrap; align-items:center; gap:var(--s2); min-width:0 } /* a held stream's words can make the slots wider than the float: they go under the name, never past its edge */
 .gt { font-size:var(--t2, 15px); font-weight:var(--w-semi); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
@@ -258,7 +258,7 @@
 .garr { flex-wrap:wrap; min-width:0; max-width:100% } @media (max-width:700px) { .garr .slot { display:none } } /* a phone: Edit layout and its presets wrap inside the bar, never past the screen */
 .gnav { display:flex; flex-wrap:wrap; justify-content:flex-end; align-self:stretch; align-items:center; gap:var(--s2) } /* the camera tools wrap as one row, never one control alone */
 .graph:has(~ .gside) .gnav { display:contents } /* the narrow bar beside a pane packs every control */
-.graph:has(~ .gside) .garr { flex-wrap:wrap; min-width:0; max-width:100% } .graph:has(~ .gside) .gt-row { flex-wrap:wrap; row-gap:var(--s2) } /* a narrow canvas beside a pane (or Cmd plus): Frame, Move cards and the slot buttons wrap inside their float, never past its edge */
+.graph:has(~ .gside) .garr { flex-wrap:wrap; min-width:0; max-width:100% } .graph:has(~ .gside) .gt-row { flex-wrap:wrap; row-gap:var(--s2) } /* a narrow canvas beside a pane (or Cmd plus): Frame, Edit layout and the slot buttons wrap inside their float, never past its edge */
 .graph:has(~ .gside) .garr .slot { display:none } .graph.home:has(~ .gside) .gbody { overflow-y:auto; height:100% } /* there the hidden Reset layout keeps no empty row, and a float column taller than the window scrolls */
 @media (max-width:1400px) { .gnav > .vsep:first-child { display:none } } /* there they start a row */
 @media (max-width:1100px) { .gbar .vsep, .gbar .gz { display:none } } /* the bar has no room for the separators and the 100% readout: the tools keep the row */
@@ -511,7 +511,7 @@
 .linking .gn .port.hot { background:var(--acc); border-color:var(--acc); transform:scale(1.5) }
 .gwires .ghostw { fill:none; stroke:var(--acc); stroke-width:1.5; stroke-dasharray:5 4; pointer-events:none }
 .gn.src { box-shadow:0 0 0 1px var(--acc) }
-/* Move cards: the mode button (pressed while on), Reset layout (off while no card is moved), and a card that follows the pointer. */
+/* Edit layout: the mode button (pressed while on), Reset layout (off while no card is moved), and a card that follows the pointer. */
 /* The mode button and Reset layout keep one slot each in every mode: Reset layout off the mode is hidden, not removed, so neither a
    button nor the bar moves or changes width when the mode turns on. */
 .garr .slot { visibility:hidden }

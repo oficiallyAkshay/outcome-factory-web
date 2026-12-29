@@ -42,7 +42,7 @@ export async function outcomePause(id, how) {
 // rest of a double-click on the card (its second click, its dblclick) opens nothing: justSigned() says so to the graph's pick and open.
 let signedAt = -Infinity;
 export const justSigned = () => performance.now() - signedAt < DOUBLE_CLICK_MS;
-export function signMode(on = !S.gsign) { // Stop sign and Move cards are never on together: turning this one on ends the other (graph.js endArrange does the same to S.garr)
+export function signMode(on = !S.gsign) { // Stop sign and Edit layout are never on together: turning this one on ends the other (graph.js endArrange does the same to S.garr)
   S.gsign = !!on;
   if (S.gsign && S.garr.on) S.garr = { scope: null, on: false, undo: S.garr.undo };
   invalidate();

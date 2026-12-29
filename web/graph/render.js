@@ -113,7 +113,7 @@ const frameHtml = f => `<div class="gframe ${FSTATE[f.stage] ?? ''}" data-key="g
   <div class="fh"><span class="ni">${esc(f.id)}</span><a href="${makeHash({ view: 'graph', ticket: f.id })}">${esc(f.title)}</a>${cells(f.seg, 10)}</div></div>`;
 
 // A frame you made on a work stream's graph (look B): a grey area with no line, its name a grey label above it
-// that you type in, and Remove frame beside the name (its cards stay where they are). In the Move cards mode its edges size it.
+// that you type in, and Remove frame beside the name (its cards stay where they are). In the Edit layout mode its edges size it.
 const EDGES = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'];
 // The name wraps to the frame's width and grows taller, never cut: its box sits on a hidden copy of the text (data-v) that sizes it.
 export const userFrameHtml = (f, on, picked = false) => `<div class="gfr${on && picked ? ' on' : ''}" data-key="gfr:${esc(f.id)}" data-frame="${esc(f.id)}" style="left:${f.x}px;top:${f.y}px;width:${f.w}px;height:${f.h}px">
@@ -133,10 +133,10 @@ function select(c, sel) {
 // signature holds everything the drawing reads, and NOT the window size (a resize only moves the camera: camera.syncSize)
 // and NOT the pick (the class is set on the card that is already there). The callbacks are fresh on every call.
 // onUnlink({ from, to }): a click on a line between two outcome cards; onReorder({ moved, col }): a card dragged up or down its column.
-// arrange: { on, saved, frames, notes, noted, note } Move cards on this level (the store's state) and its stored layout (with each
+// arrange: { on, saved, frames, notes, noted, note } Edit layout on this level (the store's state) and its stored layout (with each
 // card's note, whether this level keeps notes and the card whose note is being typed); onArrange(id, [x, y], size) is told where a
 // drag dropped a card; onGroup({ id: [x, y] }, { id: size }) where a drag dropped several selected cards (input.js); onNote(id) a
-// double-click on a card's note; onFrame({ id, dx, dy } | { id, rect }) a frame dragged or sized in the Move cards mode.
+// double-click on a card's note; onFrame({ id, dx, dy } | { id, rect }) a frame dragged or sized in the Edit layout mode.
 export function drawGraph(root, data, { scope = 'all', sel = null, onPick, onOpen, overlay = null, onLink = null, onUnlink = null, onReorder = null, onArrange = null, onGroup = null, onNote = null, onFrame = null, linkErr = null, linkWhy = null, arrange = null } = {}) {
   const box = root.querySelector('#graph-canvas');
   if (!box || !box.clientWidth) return;

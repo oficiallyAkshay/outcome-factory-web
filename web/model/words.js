@@ -2,8 +2,11 @@
 // or a run in one word. Pure: no DOM, no clock (the time comes in as `now`).
 import { cellWord, cellOf } from './cells.js';
 
-// A workstream id as a name: "open-source" becomes "Open Source".
-export const wsName = id => String(id ?? '').split(/[-_\s]+/).filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join(' ');
+// The names the owner gave the work streams (GET /api/lanes `name`), by id. ctl/load.js sets them on every read of the lanes.
+let given = new Map();
+export const nameStreams = lanes => { given = new Map((lanes ?? []).filter(l => l.name).map(l => [l.id, l.name])); };
+// A work stream's name: the one the owner gave it, else one made from its id ("open-source" becomes "Open Source").
+export const wsName = id => given.get(id) ?? String(id ?? '').split(/[-_\s]+/).filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join(' ');
 
 // "1 answer", "2 answers"; give the plural when it is not just an s ("1 reply", "2 replies").
 export const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;

@@ -44,7 +44,7 @@ import { drawGraph } from './graph/render.js';
 import { planTabHtml } from './views/plan.js';
 import { homeData } from './model/home.js';
 import { selfFiled } from './model/self-filed.js';
-import { expectedExtra, withExtra } from './model/expected-extra.js';
+import { expectedExtra, fromEngine, withExtra } from './model/expected-extra.js';
 import { HOURS, homePlan } from './model/home-plan.js';
 import { unitsAhead, UNITS_PER_HOUR } from './model/usage-plan.js';
 import { demoData, liveData, throughputData, isWhatIf, whenOf } from './model/home-data.js';
@@ -149,7 +149,7 @@ const slotsInAll = vm => (vm.laneCfg?.total == null ? Infinity : vm.laneCfg.tota
 function withExpectedWork(d, vm, H) {
   const hours = H.tp?.rates?.hours ?? HOURS, lanes = vm.laneCfg?.lanes ?? [], key = [S.tickets, S.asking, H.finished, H.tp, JSON.stringify([slotsInAll(vm), lanes.map(l => [l.id, l.slots, l.mode])])];
   if (key.some((k, i) => k !== soonMemo.key[i])) {
-    const x = expectedExtra(S.tickets, H.finished, vm.now, { ticketHours: hours.build });
+    const x = H.tp?.expected !== undefined ? fromEngine(H.tp.expected) : expectedExtra(S.tickets, H.finished, vm.now, { ticketHours: hours.build });
     const plan = H.tp ? homePlan(S.tickets, { asking: S.asking ?? new Set(), lanes: lanes.map(l => ({ id: l.id, slots: l.slots, off: l.mode ? l.mode === 'off' : l.slots === 0 })), total: slotsInAll(vm), hours, each: x ? x.perLine * hours.build : 0, /* the rate comes a moment after the page; the slots count from the first draw */ now: vm.now }) : null;
     soonMemo = { key, x, plan };
   }
@@ -163,7 +163,7 @@ function homePage(vm) {
   const input = { tickets: S.tickets, asking: S.asking, laneCfg: vm.laneCfg, cells: H.cells, meters: H.meters, now: vm.now, paused: !!vm.config?.paused, tally, first: (H.first ??= {}) };
   // The figures come from the engine's one read; the page plays its own plan only for the what-ifs, and for an engine that has no such read.
   let d = demo ? demoData() : isWhatIf(q) || H.tp === null ? liveData({ ...input, slots: q.get('slots'), block: q.get('block'), pace: H.tp?.factory?.pace }) : throughputData({ ...input, tp: H.tp });
-  if (d && !demo && H.runs) { d.self = selfFiled(S.tickets, H.runs, vm.now); d = withExpectedWork(d, vm, H); }
+  if (d && !demo && (H.tp?.selfFiled || H.runs)) { d.self = H.tp?.selfFiled ?? selfFiled(S.tickets, H.runs, vm.now); d = withExpectedWork(d, vm, H); }
   return d ? homeHtml(d, { now: vm.now, tab: H.tab, pending: S.pending, msg: S.hmsg, moving: S.hdrag?.id ?? null, busy: H.busy, slotErr: H.slotErr, urgent: vm.urgent, when: demo || isWhatIf(q) ? null : whenOf(H.tp), live: S.live, tryN: H.try, width: globalThis.innerWidth }) : homeLoadingHtml();
 }
 

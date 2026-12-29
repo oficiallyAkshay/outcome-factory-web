@@ -9,3 +9,8 @@
 .cp-fail span { flex:1 }
 .cp-box { display:flex; flex-direction:column; gap:var(--s2); padding:var(--s2); border:1px solid var(--line2); border-radius:var(--r-sm); background:var(--bg) }
 .cp-closed { margin:0; padding:var(--s2) var(--s3); border:1px solid var(--line2); border-radius:var(--r-sm); color:var(--muted) }
+/* The box's chips, voice note and note line sit inside the box's own padding, as in the answer box; the + menu floats above the box. */
+.cp-box { position:relative }
+.cp-box .athead { padding:var(--s1) var(--s1) 0 }
+.cp-box .atmsg, .cp-box .listen { margin:0; font-size:var(--t4) }
+.cp-box .atdz { position:absolute; inset:0; border-radius:inherit }

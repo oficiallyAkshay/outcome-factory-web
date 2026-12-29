@@ -5,3 +5,5 @@
 .qlock { margin:0; color:var(--muted); font:500 var(--t3)/1.4 var(--ui) }
 .op[disabled] { cursor:default; color:inherit; opacity:1 }
 .dq .id .lc-chatb { margin:0 0 0 auto }
+/* The chat stays inside the window: its bottom edge and the message box never run under the window's edge in a narrow window. */
+#qchat { max-height:calc(100dvh - 92px) }

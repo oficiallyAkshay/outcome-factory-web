@@ -27,5 +27,5 @@ export function chatPanelHtml(lib, kind, id, chat, { words = {}, attach = {}, mi
     state, messages: chat.messages, error: chat.error, draft: chat.draft, words: w,
     slots: { above, head: attachHeadHtml(key, attach), tools: `${attachToolHtml(key, attach)}${micHtml(key, mic)}${voiceToolHtml(key, attach.voice)}`, note: micNoteHtml(key, mic), drop: dropHtml(key, attach) },
   });
-  return `<div class="cp-wrap" data-cp-kind="${esc(kind)}" data-cp-id="${esc(id)}">${inner}</div>`;
+  return `<div class="cp-wrap of-chat" data-cp-kind="${esc(kind)}" data-cp-id="${esc(id)}">${inner}</div>`;
 }

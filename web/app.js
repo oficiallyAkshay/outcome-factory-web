@@ -26,6 +26,7 @@ import { installWindow } from './ctl/native.js';
 import { onRouteFresh } from './ctl/fresh.js';
 import { tourBoot, startTour, useTourViews } from './ctl/tour.js';
 import { whatsNewBoot } from './ctl/whatsnew.js';
+import { watchPictures } from './core/retry-pic.js';
 import * as tourViews from './views/tour.js';
 useTourViews(tourViews);
 import { startCells } from './slot-cells.js';
@@ -48,6 +49,7 @@ if (!params.has('demo')) startCells(); // the header's local and remote cells (s
 // and the card pops close.
 const { routed, fromAddress } = routeListener(() => { applyRoute(); onRouteFresh(); closePops(); });
 onRoute(routed);
+watchPictures();
 addEventListener('hashchange', moved);
 addEventListener('popstate', moved);
 addEventListener('hashchange', fromAddress);

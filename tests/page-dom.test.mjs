@@ -114,9 +114,9 @@ test('Move cards is a mode: a move is kept as it is made, Cmd+Z takes it back, R
   writeLayout(local(), scope, {});
 });
 
-test('Move cards and Esc end the mode, and the moves made in it stay saved; there is no Save layout or Cancel', async () => {
+test('Save layout and Esc end the mode, and the moves made in it stay saved', async () => {
   const env = await page('#/graph');
-  const bar = () => dom.document.querySelector('[data-garr]'), hint = () => dom.document.querySelector('.gbar .ghint');
+  const bar = () => dom.document.querySelector('[data-garr]'), hint = () => dom.document.querySelector('.gbar [role="status"].vh');
   const scope = bar().querySelector('[data-act="garr:on"]').dataset.scope;
   const acts = () => [...bar().querySelectorAll('button')].map(b => b.className.split(' ')[1]);
   writeLayout(local(), scope, { P: [10, 10] }); // a layout kept before the mode
@@ -124,8 +124,9 @@ test('Move cards and Esc end the mode, and the moves made in it stay saved; ther
   assert.equal(hint().textContent, '', 'no hint outside the mode');
   click(bar().querySelector('[data-act="garr:on"]')); env.frame();
   assert.deepEqual(acts(), before, 'the mode changes no slot');
-  assert.equal(hint().textContent, 'Drag a card to move it, or along its column to reorder it. Each move is saved. Move cards or Esc ends.');
-  assert.doesNotMatch(bar().textContent, /Save layout|Cancel/, 'no Save layout or Cancel in the mode');
+  assert.equal(hint().textContent, 'Edit layout is on', 'a screen reader hears the mode');
+  assert.doesNotMatch(dom.document.querySelector('.gbar').textContent, /Move cards|Drag a card/, 'no text says Move cards or how to drag');
+  assert.match(bar().textContent, /Save layout/, 'the same button reads Save layout');
   assert.equal(bar().querySelector('[data-act="garr:cancel"]'), null);
   assert.ok(bar().querySelector('[data-act="garr:reset"]'), 'Reset layout stays');
   const ends = [() => click(bar().querySelector('[data-act="garr:off"]')), () => key({ key: 'Escape' })];

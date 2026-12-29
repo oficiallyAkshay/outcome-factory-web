@@ -1,6 +1,6 @@
 // Frames on a real board: web/app.js booted in the DOM test environment over an engine that keeps the layout with the engine's own
 // frame rules (a write that breaks one is a 409 with the stored layout). Every step is the user's own gesture on what the page drew:
-// a Cmd+drag selects cards, Frame frames them, and in Move cards mode a drag moves a frame, a drag on its edge sizes it, and a card
+// a Cmd+drag selects cards, Frame frames them, and in Edit layout mode a drag moves a frame, a drag on its edge sizes it, and a card
 // dropped in or out joins or leaves it. A move onto a loose card goes back. Cmd+Z then takes each change back, written to the engine.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -131,7 +131,7 @@ test('a Cmd+drag selects two cards, Frame frames them, and the typed name is kep
   assert.equal(frameOf().title, 'Billing');
 });
 
-test('in Move cards mode a frame moved onto a loose card goes back and writes nothing; a free move takes its cards with it', async () => {
+test('in Edit layout mode a frame moved onto a loose card goes back and writes nothing; a free move takes its cards with it', async () => {
   $('[data-act="garr:on"]').click(); await settle();
   assert.ok(edge('s'), 'the mode draws the frame\'s edges');
   const before = state(), n = writes.length;

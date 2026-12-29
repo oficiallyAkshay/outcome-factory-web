@@ -67,7 +67,7 @@ test('Ctrl+drag also draws the box (off a Mac), and Cmd+Shift+drag adds to the s
   assert.deepEqual(g.sel(), ['A', 'D']);
 });
 
-test('a drag on any selected card moves all of them together and their lines follow, outside Move cards; the drop is kept once', () => {
+test('a drag on any selected card moves all of them together and their lines follow, outside Edit layout; the drop is kept once', () => {
   const g = graph();
   try {
     g.drag(undefined, [-20, -20], [40, 120], { metaKey: true }); // A and B
@@ -92,7 +92,7 @@ test('a group dragged from a hovered card whose lines pushed the card below keep
   assert.deepEqual(g.groups.map(([m]) => m), [{ B: [0, 500], C: [0, 600] }], 'C keeps its place under B');
 });
 
-test('in Move cards a group of cards dragged down its column moves together and never reorders', () => {
+test('in Edit layout a group of cards dragged down its column moves together and never reorders', () => {
   const g = graph({ on: true });
   try {
     g.drag(undefined, [-20, -20], [40, 120], { metaKey: true });
@@ -145,7 +145,7 @@ test('with cards selected, a drag from a selected card\'s notch still draws a li
   assert.deepEqual(g.groups, [], 'no card moved');
 });
 
-test('in Move cards, with one other card selected, a drag along the column still reorders', () => {
+test('in Edit layout, with one other card selected, a drag along the column still reorders', () => {
   const g = graph({ on: true });
   try {
     g.click(g.card('C'), { shiftKey: true });
@@ -155,7 +155,7 @@ test('in Move cards, with one other card selected, a drag along the column still
   assert.deepEqual(g.groups, []);
 });
 
-test('a group drop is kept at once outside Move cards, as one change that one Cmd+Z takes back', () => {
+test('a group drop is kept at once outside Edit layout, as one change that one Cmd+Z takes back', () => {
   makeEnv({});
   const m = new Map(), was = globalThis.localStorage;
   globalThis.localStorage = { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), key: i => [...m.keys()][i] ?? null, get length() { return m.size; } };

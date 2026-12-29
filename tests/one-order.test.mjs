@@ -1,5 +1,5 @@
 // One order: a card's height in its column on a work stream's graph is the order its outcome gets slots. A card
-// moved in Move cards sends the lane order with its layout, in the same save; Cmd+Z puts back both; a layout whose columns read
+// moved in Edit layout sends the lane order with its layout, in the same save; Cmd+Z puts back both; a layout whose columns read
 // another order than the engine's is put right by the next save.
 import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';

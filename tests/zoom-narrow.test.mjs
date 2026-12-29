@@ -10,7 +10,7 @@ test('in the narrow layout the meters strip is a row of the docked toolbar, not 
   assert.match(narrow.slice(0, narrow.indexOf('\n}')), /\.graph\.home \.gbar \.gmtrs \{ position:static; flex:1 1 100%/);
 });
 
-test('beside an open pane, Frame, Move cards and the slot buttons wrap inside their float', () => {
+test('beside an open pane, Frame, Edit layout and the slot buttons wrap inside their float', () => {
   assert.match(css, /\.graph:has\(~ \.gside\) \.garr \{ flex-wrap:wrap; min-width:0; max-width:100% \}/);
   assert.match(css, /\.graph:has\(~ \.gside\) \.gt-row \{ flex-wrap:wrap/);
   assert.match(css, /\.graph\.home:has\(~ \.gside\) \.gbody \{ overflow-y:auto/, 'a float column taller than the window scrolls');

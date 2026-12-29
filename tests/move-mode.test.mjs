@@ -107,24 +107,20 @@ test('in move mode a card keeps its closed size (its lines never open) and nothi
   assert.match(css('graph.css'), /\.gcanvas\.arranging\.focus \.gn:not\(\.lit\) \{ filter:none \}/);
 });
 
-test('the bar: no Save layout or Cancel in either mode; Move cards and Reset layout keep their slots, and Reset layout is there in the mode', () => {
+test('the bar: Edit layout becomes Save layout in the same slot, with no Move cards and no how-to text; Reset layout and the presets keep their slots', () => {
   const slots = h => [...h.matchAll(/<button type="button" class="tbtn ([\w-]+)/g)].map(m => m[1]);
   const shown = h => h.replace(/<[^>]+aria-hidden="true"[^>]*>[^<]*<\/button>/g, '').replace(/<[^>]+>/g, '|').split('|').filter(Boolean);
-  const off = arrangeHtml({ scope: 's', on: false, has: true });
-  const on = arrangeHtml({ scope: 's', on: true, has: false });
-  assert.deepEqual(slots(off), ['garr-m', 'garr-r'], 'two fixed slots outside the mode');
+  const off = arrangeHtml({ scope: 's', on: false, has: true, framing: true });
+  const on = arrangeHtml({ scope: 's', on: true, has: false, framing: true });
   assert.deepEqual(slots(on), slots(off), 'the same slots, in the same order, in the mode');
-  for (const h of [off, on]) {
-    assert.doesNotMatch(h, /Save layout|Cancel|garr:cancel|garr:save/, 'every move is saved as it is made: no Save layout or Cancel');
-    assert.doesNotMatch(h, /\btitle=/, 'no tooltip lies over the bar');
-  }
-  assert.deepEqual(shown(off), ['Move cards']);
-  assert.deepEqual(shown(on), ['Move cards', 'Reset layout'], 'in the mode the bar shows Move cards and Reset layout');
-  assert.match(off, /class="tbtn garr-m" aria-pressed="false" data-act="garr:on" data-scope="s">Move cards</);
+  for (const h of [off, on]) assert.doesNotMatch(h, /Move cards|Drag a card|garr:cancel|garr:save/, 'no Move cards and no explaining text');
+  assert.deepEqual(shown(off), ['Frame', 'Edit layout']);
+  assert.deepEqual(shown(on), ['Frame', 'Save layout', 'Reset layout', 'Grid', 'Snake'], 'in the mode: Frame, Save layout, Reset layout and the presets');
+  assert.match(off, /class="tbtn garr-m" aria-pressed="false" data-act="garr:on" data-scope="s">Edit layout</);
   assert.match(off, /class="tbtn garr-r slot" data-act="garr:reset" data-scope="s" disabled tabindex="-1" aria-hidden="true"/, 'outside the mode Reset layout holds its slot, hidden and out of reach');
-  assert.match(on, /class="tbtn garr-m on" aria-pressed="true" data-act="garr:off" data-scope="s">Move cards</, 'Move cards, pressed, ends the mode');
+  assert.match(on, /class="tbtn garr-m on" aria-pressed="true" data-act="garr:off" data-scope="s">Save layout</, 'Save layout, pressed, ends the mode');
+  assert.match(on, /data-act="garr:grid"/); assert.match(on, /data-act="garr:snake"/);
   assert.match(on, /class="tbtn garr-r" data-act="garr:reset" data-scope="s" disabled>Reset layout/, 'Reset layout is off while no card is moved');
-  assert.doesNotMatch(arrangeHtml({ scope: 's', on: true, has: true }), /disabled/);
   const css = readFileSync(new URL('../web/graph.css', import.meta.url), 'utf8');
   assert.match(css, /\.garr \.slot \{ visibility:hidden \}/, 'a hidden slot keeps its width');
 });

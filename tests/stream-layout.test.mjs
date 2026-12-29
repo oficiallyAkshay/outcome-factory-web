@@ -202,10 +202,10 @@ test('an engine with no layout route keeps the layout in this browser, as before
   assert.equal(savedLayout(SCOPE).ws, null);
 });
 
-test('the Move cards button ends the mode with no write of its own, and the moves stay in the engine', async () => {
+test('the Save layout button ends the mode with no write of its own, and the moves stay in the engine', async () => {
   const on = arrangeHtml({ scope: SCOPE, on: true, has: true });
   assert.match(on, /data-act="garr:reset"[^>]*>Reset layout/);
-  assert.match(on, /data-act="garr:off"[^>]*>Move cards</);
+  assert.match(on, /data-act="garr:off"[^>]*>Save layout</);
   const eng = engine({ cards: { P: { x: 640, y: 480, w: 420, h: 80 } } });
   const env = await pageLoad(eng);
   const act = a => dispatcher.dispatch('click', { target: { closest: () => ({ dataset: { act: a, scope: SCOPE } }) } });

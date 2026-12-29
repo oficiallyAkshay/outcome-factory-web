@@ -1,4 +1,4 @@
-// Stop sign and Move cards are never on together: turning one on ends the other.
+// Stop sign and Edit layout are never on together: turning one on ends the other.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { S } from '../web/core/store.js';
@@ -10,7 +10,7 @@ import { makeEnv, engineRoutes } from './fe-env.mjs';
 const press = (act, dataset = {}) => dispatcher.dispatch('click', { target: { closest: sel => (sel === '[data-act]' ? { dataset: { act, ...dataset }, tagName: 'BUTTON' } : null) }, preventDefault() {}, stopPropagation() {} });
 const modes = () => [!!S.gsign, !!S.garr.on];
 
-test('Move cards, then Stop sign, leaves only Stop sign on', () => {
+test('Edit layout, then Stop sign, leaves only Stop sign on', () => {
   makeEnv(engineRoutes({ tickets: [] }));
   press('garr:on', { scope: 'all' });
   assert.deepEqual(modes(), [false, true]);
@@ -18,7 +18,7 @@ test('Move cards, then Stop sign, leaves only Stop sign on', () => {
   assert.deepEqual(modes(), [true, false]);
 });
 
-test('Stop sign, then Move cards, leaves only Move cards on', () => {
+test('Stop sign, then Edit layout, leaves only Edit layout on', () => {
   makeEnv(engineRoutes({ tickets: [] }));
   signMode(true);
   assert.deepEqual(modes(), [true, false]);
@@ -26,7 +26,7 @@ test('Stop sign, then Move cards, leaves only Move cards on', () => {
   assert.deepEqual(modes(), [false, true]);
 });
 
-test('turning Stop sign off leaves Move cards as it was', () => {
+test('turning Stop sign off leaves Edit layout as it was', () => {
   makeEnv(engineRoutes({ tickets: [] }));
   press('garr:on', { scope: 'all' });
   signMode(false);

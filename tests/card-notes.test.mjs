@@ -180,7 +180,7 @@ test('a note wraps to its card\'s width and grows taller; its text is never cut'
   assert.equal(c.querySelector('.gnote').textContent, text.slice(0, 80), 'the whole text is in the slip');
 });
 
-test('the note under a moved card is kept when the card moves in Move cards', async () => {
+test('the note under a moved card is kept when the card moves in Edit layout', async () => {
   const eng = engine({ notes: { P: { text: 'Stays', w: 420, h: 32 } } });
   await pageLoad(eng);
   S.garr = { scope: SCOPE, on: true, undo: [] }; arrangeMove('o:P', [10, 20], { w: 420, h: 120 });

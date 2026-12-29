@@ -1,5 +1,5 @@
 // Frames on a work stream's graph (look B): made around the selected cards at any time, named, moved with
-// their cards and sized by their edges in the Move cards mode, joined or left by dropping a card, and removed with their cards left
+// their cards and sized by their edges in the Edit layout mode, joined or left by dropping a card, and removed with their cards left
 // where they are. Each rule and each refused case, then the engine writes, then that a ticket graph has no frame controls.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -93,7 +93,7 @@ test('a frame sized onto another frame or over a loose card is refused', () => {
   assert.match(resizeFrame('F', { x: 0, y: 0, w: 800, h: 120 }, world()).err, /cover L, a card in no frame/);
 });
 
-// ---- Drop a card in or out (Move cards mode) ------------------------------------------------------------------------------------
+// ---- Drop a card in or out (Edit layout mode) ------------------------------------------------------------------------------------
 test('a card dropped in a frame joins it and the frame grows to fit it', () => {
   const r = dropCard('L', [330, 60], world());
   assert.deepEqual(r.before, []);
@@ -204,7 +204,7 @@ test('cards selected with Cmd+drag become the members of the frame Frame makes; 
   assert.match(S.linkErr, /Could not make a frame: it would lie on another frame/);
   assert.equal(Object.keys(eng.db.frames).length, 1);
 });
-test('a frame moved in Move cards mode writes its cards and itself; one moved onto a loose card writes nothing', async () => {
+test('a frame moved in Edit layout mode writes its cards and itself; one moved onto a loose card writes nothing', async () => {
   const start = { cards: { A: card(0, 0) }, frames: { F: { title: 'F', x: -PAD, y: -PAD, w: 100 + 2 * PAD, h: 50 + 2 * PAD, members: ['A'] } } };
   let eng = engine(start);
   await page(eng, { 'o:A': [0, 0], 'o:L': [700, 0] });
@@ -305,7 +305,7 @@ test('Remove frame takes the frame away and leaves its cards where they are', as
 });
 
 // ---- The canvas ---------------------------------------------------------------------------------------------------------------
-test('in Move cards mode a drag on a frame moves its cards with it, and a drag on an edge sizes it; each drop goes to onFrame', () => {
+test('in Edit layout mode a drag on a frame moves its cards with it, and a drag on an edge sizes it; each drop goes to onFrame', () => {
   const L = {}, got = [], style = {};
   const box = { addEventListener: (t, f) => { L[t] = f; }, removeEventListener: (t) => { delete L[t]; }, getBoundingClientRect: () => ({ left: 0, top: 0 }) };
   const el = { dataset: { frame: 'F' }, style, classList: { add() {}, remove() {} } }, cardEl = { style: {} };
@@ -319,7 +319,7 @@ test('in Move cards mode a drag on a frame moves its cards with it, and a drag o
   assert.deepEqual(got, [{ id: 'F', dx: 80, dy: 40 }, { id: 'F', rect: { x: 0, y: 0, w: 480, h: 120 } }]);
 });
 
-test('in Move cards mode a card dragged into a frame in its own column is a drop into the frame, not a reorder', () => {
+test('in Edit layout mode a card dragged into a frame in its own column is a drop into the frame, not a reorder', () => {
   const L = {}, moved = [], orders = [], cls = () => ({ add() {}, remove() {}, toggle() {}, contains: () => false });
   const box = { classList: cls(), dataset: {}, addEventListener: (t, f) => (L[t] ??= []).push(f), removeEventListener: (t, f) => { L[t] = L[t].filter(x => x !== f); }, getBoundingClientRect: () => ({ left: 0, top: 0 }), setPointerCapture() {}, querySelectorAll: () => [], querySelector: () => null };
   const els = new Map(), cardOf = id => els.get(id) ?? els.set(id, { dataset: { id }, style: {}, classList: cls(), closest: s => (s === '.gcanvas' ? box : s.startsWith('.gn') ? cardOf(id) : null) }).get(id);

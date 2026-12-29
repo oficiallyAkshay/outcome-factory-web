@@ -612,7 +612,7 @@
 /* When more of the question is below its one scroll, the top row of the answer bar says so (web/ui/more-below.js): text on the bar's own surface, a hairline above it, never over the question. */
 .qans > .qmore { display:flex; align-items:center; justify-content:center; gap:var(--s1); min-height:24px; margin:calc(-1 * var(--s1)) 0 0; padding:var(--s1) var(--s3); border:0; border-top:1px solid var(--line2); border-radius:0; background:transparent; color:var(--text); font:inherit; font-size:var(--t4); font-weight:var(--w-med); cursor:pointer; white-space:nowrap; overflow:hidden }
 .qans > .qmore:hover { background:var(--surf2) }
-.qnode .qans > .qmore { margin-top:0; min-height:calc(24px / var(--gk, 1)); font-size:calc(var(--t4) / var(--gk, 1)) } /* on the graph's canvas the row holds 12px on the screen at any zoom (--gk) */
+.qnode .qans > .qmore { margin-top:0; justify-content:flex-start; min-height:calc(24px / var(--gk, 1)); font-size:calc(var(--t4) / var(--gk, 1)) } /* on the graph's canvas the row holds 12px on the screen at any zoom (--gk) */
 
 /* One question component for the pane, the box and the Needs page. Head: the id over the question. The choices run the
    full width of the head. Spacing by distance: no divider lines. The footer pins to the bottom; Select all, Select none and the count sit

@@ -1,0 +1,124 @@
+# Runs every shape of question media (tests/media-cases-list.mjs) in Chrome, WebKit and the built Mac app against a real engine on an empty
+# board of its own (never the live engine or board): on each change to the question views, their styles, the loader, the Mac page code and
+# the engine's file route (repository_dispatch "engine-blobs-changed"), and once a day on main. The result (media-results.json) holds a
+# row for each case in each place, the commit of both repositories and the faults read against the waiting list (WAITING in the list file):
+# a waiting case that passes turns the run red, and so does a case that is not waiting and fails. A picture of each browser case is kept.
+# The `plants` job puts a late picture, a missing placeholder and a squeezed option in the run: each must turn its case red.
+name: media-cases
+on:
+  push:
+    branches: [main]
+    paths: ['web/views/question.js', 'web/views/attach.js', 'web/views/chatpanel.js', 'web/model/questions.js', 'web/ctl/answer.js', 'web/ctl/attach.js', 'web/ctl/load.js', 'web/core/api.js', 'web/app.css', 'web/graph.css', 'web/attach.css', 'web/qchat.css', 'mac/page.swift', 'mac/pagestore.swift', 'mac/core.swift', 'mac/main.swift', 'tests/media-*', 'scripts/media*', 'scripts/media/**', '.github/workflows/media-cases.yml']
+  pull_request:
+    paths: ['web/views/question.js', 'web/views/attach.js', 'web/views/chatpanel.js', 'web/model/questions.js', 'web/ctl/answer.js', 'web/ctl/attach.js', 'web/ctl/load.js', 'web/core/api.js', 'web/app.css', 'web/graph.css', 'web/attach.css', 'web/qchat.css', 'mac/page.swift', 'mac/pagestore.swift', 'mac/core.swift', 'mac/main.swift', 'tests/media-*', 'scripts/media*', 'scripts/media/**', '.github/workflows/media-cases.yml']
+  schedule: [{ cron: '41 5 * * *' }]
+  repository_dispatch: { types: [engine-blobs-changed] }
+  workflow_dispatch:
+concurrency: { group: 'media-cases-${{ github.ref }}', cancel-in-progress: true }
+permissions: { contents: read }
+jobs:
+  browsers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ vars.PAGE_RELEASE_REPO || format('{0}/outcome-factory', github.repository_owner) }}
+          path: engine
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22 }
+      - name: Install the browsers
+        run: |
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium webkit
+      - name: Run every case in Chrome and WebKit
+        run: |
+          set -o pipefail
+          node scripts/media-run.mjs "$RUNNER_TEMP/out" engine | tee "$RUNNER_TEMP/media.log"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: media-browser, path: '${{ runner.temp }}/out', retention-days: 30 }
+  plants:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ vars.PAGE_RELEASE_REPO || format('{0}/outcome-factory', github.repository_owner) }}
+          path: engine
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22 }
+      - run: |
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
+      - name: A planted late picture, missing placeholder and squeezed option each turn their case red
+        run: |
+          set -o pipefail
+          node scripts/media-plants.mjs engine "$RUNNER_TEMP/plants" | tee "$RUNNER_TEMP/plants.log"
+          cat "$RUNNER_TEMP/plants/media-plants.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: media-plants, path: '${{ runner.temp }}/plants', retention-days: 30 }
+  media-mac:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ vars.PAGE_RELEASE_REPO || format('{0}/outcome-factory', github.repository_owner) }}
+          path: engine
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22 }
+      - run: ./mac/build.sh
+      - name: Run every case in the built Mac app
+        run: |
+          set -o pipefail
+          node scripts/media/mac-run.mjs "$RUNNER_TEMP/out" engine "mac/build/Outcome Factory.app" 2>&1 | tee "$RUNNER_TEMP/media-mac.log"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: media-mac, path: '${{ runner.temp }}/out/media-mac-outcomes.json', retention-days: 30 }
+  result:
+    needs: [browsers, media-mac]
+    if: ${{ !cancelled() && needs.browsers.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { contents: write } # the result release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ vars.PAGE_RELEASE_REPO || format('{0}/outcome-factory', github.repository_owner) }}
+          path: engine
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with: { path: '${{ runner.temp }}/in' }
+      - name: Read every case against the waiting list
+        run: |
+          set -o pipefail
+          files=("$RUNNER_TEMP/in/media-browser/media-browser.json")
+          [ -f "$RUNNER_TEMP/in/media-mac/media-mac-outcomes.json" ] && files+=("$RUNNER_TEMP/in/media-mac/media-mac-outcomes.json")
+          node scripts/media-run.mjs --merge "$RUNNER_TEMP/out" engine "${files[@]}" | tee "$RUNNER_TEMP/merge.log"
+          cp "$RUNNER_TEMP/merge.log" "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: media-results, path: '${{ runner.temp }}/out/media-results.json', retention-days: 30 }
+      - name: Publish the result file
+        if: github.ref == 'refs/heads/main' && always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -f "$RUNNER_TEMP/out/media-results.json" ] || exit 0
+          gh release view media-results >/dev/null 2>&1 || gh release create media-results --prerelease --target "$GITHUB_SHA" --title "Media results" --notes "The newest media case run on main: media-results.json."
+          gh release upload media-results "$RUNNER_TEMP/out/media-results.json" --clobber

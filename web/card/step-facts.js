@@ -6,7 +6,7 @@ import { rel } from '../ui/time.js';
 export const answerHtml = ({ num, unit = '', tone = '', stale = false }) => `<span class="lx-big${tone ? ` ${tone}` : ''}${stale ? ' stale' : ''}"><b>${esc(num)}</b>${unit ? ` ${esc(unit)}` : ''}</span>`;
 
 // What the check does now, in the fewest words. A wait with no time says nothing: the event is already named.
-const since = t => (t == null ? '' : ` ${rel(t, 'sfor')}`);
+const since = t => (t == null ? '' : ` ${rel(t, 'sfor')}`); // empty for the first seconds: "Check running 0s" says nothing
 // A check that waits for an account or a pause says so in the engine's words (act.why); it is the same line the running state uses.
 const DOING = {
   wait: a => (a.at == null ? '' : rel(a.at, 'soon')),
@@ -24,7 +24,7 @@ export function metaHtml(meta, act, can = { check: true }, alert = '', alertText
   const row = doing || can.check ? `<span class="lx-doing">${doing}</span>` : '';
   // A failure's real reason has a line of its own under the state line, wrapped to two lines whose room is kept, so it reads in full
   // without a hover (the tooltip repeats it) and the card keeps one size while a check runs and after it ends.
-  const why = alert ? `<span class="lx-why"${alertText ? ` title="${esc(alertText)}"` : ''}>${alert}</span>` : '';
+  const why = alert || can.check ? `<span class="lx-why"${alertText ? ` title="${esc(alertText)}"` : ''}>${alert}</span>` : '';
   return items.length || row || why ? `<span class="lx-meta">${items.map(i => `<span>${i}</span>`).join('')}${row}${why}</span>` : '';
 }
 

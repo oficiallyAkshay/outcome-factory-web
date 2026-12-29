@@ -44,7 +44,7 @@ function line(P, el, c, now, W) {
   const g = c.goal?.number ?? (form === 'fall' ? 0 : null), over = /^>/.test(c.goal?.comparison ?? '');
   const label = g == null ? '' : `${form !== 'limit' ? 'Goal' : over ? 'Floor' : 'Limit'} ${amount(g, c.goal?.unit)}`;
   // The line holds its value up to now, but not over a newer reading that was skipped or unread; a limit ends at its last reading.
-  const last = vals.at(-1), hold = form !== 'limit' && ps.at(-1) === last, end = Math.max(hold ? now : 0, ps.at(-1).t);
+  const last = vals.at(-1), hold = form !== 'limit' && ps.at(-1) === last, end = Math.max(hold ? now : 0, last.t);
   const pts = vals.map(p => ({ x: p.t, y: +p.v, miss: failed(p, form) }));
   if (end > last.t && vals.length > 1 && hold) pts.push({ ...pts.at(-1), x: end });
   const nums = [...vals.map(p => +p.v), ...(g == null ? [] : [g])], min = Math.min(...nums), max = Math.max(...nums);
@@ -63,7 +63,7 @@ function line(P, el, c, now, W) {
       ...(vals.length > 1 && pts.some(p => p.miss) ? [P.lineY(pts, { ...stroke, stroke: 'var(--bad)', className: 'lx-red' })] : []),
       ...(end > last.t && !hold && ps.at(-1) !== last ? [P.lineY([{ x: last.t, y: +last.v }, { x: end, y: +last.v }], { x: 'x', y: 'y', stroke: 'var(--line3)', strokeWidth: 1.5 })] : []),
       P.dot(ps.filter(skipped), { x: 't', y: () => lo, r: 3.5, symbol: 'diamond2', stroke: 'var(--muted)', fill: 'none', strokeWidth: 1.5 }),
-      P.text(ps.filter(unread), { x: 't', y: () => +last.v, dy: -10, textAnchor: 'end', text: () => '?', fill: 'var(--muted)', fontSize: 12, fontWeight: 700 }),
+      P.text(ps.filter(unread), { x: () => x1, y: () => +last.v, dy: -10, textAnchor: 'end', text: () => '?', fill: 'var(--muted)', fontSize: 12, fontWeight: 700 }),
       P.dot([dot], { x: 'x', y: 'y', r: 4, fill: dot.miss ? 'var(--bad)' : 'var(--text)', stroke: 'var(--surf2)', strokeWidth: 2.5, className: 'lx-end' }),
     ] });
   const X = svg.scale('x'), Y = svg.scale('y');

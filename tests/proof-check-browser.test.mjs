@@ -74,6 +74,7 @@ for (const [name, fail] of [['reading', null], ['real reason', 'the status page 
       await pg.waitForFunction(() => !/Check running/.test(document.querySelector('.oc-lt.lx')?.innerText ?? ''), null, { timeout: 15000 });
       const done = await facts(pg);
       assert.equal(done.off, false, 'ready again');
+      assert.equal(done.panel, idle.panel, 'the card keeps its size when the result lands, reading or reason');
       assert.doesNotMatch(done.text, /engine away|did not answer|Could not check/);
       if (fail) assert.match(done.text, /Could not read the source: the status page answered 503 after 12 s/);
       else assert.ok(await pg.evaluate(() => document.querySelector('.oc-lt.lx [data-pc]')?.dataset.pc.includes('"v":1.9')), 'the new reading is on the chart, marked as one you asked for');

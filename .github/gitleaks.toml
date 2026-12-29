@@ -1,7 +1,0 @@
-# The gate's gitleaks step (.github/workflows/gate.yml) reads this file with --config.
-[extend]
-useDefault = true
-
-[allowlist]
-description = "a made-up web push subscription fixture"
-paths = ['''tests/fixtures/push-live\.json''']

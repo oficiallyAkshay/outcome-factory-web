@@ -609,13 +609,10 @@
 .qnode .qscroll { display:flex; flex-direction:column; gap:var(--s3); min-height:0; flex:0 1 auto; overflow-y:auto; overscroll-behavior:contain; scroll-padding-block:var(--s3) var(--s6) }
 .qnode .qscroll > * { flex:none }
 .qnode .qbody .qscroll > .pmulti, .qnode .qscroll > .qopts { flex:none; min-height:auto }
-/* When more of the question is below, the bottom edge fades out and says so (set by web/ui/more-below.js). The strip is 40px and its words
-   12px on the screen at any graph zoom (--gk is the zoom), so the cue is never smaller than the text floor. */
-.dec > .pane[data-more]::after, .dec.norail[data-more]::after, .gside.pane.q[data-more]::after { content:"More below \2193"; position:sticky; bottom:var(--more-b, 0px); align-self:stretch; flex:none; box-sizing:border-box; height:calc(40px / var(--gk, 1)); margin-top:calc(-40px / var(--gk, 1)); display:flex; align-items:flex-end; justify-content:center; padding-bottom:calc(var(--s2) / var(--gk, 1)); background:linear-gradient(to bottom, transparent, var(--fade, var(--win)) 85%); color:var(--acc); font-size:calc(var(--t4) / var(--gk, 1)); font-weight:var(--w-med); pointer-events:none; z-index:var(--z-raised) }
-.qnode .qbody { position:relative }
-/* The graph box sits on a transformed canvas, where WebKit lifts a sticky strip off the bottom edge: its cue is a plain element laid over the scroll's lower edge (web/ui/more-below.js). */
-.qnode .more-cue { position:absolute; z-index:var(--z-raised); box-sizing:border-box; display:flex; align-items:flex-end; justify-content:center; height:calc(40px / var(--gk, 1)); padding-bottom:calc(var(--s2) / var(--gk, 1)); background:linear-gradient(to bottom, transparent, var(--surf) 85%); color:var(--acc); font-size:calc(var(--t4) / var(--gk, 1)); font-weight:var(--w-med); pointer-events:none }
-.qnode .qscroll[data-more], .dec > .pane[data-more], .dec.norail[data-more], .gside.pane.q[data-more] { box-shadow:inset 0 -1px 0 var(--line2) }
+/* When more of the question is below its one scroll, the top row of the answer bar says so (web/ui/more-below.js): text on the bar's own surface, a hairline above it, never over the question. */
+.qans > .qmore { display:flex; align-items:center; justify-content:center; gap:var(--s1); min-height:24px; margin:calc(-1 * var(--s1)) 0 0; padding:var(--s1) var(--s3); border:0; border-top:1px solid var(--line2); border-radius:0; background:transparent; color:var(--text); font:inherit; font-size:var(--t4); font-weight:var(--w-med); cursor:pointer; white-space:nowrap; overflow:hidden }
+.qans > .qmore:hover { background:var(--surf2) }
+.qnode .qans > .qmore { margin-top:0; min-height:calc(24px / var(--gk, 1)); font-size:calc(var(--t4) / var(--gk, 1)) } /* on the graph's canvas the row holds 12px on the screen at any zoom (--gk) */
 
 /* One question component for the pane, the box and the Needs page. Head: the id over the question. The choices run the
    full width of the head. Spacing by distance: no divider lines. The footer pins to the bottom; Select all, Select none and the count sit

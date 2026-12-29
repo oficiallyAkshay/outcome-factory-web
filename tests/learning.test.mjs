@@ -70,3 +70,12 @@ test('a failed lessons read says so with Try again; a true empty list keeps its 
   assert.doesNotMatch(empty, /did not load|lretry/);
   assert.match(empty, /Nothing to review/);
 });
+
+test('before the first read the page keeps its own grid as places, with its real words', async () => {
+  const { learningPlaceHtml } = await import('../web/views/learning.js');
+  const h = learningPlaceHtml();
+  assert.match(h, /class="lrn"[^>]*aria-busy="true"/);
+  for (const part of ['vhead', 'ltree', 'lmain', 'lsheet']) assert.match(h, new RegExp(part), part);
+  assert.match(h, /To review/);
+  assert.ok((h.match(/class="skel"/g) ?? []).length >= 10);
+});

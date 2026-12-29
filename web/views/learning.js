@@ -15,9 +15,19 @@ const GLYPH = {
   runs: '<svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M7 4.2V7l1.8 1.2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>',
 };
 
+// The page before its first read: the real header words, the tree, the list and the review sheet as quiet places in the real grid, so the
+// lessons fill in with nothing moving.
+const SK = (w, h = '') => `<div class="skel" style="width:${w}${h ? `;height:${h}` : ''}"></div>`;
+export const learningPlaceHtml = () => `<div class="lrn" aria-busy="true" data-state="loading" role="status" aria-label="Reading the lessons">
+    <header class="vhead"><h1>Learnings</h1><div class="lacts lchips">${Object.values(LESSON_TABS).map(l => chip('disabled', l)).join('')}</div></header>
+    <nav class="ltree" aria-hidden="true">${[70, 50, 60, 45, 55, 40].map(w => `<div class="ltn" style="padding-block:0">${SK(w + '%')}</div>`).join('')}</nav>
+    <div class="lmain" aria-hidden="true">${[0, 1].map(() => `<section class="lgrp"><h2>${SK('90px', '10px')}</h2>${[85, 70, 78].map(w => `<div class="lrow"><span class="tx">${SK(w + '%')}</span></div>`).join('')}</section>`).join('')}</div>
+    <aside class="sheet lsheet" aria-hidden="true"><div class="lcrumb">${SK('40%', '10px')}</div>${SK('85%', '18px')}${SK('70%')}${SK('55%')}</aside>
+  </div>`;
+
 // run: id -> { ticket, title, href, at } for each source, from the runs the page already has.
 export function learningHtml(lessons, { sel, now, tab = 'proposed', scope = 'all', edit = null, msg = null, busy = null, run = () => null } = {}) {
-  if (lessons === undefined) return '<div class="body"><div class="skel" style="width:60%"></div></div>';
+  if (lessons === undefined) return learningPlaceHtml();
   if (lessons === null) return `<div class="body"><div class="center calm" role="status"><h2>The lessons did not load</h2>${button('acc', `data-act="lretry"`, `Try again`)}</div></div>`;
   const all = lessons.map(lessonRow);
   if (!LESSON_TABS[tab]) tab = 'proposed';

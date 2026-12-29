@@ -714,23 +714,32 @@ button.sn:hover { color:var(--text) } button.sn:focus-visible { outline:2px soli
 .sn.edit { padding:0; border:1px solid var(--acc); border-radius:var(--r-sm) } .sn-in { display:block; box-sizing:border-box; width:100%; min-height:48px; padding:var(--s1) var(--s2); resize:none; border:0; outline:0; background:transparent; color:var(--muted); font:inherit; font-size:var(--t3); line-height:1.4 }
 .sn-err { margin:0; padding:var(--s1) var(--s2); border-top:1px solid var(--line2); color:var(--text); font-size:var(--t4); line-height:1.4; overflow-wrap:anywhere }
 /* The npm setup card (model/npm-card.js): the steps are a row list marked with the ticket cell; the rest are the question's own parts. */
-.dq.qcardw { max-width:640px } .dq.qcardw .qtext { max-width:none }
+.dq.qcardw .qtext { max-width:none }
+/* The card is one panel with a footer bar under it, as the approved picture draws it: the question's head and steps above, the buttons in the bar. */
+.body > .dq.qcardw { box-sizing:border-box; background:var(--surf); border:1px solid var(--line2); border-bottom:0; border-radius:var(--r) var(--r) 0 0; padding:var(--s5) var(--s6) var(--s4) }
 .qnpm { display:grid; gap:var(--s3); margin-top:var(--s3) } .qnpm .qd, .qnpm .qcmds { margin:0 }
 .qnpm .qd > summary { display:list-item; min-height:var(--h-btn); line-height:var(--h-btn) }
 .qsteps { margin:0; padding:0; list-style:none; display:grid } .qsteps .qstep { display:grid; grid-template-columns:18px minmax(0,1fr) auto; column-gap:var(--s2); align-items:center; padding:var(--s2) 0; border-top:1px solid var(--line2); font-size:var(--t3) } .qsteps .qstep:first-child { border-top:0 }
 .qsteps .qstep > span:last-of-type { color:var(--muted) } .qsteps .qstep[data-step="done"] > span:last-of-type, .qsteps .qstep[data-step="running"] > span:last-of-type, .qsteps .qstep[data-step="failed"] > span:last-of-type { color:var(--text) } .qsteps .qstep[data-step="running"] > span:first-of-type { font-weight:var(--w-med) }
 .qsteps .qstep .qwhy { grid-column:2 / -1; margin:var(--s0) 0 0; font-size:var(--t4); color:var(--muted) } .qsteps .qstep[data-step="failed"] .qwhy { color:var(--bad, #e5604d) }
-.dq .qwhere { color:var(--dim) } .qname { display:inline-block; max-width:100%; overflow-wrap:anywhere; vertical-align:bottom; font-variant-numeric:normal } /* tabular figures draw a hyphen wide: names and commands use the plain ones */
+.dq .qaway, .dq .qwhere { color:var(--dim) } .qname { display:inline-block; max-width:100%; overflow-wrap:anywhere; vertical-align:bottom; font-variant-numeric:normal } /* tabular figures draw a hyphen wide: names and commands use the plain ones */
 .qnpm .qcode { white-space:pre-wrap; overflow-wrap:normal; font-family:ui-monospace, Monaco, "SF Mono", Consolas, monospace; font-size:var(--t3); font-variant-numeric:normal; font-variant-ligatures:none; font-feature-settings:normal } .qtok { white-space:nowrap }
 /* The footer follows the card, so the main button stays beside its content. */
 .qans.qansc { position:static } .body:has(.qansc) { display:block } .body:has(.qansc) .qscroll { overflow:visible; flex:0 0 auto; min-height:0 }
-.body .qans.qansc { margin:var(--s3) 0 0; box-sizing:border-box; max-width:640px; padding:0 } .qnode .qans.qansc { max-width:none; margin:0; padding:var(--s3) 0 }
-.qft .qadd[data-act="npmwait"] { opacity:1; background:var(--lift-70); color:var(--text); cursor:default; animation:qpulse 1.6s ease-in-out infinite } .qft .qadd[data-act="npmwait"]::after { content:none } @keyframes qpulse { 50% { opacity:.6 } }
+.dec .pane > .body:has(.qansc) { row-gap:0 !important }
+.body .qans.qansc { max-width:960px; margin:0; box-sizing:border-box; padding:var(--s3) var(--s6); background:var(--surf2); border:1px solid var(--line2); border-radius:0 0 var(--r) var(--r) } .qnode .qans.qansc { max-width:none; margin:0; padding:var(--s3) 0; background:none; border:0; border-radius:0 }
+.qft .qadd[data-act="npmwait"] { opacity:1; background:var(--lift-70); color:var(--text); cursor:default }
+.qft .qadd[data-act="npmwait"] { animation:qpulse 1.6s ease-in-out infinite } .qft .qadd[data-act="npmwait"]::after { content:none } @keyframes qpulse { 50% { opacity:.6 } }
 @media (prefers-reduced-motion:reduce) { .qft .qadd[data-act="npmwait"] { animation:none } }
-@media (hover:none) { .qftc .qstep { min-width:44px } .qftc button, .qnpm .qcmd button, .qnpm .qd > summary { min-height:44px } .qnpm .qd > summary { line-height:44px } }
+@media (hover:none) { .nn button { min-height:44px; min-width:44px } .qftc .qstep { min-width:44px } .qftc button, .qnpm .qcmd button, .qnpm .qd > summary { min-height:44px } .qnpm .qd > summary { line-height:44px } }
 .qft .qghost { visibility:hidden; min-width:var(--h-btn) }
 .qft .qsec.qlast { margin-left:auto }
-.dec .pane > .body > .dq.qcardw, .dec .pane > .body > .qans.qansc, .dec.norail .pane > .body > .dq.qcardw, .dec.norail .pane > .body > .qans.qansc { max-width:640px } /* the card and its footer share one width, so the buttons end at the rows' right edge */
 .qnode:has(.qnpm) { width:min(460px, calc(100vw - var(--s4))) } /* a phone: the box fits the screen at full size */
+.full > .dec > .pane .qans.qansc { margin-left:0; margin-right:0; padding-left:var(--s6); padding-right:var(--s6) } /* the narrow page's full-bleed bar would push the footer in from the card's edge */
+@media (max-width:700px) { .body > .dq.qcardw { padding:var(--s4) var(--s4) var(--s3) } .full > .dec > .pane .qans.qansc, .body .qans.qansc { padding-left:var(--s4); padding-right:var(--s4) } }
+@media (max-width:480px) { .full > .dec > .pane .qans.qansc, .body .qans.qansc { padding-left:var(--s3); padding-right:var(--s3) } .qft { gap:var(--s1) } .qftc .qsec[data-act="npmopen"] { flex:1 0 100% } }
 .qnpm .qcmd { align-items:stretch } .qnpm .qcmd .qcopy { height:auto }
 @media (max-width:480px) { .qftc .qadd { flex:1 0 100% } } .qnode .qftc .qadd { flex:1 0 100% } /* the main button takes a full row of its own when the footer is narrow */
+
+.qd.nn { margin:var(--s4) var(--s6) 0 } /* the Not now fold keeps the page's side margin */
+.center.calm.short { min-height:0; padding-bottom:var(--s4) } /* the quiet row sits right under the empty state, never over its button */

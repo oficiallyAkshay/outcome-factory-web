@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { S } from '../web/core/store.js';
 import { dispatcher } from '../web/core/dispatch.js';
 import { useSettings } from '../web/model/owner-settings.js';
-import { notNowList } from '../web/model/not-now.js';
+import { notNowList, isPutOff } from '../web/model/not-now.js';
 import { notNowHtml } from '../web/views/not-now.js';
 import { needsHtml } from '../web/views/question.js';
 import { needsSummary } from '../web/views/outcome.js';
@@ -32,7 +32,7 @@ test('the row shows its count and one settings row for each thing, and adds noth
   assert.match(h, /<summary>Not now <small>2<\/small><\/summary>/);
   assert.equal((h.match(/class="st-row"/g) ?? []).length, 2);
   assert.match(h, /Set up sample-pkg on npm/);
-  assert.match(h, /You chose Not now <span class="tm" data-since="1000" data-mode="day">/);
+  assert.match(h, /You chose Not now on [A-Z][a-z]{2} \d{1,2}\. Outcome Factory does not ask again\./);
   assert.match(h, /data-act="notnowopen" data-id="P-1"/);
   const o = { asks: [{ id: 'P-1' }], kids: [] };
   const before = needsSummary(o, detail, 9000).n;
@@ -57,4 +57,11 @@ test('its button opens the question again', () => {
   assert.ok(dispatcher.dispatch('click', { target: { closest: () => el } }));
   assert.equal(S.preview['npm:P-1'], undefined);
   assert.ok(npmCardOf(q, { on: true, st: S.preview['npm:P-1'] }), 'the card is back');
+});
+
+test('a put-off question leaves Needs you while the list is on, and comes back with its button', () => {
+  assert.equal(isPutOff(later, 'P-1', q, true), true);
+  assert.equal(isPutOff(later, 'P-1', q, false), false, 'with the list off the question stays where it was');
+  assert.equal(isPutOff({}, 'P-1', q, true), false);
+  assert.equal(isPutOff(later, 'P-1', { body: { text: 'x', choices: [] } }, true), false, 'only the npm card can be put off');
 });

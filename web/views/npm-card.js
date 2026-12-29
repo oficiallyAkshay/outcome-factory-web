@@ -16,6 +16,6 @@ export function npmBodyHtml(a, c, cmds) {
   const toks = h => h.replace(/<code>([^<]*)<\/code>/g, (m, t) => `<code>${t.split(' ').map(w => `<span class="qtok">${w}</span>`).join(' ')}</code>`); // a word of a command never breaks inside
   cmds = toks(cmds);
   const fold = !c.commands.length ? '' : c.commandsOpen ? cmds : `<details class="qd"><summary>Show the commands</summary>${cmds}</details>`;
-  return `<p class="qtext">${named(c.text, c.names)}</p>${c.where ? `<p class="qtext qwhere">${named(c.where, c.names)}</p>` : ''}<div class="qnpm" data-npm="${c.id}">${steps}${c.say ? `<p class="f" role="status">${esc(c.say)}</p>` : ''}${fold}</div>`;
+  return `${c.text ? `<p class="qtext">${named(c.text, c.names)}</p>` : ''}${c.away ? `<p class="qtext qaway">${esc(c.away)}</p>` : ''}${c.where ? `<p class="qtext qwhere">${named(c.where, c.names)}</p>` : ''}<div class="qnpm" data-npm="${c.id}">${steps}${c.say ? `<p class="f" role="status">${esc(c.say)}</p>` : ''}${fold}</div>`;
 }
 

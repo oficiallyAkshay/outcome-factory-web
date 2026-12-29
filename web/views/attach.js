@@ -20,9 +20,9 @@ const icon = (n, s = 16) => `<svg class="ico" viewBox="0 0 24 24" width="${s}" h
 const removeBtn = (key, i, name) => `<button type="button" class="atx" data-act="attrm:${esc(key)}:${i}" aria-label="Remove ${esc(name)}" title="Remove">${icon('x', 10)}</button>`;
 function chip(key, f, i, view) {
   if (f.voice) return voiceChipHtml(key, f, i, view.play);
-  if (f.kind === 'image') {
+  if (f.kind === 'image') { // a picture is a chip like a file: its thumbnail, its name (a grab says so), its size, and the remove button
     const pic = f.url ? `<img src="${esc(f.url)}" alt="">` : icon('img');
-    return `<span class="atthumb${f.grab ? ' new' : ''}" title="${esc(f.name)}" data-att="${i}">${pic}${removeBtn(key, i, f.name)}</span>${f.grab ? '<span class="atcap">Screen region</span>' : ''}`;
+    return `<span class="atchip" title="${esc(f.name)}" data-att="${i}"><span class="atthumb${f.grab ? ' new' : ''}">${pic}</span><span class="atname"><b>${f.grab ? 'Screen region' : esc(f.name)}</b><span>${esc(metaOf(f))}</span></span>${removeBtn(key, i, f.name)}</span>`;
   }
   return `<span class="atchip" data-att="${i}"><span class="atic${f.kind === 'pdf' ? ' pdf' : ''}">${icon('file')}</span><span class="atname"><b>${esc(f.name)}</b><span>${esc(metaOf(f))}</span></span>${removeBtn(key, i, f.name)}</span>`;
 }

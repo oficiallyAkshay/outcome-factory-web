@@ -186,6 +186,9 @@ let drawer = null, dirty = null, token = 0, after = [], ver = 0;
 export const version = () => ver;
 export const touch = () => { ver++; };
 export const onDraw = fn => { drawer = fn; };
+// Parts drawn outside the page's own draw (the chat panel) learn that the state moved; each returns its way off.
+const watchers = new Set();
+export const onState = fn => { watchers.add(fn); return () => watchers.delete(fn); };
 // The next frame, or 100 ms, whichever comes first: a covered or hidden window gets no frames, and the page (and the tour on it) still
 // draws on real time.
 const frame = fn => {
@@ -217,7 +220,7 @@ export function holdWhilePressed(win = globalThis.window) {
 function run() {
   const what = dirty; dirty = null;
   const todo = after; after = [];
-  if (what) drawer?.(what);
+  if (what) { drawer?.(what); for (const w of [...watchers]) w(); }
   for (const fn of todo) fn();
 }
 export function invalidate(what = 'all') {

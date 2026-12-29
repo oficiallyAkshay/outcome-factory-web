@@ -63,3 +63,7 @@
 .soon .pbox { position:relative } /* holds the drop zone */
 .soon .pbox > .athead { padding:var(--s3) var(--s3) 0 }
 .qbox.atdrag { background:var(--acc-wash) } /* the drag fill over the box's own background */
+/* A picture inside a chip: the thumbnail takes the icon's place. */
+.atchip .atthumb { width:34px; height:34px; border:0; border-radius:var(--r-xs); overflow:hidden }
+.atchip .atthumb img { border-radius:0 }
+.atchip .atthumb.new { box-shadow:inset 0 0 0 1px var(--acc-line) }

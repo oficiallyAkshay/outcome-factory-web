@@ -20,7 +20,7 @@ export function micNoteHtml(fid, mic) {
   if (!mic || (mic.state !== 'denied' && mic.state !== 'error')) return '';
   const why = DICTATE_WORDS[mic.why] ? mic.why : 'failed';
   const fix = deniedOf(why)
-    ? `<button type="button" class="lnk" data-act="dictfix:${why}">Open System Settings</button>`
+    ? `<button type="button" class="lnk" data-act="dictfix:${why}">Open <span class="lg">System </span>Settings</button>`
     : `<button type="button" class="lnk" data-act="dictate:${esc(fid)}">Try again</button>`;
   return `<div class="micnote${deniedOf(why) ? '' : ' bad'}" role="status">${shareIcon(deniedOf(why) ? 'lock' : 'problems', 14)}<span>${DICTATE_WORDS[why]}</span>${fix}</div>`;
 }

@@ -9,6 +9,8 @@
 // moves to another object it shows only that object's chat; the first object's reply is there when the panel comes back.
 import { chatPanelHtml } from './views/chatpanel.js';
 import { localHtml } from './model/local-time.js';
+import { S, onState } from './core/store.js';
+import { canGrab, canDictate, canVoice } from './core/bridge.js';
 import { PANEL_VERSION, contractOf, makePresses, makeStore, stateOf } from './model/chatpanel.js';
 
 // The vendored chat module (the AI SDK and AI Elements parts): loaded on first use with its styles. A page that has loaded it draws at once.
@@ -19,6 +21,10 @@ export const panelLib = (doc = globalThis.document) => loading ??= (async () => 
   return lib;
 })().catch(e => { loading = null; throw e; });
 
+// The page's attachment and dictation state for this chat's own box key (views/attach.js, views/dictate.js).
+const attachView = () => ({ items: S.attach, menu: S.attachMenu, drag: S.attachDrag, msg: S.attachMsg, grab: canGrab(), voice: canVoice(), rec: S.voice, play: S.play, now: Date.now() });
+const micView = key => (!canDictate() ? null : S.dict?.fid === key ? { state: S.dict.state, why: S.dict.why ?? null } : { state: null });
+const stateKey = key => JSON.stringify([(S.attach[key] ?? []).map(f => `${f.name}:${f.size}`), S.attachMenu === key, S.attachDrag === key, S.attachMsg?.[key] ?? '', S.dict?.fid === key ? [S.dict.state, S.dict.why] : '', S.voice?.key === key ? S.voice.state : '']);
 export const store = makeStore();
 export const presses = makePresses();
 
@@ -31,13 +37,15 @@ export function mountPanel(el, kind, id, { now = Date.now } = {}) {
   if (!lib) { let off = () => {}, gone = false; panelLib().then(() => { if (!gone) off = mountPanel(el, kind, id, { now }); }).catch(() => { if (!gone) el.innerHTML = '<p class="cp-status" role="alert">The chat could not load. Open it again to retry.</p>'; }); return () => { gone = true; off(); }; }
   const contract = contractOf(kind, id);
   if (!contract) { el.innerHTML = '<p class="cp-status" role="alert">This chat has no contract.</p>'; return () => {}; }
-  const chat = store.get(kind, id);
+  const chat = store.get(kind, id), key = `chat:${kind}:${id}`;
+  const stop = onState(() => { const k = stateKey(key); if (k !== seen) { seen = k; draw(); } });
+  let seen = '';
   let live = true;
   // The field keeps its focus and its caret through a redraw (the history arriving, a reply, a quick action's box).
   const draw = () => {
     if (!live) return;
     const t = el.querySelector?.('[data-cp-text]'), had = t && el.ownerDocument?.activeElement === t ? [t.selectionStart, t.selectionEnd] : null;
-    el.innerHTML = localHtml(chatPanelHtml(lib, kind, id, { ...chat, closed: chat.closed || !!contract.closed }, { words: contract.words, above: contract.above?.(chat) ?? '' }));
+    el.innerHTML = localHtml(chatPanelHtml(lib, kind, id, { ...chat, closed: chat.closed || !!contract.closed }, { words: contract.words, above: contract.above?.(chat) ?? '', attach: attachView(), mic: micView(key) }));
     if (had) { const n = el.querySelector('[data-cp-text]'); n?.focus(); try { n?.setSelectionRange(had[0], had[1]); } catch { /* a field with no caret */ } }
   };
   const redraw = () => draw();
@@ -97,7 +105,7 @@ export function mountPanel(el, kind, id, { now = Date.now } = {}) {
     redraw();
     ended(stateOf({ ...chat }) !== 'closed' ? !!el.querySelector('[data-cp-text]') : true);
   })();
-  const off = () => { live = false; el.onclick = null; el.onsubmit = null; el.oninput = null; el.onkeydown = null; };
+  const off = () => { live = false; stop(); el.onclick = null; el.onsubmit = null; el.oninput = null; el.onkeydown = null; };
   off.redraw = redraw; // the owner of a panel draws it again when what its contract puts above the box changes
   return off;
 }

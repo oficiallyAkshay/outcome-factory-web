@@ -8,6 +8,8 @@ import { register } from '../core/dispatch.js';
 import { mountPanel } from '../chatpanel.js';
 import { placeChat, swallows } from '../model/pchat.js';
 import { head } from './pchat.js';
+import { offerSpot } from './spot.js';
+import { focusAfterPaint } from '../core/mount.js';
 
 const root = () => document.getElementById('qchat');
 let off = null;
@@ -44,6 +46,11 @@ export function closeChat({ focus = true } = {}) {
 register('qchat', ({ e, arg, el }) => {
   e.preventDefault();
   if (arg === 'close') return closeChat();
+  if (arg.startsWith('note:')) { // Add note while the chat is open: the chat closes, the note opens (with a spot offered on a picture)
+    const id = arg.slice(5); closeChat({ focus: false }); S.noteOpen[id] = true;
+    if (!offerSpot(id)) focusAfterPaint(() => document.querySelector(`[data-id="${id}"] .qnote`));
+    return;
+  }
   if (arg === 'toggle') return S.qchat ? closeChat() : openChat(el.dataset.id);
   return false;
 });
@@ -55,6 +62,7 @@ const inPanel = e => !!e.target?.closest?.('#qchat');
 const ANSWER = 'form[data-act="answer"], form[data-act="ganswer"], .qans, .qopts';
 const guard = e => {
   if (!S.qchat || inPanel(e)) return;
+  if (e.target?.closest?.('[data-act^="qchat:note:"]')) return; // Add note is open to the person while the chat is
   if (!e.target?.closest?.(ANSWER) && !['paste', 'drop', 'dragover'].includes(e.type)) return;
   e.stopPropagation();
   if (!e.target.closest?.('a[href]')) e.preventDefault();

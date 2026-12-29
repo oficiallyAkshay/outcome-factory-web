@@ -4,6 +4,8 @@
 // answer (a report's linked pictures, a round of the question history), and stop at the first and last,
 // and Esc or a click beside it closes.
 // A compare (.cmp) keeps its drag; double-click opens its picture.
+import { spotBoxesHtml, spotChipHtml } from './spot.js';
+import { spotsOf } from '../model/spot.js';
 const PICS = '.qpics img, .qpic img, img.oimg, .att img';
 const MAX = 10;
 
@@ -42,6 +44,49 @@ export function openZoom(doc, src, alt = '', tag = 'img', set = null, at = 0) {
   }
   doc.body.append(box);
   return box;
+}
+
+// The zoom view of a compare: the same picture, line and spot, large, with the note under it. The line, the box and the note are
+// the page's own state (ctl/spot.js writes it), so the two views never differ; syncZoom redraws the box and the chip after a change.
+const ZOOM_WORDS = 'Zoom view. The line and the spot work here too.';
+export function openCompareZoom(doc, c) {
+  const id = c?.closest?.('[data-id]')?.dataset.id;
+  if (!id) return null;
+  doc.querySelector('.zoom')?.remove();
+  const box = doc.createElement('div');
+  box.className = 'zoom zcmp qbody'; box.dataset.id = id;
+  box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', ZOOM_WORDS);
+  const big = c.cloneNode(true);
+  big.classList.add('zbig'); big.removeAttribute('id'); big.querySelectorAll('.spot').forEach(s => s.remove());
+  const draft = doc.querySelector(`[data-id="${id}"] .qnote`)?.value ?? '';
+  box.innerHTML = `<div class="zhead"><span>${ZOOM_WORDS}</span><button type="button" class="qsec" data-act="spot:close">Close</button></div>`
+    + `<div class="zpic"></div><p class="spothint zphone">Drag sideways for the rest.</p>`
+    + `<form class="zrail" data-act="pgform" data-id="${id}" autocomplete="off"><span class="zchip"></span>`
+    + `<textarea class="field qnote" name="text" rows="3" aria-label="Note" placeholder="Write a note about this spot"></textarea></form>`;
+  box.querySelector('.zpic').append(big);
+  box.querySelector('textarea').value = draft;
+  doc.body.append(box);
+  syncZoom(doc, id);
+  return box;
+}
+export function syncZoom(doc, id) {
+  const box = doc?.querySelector?.(`.zoom.zcmp[data-id="${id}"]`);
+  if (!box) return;
+  const c = box.querySelector('.cmp');
+  c.querySelectorAll('.spot').forEach(s => s.remove());
+  c.insertAdjacentHTML('beforeend', spotBoxesHtml(id).replace('id="spot-open"', 'id="zspot-open"'));
+  box.querySelector('.zchip').innerHTML = spotChipHtml(id);
+  const line = doc.querySelector(`[data-id="${id}"] .cmp:not(.zbig)`);
+  if (line) c.style.setProperty('--split', line.style.getPropertyValue('--split'));
+}
+// Close the zoom view of a compare: the words typed in it go back to the page's own note field.
+export function closeZoom(doc) {
+  const box = doc.querySelector('.zoom.zcmp');
+  if (!box) return false;
+  const t = box.querySelector('textarea'), page = doc.querySelector(`[data-id="${box.dataset.id}"] .qnote`);
+  if (t && page && page !== t) page.value = t.value;
+  box.remove();
+  return true;
 }
 
 const draw = (box, v) => {
@@ -88,6 +133,10 @@ export function attachZoom(doc, { inApp = !!globalThis.webkit?.messageHandlers?.
   };
   doc.addEventListener('click', e => {
     const box = e.target.closest?.('.zoom');
+    if (box?.classList.contains('zcmp')) { // the compare's zoom view: its controls work, Close or a click beside it shuts it
+      if (e.target.closest('[data-act="spot:close"]') || e.target === box) { e.preventDefault(); e.stopPropagation(); closeZoom(doc); }
+      return;
+    }
     if (box) {
       e.preventDefault(); e.stopPropagation();
       const img = box.zoom && e.target.closest('.zoom img');
@@ -104,11 +153,16 @@ export function attachZoom(doc, { inApp = !!globalThis.webkit?.messageHandlers?.
     if (linkPic(a)) { const { set, at } = setOf(a); openZoom(doc, set[at].src, set[at].alt, 'img', set, at); return; } // a picture steps through its answer's or question's others
     openZoom(doc, a.getAttribute('href'), name, /\.(mp4|m4v|mov|webm)$/i.test(name) ? 'video' : 'iframe');
   }, true);
-  doc.addEventListener('dblclick', e => open(e, '.cmp img'), true);
+  doc.addEventListener('dblclick', e => {
+    const c = e.target.closest?.('.qbody .cmp');
+    if (c && !c.closest('.zoom') && c.closest('[data-id]')) { e.preventDefault(); e.stopPropagation(); openCompareZoom(doc, c); return; }
+    open(e, '.cmp img');
+  }, true);
   doc.addEventListener('keydown', e => {
     const box = doc.querySelector('.zoom');
     if (!box) return;
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); box.remove(); } else if (box.zoom && /^Arrow(Left|Right)$/.test(e.key)) {
+    if (e.key === 'Escape' && box.classList.contains('zcmp') && spotsOf(box.dataset.id)?.open && e.target.closest?.('[data-spot], textarea')) return; // the spot goes first (ctl/spot.js)
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (box.classList.contains('zcmp')) closeZoom(doc); else box.remove(); } else if (box.zoom && /^Arrow(Left|Right)$/.test(e.key)) {
       e.preventDefault(); e.stopPropagation(); step(box, e.key === 'ArrowRight' ? 1 : -1);
     }
   }, true);

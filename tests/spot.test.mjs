@@ -8,6 +8,7 @@ import { answerFooterHtml } from '../web/views/question.js';
 import { fileCardButtons } from '../web/views/filecard.js';
 import { pageCardHtml } from '../web/views/page-card.js';
 import { changesOf, initCard } from '../web/model/page-card.js';
+import { openCompareZoom, syncZoom, closeZoom } from '../web/ui/zoom.js';
 
 const P = n => `data:image/png;base64,${n}`;
 const card = () => ({ round: 1, body: { text: 'Ship it?', changes: [{ name: 'Header', text: 't', pairs: [{ label: 'Wide', size: '1440x900', before: P('b'), after: P('a') }] }] } });
@@ -27,7 +28,7 @@ async function setup(width = 400) {
   }
   const { dom, S, spot } = shared;
   S.spots = {}; S.noteOpen = {}; S.split = 50; dom.document.querySelectorAll('textarea').forEach(t => { t.value = ''; });
-  const c = dom.document.querySelector('.cmp');
+  const c = dom.document.querySelector('.cmp'); c.querySelectorAll('[data-spot]').forEach(n => n.remove());
   c.getBoundingClientRect = () => ({ left: 100, top: 40, width, height: width / 2 });
   const ev = (el, type, init) => el.dispatchEvent(Object.assign(new dom.window.Event(type, { bubbles: true, cancelable: true }), init));
   return { dom, S, spot, c, ev };
@@ -101,7 +102,7 @@ test('the keyboard alone marks a spot: Add note offers one at the middle, the ar
   assert.deepEqual(S.spots['T-1'].open, { x: 50, y: 50, side: 'after' }, 'the middle, on the picture the line leaves there');
   const html = pageCardHtml({ t: { id: 'T-1' }, q: card() }, { changes: changesOf(card()), st: initCard(), split: 20 });
   assert.match(html, /data-act="pcard:note:T-1"/, 'Add note is on the card');
-  const box = dom.document.createElement('i'); box.id = 'spot-open'; c.querySelector('#spot-open')?.remove(); c.append(box);
+  const box = dom.document.createElement('i'); box.id = 'spot-open'; box.dataset.spot = 'open'; c.querySelector('#spot-open')?.remove(); c.append(box);
   ev(box, 'keydown', { key: 'ArrowLeft' }); ev(box, 'keydown', { key: 'ArrowDown', shiftKey: true });
   assert.deepEqual([S.spots['T-1'].open.x, S.spots['T-1'].open.y], [48, 60]);
   ev(box, 'keydown', { key: 'Tab' });
@@ -135,4 +136,34 @@ test('Add note is on a question with no picture and no file, and on a plain pick
   const fc = { version: 2 };
   assert.match(fileCardButtons({ t: { id: 'T-9' } }, fc, { noteOpen: true }), /Add note/, 'a file card with its note open');
   assert.match(answerFooterHtml(pick, { draft: '', note: false, card: { primary: { act: 'npmsetup', label: 'Set up' } } }), /Add note/, 'the npm card, while a build runs');
+});
+
+test('the zoom view shows the same picture, line and spot, and the click, the line and Escape work in it', async () => {
+  const { dom, S, spot, c, ev } = await setup();
+  const zbox = openCompareZoom(dom.document, c);
+  assert.ok(zbox, 'the zoom view opens from the page picture');
+  const big = zbox.querySelector('.cmp');
+  big.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 500 });
+  assert.match(zbox.textContent, /Zoom view\. The line and the spot work here too\./);
+  ev(big, 'pointerdown', { clientX: 200, clientY: 100 }); ev(dom.window, 'pointerup', { clientX: 200, clientY: 100 });
+  assert.deepEqual([S.spots['T-1'].open.x, S.spots['T-1'].open.y, S.spots['T-1'].open.side], [20, 20, 'before'], 'a click in the zoom view marks the same spot, in the picture\'s own percent');
+  assert.equal(zbox.querySelectorAll('[data-spot="open"]').length, 1, 'and the zoom view draws it');
+  assert.match(zbox.querySelector('.zchip').textContent, /On the marked spot, Before picture/);
+  ev(big, 'pointerdown', { clientX: 700, clientY: 100 }); ev(dom.window, 'pointermove', { clientX: 900, clientY: 100 }); ev(dom.window, 'pointerup', { clientX: 900, clientY: 100 });
+  assert.equal(Math.round(S.split), 90, 'the line moves in the zoom view');
+  assert.equal(c.style.getPropertyValue('--split'), '90%', 'and on the page picture');
+  zbox.querySelector('textarea').value = 'a note'; closeZoom(dom.document);
+  assert.equal(dom.document.querySelector('.zoom'), null);
+  assert.equal(dom.document.querySelector('textarea').value, 'a note', 'the words typed in the zoom view go back to the page');
+  assert.ok(S.spots['T-1'].open, 'the spot stays');
+  syncZoom(dom.document, 'T-1');
+});
+
+test('Add note is on a question while its chat is open, and the page draws the Zoom button and the rail', () => {
+  const a = { t: { id: 'T-9' }, q: { round: 1, body: { text: 'Which?', options: [{ id: 'a', label: 'A' }] } } };
+  const html = answerFooterHtml(a, { lock: true });
+  assert.match(html, /data-act="qchat:note:T-9"[^>]*>Add note</);
+  assert.match(html, /qlock/);
+  const cardHtml = pageCardHtml({ t: { id: 'T-1' }, q: card() }, { changes: changesOf(card()), st: initCard(), split: 50 });
+  assert.match(cardHtml, /data-act="spot:zoom:T-1"[^>]*>Zoom</);
 });

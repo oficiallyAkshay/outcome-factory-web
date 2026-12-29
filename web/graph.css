@@ -722,10 +722,39 @@ button.sn:hover { color:var(--text) } button.sn:focus-visible { outline:2px soli
 
 /* The marked spot on a picture (model/spot.js): an ember outline with a numbered badge, a hint under the picture, and a chip over the note. */
 .qbody .cmp .tag { top:auto; bottom:8px; font-size:13px; background:rgba(0,0,0,.72) }
-.qbody .cmp .spot { position:absolute; box-sizing:border-box; min-width:36px; min-height:36px; border:2px solid var(--acc); border-radius:4px; background:rgba(224,164,88,.05); cursor:move; touch-action:none; z-index:2 }
+.qbody .cmp .spot { position:absolute; box-sizing:border-box; min-width:36px; min-height:36px; border:2px solid var(--acc); border-radius:4px; background:rgba(224,164,88,.05); cursor:move; touch-action:none }
 .qbody .cmp .spot b { position:absolute; left:-12px; top:-12px; width:24px; height:24px; border-radius:50%; background:var(--acc); color:#1a1307; font-size:13px; font-weight:600; line-height:24px; text-align:center; box-shadow:0 0 0 3px rgba(0,0,0,.5) }
 .qbody .cmp .spot:not(.open) { cursor:default; pointer-events:none; border-width:1.5px }
 .qbody .cmp .spot:focus-visible { outline:2px solid #fff; outline-offset:3px }
 .spothint { margin:0; font-size:14px; line-height:1.4; color:#b9bec8 }
 .spotchip { display:inline-flex; align-items:center; gap:var(--s2); align-self:flex-start; padding:var(--s0) var(--s3) var(--s0) var(--s0); font-size:13px; color:var(--text); background:var(--surf); border:1px solid var(--line3); border-radius:999px }
 .spotchip b { display:inline-grid; place-items:center; width:24px; height:24px; border-radius:50%; background:var(--acc); color:#1a1307; font-size:13px; font-weight:600 }
+
+/* The Zoom button is for a phone; on a wider window a double click on the picture opens the same view. */
+.spothint { display:flex; align-items:center; justify-content:space-between; gap:var(--s3) } .spotzoom { display:none; flex:none }
+/* The zoom view of a compare: a solid backdrop, the picture with the line and the spot, and the note under it. */
+.zoom.zcmp { display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start; gap:var(--s3); overflow:auto; padding:var(--s4); background:#0d0c0a; cursor:default; touch-action:auto }
+.zcmp .zhead { display:flex; align-items:center; justify-content:space-between; gap:var(--s3); color:var(--text); font-size:var(--t3) }
+.zoom.zcmp > * { min-width:0; max-width:100% } .zcmp .zpic { overflow-x:auto }
+.zcmp .cmp.zbig { max-width:none; width:100%; aspect-ratio:16/10; max-height:calc(100vh - 260px) }
+.zcmp .cmp.zbig img { max-height:none; cursor:auto }
+.zcmp .zphone { display:none }
+.zcmp .zrail { display:flex; flex-direction:column; gap:var(--s2); max-width:640px }
+.zcmp .zchip:empty { display:none }
+/* The side rail: on a wide window the page card's note sits beside the picture once a spot is marked. */
+@media (min-width:900px) {
+  .qnode:has(.pgform .spotchip) { width:min(1100px, 94vw) }
+  .pgform:has(.spotchip) { display:grid; grid-template-columns:minmax(0, 1fr) 320px; column-gap:var(--s4); align-items:start }
+  .pgform:has(.spotchip) > * { grid-column:1 }
+  .pgform:has(.spotchip) > .pghead, .pgform:has(.spotchip) > .qtext, .pgform:has(.spotchip) > .qft { grid-column:1 / -1 }
+  .pgform:has(.spotchip) > .cmp { grid-row:3 / span 4 }
+  .pgform:has(.spotchip) > .spotchip, .pgform:has(.spotchip) > .qnote { grid-column:2 }
+  .pgform:has(.spotchip) > .spotchip { grid-row:3 }
+  .pgform:has(.spotchip) > .qnote { grid-row:4 }
+}
+@media (max-width:600px) {
+  .spotzoom { display:inline-flex }
+  .zcmp .cmp.zbig { min-width:720px; width:720px; aspect-ratio:1280/760; max-height:none; touch-action:pan-x }
+  .zcmp .cmp.zbig .hdl { touch-action:none; width:2px } .zcmp .cmp.zbig .hdl::before { content:""; position:absolute; top:0; bottom:0; left:50%; width:44px; translate:-50% 0 }
+  .zcmp .zphone { display:block }
+}

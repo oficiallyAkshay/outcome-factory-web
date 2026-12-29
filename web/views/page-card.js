@@ -3,7 +3,7 @@
 import { changesOf, cardOn, CHOICES, stepsOf } from '../model/page-card.js';
 import { esc } from '../ui/html.js';
 import { settings } from '../model/owner-settings.js';
-import { spotBoxesHtml, spotChipHtml, spotOpen, hintHtml } from './spot.js';
+import { spotBoxesHtml, spotChipHtml, spotOpen, hintHtml } from '../ui/spot.js';
 
 const pct = n => Math.round(Number(n) || 0);
 const cmp = (before, after, split, { label = 'Before and after', left = 'Before', right = 'After', id = null } = {}) =>
@@ -19,7 +19,7 @@ export function pageCardHtml(a, { changes, st, split = 50, note = false, draft =
   return `<div class="pgcard" data-id="${id}"><form class="qbody pgform" data-act="pgform" data-id="${id}" autocomplete="off"${sent?.busy ? ' aria-busy="true"' : ''}>`
     + `<div class="pghead"><b>${esc(c.name)}</b><span class="pgpos" role="status" aria-live="polite">${st.at + 1} of ${n}</span></div>`
     + `${c.text ? `<p class="qtext">${esc(c.text)}</p>` : ''}`
-    + cmp(p.before, p.after, split, { label: `${c.name}, before and after`, id: a.t.id }) + hintHtml()
+    + cmp(p.before, p.after, split, { label: `${c.name}, before and after`, id: a.t.id }) + hintHtml(a.t.id)
     + `<div class="pgcap"><span>${esc([p.label, p.size].filter(Boolean).join(' · '))}</span><button type="button" class="lnk" data-act="pcard:zoom:${id}">Open large</button></div>`
     + spotChipHtml(a.t.id) + field
     + `<div class="qft">${st.at > 0 ? `<button type="button" class="qsec" data-act="pcard:back:${id}">Back</button>` : ''}`

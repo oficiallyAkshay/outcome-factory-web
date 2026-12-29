@@ -18,7 +18,7 @@ import { signInHtml } from './signin.js';
 import { pageBtnHtml } from './pagebtn.js';
 import { qChatButton, lockHtml } from './qchat.js';
 import { pageCardFor, pageRound } from './page-card.js';
-import { spotBoxesHtml, spotChipHtml, spotOpen, hintHtml } from './spot.js';
+import { spotBoxesHtml, spotChipHtml, spotOpen, hintHtml } from '../ui/spot.js';
 import { tryFileCard, fileCardButtons } from './filecard.js';
 import { npmCard, npmBodyHtml, isPhone } from './npm-card.js';
 export { pageBtnHtml }; const none = () => ({});
@@ -139,7 +139,7 @@ export function qMedia(q, api = '', chosen = null, split = 50, id = null) {
   const after = own ? { href: own, label: chosen.label } : afterFile && afterFile !== before ? { href: afterFile.href, label: 'After' } : null;
   const cmp = before && after
     ? `<div class="cmp" style="--split:${Math.round(split)}%"><img src="${esc(before.href)}" alt="Before"><img class="aft" src="${esc(after.href)}" alt="${esc(after.label)}">`
-      + `<i class="hdl"></i><span class="tag l">Before</span><span class="tag r">${esc(after.label)}</span>${id ? spotBoxesHtml(id) : ''}</div>${hintHtml()}`
+      + `<i class="hdl"></i><span class="tag l">Before</span><span class="tag r">${esc(after.label)}</span>${id ? spotBoxesHtml(id) : ''}</div>${hintHtml(id)}`
     : '';
   const used = new Set(options(q).flatMap(o => picturesOf(q, o, api).map(p => p.src))); // a picture an option names shows with that option
   // Choices with their own pictures carry the evidence: loose pictures above them would push the choices out of view.
@@ -352,7 +352,7 @@ function notePlaceholder({ many, mw, kind, chosenAll, follow }) {
   return chosenAll.some(o => o.other) ? 'Write what to do instead' : chosenAll[0] ? 'Anything to add' : 'Write your answer';
 }
 export function answerFooterHtml(a, { pick, draft = '', sent = null, note = false, full = false, pos = null, fid = 'g-ans', follow = false, attach = {}, mic = null, card = null, lock = false }) {
-  if (lock) return `<div class="qans">${lockHtml()}</div>`; // the chat is open: no option, note, file, voice or send; the pick and the note stay in the page's state
+  if (lock) return `<div class="qans">${lockHtml()}<div class="qft"><button type="button" class="qsec" data-act="qchat:note:${esc(a.t.id)}">Add note</button></div></div>`; // the chat is open: no option, note, file, voice or send; the pick and the note stay in the page's state
   const q = a.q, id = esc(a.t.id), many = manyQ(q), kind = q ? kindOf(q) : 'text', chosenAll = chosenOf(ownOpts(q, many), pick, many);
   const mw = many ? multiWords(q, pick, !!draft.trim()) : null, ms = many ? multiState(q, pick) : null;
   const key = a.t.id, drag = attach.drag === key ? ' atdrag' : '';

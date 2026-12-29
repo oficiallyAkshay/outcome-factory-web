@@ -1,10 +1,11 @@
 // The marked spot on a picture: its box (numbered), the line under the picture that says how to mark one, and the chip that
-// names the picture a note is about. Pure markup from the state of model/spot.js.
-import { esc } from '../ui/html.js';
+// names the picture a note is about. Pure markup from the state of model/spot.js (shared by the views and the zoom view).
+import { esc } from './html.js';
 import { BOX, SIDES, boxesOf, spotsOf, spotWords } from '../model/spot.js';
 
 export const SPOT_HINT = 'Click or tap the picture to mark a spot. Drag the box to move it.';
-export const hintHtml = () => `<p class="spothint">${SPOT_HINT}</p>`;
+// The Zoom button shows on a phone only (css): the picture opens large with the line and the spot, as it does by a double click.
+export const hintHtml = id => `<p class="spothint"><span>${SPOT_HINT}</span>${id ? `<button type="button" class="qsec spotzoom" data-act="spot:zoom:${esc(id)}">Zoom</button>` : ''}</p>`;
 
 // The boxes inside one compare (.cmp). Sent ones stay, numbered; the open one can be focused, moved with the arrow keys and removed with Escape.
 export const spotBoxesHtml = id => boxesOf(spotsOf(id)).map(b => {

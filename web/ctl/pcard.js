@@ -5,7 +5,7 @@ import { openQuestion } from '../model/questions.js';
 import { changesOf, initCard, press, back, pageAnswer } from '../model/page-card.js';
 import { submitAnswer } from './answer.js';
 import { base } from '../core/api.js';
-import { openZoom } from '../ui/zoom.js';
+import { openZoom, openCompareZoom } from '../ui/zoom.js';
 import { offerSpot, spotNote, spotSent } from './spot.js';
 
 const cardOf = id => (S.pcard[id] ??= initCard());
@@ -19,6 +19,8 @@ register('pcard', ({ args, el }) => {
   if (!cs) return;
   if (kind === 'back') { S.pcard[id] = back(cardOf(id)); return invalidate(); }
   if (kind === 'zoom') {
+    const big = document.querySelector(`.pgcard[data-id="${id}"] .cmp`);
+    if (big && openCompareZoom(document, big)) return;
     const p = cs[Math.min(cardOf(id).at, cs.length - 1)].pairs[0], set = [{ src: p.before, alt: 'Before' }, { src: p.after, alt: 'After' }];
     return openZoom(document, p.after, 'After', 'img', set, 1);
   }

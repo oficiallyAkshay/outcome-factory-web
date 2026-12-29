@@ -5,13 +5,13 @@ import { S, invalidate } from '../core/store.js';
 import { on } from '../core/dispatch.js';
 import { lineAt, moveLine } from '../model/page-card.js';
 import { isDrag } from '../model/spot.js';
-import { idOf, markAt, dragSpot, lineMoved } from './spot.js';
+import { idOf, markAt, dragSpot, lineMoved, lineShown } from './spot.js';
 
 const LINE_GRAB_PX = 12; // a press this close to the line takes the line, never marks a spot
 
 const setLine = (c, v) => {
   S.split = v;
-  if (c.closest) lineMoved(idOf(c));
+  if (c.closest) { lineMoved(idOf(c)); lineShown(idOf(c), v, c); }
   c.style.setProperty('--split', `${v}%`);
   if (c.getAttribute('role') === 'slider') c.setAttribute('aria-valuenow', String(Math.round(v)));
 };

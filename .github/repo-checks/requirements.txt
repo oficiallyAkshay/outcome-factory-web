@@ -1,5 +1,0 @@
-# The checks of .github/workflows/repo-checks.yml that python installs, each at one exact version.
-# Dependabot raises them (it reads this file).
-zizmor==1.33.1
-actionlint-py==1.7.12.25
-shellcheck-py==0.12.0.1

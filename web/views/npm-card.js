@@ -12,10 +12,10 @@ const CELL_NAME = { d: 'done', r: 'running', x: 'failed', n: 'not started' };
 // A repository or package name stays on one line (it breaks inside only when it is wider than the line), never at its hyphen.
 const named = (t, names) => { const alt = [...new Set(names)].filter(Boolean).sort((a, b) => b.length - a.length).map(n => esc(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'); return alt ? esc(t).replace(new RegExp(`(?:${alt})[.,;:]?`, 'g'), m => `<span class="qname">${m}</span>`) : esc(t); }; // the mark after a name goes with it, so a full stop never starts a line
 export function npmBodyHtml(a, c, cmds) {
-  const steps = c.steps.length ? `<ul class="qsteps" aria-label="Steps">${c.steps.map(s => `<li class="qstep" data-step="${s.word}">${cellHtml(s.letter, { label: CELL_NAME[s.letter] })}<span>${esc(s.label)}</span><span>${s.word[0].toUpperCase()}${s.word.slice(1)}</span>${s.why ? `<p class="qwhy">${esc(s.why)}</p>` : ''}</li>`).join('')}</ul>` : '';
+  const steps = c.steps.length ? `<ul class="qsteps" aria-label="Steps">${c.steps.map(s => `<li class="qstep" data-step="${s.word}">${cellHtml(s.letter, { label: CELL_NAME[s.letter] })}<span>${esc(s.label)}</span><span class="vh">${s.word[0].toUpperCase()}${s.word.slice(1)}</span>${s.why ? `<p class="qwhy">${esc(s.why)}</p>` : ''}</li>`).join('')}</ul>` : '';
   const toks = h => h.replace(/<code>([^<]*)<\/code>/g, (m, t) => `<code>${t.split(' ').map(w => `<span class="qtok">${w}</span>`).join(' ')}</code>`); // a word of a command never breaks inside
   cmds = toks(cmds);
   const fold = !c.commands.length ? '' : c.commandsOpen ? cmds : `<details class="qd"><summary>Show the commands</summary>${cmds}</details>`;
-  return `${c.text ? `<p class="qtext">${named(c.text, c.names)}</p>` : ''}${c.away ? `<p class="qtext qaway">${esc(c.away)}</p>` : ''}${c.where ? `<p class="qtext qwhere">${named(c.where, c.names)}</p>` : ''}<div class="qnpm" data-npm="${c.id}">${steps}${c.say ? `<p class="f" role="status">${esc(c.say)}</p>` : ''}${fold}</div>`;
+  return `${c.text ? `<p class="qtext">${named(c.text, c.names).replace(/\n/g, "<br>")}</p>` : ''}${c.away ? `<p class="qtext qaway">${esc(c.away)}</p>` : ''}${c.where ? `<p class="qtext qwhere">${named(c.where, c.names)}</p>` : ''}<div class="qnpm" data-npm="${c.id}">${steps}${c.say ? `<p class="f" role="status">${esc(c.say)}</p>` : ''}${fold}</div>`;
 }
 

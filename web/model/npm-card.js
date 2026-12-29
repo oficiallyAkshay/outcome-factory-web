@@ -26,7 +26,7 @@ export function npmCardOf(q, { on = false, phone = false, st = {} } = {}) {
   const err = str(n.error).split('\n')[0].slice(0, 200).replace(/[.\s]*$/, '') || 'A step did not finish';
   const link = id === 'done' ? href(n.run) || href(n.releaseUrl) : url;
   const T = {
-    ready: [`Set up ${pkg} on npm?`, 'The first release is ready. npm needs your passkey for this one-time setup. Later releases publish without you.'],
+    ready: [`Set up ${pkg} on npm?`, 'The first release is ready. npm needs your passkey for this one-time setup.\nLater releases publish without you.'],
     running: [`Setting up ${pkg} on npm`, ''],
     approve: [`Setting up ${pkg} on npm`, ''],
     done: [`${pkg} is set up on npm`, ''],

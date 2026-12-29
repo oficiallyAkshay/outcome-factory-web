@@ -33,7 +33,7 @@ jobs:
         with: { node-version: 22 }
       - name: Install the browsers
         run: |
-          npm install --no-save --no-package-lock --ignore-scripts playwright@1.66.1
+          npm ci --ignore-scripts
           npx playwright install --with-deps chromium webkit
       - name: Run every case
         run: node scripts/chat-run.mjs "$RUNNER_TEMP/out" engine --browsers | tee "$RUNNER_TEMP/chat.log"

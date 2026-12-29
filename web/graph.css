@@ -611,8 +611,10 @@
 .qnode .qbody .qscroll > .pmulti, .qnode .qscroll > .qopts { flex:none; min-height:auto }
 /* When more of the question is below, the bottom edge fades out and says so (set by web/ui/more-below.js). The strip is 40px and its words
    12px on the screen at any graph zoom (--gk is the zoom), so the cue is never smaller than the text floor. */
-.qnode .qscroll[data-more]::after, .dec > .pane[data-more]::after, .dec.norail[data-more]::after, .gside.pane.q[data-more]::after { content:"More below \2193"; position:sticky; bottom:var(--more-b, 0px); align-self:stretch; flex:none; box-sizing:border-box; height:calc(40px / var(--gk, 1)); margin-top:calc(-40px / var(--gk, 1)); display:flex; align-items:flex-end; justify-content:center; padding-bottom:calc(var(--s2) / var(--gk, 1)); background:linear-gradient(to bottom, transparent, var(--fade, var(--win)) 85%); color:var(--acc); font-size:calc(var(--t4) / var(--gk, 1)); font-weight:var(--w-med); pointer-events:none; z-index:var(--z-raised) }
-.qnode .qscroll[data-more] { --fade:var(--surf) }
+.dec > .pane[data-more]::after, .dec.norail[data-more]::after, .gside.pane.q[data-more]::after { content:"More below \2193"; position:sticky; bottom:var(--more-b, 0px); align-self:stretch; flex:none; box-sizing:border-box; height:calc(40px / var(--gk, 1)); margin-top:calc(-40px / var(--gk, 1)); display:flex; align-items:flex-end; justify-content:center; padding-bottom:calc(var(--s2) / var(--gk, 1)); background:linear-gradient(to bottom, transparent, var(--fade, var(--win)) 85%); color:var(--acc); font-size:calc(var(--t4) / var(--gk, 1)); font-weight:var(--w-med); pointer-events:none; z-index:var(--z-raised) }
+.qnode .qbody { position:relative }
+/* The graph box sits on a transformed canvas, where WebKit lifts a sticky strip off the bottom edge: its cue is a plain element laid over the scroll's lower edge (web/ui/more-below.js). */
+.qnode .more-cue { position:absolute; z-index:var(--z-raised); box-sizing:border-box; display:flex; align-items:flex-end; justify-content:center; height:calc(40px / var(--gk, 1)); padding-bottom:calc(var(--s2) / var(--gk, 1)); background:linear-gradient(to bottom, transparent, var(--surf) 85%); color:var(--acc); font-size:calc(var(--t4) / var(--gk, 1)); font-weight:var(--w-med); pointer-events:none }
 .qnode .qscroll[data-more], .dec > .pane[data-more], .dec.norail[data-more], .gside.pane.q[data-more] { box-shadow:inset 0 -1px 0 var(--line2) }
 
 /* One question component for the pane, the box and the Needs page. Head: the id over the question. The choices run the

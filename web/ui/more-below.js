@@ -5,7 +5,14 @@ const SEL = '.qnode .qscroll, .dec > .pane, .dec.norail, .gside.pane.q';
 export function markMoreBelow(root = document) {
   for (const e of root.querySelectorAll(SEL)) {
     const room = e.scrollHeight > e.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(e).overflowY);
-    e.toggleAttribute('data-more', room && e.scrollHeight - e.scrollTop - e.clientHeight > 2);
+    const more = room && e.scrollHeight - e.scrollTop - e.clientHeight > 2;
+    e.toggleAttribute('data-more', more);
+    if (e.matches('.qnode .qscroll')) { // the graph box: a real element over the lower edge, since a sticky strip drifts in WebKit on the canvas
+      let cue = e.parentElement.querySelector(':scope > .more-cue');
+      if (more && !cue) { cue = document.createElement('div'); cue.className = 'more-cue'; cue.setAttribute('aria-hidden', 'true'); cue.textContent = 'More below \u2193'; e.parentElement.append(cue); }
+      if (cue && !more) cue.remove();
+      if (cue) { const gk = parseFloat(getComputedStyle(e).getPropertyValue('--gk')) || 1, h = 40 / gk; Object.assign(cue.style, { left: `${e.offsetLeft}px`, width: `${e.offsetWidth}px`, top: `${e.offsetTop + e.clientHeight - h}px` }); }
+    }
     const bar = e.querySelector('.qans'), box = e.getBoundingClientRect();
     e.style.setProperty('--more-b', `${bar ? Math.max(0, Math.round(box.bottom - bar.getBoundingClientRect().top)) : 0}px`);
   }

@@ -783,3 +783,8 @@ button.sn:hover { color:var(--text) } button.sn:focus-visible { outline:2px soli
 
 /* A note field is one line with no resize corner; it grows as the text grows. */
 .spotcard .qnote, .qbox .spotcard .field.qnote { resize:none; min-height:40px; height:auto; field-sizing:content; max-height:160px }
+.qans .spotcard .field.qnote, .dec .spotcard .field.qnote, .qnode .spotcard .field.qnote { min-height:40px; height:auto; resize:none; field-sizing:content; max-height:160px }
+/* The keyboard spot (offered by Add note) carries the white outline; a spot marked by a pointer has none. */
+.qbody .cmp .spot.open.kbd { outline:2px solid #fff; outline-offset:3px }
+@media (max-width:600px) { .pgcard .pgcap { display:none } } /* a phone has the Zoom button beside the hint, and no caption row */
+.qbox .spotcard .field.qnote, .qans .spotcard .field.qnote { border:1px solid var(--line3); border-radius:var(--r-sm); background:var(--bg); padding:var(--s2) var(--s3); line-height:1.4 } .qbox .spotcard .field.qnote:focus { border:1px solid var(--line3) }

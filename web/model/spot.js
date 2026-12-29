@@ -22,7 +22,8 @@ export function makeSpot(x, y, split = 50) {
 export const spotAt = (clientX, clientY, rect, split = 50) =>
   makeSpot(((clientX - rect.left) / (rect.width || 1)) * 100, ((clientY - rect.top) / (rect.height || 1)) * 100, split);
 // The spot Add note offers to the keyboard: the middle of the picture.
-export const middleSpot = (split = 50) => makeSpot(50, 50, split);
+// A line near the middle would put the spot on its handle: the spot then rides higher, clear of it.
+export const middleSpot = (split = 50) => makeSpot(50, Math.abs(50 - split) <= BOX.w / 2 + 3 ? 28 : 50, split);
 
 // Did the press move across the picture far enough to be a drag of the line?
 export const isDrag = dx => Math.abs(Number(dx) || 0) > DRAG_PX;

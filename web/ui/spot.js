@@ -12,7 +12,7 @@ export const spotBoxesHtml = id => boxesOf(spotsOf(id)).map(b => {
   const pos = `left:${b.x - BOX.w / 2}%;top:${b.y - BOX.h / 2}%;width:${BOX.w}%;height:${BOX.h}%`;
   const word = `${SIDES[b.side] ?? SIDES.after} picture`;
   return b.open
-    ? `<i class="spot open" id="spot-open" data-spot="open" tabindex="0" role="button" aria-label="Marked spot ${b.n}, ${esc(word)}. Arrow keys move it, Escape removes it" style="${pos}"><b>${b.n}</b></i>`
+    ? `<i class="spot open${b.kbd ? ' kbd' : ''}" id="spot-open" data-spot="open" tabindex="0" role="button" aria-label="Marked spot ${b.n}, ${esc(word)}. Arrow keys move it, Escape removes it" style="${pos}"><b>${b.n}</b></i>`
     : `<i class="spot" data-spot="sent" role="img" aria-label="Spot ${b.n}, ${esc(word)}" style="${pos}"><b>${b.n}</b></i>`;
 }).join('');
 

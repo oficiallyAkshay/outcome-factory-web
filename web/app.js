@@ -26,7 +26,7 @@ import { installWindow } from './ctl/native.js';
 import { onRouteFresh } from './ctl/fresh.js';
 import { tourBoot, startTour, useTourViews } from './ctl/tour.js';
 import { whatsNewBoot } from './ctl/whatsnew.js';
-import { watchPictures } from './ui/retry-pic.js';
+import { watchPictures } from './core/retry-pic.js';
 import * as tourViews from './views/tour.js';
 useTourViews(tourViews);
 import { startCells } from './slot-cells.js';

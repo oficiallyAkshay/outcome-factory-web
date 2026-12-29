@@ -7,7 +7,6 @@ import { esc } from '../ui/html.js';
 import { cornerWords, noteGroups } from '../model/whatsnew.js';
 import { settings } from '../model/owner-settings.js';
 import { button } from '../ui/parts.js';
-import { picAttr } from '../ui/retry-pic.js';
 
 // The corner card: its picture, a file in the app (it never loads a video or a remote picture, so it shows with no network and
 // for a release with no picture), the new version, the count of each kind of change, See them and a close.
@@ -23,7 +22,7 @@ export function cornerHtml(plan) {
 }
 
 // The note's picture on the dot grid; a note with none keeps the empty grid, so every card has the same height.
-const stage = (n, big = false) => `<div class="wn-stage${big ? ' big' : ''}">${n.picture ? `<img class="wn-pic" src="${esc(n.picture)}" alt="" loading="lazy"${picAttr}>` : ''}</div>`;
+const stage = (n, big = false) => `<div class="wn-stage${big ? ' big' : ''}">${n.picture ? `<img class="wn-pic" src="${esc(n.picture)}" alt="" loading="lazy" data-retry="1">` : ''}</div>`;
 const TAG = { fix: 'Fixed', security: 'Security' }; // a feature, the most of them, carries no tag
 
 // One note card: picture, title, sentence, then its tag and Show me on one row at the bottom, so every card is the same height.

@@ -2,10 +2,10 @@
 // A picture marked data-retry that fails is hidden at once (never the broken-image mark), then asked for again with a growing wait: a
 // 503 or a dropped connection is the engine away, so it asks again until the picture loads or the page lets it go; a 404 is final.
 // Pure of the page's state: a test gives its own fetch and pause.
-import { pause } from '../core/times.js';
-import { READ_RETRY_MIN_MS, READ_RETRY_MAX_MS } from '../core/timing.js';
+import { pause } from './times.js';
+import { READ_RETRY_MIN_MS, READ_RETRY_MAX_MS } from './timing.js';
 
-export const picAttr = ' data-retry="1"';
+
 let ask = (url) => globalThis.fetch(url, { cache: 'no-store' });
 export const useAsk = f => { ask = f; };
 

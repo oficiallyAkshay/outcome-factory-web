@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pageHtml } from '../web/views/whatsnew.js';
-import { retryPic, useAsk } from '../web/ui/retry-pic.js';
+import { retryPic, useAsk } from '../web/core/retry-pic.js';
 import { whatsNew } from '../web/model/whatsnew.js';
 import { makeDom } from './helpers/dom.mjs';
 import { configureTimes } from '../web/core/times.js';

@@ -22,7 +22,7 @@ export function metaHtml(meta, act, can = { check: true }, alert = '', alertText
   const items = [meta.checkedAt != null && `Checked ${rel(meta.checkedAt, 'sago')}`, meta.every && esc(meta.every), meta.event && esc(meta.event)].filter(Boolean);
   const doing = [DOING[act.mode]?.(act), act.why && esc(act.why)].filter(Boolean).join(' <span class="lx-sep">\u2022</span> ');
   const row = doing || can.check ? `<span class="lx-doing">${doing}</span>` : '';
-  // A failure's real reason has a line of its own under the state line, wrapped to two lines whose room is kept, so it reads in full
+  // A failure's real reason has a line of its own under the state line, kept at three lines of room and never cut, so it reads in full
   // without a hover (the tooltip repeats it) and the card keeps one size while a check runs and after it ends.
   const why = alert || can.check ? `<span class="lx-why"${alertText ? ` title="${esc(alertText)}"` : ''}>${alert}</span>` : '';
   return items.length || row || why ? `<span class="lx-meta">${items.map(i => `<span>${i}</span>`).join('')}${row}${why}</span>` : '';

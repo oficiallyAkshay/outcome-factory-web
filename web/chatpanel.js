@@ -7,6 +7,7 @@
 //   contract.words, contract.closed -> optional
 // Each object's chat lives in the store by its key. A reply on its way writes into the chat of the object that asked, so after the panel
 // moves to another object it shows only that object's chat; the first object's reply is there when the panel comes back.
+import { esc } from './ui/html.js';
 import { chatPanelHtml } from './views/chatpanel.js';
 import { localHtml } from './model/local-time.js';
 import { PANEL_VERSION, contractOf, makePresses, makeStore, stateOf } from './model/chatpanel.js';
@@ -34,8 +35,18 @@ function tools(el, kind, id) {
   const fid = `cp-text-${kind}`, key = `chat:${kind}:${id}`; t.id = fid; t.closest('form')?.setAttribute('data-id', key);
   at.parentElement.insertAdjacentHTML('beforeend', `<button type="button" class="attb" data-cp-mic data-act="dictate:${fid}" aria-label="Dictate" title="Dictate"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button type="button" class="attb" data-act="voice:${key}" aria-label="Record a voice note" title="Record a voice note"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg></button>`);
 }
+// A message that reports a result (a check started, a proof marked met) draws as the design's result card: a tick and the line, in a box.
+function marks(el, chat) {
+  const rows = el.querySelectorAll?.('[data-msg]'); if (!rows?.length || rows.length !== chat.messages.length) return;
+  chat.messages.forEach((m, i) => {
+    if (!m.result || rows[i].classList.contains('is-result')) return;
+    rows[i].classList.add('is-result');
+    const box = rows[i].firstElementChild; if (!box) return;
+    box.insertAdjacentHTML('afterbegin', `<span class="rc-head"><small>${esc(m.result.label ?? '')}</small><b>${esc(m.result.name ?? '')}</b></span>`);
+  });
+}
 export function mountPanel(el, kind, id, { now = Date.now } = {}) {
-  if (!lib) { let off = () => {}, gone = false; panelLib().then(() => { if (!gone) off = mountPanel(el, kind, id, { now }); }).catch(() => { if (!gone) el.innerHTML = '<p class="cp-status" role="alert">The chat could not load. Open it again to retry.</p>'; }); return () => { gone = true; off(); }; }
+  if (!lib) { let off = () => {}, gone = false; panelLib().then(() => { if (!gone) off = mountPanel(el, kind, id, { now }); }).catch(() => { if (!gone) el.innerHTML = '<p class="cp-status" role="alert">The chat could not load. Open it again to retry.</p>'; }); const stop = () => { gone = true; off(); }; stop.redraw = () => off.redraw?.(); return stop; } // the first mount waits for the library: its redraw reaches the real panel once it stands
   const contract = contractOf(kind, id);
   if (!contract) { el.innerHTML = '<p class="cp-status" role="alert">This chat has no contract.</p>'; return () => {}; }
   const chat = store.get(kind, id);
@@ -46,6 +57,7 @@ export function mountPanel(el, kind, id, { now = Date.now } = {}) {
     const t = el.querySelector?.('[data-cp-text]'), had = t && el.ownerDocument?.activeElement === t ? [t.selectionStart, t.selectionEnd] : null;
     el.innerHTML = localHtml(chatPanelHtml(lib, kind, id, { ...chat, closed: chat.closed || !!contract.closed }, { words: contract.words, above: contract.above?.(chat) ?? '' }));
     tools(el, kind, id);
+    marks(el, chat);
     if (had) { const n = el.querySelector('[data-cp-text]'); n?.focus(); try { n?.setSelectionRange(had[0], had[1]); } catch { /* a field with no caret */ } }
   };
   const redraw = () => draw();

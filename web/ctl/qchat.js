@@ -6,7 +6,7 @@
 import { S, invalidate } from '../core/store.js';
 import { register } from '../core/dispatch.js';
 import { mountPanel } from '../chatpanel.js';
-import { placeChat, swallows } from '../model/pchat.js';
+import { placeAny, placeNeeds, swallows } from '../model/pchat.js';
 import { head } from './pchat.js';
 
 const root = () => document.getElementById('qchat');
@@ -18,12 +18,22 @@ function place() {
   const c = S.qchat; if (!c) return;
   const el = root(), box = boxOf(c.id);
   if (!el || !box) return closeChat({ focus: false }); // the question left the page
-  const r = box.getBoundingClientRect(), p = placeChat(r, { width: window.innerWidth || 1440, height: window.innerHeight || 900 });
+  const view = { width: window.innerWidth || 1440, height: window.innerHeight || 900 };
+  const pane = box.classList.contains('pane');
+  // On the Needs page the question has no box of its own: the panel docks to the page's right edge (a wide window) or under the question (a narrow one),
+  // and the page keeps that room free so the question and its footer stay whole beside or above it.
+  const p = pane ? placeNeeds(box.getBoundingClientRect(), view) : placeAny(box.getBoundingClientRect(), view);
+  if (pane) { box.dataset.qdock = p.mode; box.style.setProperty('--chat-room', `${p.mode === 'side' ? p.width : Math.max(0, Math.round((box.parentElement?.getBoundingClientRect().bottom ?? view.height) - p.top))}px`); }
+  const r = pane ? box.getBoundingClientRect() : box.getBoundingClientRect();
   el.dataset.mode = p.mode; box.inert = false;
-  Object.assign(el.style, { left: `${p.left}px`, top: `${p.top}px`, width: `${p.width}px`, height: `${p.height}px` });
-  // The panel's header is as tall as the question's: from the box's top to the foot of the title and its padding.
-  const h1 = box.querySelector('.dq h1');
-  el.style.setProperty('--pc-hh', `${h1 ? Math.min(Math.round(h1.getBoundingClientRect().bottom - r.top + 12), box.classList.contains('qnode') ? 1e4 : 72) : 0}px`);
+  Object.assign(el.style, { left: `${p.left}px`, top: `${p.top}px`, width: `${p.width}px`, height: p.mode === 'below' ? 'auto' : `${p.height}px`, maxHeight: `${p.height}px` }); // a panel under its card ends with its box: no empty area below the composer
+  // The panel's header is as tall as the question's header: from the box's top to the foot of the title band (its hairline included).
+  const h1 = box.querySelector('.dq h1'), dq = box.querySelector('.dq');
+  if (pane && dq && p.mode === 'side') { // on the Needs page the panel starts at the header's top, so its header and the question's are one line
+    const t = Math.round(dq.getBoundingClientRect().top); el.style.top = `${t}px`; el.style.height = `${p.top + p.height - t}px`;
+    el.style.setProperty('--pc-hh', `${h1 ? Math.round(h1.getBoundingClientRect().bottom - t) : 0}px`); return;
+  }
+  el.style.setProperty('--pc-hh', `${h1 ? (h1.getBoundingClientRect().bottom - r.top).toFixed(2) : 0}px`);
 }
 export function openChat(id) {
   if (S.qchat || !id) return false;
@@ -41,6 +51,7 @@ export function openChat(id) {
 export function closeChat({ focus = true } = {}) {
   const c = S.qchat; if (!c) return;
   off?.(); off = null; root()?.remove(); S.qchat = null;
+  for (const pane of document.querySelectorAll('.pane[data-qdock]')) { delete pane.dataset.qdock; pane.style.removeProperty('--chat-room'); }
   invalidate(); // the answer is drawn open again, with the pick and the note as they were
   if (focus) requestAnimationFrame(() => (buttonOf(c.id) ?? (c.from?.isConnected ? c.from : null))?.focus?.());
 }

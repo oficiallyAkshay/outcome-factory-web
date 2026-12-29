@@ -10,7 +10,7 @@ import { button } from '../ui/parts.js';
 import { shareIcon } from '../ui/icons.js';
 import { mountPanel, store } from '../chatpanel.js';
 import { registerContract, contractOf } from '../model/chatpanel.js';
-import { chatId, QUICK, placeChat, swallows } from '../model/pchat.js';
+import { chatId, QUICK, placeAny, swallows } from '../model/pchat.js';
 import { useChat, lineBox, refreshLineCard } from '../card/hover.js';
 import { checkNow, openEdit, setField } from './proof.js';
 import { freshen } from './fresh.js';
@@ -45,9 +45,10 @@ let off = null;
 export const head = (title, act = 'pchat:close') => `<div class="pc-hd"><b>Chat</b><span class="pc-t" title="${esc(title)}">${esc(title)}</span><button type="button" class="pc-x" data-act="${act}" aria-label="Close the chat" title="Close the chat">${shareIcon('x', 14)}</button></div>`;
 function place() {
   const el = root(), box = lineBox(); if (!el || !box) return;
-  const r = box.getBoundingClientRect(), p = placeChat(r, { width: innerWidth, height: innerHeight });
+  const r = box.getBoundingClientRect(), p = placeAny(r, { width: innerWidth, height: innerHeight });
   el.dataset.mode = p.mode; box.classList.add('chatted'); box.classList.toggle('chat-over', p.mode === 'over'); box.inert = p.mode === 'over';
-  Object.assign(el.style, { left: `${p.left}px`, top: `${p.top}px`, width: `${p.width}px`, height: `${p.height}px` });
+  Object.assign(el.style, { left: `${p.left}px`, top: `${p.top}px`, width: `${p.width}px`, height: p.mode === 'below' ? 'auto' : `${p.height}px`, maxHeight: `${p.height}px` });
+  Object.assign(box.style, p.mode === 'sheet' ? { maxHeight: `${Math.max(120, p.top - r.top - 8)}px`, overflowY: 'auto' } : { maxHeight: '', overflowY: '' }); // above a sheet the card scrolls inside the room it has // a panel under its card ends with its box: no empty area below the composer
   el.style.setProperty('--pc-hh', `${box.querySelector('.lc-h')?.offsetHeight ?? 0}px`);
 }
 export function openChat(of, n) {
@@ -65,7 +66,7 @@ export function openChat(of, n) {
 export function closeChat({ focus = true } = {}) {
   const c = S.pchat; if (!c) return;
   off?.(); off = null; root()?.remove(); S.pchat = null;
-  const box = lineBox(); if (box) { box.inert = false; box.classList.remove('chatted', 'chat-over', 'chat-fixed'); box.style.height = ''; }
+  const box = lineBox(); if (box) { box.inert = false; box.classList.remove('chatted', 'chat-over', 'chat-fixed'); box.style.height = ''; box.style.maxHeight = ''; box.style.overflowY = ''; }
   refreshLineCard();
   if (focus) (lineBox()?.querySelector('[data-act="pchat:toggle"]') ?? (c.from?.isConnected ? c.from : null))?.focus?.();
 }
@@ -79,14 +80,15 @@ const follow = () => { if (!open()) return; place(); requestAnimationFrame(follo
 const path = (of, n, what) => `tickets/${enc(of)}/lines/${n}/${what}`;
 async function run(id, reason) {
   const c = S.pchat; if (!c) return;
-  const { of, n } = c, say = t => store.get('proofline', chatId(of, n)).messages.push({ id: `q${Date.now()}`, from: 'agent', text: t });
+  const { of, n } = c, name = lineBox()?.querySelector('.lc-h b')?.textContent ?? '', say = (t, result = false) => store.get('proofline', chatId(of, n)).messages.push({ id: `q${Date.now()}`, from: 'agent', text: t, result: result ? { label: 'Check', name } : false });
   try {
-    if (id === 'check') await checkNow(of, n);
+    if (id === 'check') { if (!await checkNow(of, n)) throw new Error(S.pcheck?.[chatId(of, n)]?.msg ?? 'The check did not start'); }
     else if (id === 'count') await post(path(of, n, 'check'), { count: true });
     else if (id === 'met') await post(path(of, n, 'met'), { reason });
     else if (id === 'remove') await post(path(of, n, 'remove'), { reason });
     freshen([of], { force: true }).then(refreshLineCard, () => {});
-    if (id === 'met' || id === 'remove') say(id === 'met' ? 'Marked met.' : 'Removed.');
+    if (id === 'met' || id === 'remove') say(id === 'met' ? 'Marked met.' : 'Removed.', true);
+    else say(id === 'count' ? 'Check and count started' : 'Check started', true);
   } catch (err) { say(`Could not do that: ${String(err.message ?? err).replace(/[.\s]+$/, '')}.`); }
   redraw();
 }

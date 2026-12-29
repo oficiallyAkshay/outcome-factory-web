@@ -7,6 +7,7 @@ import { NOTES_FEED } from './fixtures/notes/feed.js';
 import { bigBoard } from './fixtures/big-board.js';
 
 const MIN = 6e4, HOUR = 36e5, DAY = 864e5;
+const PROOF_MET = typeof location !== 'undefined' && /[?&]proofmet\b/.test(location.search); // ?demo&proofmet serves the sample proof as met, to see its read-only chat
 
 // installDemo() answers every /api route from memory. installDemo({ mix: true }) keeps the real engine and adds
 // the sample outcomes on top: sample tickets and runs join the real lists (tagged source 'sample'), sample ids
@@ -49,8 +50,8 @@ export function installDemo({ mix = false } = {}) {
     ]),
     // The engine's line records: line 3 is a typed proof (a number to reach, with its checks), so its card has a Chat button.
     lines: [{ line: 1, text: 'Plays with no network', state: 'met' }, { line: 2, text: 'Jump and duck work by touch and by keyboard', state: 'met' },
-      { line: 3, text: 'Holds 60 fps on a 2019 phone for 5 minutes', state: 'not met', value: '54 fps', proof: { target: { comparison: '>=', number: 60, unit: 'fps' } },
-        typedProof: { state: 'waiting', proof: { target: { comparison: '>=', number: 60, unit: 'fps' } }, lock: { locked: false, waitsFor: 0 }, checkIns: [{ kind: 'value', value: 41, made: ago(13 * DAY), counts: true }, { kind: 'value', value: 47, made: ago(7 * DAY), counts: true }, { kind: 'value', value: 54, made: ago(15 * MIN), counts: true }] } },
+      { line: 3, text: 'Holds 60 fps on a 2019 phone for 5 minutes', state: PROOF_MET ? 'met' : 'not met', value: '54 fps', proof: { target: { comparison: '>=', number: 60, unit: 'fps' } },
+        typedProof: { state: PROOF_MET ? 'met' : 'waiting', proof: { target: { comparison: '>=', number: 60, unit: 'fps' }, trigger: { type: 'clock', every: 10, unit: 'minutes' } }, lock: { locked: false, waitsFor: 0 }, checkIns: [{ kind: 'value', value: 41, made: ago(13 * DAY), counts: true }, { kind: 'value', value: 47, made: ago(7 * DAY), counts: true }, { kind: 'value', value: 54, made: ago(15 * MIN), counts: true }] } },
       { line: 4, text: 'The high score survives a reload and a restart', state: 'not met' }] });
   const kid = (o) => add({ outcome: 'OF-40', parent: 'OF-40', repo: 'runner-game', lane: 'main', ...o });
   kid({ id: 'OF-41', title: 'Design: day and night look', body: 'Before and after:\n\n![before](data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20120%2060%27%3E%3Crect%20width%3D%27120%27%20height%3D%2760%27%20fill%3D%27%232B2B2D%27%2F%3E%3Crect%20x%3D%2744%27%20y%3D%276%27%20width%3D%2732%27%20height%3D%2748%27%20rx%3D%274%27%20fill%3D%27%231A1A1B%27%2F%3E%3Crect%20x%3D%2748%27%20y%3D%2712%27%20width%3D%2724%27%20height%3D%274%27%20rx%3D%271%27%20fill%3D%27%238E8E8E%27%2F%3E%3Crect%20x%3D%2748%27%20y%3D%2720%27%20width%3D%2724%27%20height%3D%2714%27%20rx%3D%272%27%20fill%3D%27%23333335%27%2F%3E%3Crect%20x%3D%2748%27%20y%3D%2742%27%20width%3D%2724%27%20height%3D%277%27%20rx%3D%272%27%20fill%3D%27%235A5A5C%27%2F%3E%3C%2Fsvg%3E)\n![after](data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20120%2060%27%3E%3Crect%20width%3D%27120%27%20height%3D%2760%27%20fill%3D%27%2334463A%27%2F%3E%3Crect%20x%3D%2744%27%20y%3D%276%27%20width%3D%2732%27%20height%3D%2748%27%20rx%3D%274%27%20fill%3D%27%231A1A1B%27%2F%3E%3Crect%20x%3D%2748%27%20y%3D%2712%27%20width%3D%2724%27%20height%3D%274%27%20rx%3D%271%27%20fill%3D%27%238E8E8E%27%2F%3E%3Crect%20x%3D%2748%27%20y%3D%2720%27%20width%3D%2724%27%20height%3D%2714%27%20rx%3D%272%27%20fill%3D%27%23333335%27%2F%3E%3Crect%20x%3D%2748%27%20y%3D%2742%27%20width%3D%2724%27%20height%3D%277%27%20rx%3D%272%27%20fill%3D%27%2378B778%27%2F%3E%3C%2Fsvg%3E)', stage: 'done', rank: 80, updated: ago(46 * HOUR) });
@@ -559,7 +560,7 @@ export function installDemo({ mix = false } = {}) {
     const list = qchatOf(id), last = (req.messages ?? []).filter((m) => m.role === 'user').at(-1);
     const text = (last?.parts ?? []).filter((p) => p.type === 'text').map((p) => p.text).join(' ');
     const q = (entries.get(id) ?? []).filter((e) => e.kind === 'question').at(-1);
-    const reply = `${q ? `The question is: ${String(q.body?.text ?? '').slice(0, 200)}` : 'No question is open for this ticket.'} I only read. I cannot answer it, add an option or change its document. Write your answer in the answer field.`;
+    const reply = `${q ? `The question is: ${String(q.body?.text ?? '').slice(0, 200)}` : 'No question is open for this ticket.'} I only read. I cannot answer it, add an option or change its document. Write your answer in the answer field.\n\nFrom the options and the question.`;
     list.push({ id: `u${list.length}`, role: 'user', parts: [{ type: 'text', text }] }, { id: `a${list.length}`, role: 'assistant', parts: [{ type: 'text', text: reply }] });
     const chunks = [{ type: 'start', messageId: `q${list.length}` }, { type: 'start-step' }, { type: 'text-start', id: 't1' }, { type: 'text-delta', id: 't1', delta: reply }, { type: 'text-end', id: 't1' }, { type: 'finish-step' }, { type: 'finish' }];
     const enc = new TextEncoder();
@@ -591,6 +592,7 @@ export function installDemo({ mix = false } = {}) {
     }
     let body = {};
     if (method === 'POST' || method === 'PUT') { try { body = JSON.parse(init.body ?? '{}') ?? {}; } catch { return json({ error: 'bad json' }, 400); } }
+    if (method === 'POST' && a === 'tickets' && b && c === 'lines' && parts[4] === 'check') { await new Promise((r) => setTimeout(r, 2500)); return json({ read: 1 }); } // the demo's engine takes a moment to read a check, so Checking now shows
     if (method === 'GET') {
       if (a === 'tickets' && !b) return json(list());
       if (a === 'tickets' && b && !c) { const d = detail(b); return d ? json(d) : json({ error: 'not found' }, 404); }
@@ -672,6 +674,7 @@ export function installDemo({ mix = false } = {}) {
         return json({ added: true });
       }
       if (a === 'planner' && !b) return json(planner(body));
+      if (a === 'questions' && b && c === 'chat' && parts[3]) return json({ ok: true }); // a press or an action of the chat is logged, not a message
       if (a === 'questions' && b && c === 'chat') return tickets.get(b) ? qchat(b, body) : json({ error: 'no ticket' }, 404);
       if (a === 'outcomes' && b && c === 'chat') { const o = tickets.get(b); return o ? chat(o, body) : json({ error: 'no outcome' }, 404); }
       if (a === 'roles' && b) { // POST /api/roles/:role { tool }

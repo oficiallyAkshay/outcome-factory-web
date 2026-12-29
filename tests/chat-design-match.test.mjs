@@ -51,7 +51,7 @@ test('the chat header is as tall as the header of the card or question it joins'
       const panel = document.querySelector('.oc-chatp'), hd = panel.querySelector('.pc-hd').getBoundingClientRect();
       if (k === 'proof') { const h = document.querySelector('.oc-tk-tip .lc-h').getBoundingClientRect(); return { chat: hd.height, card: h.height }; }
       const box = document.querySelector('.qnode').getBoundingClientRect(), t = document.querySelector('.qnode .dq h1').getBoundingClientRect();
-      return { chat: hd.height, card: t.bottom - box.top + 12 };
+      return { chat: hd.height, card: t.bottom - box.top };
     }, kind);
     assert.ok(Math.abs(m.chat - m.card) <= 1, `${kind}: chat header ${m.chat}px, card header ${m.card}px`);
     const fit = await o.page.evaluate(() => { const p = document.querySelector('.oc-chatp'), r = p.getBoundingClientRect(); return { over: p.scrollHeight - p.clientHeight, out: [...p.querySelectorAll('button, textarea')].filter(e => e.getBoundingClientRect().bottom > r.bottom + 1).length }; });

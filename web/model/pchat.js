@@ -29,3 +29,22 @@ export function placeChat(card, view, w = PANEL_W, edge = 8) {
 // While the chat is open no shortcut of the app or the card works: every key stops at the window except Tab, which still moves focus
 // (and Shift+Tab with it). A key typed in the chat field or the reason field still types, since nothing cancels its default.
 export const swallows = e => e.key !== 'Tab';
+
+// The Needs page has no card around its question, so its panel docks to the window itself: in a wide window it stands flush at the right edge
+// with the page's top and height (the page makes room for it); in a narrow one it is a sheet under the question, which scrolls above it.
+export function placeNeeds(page, view, w = PANEL_W) {
+  if (view.width >= 760) return { mode: 'side', left: view.width - w, top: page.top, width: w, height: page.height };
+  const height = Math.round(view.height * 0.45);
+  return { mode: 'sheet', left: 0, top: view.height - height, width: view.width, height };
+}
+
+// A question card on the graph sits beside a drawer on its right: with no room on its right side the panel stands flush on its left side instead of
+// hanging over the drawer. Anything else is placeChat's.
+export function placeBeside(card, view, w = PANEL_W, edge = 8) {
+  if (view.width - edge - card.right >= w || card.left - edge < w) return placeChat(card, view, w, edge);
+  return { mode: 'side-left', left: card.left - w, top: card.top, width: w, height: card.height };
+}
+
+// A narrow window (under 760px) stacks: the panel is a sheet across the lower half of the window and the card keeps the upper half.
+export const NARROW = 760;
+export const placeAny = (card, view, w = PANEL_W) => (view.width < NARROW ? placeNeeds(card, view, w) : placeChat(card, view, w));

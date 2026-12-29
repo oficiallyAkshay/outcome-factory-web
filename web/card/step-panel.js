@@ -21,7 +21,9 @@ function noteHtml({ text, at }) {
   const day = /^Goal date/.test(text) ? etDay(at) : etAt(at);
   return `<span>${esc(text)}${/(since|date|passed|^Met)$/.test(text) ? ' ' : ' \u2022 '}${esc(day)}</span>`;
 }
-const alertHtml = a => (a ? `<span class="lx-alert" role="alert" data-key="alert">${esc(a)}</span>` : '');
+const alertHtml = (a, slot = false) => (a || slot ? `<span class="lx-alert" role="alert" data-key="alert">${esc(a)}</span>` : '');
+// The proof pane keeps one line for a message from the check, empty or not, so a failed check moves nothing under it.
+const alertSlot = a => alertHtml(a || '', true);
 
 // What the step needs and what it unlocks, one step a row, each with its mark.
 const depsHtml = (label, ls) => (ls.length ? `<span class="lc-dl">${label}</span><span class="lc-deps">${ls.map(d => `<span>${markHtml(d)}<span>${esc(d.text)}</span></span>`).join('')}</span>` : '');
@@ -37,7 +39,7 @@ function proofPane(p, pick) {
   if (p.type === 'pick') return pickPanelHtml(pick) || `<span class="lc-sec lx-proof">${answerHtml(p.answer)}${p.pick.at ? `<span class="lx-meta"><span>You picked it ${rel(p.pick.at, 'sago')}</span></span>` : ''}</span>`;
   const chart = chartHtml(p.chart, p.title);
   return `<span class="lc-sec lx-proof"><span class="lx-hero">${answerHtml(p.answer)}${checkButtonHtml(p.act, p.can)}</span>`
-    + `${p.mark === 'locked' ? '' : metaHtml(p.meta, p.act)}${alertHtml(p.alert)}${chart ? `<span class="lx-viz" data-key="viz">${chart}</span>` : ''}`
+    + `${p.mark === 'locked' ? '' : metaHtml(p.meta, p.act)}${alertSlot(p.alert)}${chart ? `<span class="lx-viz" data-key="viz">${chart}</span>` : ''}`
     + `<span class="lx-desc" data-key="desc"><span class="lc-say">${esc(p.goal)}</span>${p.detail ? `<span class="lx-full">${esc(p.detail)}</span>` : ''}</span>`
     + `${p.notes.length ? `<span class="lx-notes" data-key="notes">${p.notes.map(noteHtml).join('')}</span>` : ''}</span>`;
 }

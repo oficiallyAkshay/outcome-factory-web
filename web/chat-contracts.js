@@ -25,6 +25,6 @@ function routed(path, words = {}) {
 export const CONTRACT_KINDS = ['question', 'proof'];
 export const CONTRACT_ROUTES = ['history', 'send', 'act', 'press'];
 export const registerContracts = () => {
-  registerContract('question', routed(id => `/api/questions/${encodeURIComponent(id)}/chat`));
+  registerContract('question', routed(id => `/api/questions/${encodeURIComponent(id)}/chat`, { never: 'Ask about this question', neverText: 'It reads the options and what each one changes.' }));
   registerContract('proof', routed(id => `/api/proofs/${encodeURIComponent(id)}/chat`, { neverText: 'Ask about this proof. The reply comes from a separate agent that only reads.' }));
 };

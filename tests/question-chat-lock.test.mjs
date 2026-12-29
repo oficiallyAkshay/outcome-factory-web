@@ -40,7 +40,7 @@ test('the same Chat button stands in the header of the page and of the box; the 
 
 test('while the chat is open the options are plain, the tools are gone and the words stand in their place', () => {
   for (const html of [page(OPEN), box(OPEN)]) {
-    assert.match(html, new RegExp(`<p class="qlock" role="status">${LOCK_WORDS}</p>`));
+    assert.match(html, new RegExp(`<span class="qlock" role="status">${LOCK_WORDS}</span>`));
     assert.doesNotMatch(html, /type="submit"|<textarea|data-act="(pick|gpick|mpick|gnote|attmenu|voice)/);
     assert.match(html, /role="radio"[^>]*disabled/, 'the options stay on the page, readable');
     assert.match(html, /One[\s\S]*Two/);

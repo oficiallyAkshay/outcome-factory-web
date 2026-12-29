@@ -5,3 +5,70 @@
 .qft:has(> .qlock) button:disabled { opacity:.45; cursor:default }
 .op[disabled] { cursor:default; color:inherit; opacity:1 }
 .dq .id .lc-chatb { margin:0 0 0 auto }
+/* The question's header, as the approved design draws it: the id over the title with the Chat button at the top right, closed by one hairline.
+   The chat panel's header is measured to that hairline, so the two lines meet. The round tabs sit under the header, the question's text under them. */
+.qnode .qscroll, .dec .dq { display:flex; flex-direction:column }
+.dq { position:relative; display:flex; flex-direction:column }
+.dq .id { order:0 } .dq h1 { order:1; margin:0; padding:var(--s1) 84px var(--s3) 0; border-bottom:1px solid var(--line2) } .dq > :not(.id):not(h1) { order:2 }
+.dq .id .lc-chatb { position:absolute; top:0; right:0; margin:0; height:var(--h-sm) }
+.qscroll > .dq { order:-1 } .qscroll > .rtabs { margin-top:var(--s3) }
+/* The Needs page: the page leaves the panel's room free (data-qdock is set by ctl/qchat.js), so nothing of the question or its footer is under it. */
+.pane[data-qdock="side"] { padding-right:var(--chat-room) } .pane[data-qdock="sheet"] { padding-bottom:var(--chat-room) }
+.oc-chatp[data-mode="side"] { border-radius:0 }
+.oc-chatp[data-mode="sheet"] { border-left:0; border-right:0; border-bottom:0; border-radius:var(--r-sm) var(--r-sm) 0 0 }
+.qft .qlock { flex:1 1 auto; min-width:0 }
+.pane > .body:has(> .dq) { display:flex; flex-direction:column } .pane > .body > .dq { order:-1 } .pane > .body > .rtabs { margin-top:var(--s3) }
+/* One header height for the proof card, the question card and the chat panel's header beside either. */
+:root { --head-h:64px }
+.oc-lt .lc-hc { min-height:var(--head-h); box-sizing:border-box }
+.dq .id { height:24px } .dq h1 { min-height:calc(var(--head-h) - 24px); box-sizing:border-box }
+.oc-chatp[data-mode="side-left"] { border-left:1px solid var(--tip-line, var(--line3)); border-right:0; border-radius:var(--r-sm) 0 0 var(--r-sm) }
+/* A result in the chat (Check started, Marked met): a boxed line with a green tick, left aligned, as the design draws it. */
+.cp-list [data-msg].is-result { align-self:flex-start; width:fit-content; max-width:100% }
+.cp-list [data-msg].is-result > div:first-child { display:flex; align-items:center; gap:var(--s2); border:1px solid var(--line2); border-radius:var(--r-sm); padding:var(--s2) var(--s3); background:var(--lift-120) }
+/* The proof's message line from a check always holds its place (one line, ellipsis), so the chart never moves while a check runs or fails. */
+.lx-alert { min-height:18px; margin-top:var(--s1); line-height:18px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+/* The locked line reads at body size. */
+.qlock { font-size:var(--t2) }
+/* Every narrow panel under its card keeps the card header's height. */
+.oc-chatp[data-mode="below"] .pc-hd, .oc-chatp[data-mode="sheet"] .pc-hd { min-height:var(--head-h) }
+/* In a narrow window the answer bar rides above the sheet, so the locked line and its two buttons are never under it. */
+.pane[data-qdock="sheet"] .qans { bottom:var(--chat-room) }
+/* The result card as the design draws it: a small label and the proof's name over a tick row. */
+.cp-list [data-msg].is-result > div:first-child { display:grid; grid-template-columns:16px auto; column-gap:var(--s2); row-gap:var(--s1); align-items:center }
+.cp-list [data-msg].is-result .rc-head { grid-column:1 / -1; display:flex; flex-direction:column; gap:2px; padding-bottom:var(--s1); border-bottom:1px solid var(--line2); margin-bottom:var(--s1) }
+.rc-head small { color:var(--muted); font-size:var(--t4) } .rc-head b { font-weight:560; font-size:var(--t3) }
+.cp-list [data-msg].is-result > div:first-child::before { content:""; grid-column:1; grid-row:2; width:16px; height:16px; background:var(--ok, #4cb782); -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/contain no-repeat; mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/contain no-repeat }
+.cp-list [data-msg].is-result > div:first-child > :not(.rc-head) { grid-column:2; grid-row:2 }
+/* A reply's source line: the last paragraph after a blank line, quieter. */
+.cp-list [data-msg]:not(.is-user):not(.is-result) p:last-child:not(:first-child) { color:var(--muted); font-size:var(--t4) }
+.cp-list [data-msg].is-result > div:first-child { padding:var(--s2) var(--s3); row-gap:2px }
+.cp-list [data-msg].is-result .rc-head { padding-bottom:var(--s1); margin-bottom:2px }
+.rc-head b { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:240px }
+/* A met proof with no messages is centred like the empty chat. */
+.cp[data-state="closed"] .cp-list { display:grid; place-content:center; text-align:center }
+.cp[data-state="closed"] .cp-list :is(h1,h2,h3,h4,p):not([data-msg] *) { text-align:center }
+/* ---- Split sheet: the proof's full title, a pinned composer, an opaque card, a plain result card ---- */
+.oc-lt .lc-hc b { white-space:normal; overflow:visible; text-overflow:clip; overflow-wrap:anywhere }
+.oc-tk-tip { background:var(--surf) }
+.cp-wrap .cp-list { flex:1 1 auto }
+.cp-list [data-msg].is-result > div:first-child { background:transparent }
+.rc-head b { font-weight:400; white-space:normal; max-width:none }
+.rc-head small { font-size:var(--t4) }
+.pane[data-qdock="sheet"] .qans { position:static }
+/* ---- review fixes: result card on one row, one proof card height, a readable lock, a title that fits the sheet ---- */
+.cp-list [data-msg].is-result .rc-head { flex-direction:row; align-items:baseline; gap:var(--s2); border:0; padding:0; margin:0; min-width:0 }
+.rc-head b { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:210px }
+.cp-list [data-msg].is-result > div:first-child { padding:var(--s2) var(--s3) }
+.oc-tk-tip:has(.lc-chatb) { min-height:385px }
+.qlock { color:var(--text) }
+.qft:has(> .qlock) button:disabled { opacity:.7 }
+.oc-chatp[data-mode="sheet"] .pc-t, .oc-chatp[data-mode="below"] .pc-t { white-space:normal; line-height:1.3 }
+/* ---- review fixes: 44px targets, whole-pixel header, a lock that reads as off ---- */
+.pc-x { width:44px; height:44px; margin-right:calc(-1 * var(--s2)) }
+.lc-chatb { min-height:44px; box-sizing:border-box }
+.dq .id .lc-chatb { height:44px; top:calc(-1 * var(--s2)) }
+.cp-wrap .cp-box [data-slot="input-group-addon"] .attb { min-width:44px; min-height:44px }
+.qnode .dq h1 { line-height:18px }
+.qft:has(> .qlock) button:disabled { opacity:1; background:transparent; color:var(--muted); border:1px solid var(--line2); cursor:default }
+.qft:has(> .qlock) .qlock { font-weight:560 }

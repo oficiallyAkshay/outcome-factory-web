@@ -731,8 +731,7 @@ button.sn:hover { color:var(--text) } button.sn:focus-visible { outline:2px soli
 .qft .qadd[data-act="npmwait"] { opacity:1; background:var(--lift-70); color:var(--text); cursor:default }
 .qft .qadd[data-act="npmwait"] { animation:qpulse 1.6s ease-in-out infinite } .qft .qadd[data-act="npmwait"]::after { content:none } @keyframes qpulse { 50% { opacity:.6 } }
 @media (prefers-reduced-motion:reduce) { .qft .qadd[data-act="npmwait"] { animation:none } }
-@media (hover:none) { .nn button { min-height:44px; min-width:44px } .qftc .qstep { min-width:44px } .qftc button, .qnpm .qcmd button, .qnpm .qd > summary { min-height:44px } .qnpm .qd > summary { line-height:44px } }
-.qft .qghost { visibility:hidden; min-width:var(--h-btn) }
+@media (hover:none) { .qnn button { min-height:44px; min-width:44px } .qftc .qstep { min-width:44px } .qftc button, .qnpm .qcmd button, .qnpm .qd > summary { min-height:44px } .qnpm .qd > summary { line-height:44px } }
 .qft .qsec.qlast { margin-left:auto }
 .qnode:has(.qnpm) { width:min(460px, calc(100vw - var(--s4))) } /* a phone: the box fits the screen at full size */
 .full > .dec > .pane .qans.qansc { margin-left:0; margin-right:0; padding-left:var(--s6); padding-right:var(--s6) } /* the narrow page's full-bleed bar would push the footer in from the card's edge */
@@ -741,5 +740,5 @@ button.sn:hover { color:var(--text) } button.sn:focus-visible { outline:2px soli
 .qnpm .qcmd { align-items:stretch } .qnpm .qcmd .qcopy { height:auto }
 @media (max-width:480px) { .qftc .qadd { flex:1 0 100% } } .qnode .qftc .qadd { flex:1 0 100% } /* the main button takes a full row of its own when the footer is narrow */
 
-.qd.nn { margin:var(--s4) var(--s6) 0 } /* the Not now fold keeps the page's side margin */
-.center.calm.short { min-height:0; padding-bottom:var(--s4) } /* the quiet row sits right under the empty state, never over its button */
+.qd.qnn { margin:var(--s4) var(--s6) 0 } /* the Not now fold keeps the page's side margin */
+.center.calm.qshort { min-height:0; padding-bottom:var(--s4) } /* the quiet row sits right under the empty state, never over its button */

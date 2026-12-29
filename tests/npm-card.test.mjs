@@ -221,3 +221,10 @@ test('the card is one component: page and box both draw it', () => {
   assert.match(n, /data-npm="ready"/); assert.match(draw(SIX.ready.n), /data-npm="ready"/);
   off();
 });
+
+test('a step the engine names by id only still draws, with a readable label', () => {
+  on();
+  const n = npm({ state: 'running', steps: [{ id: 'sign-in-to-npm', state: 'done' }, { id: 'check-the-package-name', state: 'waiting' }] });
+  const c = npmCardOf(ask(n).q, { on: true });
+  assert.deepEqual(c.steps.map(s => [s.label, s.word]), [['Sign in to npm', 'done'], ['Check the package name', 'not started']]);
+});

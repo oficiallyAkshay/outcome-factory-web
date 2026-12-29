@@ -7,5 +7,5 @@ export const notNowHtml = list => {
   if (!list.length) return '';
   const rows = list.map(e => settingRow(e.title, `You chose Not now ${e.at ? `on ${new Date(e.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : 'earlier'}. Outcome Factory does not ask again.`,
     button('', `data-act="notnowopen" data-id="${esc(e.id)}"`, esc(e.start)))).join('');
-  return `<details class="qd nn" data-key="not-now"><summary>Not now <small>${list.length}</small></summary>${stCard('', rows)}</details>`;
+  return `<details class="qd qnn" data-key="not-now"><summary>Not now <small>${list.length}</small></summary>${stCard('', rows)}</details>`;
 };

@@ -8,6 +8,7 @@
 import { splitCommands } from './questions.js';
 
 const str = v => (typeof v === 'string' ? v.trim() : '');
+const nameOf = id => { const w = str(id).replace(/[-_]+/g, ' '); return w.charAt(0).toUpperCase() + w.slice(1); };
 const STEP = { done: ['d', 'done'], running: ['r', 'running'], failed: ['x', 'failed'] };
 const href = v => { try { const u = new URL(str(v)); return u.protocol === 'https:' && !u.username && !u.password ? u.href : null; } catch { return null; } };
 export const onPhone = () => !!globalThis.matchMedia?.('(max-width: 700px) and (hover: none)').matches;
@@ -18,7 +19,7 @@ export function npmCardOf(q, { on = false, phone = false, st = {} } = {}) {
   const n = npmRaw(q);
   if (!on || !n || !str(n.package) || !str(n.repo) || st.off || st.later) return null;
   const pkg = str(n.package), repo = str(n.repo), url = href(n.url);
-  const steps = (Array.isArray(n.steps) ? n.steps : []).filter(s => s && str(s.label)).map(s => { const [letter, word] = STEP[s.state] ?? ['n', 'not started']; return { label: str(s.label), letter, word, why: str(s.reason) || str(s.note) }; });
+  const steps = (Array.isArray(n.steps) ? n.steps : []).filter(s => s && (str(s.label) || str(s.id))).map(s => { const [letter, word] = STEP[s.state] ?? ['n', 'not started']; return { label: str(s.label) || nameOf(s.id), letter, word, why: str(s.reason) || str(s.note) }; });
   const eng = ['running', 'done', 'failed'].includes(n.state) ? n.state : 'idle';
   const state = eng === 'idle' && st.busy ? 'running' : eng;
   const id = state === 'done' ? 'done' : n.canRun === false ? 'cannot' : state === 'failed' ? 'failed' : state === 'running' ? (url ? 'approve' : 'running') : 'ready';

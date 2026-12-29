@@ -79,7 +79,7 @@ export function needsHtml(list, { sel, detail, pick, draft = '', sent, note = fa
   let main;
   if (ans) main = answeredHtml(ans, open, link, !rail, chat);
   else if (!open.length) main = `<div class="center calm"><h2>Nothing waits for you</h2><p>The factory asks here when a ticket needs your call.</p>${button('lg', `href="#/home"`, `Back to Home`, { tag: 'a' })}</div>`;
-  else if (!a) main = `<div class="center calm${notNow ? ' short' : ''}"><h2>This question is not open</h2><p>${esc(sel ?? '')} has no question that waits for you now.</p>${button('lg', `href="${link(open[0].t.id)}"`, `Show the oldest open question`, { tag: 'a' })}${sel && !notNow ? `<div style="display:flex;justify-content:center">${qChatButton(sel, chat(sel))}</div>` : ''}</div>`;
+  else if (!a) main = `<div class="center calm${notNow ? ' qshort' : ''}"><h2>This question is not open</h2><p>${esc(sel ?? '')} has no question that waits for you now.</p>${button('lg', `href="${link(open[0].t.id)}"`, `Show the oldest open question`, { tag: 'a' })}${sel && !notNow ? `<div style="display:flex;justify-content:center">${qChatButton(sel, chat(sel))}</div>` : ''}</div>`;
   else if (!detail[a.t.id]) main = '<div class="body"><div class="skel" style="width:50%;height:20px"></div><div class="skel" style="width:80%"></div></div>';
   else main = decisionHtml(a, { pick, draft, sent, note, d: detail[a.t.id], api, graph: !rail, copied, pos, docs, tab: tabs[a.t.id], attach, mic, preview, fcard, pcard, chat });
   // The question is drawn alone: no inbox of other questions beside it (Previous and Next walk them).
@@ -371,14 +371,12 @@ export function answerFooterHtml(a, { pick, draft = '', sent = null, note = fals
   const send = card ? (p ? `<button type="button" class="${p.quiet ? 'qsec' : 'qadd'}" data-act="${p.act}" data-id="${id}"${p.busy ? ' disabled aria-busy="true"' : ''}>${esc(p.label)}</button>` : '')
     : sent?.busy ? '<button type="submit" class="qadd" disabled aria-busy="true">Sending…</button>' : `<button type="submit" class="qadd">${many ? mw.send : 'Send answer'}</button>`;
   // Files go with the answer (views/attach.js). With the note open, the chips, the field and the footer sit in one bordered box, the
-  // tools inside its border, as the picked pictures draw it; the drop zone
-  // covers that box. With the note shut, the footer stands alone. A paste or drop on a shut note finds its key from the form's
+  // tools inside its border, as the picked pictures draw it; the drop zone covers that box. With the note shut, the footer stands alone. A paste or drop on a shut note finds its key from the form's
   // data-id (ctl/attach.js opens the note).
   const foot = rec ? `<div class="qft">${recordingHtml(key, attach.rec, attach.now)}</div>` // a voice note records: stop, its time and bars, and Cancel (views/voice.js)
     : `<div class="qft${card ? ' qftc' : ''}">${open && !card ? attachToolHtml(key, attach) : ''}${micHtml(fid, mic)}${voiceToolHtml(key, attach.voice)}${navHtml(id, pos)}<div class="qtools">${all}${fullBtn}${err}</div>${addNote}${stopBtn}${notNow}${send}</div>`;
   const field = `<textarea class="field qnote" id="${fid}" name="text" rows="3" ${open ? '' : 'hidden'} placeholder="${ph}" aria-label="Answer">${esc(draft)}</textarea>`;
-  const body = `${attachHeadHtml(key, attach)}${field}
-      ${foot}`;
+  const body = `${attachHeadHtml(key, attach)}${field}${foot}`;
   return open
     ? `<div class="qans${card ? ' qansc' : ''}"><div class="qbox${drag}">${body}${dropHtml(key, attach)}</div>${micNoteHtml(fid, mic)}</div>`
     : `<div class="qans${card ? ' qansc' : ''}${drag}">${body}${micNoteHtml(fid, mic)}${dropHtml(key, attach)}</div>`;

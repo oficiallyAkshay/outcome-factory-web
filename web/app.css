@@ -396,6 +396,7 @@ b, strong, th { font-weight:var(--w-med) }
 .tv-h { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:var(--s0) var(--s3); align-items:start }
 .tv-h .id { grid-column:1; font-family:var(--mono, ui-monospace, monospace) } .tv-h h3 { grid-column:1; font-size:15px; line-height:1.35 }
 .tv-h .tv-a { grid-column:2; grid-row:1 / span 2 }
+.gsheet .tv-h { padding-right:calc(var(--h-btn) + var(--s2)) } /* the sheet's own close sits at the top right: the head keeps clear of it, so Expand is not drawn under it */
 .tv-qa { display:grid; gap:var(--s2) }
 .tv-qa .rnd { display:grid; gap:var(--s2); padding:var(--s3); border:1px solid var(--line); border-radius:var(--r); background:var(--surf) }
 .tv-qa .rnd.open { border-color:var(--acc-line); background:var(--acc-wash) }

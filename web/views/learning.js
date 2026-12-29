@@ -41,7 +41,7 @@ export function learningHtml(lessons, { sel, now, tab = 'proposed', scope = 'all
   });
   const max = Math.max(1, ...days.map(x => x.n));
   const learned = days.reduce((a, x) => a + x.n, 0); // no lesson in 30 days: no strip of empty days
-  const hist = !learned ? '' : `<div class="lhist" role="img" aria-label="${plural(learned, 'lesson')} learned in 30 days">${days.map(x => `<span class="lbar" title="${esc(day(x.d * D))}: ${plural(x.n, 'lesson')}">${['retired', 'kept', 'proposed'].map(k => x.by[k] ? `<i class="${k}" style="height:${(x.by[k] / max) * 100}%"></i>` : '').join('')}</span>`).join('')}</div>`;
+  const hist = !learned ? '' : `<section class="lchart" aria-label="Lessons learned, last 30 days"><h2 class="lcap">Lessons learned, last 30 days</h2><div class="lhist" role="img" aria-label="${plural(learned, 'lesson')} learned in 30 days">${days.map(x => `<span class="lbar" title="${esc(day(x.d * D))}: ${plural(x.n, 'lesson')}">${['retired', 'kept', 'proposed'].map(k => x.by[k] ? `<i class="${k}" style="height:${(x.by[k] / max) * 100}%"></i>` : '').join('')}</span>`).join('')}</div><div class="llegend">${Object.entries(LESSON_TABS).map(([k, l]) => `<span class="${k}">${l}</span>`).join('')}</div></section>`;
 
   const groups = [];
   for (const l of list) { const g = l.file ?? 'From runs'; if (groups.at(-1)?.[0] !== g) groups.push([g, []]); groups.at(-1)[1].push(l); }

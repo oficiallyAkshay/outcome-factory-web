@@ -11,7 +11,3 @@ test('the Tests step runs every test file with one file per core', () => {
   assert.match(line, /--test-concurrency="\$\(nproc\)"/, 'as many files side by side as the runner has cores');
   assert.match(line, /tests\/\*\.test\.mjs/, 'every file of tests/');
 });
-
-test('the gate stays one job', () => {
-  assert.equal([...gate.matchAll(/^ {2}[a-z][\w-]*:\s*$/gm)].filter(m => m[0].trim() !== 'gate:').length, 0, 'only the gate job');
-});

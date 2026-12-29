@@ -38,7 +38,7 @@ export function npmCardOf(q, { on = false, phone = false, st = {} } = {}) {
   const mark = (letter, f) => { const x = steps.find(y => y.letter === letter); if (x) x.why = x.why || f; };
   if (id === 'failed') { const f = steps.find(x => x.letter === 'x'); if (f) f.why = `${f.why ? f.why.replace(/[.\s]*$/, '') : err}. Try again starts from this step.`; }
   if (id === 'approve' || id === 'running') mark('r', 'Waits for your passkey in the browser');
-  const cmds = ['ready', 'failed', 'cannot'].includes(id) ? splitCommands(q?.body?.text ?? '', q).commands : [];
+  const cmds = ['ready', 'cannot'].includes(id) ? splitCommands(q?.body?.text ?? '', q).commands : [];
   const primary = away ? null : { ready: { act: 'npmsetup', label: 'Set up npm' }, approve: { act: 'npmopen', label: 'Open the browser page ↗', quiet: true },
     failed: { act: 'npmsetup', label: 'Try again' }, done: link ? { act: 'npmopen', label: 'Open the release ↗', quiet: true } : null, running: null, cannot: null }[id];
   return {

@@ -20,7 +20,8 @@
     "base/**"
   ],
   "ignoreBinaries": [
-    "swiftc"
+    "swiftc",
+    "openssl"
   ],
   "ignoreExportsUsedInFile": true
 }

@@ -14,9 +14,10 @@ import { sendByKey } from '../web/ctl/answer.js';
 import { makeEnv, engineRoutes, T, Qe } from './fe-env.mjs';
 import { whatsNewBoot } from '../web/ctl/whatsnew.js';
 
-const STEPS = [['Check the package', 'd'], ['Ask npm for the right', 'r'], ['Wait for your approval', 'n'], ['Confirm', 'n']];
-const steps = (...states) => STEPS.map(([label], i) => ({ label, state: { d: 'done', r: 'running', n: 'todo', x: 'failed' }[states[i]] }));
-const npm = (extra = {}) => ({ package: 'sample-pkg', repo: 'sample-org/sample-pkg', workflow: 'release.yml', where: 'the Mac in the hall', state: 'idle', steps: steps('n', 'n', 'n', 'n'), ...extra });
+// Fixtures follow the engine's cardOf output (src/npm-setup.mjs): steps carry id and state, a failed step its reason, a done setup its run.
+const IDS = ['check-the-package', 'ask-npm-for-the-right', 'wait-for-your-approval', 'confirm'];
+const steps = (...states) => IDS.map((id, i) => ({ id, state: { d: 'done', r: 'running', n: 'waiting', x: 'failed' }[states[i]], ...(states[i] === 'x' ? { reason: 'npm refused the request.\nmore' } : {}) }));
+const npm = (extra = {}) => ({ package: 'sample-pkg', repo: 'sample-org/sample-pkg', workflow: 'release.yml', where: 'the Mac in the hall', state: 'ready', steps: steps('n', 'n', 'n', 'n'), ...extra });
 const body = n => ({ text: 'Set up npm for sample-pkg. Run this line: npm trust github sample-pkg --repo sample-org/sample-pkg', choices: [], npm: n });
 const ask = n => ({ t: { id: 'P-1' }, q: { round: 1, body: body(n) } });
 const draw = (n, o = {}) => askNodeHtml(ask(n), { preview: {}, ...o });
@@ -27,8 +28,8 @@ const SIX = {
   ready: { n: npm(), title: 'Set up npm publishing', steps: ['not started', 'not started', 'not started', 'not started'], primary: 'Set up npm' },
   running: { n: npm({ state: 'running', steps: steps('d', 'r', 'n', 'n') }), title: 'Setting up npm', steps: ['done', 'running', 'not started', 'not started'], primary: 'Setting up' },
   approve: { n: npm({ state: 'running', url: 'https://npm.example/approve/1', steps: steps('d', 'd', 'r', 'n') }), title: 'Approve the right to publish on npm', steps: ['done', 'done', 'running', 'not started'], primary: 'Open the browser page' },
-  done: { n: npm({ state: 'done', steps: steps('d', 'd', 'd', 'd') }), title: 'npm is set up', steps: ['done', 'done', 'done', 'done'], primary: null },
-  failed: { n: npm({ state: 'failed', error: 'npm refused the request.\nmore', steps: steps('d', 'x', 'n', 'n') }), title: 'The npm setup stopped', steps: ['done', 'failed', 'not started', 'not started'], primary: 'Try again' },
+  done: { n: npm({ state: 'done', run: 'https://github.com/sample-org/sample-pkg/actions/runs/1', steps: steps('d', 'd', 'd', 'd') }), title: 'npm is set up', steps: ['done', 'done', 'done', 'done'], primary: 'Open the release' },
+  failed: { n: npm({ state: 'failed', steps: steps('d', 'x', 'n', 'n') }), title: 'The npm setup stopped', steps: ['done', 'failed', 'not started', 'not started'], primary: 'Try again' },
   cannot: { n: npm({ canRun: false, why: 'npm is not signed in on this Mac.' }), title: 'This Mac cannot set up npm', steps: ['not started', 'not started', 'not started', 'not started'], primary: null },
 };
 
@@ -194,7 +195,7 @@ const RUN = 'https://github.com/sample-org/sample-pkg/actions/runs/1';
 
 test('Set up npm runs through running, approval and done, and the done card opens the release run', async () => {
   on();
-  const doneN = { state: 'done', release: RUN, steps: steps('d', 'd', 'd', 'd') };
+  const doneN = { state: 'done', run: RUN, steps: steps('d', 'd', 'd', 'd') };
   const env = engine([{ state: 'running', steps: steps('d', 'r', 'n', 'n') }, { state: 'running', url: 'https://npm.example/approve/1', steps: steps('d', 'd', 'r', 'n') }, doneN]);
   await load(); await reread('P-1');
   const opened = [], seen = [];
@@ -216,7 +217,7 @@ test('Stop shows in running and approval, calls the Stop route, and the card kee
   const env = engine([]);
   let now = npm({ state: 'running', steps: steps('d', 'r', 'n', 'n') });
   env.routes['GET tickets/P-1'] = () => ({ id: 'P-1', entries: [Qe(1, { choices: [], npm: now })] });
-  env.routes['POST tickets/P-1/npm/stop'] = () => { now = npm({ state: 'idle', steps: steps('d', 'n', 'n', 'n') }); return { ok: true }; };
+  env.routes['POST tickets/P-1/npm/stop'] = () => { now = npm({ state: 'ready', steps: steps('d', 'n', 'n', 'n') }); return { ok: true }; };
   await load(); await reread('P-1');
   assert.equal(cardNow().id, 'running');
   await stopNpm('P-1');
@@ -227,7 +228,7 @@ test('Stop shows in running and approval, calls the Stop route, and the card kee
 
 test('a failed step shows its reason and Try again, which presses the same route again', async () => {
   on();
-  const failed = { state: 'failed', error: 'npm refused the request.', steps: steps('d', 'x', 'n', 'n') };
+  const failed = { state: 'failed', steps: steps('d', 'x', 'n', 'n') };
   const env = engine([failed]);
   await load(); await reread('P-1');
   S.detail['P-1'].entries = [Qe(1, { choices: [], npm: npm(failed) })];

@@ -22,14 +22,15 @@ const PKG = 'sample-pkg', REPO = 'sample-org/sample-pkg';
 export async function startSim({ setting = true, stepMs = 120, port = 0 } = {}) {
   const sim = { setting, stepMs, owner: 'us', fail: new Set(), calls: [], notes: [], answers: [], approvals: 0, npmCalls: 0 };
   // The "disk": what survives an engine restart.
-  const disk = { steps: STEPS.map(() => 'todo'), state: 'idle', error: null, url: null, approveId: null, round: 1, answered: false };
+  const disk = { steps: STEPS.map(() => 'todo'), state: 'ready', error: null, url: null, approveId: null, round: 1, answered: false };
   const registry = { pkg: { owner: 'us', trusted: null, versions: [] }, approved: new Set(), asked: new Set(), signedIn: true };
   sim.disk = disk; sim.registry = registry;
   let epoch = 0; // a setup loop of an older engine start stops when this moves
 
-  const stepsOut = () => STEPS.map((label, i) => ({ label, state: disk.steps[i] }));
+  const slug = t => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const stepsOut = () => STEPS.map((label, i) => ({ id: slug(label), state: disk.steps[i] === 'todo' ? 'waiting' : disk.steps[i], ...(disk.steps[i] === 'failed' && disk.error ? { reason: disk.error } : {}) }));
   const npmBody = () => ({ package: PKG, repo: REPO, workflow: 'release.yml', where: 'the Mac in the hall', state: disk.state,
-    ...(disk.url ? { url: disk.url } : {}), ...(disk.error ? { error: disk.error } : {}), steps: stepsOut() });
+    ...(disk.url ? { url: disk.url } : {}), ...(disk.state === 'done' ? { run: 'https://github.com/sample-org/sample-pkg/actions/runs/1' } : {}), steps: stepsOut() });
   const question = () => ({ kind: 'question', ticket: ID, round: disk.round, at: 5, source: 'engine', body: { text: `Set up npm for ${PKG}. Run this line: npm trust github ${PKG} --repo ${REPO}`, choices: [], npm: npmBody() } });
   const entries = () => [{ kind: 'note', ticket: ID, round: null, at: 1, source: 'engine', body: { text: 'Created.' } }, question(),
     ...sim.notes.map((text, i) => ({ kind: 'note', ticket: ID, round: null, at: 6 + i, source: 'ui', body: { text } })),

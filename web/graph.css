@@ -721,7 +721,7 @@ button.sn:hover { color:var(--text) } button.sn:focus-visible { outline:2px soli
 .qnpm .qd > summary { display:list-item; min-height:var(--h-btn); line-height:var(--h-btn) }
 .qsteps { margin:0; padding:0; list-style:none; display:grid } .qsteps .qstep { display:grid; grid-template-columns:18px minmax(0,1fr) auto; column-gap:var(--s2); align-items:center; padding:var(--s2) 0; border-top:1px solid var(--line2); font-size:var(--t3) } .qsteps .qstep:first-child { border-top:0 }
 .qsteps .qstep > span:last-of-type { color:var(--muted) } .qsteps .qstep[data-step="done"] > span:last-of-type, .qsteps .qstep[data-step="running"] > span:last-of-type, .qsteps .qstep[data-step="failed"] > span:last-of-type { color:var(--text) } .qsteps .qstep[data-step="running"] > span:first-of-type { font-weight:var(--w-med) }
-.qsteps .qstep .qwhy { grid-column:2 / -1; margin:var(--s0) 0 0; font-size:var(--t4); color:var(--muted) } .qsteps .qstep[data-step="failed"] .qwhy { color:var(--bad, #e5604d) }
+.qsteps .qstep .qwhy { grid-column:2 / -1; margin:var(--s0) 0 0; font-size:var(--t4); color:var(--muted) } .qsteps .qstep[data-step="failed"] .qwhy { color:var(--bad-text) }
 .dq .qtext.qaway, .dq .qtext.qwhere { color:var(--muted) } .qname { display:inline-block; max-width:100%; overflow-wrap:anywhere; vertical-align:bottom; font-variant-numeric:normal } /* tabular figures draw a hyphen wide: names and commands use the plain ones */
 .qnpm .qcode { white-space:pre-wrap; overflow-wrap:normal; font-family:ui-monospace, Monaco, "SF Mono", Consolas, monospace; font-size:var(--t3); font-variant-numeric:normal; font-variant-ligatures:none; font-feature-settings:normal } .qtok { white-space:nowrap }
 /* The footer follows the card, so the main button stays beside its content. */

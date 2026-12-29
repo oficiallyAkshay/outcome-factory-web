@@ -77,7 +77,7 @@ test('an engine that never answered fills the page with the error and Try again'
 test('an engine that answers with an error says so in words, with the code and never the address it read', () => {
   const h = pausedHtml({ error: 'tickets?limit=500&offset=0: HTTP 500' });
   assert.match(h, /<h2>Outcome Factory hit an error<\/h2>/);
-  assert.match(h, /error 500/);
+  assert.match(h, /Error 500/);
   assert.doesNotMatch(h, /limit=500|tickets\?/, 'no engine address on the page');
 });
 
@@ -90,7 +90,8 @@ test('an error 500 reads the same on the pill and the page, and the reason shows
   assert.match(liveHtml('offline', null, 'connect refused'), /Not answering/);
   assert.equal(liveLine('offline', 3 * 60000, '500').word, 'Error 500 · data from 3 min ago');
   const h = pausedHtml({ error });
-  assert.match(h, /error 500/);
+  assert.match(h, /Error 500/);
+  assert.match(h, /Start the engine or check its address, then try again/);
   assert.match(h, /It said: database is &lt;locked&gt;/);
   assert.doesNotMatch(h, /limit=500|tickets\?/);
   assert.doesNotMatch(pausedHtml({ error: 'x: HTTP 500' }), /It said/);

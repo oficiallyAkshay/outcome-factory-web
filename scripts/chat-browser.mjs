@@ -80,6 +80,8 @@ export async function startEngine(dir) {
   }
   db.upsertTicket({ id: 'O-1', source: 'local', title: 'Parent: disk stays free', body: '## Done when\n\n- Disk stays free [disk]\n      It stays over 10 percent.\n', job: 'review', intent: 'open' });
   db.readLines('O-1', [{ text: 'Disk stays free', key: 'disk' }]);
+  // The proof the `check` action of a proof's chat runs: a judged text, which the engine only queues for a reader.
+  db.setTypedProof('O-1', 1, { target: 'yes', window: null, trigger: { type: 'clock', every: 1, unit: 'days' }, source: { type: 'judged-text' }, readOn: 'anywhere' });
   // The engine's older question route asks an agent to `complete` a prompt; the test agent only streams, so the same agent is read to its end.
   const agent = testReplyAgent({ stepMs: 150 });
   agent.complete = async (prompt, o) => { let t = ''; for await (const piece of agent.stream(prompt, o)) t += piece; return JSON.stringify({ reply: t.trim() }); };
@@ -110,7 +112,8 @@ for (const kind of ['question', 'proof']) {
   const id = kind === 'question' ? 'Q-1' : 'O-1:disk';
   CHECKS[`object.${kind}.history`] = async page => { const got = await via(page, kind, id, c => c.history()); ok(Array.isArray(got), 'the history is not a list'); };
   CHECKS[`object.${kind}.send`] = async page => {
-    const reply = await via(page, kind, id, c => c.send({ text: 'hello [test:answer]' }));
+    // A reply on its way is a stream of the reply's parts so far: read to its end, the last one is the whole reply.
+    const reply = await via(page, kind, id, async c => { const out = await c.send({ text: 'hello [test:answer]' }); if (typeof out === 'string') return out; let last = ''; for await (const p of out) last = Array.isArray(p) ? p.filter(x => x.type === 'text').map(x => x.text).join('') : String(p); return last; });
     ok(String(reply).includes(ANSWER), `the reply was ${JSON.stringify(reply)}`);
     const bad = await via(page, kind, 'no-such-object', c => c.send({ text: 'hi' }).then(() => 'sent', e => 'error:' + e.message));
     ok(String(bad).startsWith('error:'), 'a missing object did not fail');

@@ -30,7 +30,7 @@ const page = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewp
 <body><div class="app"><main class="main full" style="height:560px"><div class="graph home" style="height:560px"><div class="gbody">
 <div class="gcanvas"><div class="gworld"><div class="gn outcome open ocn" style="left:0;top:0;width:420px">${card}</div></div></div>
 <div class="gleft"><div class="gfloat gtools gtitle"><button class="btn">All outcomes</button></div></div>
-<div class="gfloat gcam gbar"><button class="btn">Stop sign</button><button class="btn">Find</button><button class="btn">Fit</button><button class="btn">Move cards</button><div class="gmtrs two" role="group" aria-label="Machine meters"><span class="mtr-g">This Mac CPU 40% Load 9.1 RAM 70% Disk free 20%</span><span class="mtr-g">Units left 300/600</span></div></div>
+<div class="gfloat gcam gbar"><button class="btn">Stop sign</button><button class="btn">Find</button><button class="btn">Fit</button><button class="btn">Edit layout</button><div class="gmtrs two" role="group" aria-label="Machine meters"><span class="mtr-g">This Mac CPU 40% Load 9.1 RAM 70% Disk free 20%</span><span class="mtr-g">Units left 300/600</span></div></div>
 </div></div></main></div><script type="module">
 import { dispatcher } from '/web/core/dispatch.js';
 import { attachCards } from '/web/card/hover.js';

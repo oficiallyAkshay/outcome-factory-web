@@ -152,7 +152,7 @@ test('ending the mode keeps its moves saved and on the undo list', async () => {
   const click = act => dispatcher.dispatch('click', { target: { closest: () => ({ dataset: { act, scope: SCOPE } }) } });
   click('garr:on'); arrangeMove('o:A', [0, 200], { w: 100, h: 50 }); click('garr:off'); await settle();
   click('garr:on'); arrangeMove('o:A', [0, 400], { w: 100, h: 50 }); click('garr:off'); await settle();
-  assert.equal(S.garr.on, false, 'the Move cards button ends the mode');
+  assert.equal(S.garr.on, false, 'the Save layout button ends the mode');
   assert.equal(eng.db.cards.A.y, 400, 'the move made in the mode stays saved');
   assert.equal(S.garr.undo.length, 2, 'both moves stay to take back');
   assert.equal(undoGraph(), true); await settle();

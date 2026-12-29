@@ -79,11 +79,11 @@ test('the Find ring is drawn from S.findMark on every draw, survives a patch of 
   drawMarks();
 });
 
-test('Move cards is a mode: a move is kept as it is made, Cmd+Z takes it back, Reset layout clears it, Esc ends the mode (M3)', async () => {
+test('Edit layout is a mode: a move is kept as it is made, Cmd+Z takes it back, Reset layout clears it, Esc ends the mode (M3)', async () => {
   const env = await page('#/graph');
   const bar = () => dom.document.querySelector('[data-garr]');
   const btn = bar().querySelector('[data-act="garr:on"]');
-  assert.ok(btn, 'the Move cards button is in the tools bar, drawn by the view');
+  assert.ok(btn, 'the Edit layout button is in the tools bar, drawn by the view');
   assert.equal(bar().querySelector('[data-act="garr:reset"]').getAttribute('aria-hidden'), 'true', 'outside the mode Reset layout only holds its slot');
   const scope = btn.dataset.scope;
   click(btn); env.frame();
@@ -134,7 +134,7 @@ test('Save layout and Esc end the mode, and the moves made in it stay saved', as
     if (i) { click(bar().querySelector('[data-act="garr:on"]')); env.frame(); }
     arrangeMove('P', [40 + i, 80]); arrangeMove('Q', [500, 300 + i]); env.frame();
     end(); env.frame();
-    assert.equal(S.garr.on, false, 'the Move cards button and Esc end the mode');
+    assert.equal(S.garr.on, false, 'the Save layout button and Esc end the mode');
     assert.deepEqual(readLayout(local(), scope), { P: [40 + i, 80], Q: [500, 300 + i] }, 'the moves made in the mode stay saved');
     assert.ok(bar().querySelector('[data-act="garr:on"]'), 'the button shows off again');
     assert.deepEqual(acts(), before);

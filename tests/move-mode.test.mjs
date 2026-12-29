@@ -1,4 +1,4 @@
-// Move cards is a mode: only in it does a drag on a card move it or reorder it in its column; outside it a drag pans.
+// Edit layout is a mode: only in it does a drag on a card move it or reorder it in its column; outside it a drag pans.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { attachInput, openRoom, shutRoom } from '../web/graph/input.js';
@@ -87,7 +87,7 @@ test('a hovered card whose lines open moves the cards below it in its column dow
   shutRoom(box);
   assert.deepEqual([pos.get('B').y, pos.get('C').y], [100, 200], 'back when the pointer leaves');
   c.arr.on = true; openRoom(box, c, els.get('A'));
-  assert.equal(pos.get('B').y, 100, 'in Move cards a card keeps its closed size, so nothing moves');
+  assert.equal(pos.get('B').y, 100, 'in Edit layout a card keeps its closed size, so nothing moves');
 });
 
 test('a pan never selects card text: the canvas is unselectable in the macOS web view too', () => {

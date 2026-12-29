@@ -163,7 +163,7 @@ body:has(#pchat) :is(.gside, .qnode) { visibility:hidden }
 /* ---- Docked tab: the open Chat button is a filled tab joined to its panel; the lock words live in the phone sheet; the proof card on a phone drops its chart while the sheet is up ---- */
 .pc-lock { display:none; margin:0; padding:var(--s2) var(--s3); font-size:var(--t2); font-weight:600; color:var(--text); border-bottom:1px solid var(--line2) }
 .oc-chatp[data-mode="sheet"] .pc-lock { display:block }
-body:has(#pchat) .oc-tk-tip .lc-chatb, body:has(#qchat) .qnode .lc-chatb, body:has(#qchat) .pane .lc-chatb { background:var(--acc); color:var(--acc-ink); border-color:var(--acc) }
+body:has(#pchat) .oc-tk-tip .lc-chatb, body:has(#qchat) .qnode .lc-chatb, body:has(#qchat) .pane .lc-chatb { background:var(--acc-wash); color:var(--acc); border-color:var(--acc) }
 @media (max-width:759px) { .oc-tk-tip.chatted [data-pc] { display:none } }
 .dq .id .lc-chatb { top:18px }
 .qft:has(> .qlock) .qlock { font-size:15px; font-weight:600 }
@@ -187,3 +187,21 @@ body:has(#pchat) .oc-tk-tip .lc-chatb, body:has(#qchat) .qnode .lc-chatb, body:h
 @media (min-width:760px) { .pane > .body:has(> .dq) > .dq { border-bottom:1px solid var(--line2); box-shadow:0 10px 14px -10px #000 } }
 /* ---- review fix: a met proof's words start at the same height as the empty chat's, not 27px lower ---- */
 @media (min-width:760px) { .cp[data-state="closed"] .cp-list { margin-top:-27px } }
+/* ---- Quiet outline: the chat as the approved design draws it. The Chat button stays an outline while the chat is open; the chat header is one row,
+   "Chat" then the title; the locked line is plain and the two buttons beside it read as off by their dashed edge and faint words. ---- */
+.lc-chatb.on { background:transparent; color:var(--acc) }
+@media (min-width:760px) {
+  .oc-chatp .pc-hd { display:flex; align-items:center; gap:var(--s2); padding-top:0; padding-bottom:0; min-height:var(--head-h) }
+  .oc-chatp .pc-hd b { font-family:var(--ui); font-size:14px; font-weight:560; color:var(--text); line-height:1.3 }
+  .oc-chatp .pc-hd .pc-t { color:var(--muted); font-weight:400; font-size:13px }
+  .oc-chatp .pc-hd .pc-x { align-self:center }
+}
+.qlock { color:var(--muted); font-size:var(--t3); font-weight:400 }
+.qft:has(> .qlock) .qlock { font-weight:400 }
+.pane .qft:has(> .qlock) button:disabled { border-style:dashed; border-color:var(--line3); color:var(--muted); opacity:.75; background:transparent }
+.oc-lt .lc-chatb.on, .qnode .dq .id .lc-chatb.on, .dq .id button.lc-chatb.on { background:transparent; color:var(--acc) }
+.qnode .qft:has(> .qlock) button:disabled { border-style:dashed; border-color:var(--line3); color:var(--muted); opacity:.75; background:transparent }
+@media (min-width:760px) { .oc-chatp .pc-hd .pc-t { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; -webkit-line-clamp:unset } }
+@media (min-width:760px) { .oc-chatp .pc-hd .pc-t { white-space:nowrap !important; display:block !important; -webkit-line-clamp:unset !important } }
+@media (min-width:760px) { .oc-chatp .pc-hd { box-sizing:border-box; height:78px; min-height:78px } }
+@media (min-width:760px) { #pchat .pc-hd { height:80px; min-height:80px } #qchat .pc-hd { height:78.3px; min-height:78.3px } }

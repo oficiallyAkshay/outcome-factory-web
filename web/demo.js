@@ -236,6 +236,12 @@ export function installDemo({ mix = false } = {}) {
     attachments: [pic(4, 'list-before.png', 800, 500), pic(5, 'list-after.png', 800, 500), pic(6, 'phone-1.png', 390, 844), pic(7, 'phone-2.png'), { hash: h(8), name: 'walkthrough.mp4', type: 'video/mp4', width: 1280, height: 720 }, { hash: h(9), name: 'notes.csv', type: 'text/csv' }, { hash: h(10), name: 'card-spec.md', type: 'text/markdown', title: 'Card spec' }],
     page: { url: 'https://example.com/card', title: 'Open the live card', entry: { name: 'index.html', hash: h(11) } } }, ago(20 * MIN), 1);
 
+  blobs.set(h(9), 'day,streak\n1,3\n2,4\n'); blobs.set(h(10), '# Card spec\n\nA streak number, a flame and a week of dots.\n'); blobs.set(h(11), '<p>The live card</p>'); blobs.set(h(17), 'tone,count\nwarm,4\n');
+  // OF-62: the same kinds from an engine that sends no width and height: every box falls back to 3:2.
+  add({ id: 'OF-62', title: 'Pick the reminder wording', outcome: 'OF-25', parent: 'OF-25', repo: 'habit-app', lane: 'design', job: 'design', stage: 'waiting', rank: 42, updated: ago(25 * MIN) });
+  entry('OF-62', 'question', { text: 'Which reminder should the app send?', context: 'An older engine sent these without a size.', choices: [{ key: 'A', label: 'Short', detail: 'One line.', images: [{ src: h(12), label: 'Short' }] }, { key: 'B', label: 'Warm', detail: 'Two lines.', images: [{ src: h(13), label: 'Warm' }] }], suggestion: 'A',
+    attachments: [{ hash: h(14), name: 'reminder-1.png', type: 'image/png' }, { hash: h(15), name: 'reminder-2.png', type: 'image/png' }, { hash: h(16), name: 'tour.mp4', type: 'video/mp4' }, { hash: h(17), name: 'tone.csv', type: 'text/csv' }] }, ago(25 * MIN), 1);
+
   // OF-26: replies to check
   entry('OF-26', 'question', { text: 'Check 3 replies the draft is unsure about', context: 'Three store reviews could be read two ways, so the draft reply may miss the point. Open each one and say which reading is right.',
     choices: ['The draft reply is right', 'The review asks for something else', 'Neither: check it by hand'], suggestion: 'B' }, ago(90 * MIN), 1);

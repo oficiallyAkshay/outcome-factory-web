@@ -1,12 +1,13 @@
 // The body of one case, run inside the Mac app's own page (the app's chat probe mode, mac/core.swift ChatProbe): a function body that
 // returns a JSON text, [{ key, attempt, why }]. scripts/chat-mac/run.mjs puts `const CASE = '<key>';` in front. It mounts the one chat panel
 // (web/chatpanel.js) on the question T-1 of the test engine, in the page the app loaded, and drives it like a person: typing, keys, clicks.
+const page = name => import(new URL(name, location.href).href); // the app's own page address: of-app://app/
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const until = async (f, ms = 20000, what = 'the page') => { for (const end = Date.now() + ms; Date.now() < end; await wait(50)) { const v = f(); if (v) return v; } throw new Error(`${what} did not show (the panel says: ${(document.getElementById('chat-probe')?.innerText ?? '').replace(/\s+/g, ' ').slice(0, 160)})`); };
 const done = (attempt, why = '') => JSON.stringify([{ key: CASE, attempt, why: attempt === 'pass' ? '' : why }]);
 try {
-  const { registerContracts } = await import('of-app://app/chat-contracts.js');
-  const { mountPanel } = await import('of-app://app/chatpanel.js');
+  const { registerContracts } = await page('chat-contracts.js');
+  const { mountPanel } = await page('chatpanel.js');
   registerContracts();
   window.__chatProbePage = Date.now(); // the page the case started in: a reload would lose it
   const host = document.createElement('div'); host.id = 'chat-probe'; host.style.cssText = 'position:fixed;inset:0 40% 0 0;background:#fff;z-index:99999';
@@ -43,7 +44,7 @@ try {
     }
     if (!down) return done('fail', 'the engine never went away');
     // The chat is read again from the engine that started anew, through the page's own contract.
-    const { contractOf } = await import('of-app://app/model/chatpanel.js');
+    const { contractOf } = await page('model/chatpanel.js');
     const past = await contractOf('question', 'T-1').history();
     const heard = past.filter(m => m.from === 'agent' && /test reply agent/.test(m.text)).length;
     if (heard <= before) return done('fail', 'the chat read after the restart has no reply');

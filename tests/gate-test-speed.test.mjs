@@ -5,10 +5,10 @@ import { readFileSync } from 'node:fs';
 
 const gate = readFileSync(new URL('../.github/workflows/gate.yml', import.meta.url), 'utf8');
 
-test('the Tests step runs every test file with one file per core', () => {
+test('the Tests step runs every test file with several files side by side', () => {
   const line = gate.split('\n').find(l => l.includes('node --test'));
   assert.ok(line, 'the Tests step runs node --test');
-  assert.match(line, /--test-concurrency="\$\(nproc\)"/, 'as many files side by side as the runner has cores');
+  assert.match(line, /--test-concurrency=\d+/, 'several files side by side, more than the runner has cores, as a browser test waits more than it computes');
   assert.match(line, /tests\/\*\.test\.mjs/, 'every file of tests/');
 });
 

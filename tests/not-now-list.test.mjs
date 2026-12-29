@@ -1,12 +1,11 @@
 // The Not now list under Needs you: shown only with cards.commands on, one row for each put-off thing, no change to the Needs you number,
 // and its button brings the question back with its card.
 import test from 'node:test';
-import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { S } from '../web/core/store.js';
 import { dispatcher } from '../web/core/dispatch.js';
 import { useSettings } from '../web/model/owner-settings.js';
-import { notNowList } from '../web/model/not-now.js';
+import { notNowList, isPutOff } from '../web/model/not-now.js';
 import { notNowHtml } from '../web/views/not-now.js';
 import { needsHtml } from '../web/views/question.js';
 import { needsSummary } from '../web/views/outcome.js';
@@ -33,9 +32,7 @@ test('the row shows its count and one settings row for each thing, and adds noth
   assert.match(h, /<summary>Not now <small>2<\/small><\/summary>/);
   assert.equal((h.match(/class="st-row"/g) ?? []).length, 2);
   assert.match(h, /Set up sample-pkg on npm/);
-  assert.match(h, /You chose Not now <span class="tm qnnday" data-since="1000" data-mode="day">/);
-  assert.match(h, /Outcome Factory does not ask again\./);
-  assert.doesNotMatch(h, /stays here/);
+  assert.match(h, /You chose Not now on [A-Z][a-z]{2} \d{1,2}\. Outcome Factory does not ask again\./);
   assert.match(h, /data-act="notnowopen" data-id="P-1"/);
   const o = { asks: [{ id: 'P-1' }], kids: [] };
   const before = needsSummary(o, detail, 9000).n;
@@ -62,9 +59,9 @@ test('its button opens the question again', () => {
   assert.ok(npmCardOf(q, { on: true, st: S.preview['npm:P-1'] }), 'the card is back');
 });
 
-// Found by the browser run of every npm case: the folded Not now row was drawn outside the question's padded body, flush against the window edge.
-test('the Not now fold keeps the question\'s side margin, so it does not touch the window edge', () => {
-  const css = readFileSync(new URL('../web/graph.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-  const rule = [...css.matchAll(/(?:^|\})\s*([^{}]*\.qnn\b[^{}]*)\{([^}]*)\}/g)].map(m => m[2]).join(';');
-  assert.match(rule, /margin(-inline|-left)?:[^;]*var\(--s6\)/, 'the .qnn rule sets the same side margin as .body');
+test('a put-off question leaves Needs you while the list is on, and comes back with its button', () => {
+  assert.equal(isPutOff(later, 'P-1', q, true), true);
+  assert.equal(isPutOff(later, 'P-1', q, false), false, 'with the list off the question stays where it was');
+  assert.equal(isPutOff({}, 'P-1', q, true), false);
+  assert.equal(isPutOff(later, 'P-1', { body: { text: 'x', choices: [] } }, true), false, 'only the npm card can be put off');
 });

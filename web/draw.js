@@ -296,7 +296,7 @@ function graphOverlay(vm) {
   const o = vm.overlay;
   if (!o) return null;
   const { n, a, id, pos } = o;
-  return { kind: 'ask', node: n.id, of: id, key: `${askState(id)}|${S.copied ?? ''}|${pos?.n}/${pos?.of}|${docsKey(S.docs)}|${vm.detail[id]?.entries?.length ?? 0}|${JSON.stringify(S.roundTab[id] ?? '')}|${attachKey(id, attachView())}|${micKey('g-ans')}|${previewKey(id)}|${JSON.stringify(S.pcard[id] ?? '')}|${!!S.pcardElse[id]}|${S.qchat?.id === id}`, html: askNodeHtml(a, { pick: pickOf(id), draft: S.draft[id] ?? '', note: !!S.noteOpen[id], sent: S.sent?.id === id ? S.sent : null, pos, api: base(), split: S.split, copied: S.copied, docs: S.docs, entries: vm.detail[id]?.entries, tab: S.roundTab[id], attach: attachView(), mic: micFor('g-ans'), preview: S.preview, pcard: pcardOf(id), chat: chatOf }) };
+  return { kind: 'ask', node: n.id, of: id, key: `${askState(id)}|${S.copied ?? ''}|${pos?.n}/${pos?.of}|${docsKey(S.docs)}|${vm.detail[id]?.entries?.length ?? 0}|${JSON.stringify(S.roundTab[id] ?? '')}|${attachKey(id, attachView())}|${micKey('g-ans')}|${previewKey(id)}|${JSON.stringify(S.pcard[id] ?? '')}|${JSON.stringify(S.spots[id] ?? '')}|${!!S.pcardElse[id]}|${S.qchat?.id === id}`, html: askNodeHtml(a, { pick: pickOf(id), draft: S.draft[id] ?? '', note: !!S.noteOpen[id], sent: S.sent?.id === id ? S.sent : null, pos, api: base(), split: S.split, copied: S.copied, docs: S.docs, entries: vm.detail[id]?.entries, tab: S.roundTab[id], attach: attachView(), mic: micFor('g-ans'), preview: S.preview, pcard: pcardOf(id), chat: chatOf }) };
 }
 
 export function drawNew() {

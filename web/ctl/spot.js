@@ -1,0 +1,80 @@
+// Marking a spot on a question's picture. A click or a tap on the picture (a press that does not drag the line) marks a box and opens
+// the note; the box moves by drag or by the arrow keys; Escape or an empty note removes it. One note has one spot. The words
+// that say where go in front of the note when it is sent (model/spot.js); the place is kept in percent, so it holds at any width.
+import { S, invalidate } from '../core/store.js';
+import { on } from '../core/dispatch.js';
+import { focusAfterPaint } from '../core/mount.js';
+import { setSpotSource, spotAt, middleSpot, moveSpot, resideSpot, noteWithSpot, withOpen, keepSent, emptySpots } from '../model/spot.js';
+
+setSpotSource(id => S.spots[id] ?? null);
+
+const doc = () => globalThis.document;
+const sel = id => `[data-id="${String(id).replace(/"/g, '')}"]`;
+export const idOf = el => el?.closest?.('[data-id]')?.dataset.id ?? '';
+const pictureOf = id => doc()?.querySelector(`${sel(id)} .cmp`) ?? null;
+const focusSpot = () => focusAfterPaint(() => doc().getElementById('spot-open'));
+const focusNote = id => focusAfterPaint(() => doc().querySelector(`${sel(id)} .qnote`));
+
+// The place of the line now, for a spot's picture side.
+const splitNow = () => Number(S.split ?? 50);
+
+// A click or tap that did not drag: mark a spot there, open the note, and put the cursor in it.
+export function markAt(c, id, clientX, clientY) {
+  if (!id) return;
+  S.spots[id] = withOpen(S.spots[id], spotAt(clientX, clientY, c.getBoundingClientRect(), splitNow()));
+  S.noteOpen[id] = true;
+  invalidate(); focusNote(id);
+}
+// Add note on a question with a picture offers a spot at the middle for the keyboard; the box takes the focus.
+export function offerSpot(id) {
+  if (!pictureOf(id)) return false;
+  if (!S.spots[id]?.open) S.spots[id] = withOpen(S.spots[id], middleSpot(splitNow()));
+  invalidate(); focusSpot();
+  return true;
+}
+// The box dragged to a place (the page redraws on the release, so the pointer's own moves write the box's style).
+export function dragSpot(c, id, clientX, clientY, commit = false) {
+  const s = spotAt(clientX, clientY, c.getBoundingClientRect(), splitNow()), box = c.querySelector('[data-spot="open"]');
+  if (box) { box.style.left = `${s.x - 6}%`; box.style.top = `${s.y - 8.5}%`; }
+  if (commit) { S.spots[id] = withOpen(S.spots[id], s); invalidate(); }
+}
+export function dropSpot(id) {
+  if (!S.spots[id]?.open) return false;
+  S.spots[id] = withOpen(S.spots[id], null); invalidate();
+  return true;
+}
+// The line moved: the open spot may now be on the other picture.
+export const lineMoved = id => { const st = S.spots[id]; if (st?.open) st.open = resideSpot(st.open, splitNow()); };
+
+// The note's words with the place in front, for a send; with no words the spot is dropped, and the send goes on without it.
+export function spotNote(id, text) {
+  const st = S.spots[id];
+  if (!st?.open) return text;
+  if (!String(text ?? '').trim()) { S.spots[id] = withOpen(st, null); return text; }
+  return noteWithSpot(text, st.open);
+}
+// The note was sent: its spot stays on the picture, numbered, and a new one may be marked.
+export const spotSent = id => { if (S.spots[id]?.open) S.spots[id] = keepSent(S.spots[id]); };
+export const spotsFor = id => (S.spots[id] ??= emptySpots());
+
+// Escape removes the open spot (from the box or from the note); an empty note removes it too.
+on('keydown', e => {
+  const id = idOf(e.target), st = id && S.spots[id];
+  if (!st?.open) return;
+  if (e.key === 'Escape') {
+    e.preventDefault(); e.stopPropagation();
+    dropSpot(id); focusAfterPaint(() => doc().querySelector(`${sel(id)} .cmp`));
+    return;
+  }
+  if (e.target.id !== 'spot-open') return;
+  const next = moveSpot(st.open, e.key, e.shiftKey, splitNow());
+  if (!next) return;
+  e.preventDefault(); e.stopPropagation();
+  S.spots[id] = withOpen(st, next); invalidate(); focusSpot();
+}, { capture: true });
+on('input', e => {
+  const t = e.target, id = idOf(t), st = id && S.spots[id];
+  if (!st?.open || t.name !== 'text') return;
+  if (String(t.value ?? '').trim()) { st.typed = true; return; }
+  if (st.typed) { dropSpot(id); }
+});

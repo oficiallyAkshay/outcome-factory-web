@@ -48,7 +48,7 @@ export function fileCardButtons(a, fc, { st = {}, draft = '', sent = null, noteO
   const field = (st.change || noteOpen || draft)
     ? `<textarea class="field qnote" id="p-ans" name="text" rows="3" placeholder="${st.change ? 'What should change?' : 'Anything to add'}" aria-label="${st.change ? 'What should change' : 'Note'}">${esc(draft)}</textarea>` : '';
   const send = st.change ? `<button type="button" class="qadd" data-act="fsend:${id}"${busy ? ' disabled aria-busy="true"' : ''}>Send what should change</button>` : '';
-  return `<div class="qans">${field}<div class="qft"><div class="qtools">${err}</div>${noteOpen || st.change ? '' : `<button type="button" class="qsec" data-act="gnote:${id}">Add note</button>`}`
+  return `<div class="qans">${field}<div class="qft"><div class="qtools">${err}</div>${st.change ? '' : `<button type="button" class="qsec" data-act="gnote:${id}">Add note</button>`}`
     + `${st.change ? '' : `<button type="button" class="qsec" data-act="fchange:${id}">Change it first</button>`}${send}`
     + `<button type="button" class="qadd" data-act="fapprove:${id}"${busy ? ' disabled aria-busy="true"' : ''}>${busy ? 'Sending…' : `Approve v${fc.version}`}</button></div></div>`;
 }

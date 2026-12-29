@@ -99,14 +99,20 @@ test('the compare answers a pointer press, a finger press and the arrow keys on 
   c.getBoundingClientRect = () => ({ left: 100, top: 0, width: 400, height: 200 });
   const ev = (el, type, init) => el.dispatchEvent(Object.assign(new dom.window.Event(type, { bubbles: true, cancelable: true }), init));
   for (const pointerType of ['mouse', 'touch']) {
-    ev(c, 'pointerdown', { clientX: 200, pointerType });
-    assert.equal(S.split, 25, pointerType);
-    assert.equal(c.style.getPropertyValue('--split'), '25%');
-    ev(dom.window, 'pointermove', { clientX: 400, pointerType });
+    S.split = 50; c.style.setProperty('--split', '50%');
+    ev(c, 'pointerdown', { clientX: 200, clientY: 50, pointerType });
+    assert.equal(S.split, 50, `${pointerType}: a press alone does not move the line (it marks a spot on release)`);
+    ev(dom.window, 'pointermove', { clientX: 400, clientY: 50, pointerType });
     assert.equal(S.split, 75, `${pointerType} drag`);
-    ev(dom.window, 'pointerup', { pointerType });
+    assert.equal(c.style.getPropertyValue('--split'), '75%');
+    ev(dom.window, 'pointerup', { clientX: 400, clientY: 50, pointerType });
     ev(dom.window, 'pointermove', { clientX: 120, pointerType });
     assert.equal(S.split, 75, `${pointerType}: a move after the lift does nothing`);
+    ev(c, 'pointerdown', { clientX: 400, clientY: 50, pointerType }); // on the line (75% of 400 from 100): the line takes the press
+    ev(dom.window, 'pointermove', { clientX: 300, clientY: 50, pointerType });
+    assert.equal(S.split, 50, `${pointerType}: a press on the line drags it at once`);
+    ev(dom.window, 'pointerup', { clientX: 300, clientY: 50, pointerType });
+    S.split = 75;
   }
   ev(c, 'keydown', { key: 'ArrowLeft' });
   assert.equal(S.split, 70);

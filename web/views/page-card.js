@@ -3,24 +3,25 @@
 import { changesOf, cardOn, CHOICES, stepsOf } from '../model/page-card.js';
 import { esc } from '../ui/html.js';
 import { settings } from '../model/owner-settings.js';
+import { spotBoxesHtml, spotChipHtml, spotOpen, hintHtml } from './spot.js';
 
 const pct = n => Math.round(Number(n) || 0);
-const cmp = (before, after, split, { label = 'Before and after', left = 'Before', right = 'After' } = {}) =>
+const cmp = (before, after, split, { label = 'Before and after', left = 'Before', right = 'After', id = null } = {}) =>
   `<div class="cmp pgcmp" role="slider" tabindex="0" aria-label="${esc(label)}: move the line" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct(split)}" style="--split:${pct(split)}%">`
-  + `<img src="${esc(before)}" alt="${esc(left)}"><img class="aft" src="${esc(after)}" alt="${esc(right)}"><i class="hdl"></i><span class="tag l">${esc(left)}</span><span class="tag r">${esc(right)}</span></div>`;
+  + `<img src="${esc(before)}" alt="${esc(left)}"><img class="aft" src="${esc(after)}" alt="${esc(right)}"><i class="hdl"></i><span class="tag l">${esc(left)}</span><span class="tag r">${esc(right)}</span>${id ? spotBoxesHtml(id) : ''}</div>`;
 
 // The card of one question, with the change `st.at` shown. The card counts its changes apart from the open questions.
 export function pageCardHtml(a, { changes, st, split = 50, note = false, draft = '', sent = null }) {
   const id = esc(a.t.id), n = changes.length, c = changes[st.at], p = c.pairs[0], last = st.at >= n - 1;
   const btn = (k, cls) => `<button type="button" class="${cls}" data-act="pcard:press:${id}:${k}" aria-pressed="${st.picks[st.at] === k}">${CHOICES[k]}</button>`;
   const err = sent?.err ? `<span class="msg-err">${esc(sent.msg || 'The answer was not sent.')}</span>` : '';
-  const field = `<textarea class="field qnote" name="text" rows="3" ${note || draft ? '' : 'hidden'} placeholder="Anything to add" aria-label="Note">${esc(draft)}</textarea>`;
+  const field = `<textarea class="field qnote" name="text" rows="3" ${note || draft || spotOpen(a.t.id) ? '' : 'hidden'} placeholder="${spotOpen(a.t.id) ? 'Write a note about this spot' : 'Anything to add'}" aria-label="Note">${esc(draft)}</textarea>`;
   return `<div class="pgcard" data-id="${id}"><form class="qbody pgform" data-act="pgform" data-id="${id}" autocomplete="off"${sent?.busy ? ' aria-busy="true"' : ''}>`
     + `<div class="pghead"><b>${esc(c.name)}</b><span class="pgpos" role="status" aria-live="polite">${st.at + 1} of ${n}</span></div>`
     + `${c.text ? `<p class="qtext">${esc(c.text)}</p>` : ''}`
-    + cmp(p.before, p.after, split, { label: `${c.name}, before and after` })
+    + cmp(p.before, p.after, split, { label: `${c.name}, before and after`, id: a.t.id }) + hintHtml()
     + `<div class="pgcap"><span>${esc([p.label, p.size].filter(Boolean).join(' · '))}</span><button type="button" class="lnk" data-act="pcard:zoom:${id}">Open large</button></div>`
-    + field
+    + spotChipHtml(a.t.id) + field
     + `<div class="qft">${st.at > 0 ? `<button type="button" class="qsec" data-act="pcard:back:${id}">Back</button>` : ''}`
     + `<div class="qtools">${last ? `<span class="pghint">The last press sends your answer for all ${n} change${n === 1 ? '' : 's'}.</span>` : ''}${err}</div>`
     + `<button type="button" class="qsec" data-act="pcard:note:${id}">Add note</button>`

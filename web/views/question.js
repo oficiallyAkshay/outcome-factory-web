@@ -18,6 +18,7 @@ import { signInHtml } from './signin.js';
 import { pageBtnHtml } from './pagebtn.js';
 import { qChatButton, lockHtml } from './qchat.js';
 import { pageCardFor, pageRound } from './page-card.js';
+import { spotBoxesHtml, spotChipHtml, spotOpen, hintHtml } from './spot.js';
 import { tryFileCard, fileCardButtons } from './filecard.js';
 import { npmCard, npmBodyHtml, isPhone } from './npm-card.js';
 export { pageBtnHtml }; const none = () => ({});
@@ -129,7 +130,7 @@ export const docsHtml = (q, api = '', state = {}, { history = [], earlier = true
 // a video plays in place, any other picture shows as it is. api: the engine's address.
 const thumbLink = f => `<a href="${esc(f.href)}" target="_blank" rel="noopener"><img src="${esc(f.href)}" alt="${esc(f.name)}"></a>`;
 const fileLink = f => `<a class="lnk" href="${esc(f.href)}" target="_blank" rel="noopener">${esc(f.name)}</a>`;
-export function qMedia(q, api = '', chosen = null, split = 50) {
+export function qMedia(q, api = '', chosen = null, split = 50, id = null) {
   const fs = attachments(q, api), pic = fs.filter(f => f.image), vid = fs.filter(f => f.video), files = fs.filter(f => !f.image && !f.video && !f.document && !f.entry);
   const named = re => pic.find(f => re.test(f.name));
   const before = named(/before|now|old|current/i), afterFile = named(/after|new|proposed/i);
@@ -138,7 +139,7 @@ export function qMedia(q, api = '', chosen = null, split = 50) {
   const after = own ? { href: own, label: chosen.label } : afterFile && afterFile !== before ? { href: afterFile.href, label: 'After' } : null;
   const cmp = before && after
     ? `<div class="cmp" style="--split:${Math.round(split)}%"><img src="${esc(before.href)}" alt="Before"><img class="aft" src="${esc(after.href)}" alt="${esc(after.label)}">`
-      + `<i class="hdl"></i><span class="tag l">Now</span><span class="tag r">${esc(after.label)}</span></div>`
+      + `<i class="hdl"></i><span class="tag l">Before</span><span class="tag r">${esc(after.label)}</span>${id ? spotBoxesHtml(id) : ''}</div>${hintHtml()}`
     : '';
   const used = new Set(options(q).flatMap(o => picturesOf(q, o, api).map(p => p.src))); // a picture an option names shows with that option
   // Choices with their own pictures carry the evidence: loose pictures above them would push the choices out of view.
@@ -356,7 +357,7 @@ export function answerFooterHtml(a, { pick, draft = '', sent = null, note = fals
   const mw = many ? multiWords(q, pick, !!draft.trim()) : null, ms = many ? multiState(q, pick) : null;
   const key = a.t.id, drag = attach.drag === key ? ' atdrag' : '';
   // Attaching lives with the note: the + tool shows only with the note field, and a box holding files keeps the field open.
-  const open = note || !!draft || (!card && kind === 'text' && !ownOpts(q, many).length) || chosenAll.some(o => o.other) || !!attach.items?.[key]?.length || attach.rec?.key === key;
+  const open = note || !!draft || (!card && kind === 'text' && !ownOpts(q, many).length) || chosenAll.some(o => o.other) || !!attach.items?.[key]?.length || attach.rec?.key === key || spotOpen(key);
   const all = many && ms.cards.length
     ? `<button type="button" class="qsec" data-act="mall:${id}:all"${ms.on.length === ms.cards.length ? ' disabled' : ''}>Select all</button><button type="button" class="qsec" data-act="mall:${id}:none"${ms.on.length ? '' : ' disabled'}>Select none</button>`
       + `<span class="pcount" role="status" aria-live="polite">${ms.on.length} of ${ms.cards.length} selected</span>` : '';
@@ -365,7 +366,7 @@ export function answerFooterHtml(a, { pick, draft = '', sent = null, note = fals
   const rec = recording(key, attach.rec), voiced = attach.rec?.key === key || (attach.items?.[key] ?? []).some(f => f.voice);
   const ph = rec ? 'Recording a voice note' : voiced && !draft ? 'Add text, or send the note as it is' : listeningHint(mic, notePlaceholder({ many, mw, kind, chosenAll, follow }));
   const p = card?.primary;
-  const addNote = card ? `<button type="button" class="qsec" data-act="npmnote:${id}">Add note</button>` : open ? '' : `<button type="button" class="qsec" data-act="gnote:${id}">Add note</button>`;
+  const addNote = card ? `<button type="button" class="qsec" data-act="npmnote:${id}">Add note</button>` : `<button type="button" class="qsec" data-act="gnote:${id}">Add note</button>`;
   const send = card ? (p ? `<button type="button" class="qadd" data-act="${p.act}" data-id="${id}"${p.busy ? ' disabled aria-busy="true"' : ''}>${esc(p.label)}</button>` : '<span class="qadd qghost" aria-hidden="true"></span>')
     : sent?.busy ? '<button type="submit" class="qadd" disabled aria-busy="true">Sending…</button>' : `<button type="submit" class="qadd">${many ? mw.send : 'Send answer'}</button>`;
   // Files go with the answer (views/attach.js). With the note open, the chips, the field and the footer sit in one bordered box, the
@@ -374,8 +375,8 @@ export function answerFooterHtml(a, { pick, draft = '', sent = null, note = fals
   // data-id (ctl/attach.js opens the note).
   const foot = rec ? `<div class="qft">${recordingHtml(key, attach.rec, attach.now)}</div>` // a voice note records: stop, its time and bars, and Cancel (views/voice.js)
     : `<div class="qft">${open && !card ? attachToolHtml(key, attach) : ''}${micHtml(fid, mic)}${voiceToolHtml(key, attach.voice)}${navHtml(id, pos)}<div class="qtools">${all}${fullBtn}${err}</div>${addNote}${send}</div>`;
-  const field = `<textarea class="field qnote" id="${fid}" name="text" rows="3" ${open ? '' : 'hidden'} placeholder="${ph}" aria-label="Answer">${esc(draft)}</textarea>`;
-  const body = `${attachHeadHtml(key, attach)}${field}
+  const field = `<textarea class="field qnote" id="${fid}" name="text" rows="3" ${open ? '' : 'hidden'} placeholder="${spotOpen(key) && !draft ? 'Write a note about this spot' : ph}" aria-label="Answer">${esc(draft)}</textarea>`;
+  const body = `${attachHeadHtml(key, attach)}${spotChipHtml(key)}${field}
       ${foot}`;
   return open
     ? `<div class="qans"><div class="qbox${drag}">${body}${dropHtml(key, attach)}</div>${micNoteHtml(fid, mic)}</div>`
@@ -389,7 +390,7 @@ export function askNodeHtml(a, { pick, draft = '', sent = null, note = false, po
   const id = esc(a.t.id);
   const past = pastRounds(entries, q), shown = shownPast(past, q?.round, tab);
   if (shown) return `<form class="qbody" data-act="ganswer" data-id="${id}" data-kind="${kind}" autocomplete="off"><div class="qscroll">${pastPane(a, past, shown, { api, docs })}</div></form>`;
-  const media = qMedia(q, api, chosen, split), follow = followUp(entries, q, api);
+  const media = qMedia(q, api, chosen, split, a.t.id), follow = followUp(entries, q, api);
   const pageCard = pageCardFor(a, { pcard: pcard && { ...pcard, split }, note, draft, sent, api });
   if (pageCard) return `<div class="qwrap"><div class="qbody"><div class="qscroll">${roundTabsHtml(a.t.id, past, q?.round, null)}${questionHeadHtml(a, { copied, follow, api, preview, chat: chat(a.t.id) })}${pageCard}</div></div></div>`;
   return `<div class="qwrap"><form class="qbody" data-act="ganswer" data-id="${id}" data-kind="${kind}" autocomplete="off">

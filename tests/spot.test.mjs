@@ -1,0 +1,138 @@
+// A spot on the picture: a click or tap marks a box and opens the note, a drag of the line never marks one, Escape or an empty
+// note removes it, the keyboard marks one from Add note, a spot belongs to the picture under it, and the sent note says where.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { makeDom } from './helpers/dom.mjs';
+import { makeSpot, spotAt, middleSpot, moveSpot, sideAt, isDrag, noteWithSpot, spotWords, boxesOf, keepSent, emptySpots, withOpen } from '../web/model/spot.js';
+import { answerFooterHtml } from '../web/views/question.js';
+import { fileCardButtons } from '../web/views/filecard.js';
+import { pageCardHtml } from '../web/views/page-card.js';
+import { changesOf, initCard } from '../web/model/page-card.js';
+
+const P = n => `data:image/png;base64,${n}`;
+const card = () => ({ round: 1, body: { text: 'Ship it?', changes: [{ name: 'Header', text: 't', pairs: [{ label: 'Wide', size: '1440x900', before: P('b'), after: P('a') }] }] } });
+const page = '<div id="r"><div class="pgcard" data-id="T-1"><form class="qbody" data-id="T-1"><div class="cmp pgcmp" role="slider" tabindex="0" style="--split:50%" aria-valuenow="50"><i class="hdl"></i></div><textarea class="qnote" name="text"></textarea></form></div></div>';
+
+let shared = null; // the page's listeners bind once; every test starts from the same page with clean state
+async function setup(width = 400) {
+  if (!shared) {
+    const dom = makeDom(page);
+    dom.install();
+    const { S } = await import('../web/core/store.js');
+    const { dispatcher } = await import('../web/core/dispatch.js');
+    const spot = await import('../web/ctl/spot.js');
+    await import('../web/ctl/compare.js'); await import('../web/ctl/pcard.js');
+    dispatcher.install(dom.document);
+    shared = { dom, S, spot };
+  }
+  const { dom, S, spot } = shared;
+  S.spots = {}; S.noteOpen = {}; S.split = 50; dom.document.querySelectorAll('textarea').forEach(t => { t.value = ''; });
+  const c = dom.document.querySelector('.cmp');
+  c.getBoundingClientRect = () => ({ left: 100, top: 40, width, height: width / 2 });
+  const ev = (el, type, init) => el.dispatchEvent(Object.assign(new dom.window.Event(type, { bubbles: true, cancelable: true }), init));
+  return { dom, S, spot, c, ev };
+}
+
+test('a click or a tap marks a spot, with a pointer and with a finger; the box is a share of the picture', async () => {
+  const { dom, S, c, ev } = await setup();
+  for (const pointerType of ['mouse', 'touch']) {
+    S.spots = {}; S.split = 50;
+    ev(c, 'pointerdown', { clientX: 140, clientY: 70, pointerType });
+    ev(dom.window, 'pointerup', { clientX: 140, clientY: 70, pointerType });
+    const s = S.spots['T-1']?.open;
+    assert.ok(s, `${pointerType}: a spot is open`);
+    assert.deepEqual([s.x, s.y, s.side], [10, 15, 'before'], `${pointerType}: 40 of 400 across, 30 of 200 down, left of the line`);
+    assert.equal(S.noteOpen['T-1'], true, `${pointerType}: the note opens`);
+    assert.equal(S.split, 50, `${pointerType}: the line did not move`);
+  }
+});
+
+test('a drag of the line never marks a spot; a press on the line itself does not either', async () => {
+  const { dom, S, c, ev } = await setup();
+  for (const pointerType of ['mouse', 'touch']) {
+    S.spots = {}; S.split = 50;
+    ev(c, 'pointerdown', { clientX: 150, clientY: 70, pointerType });
+    ev(dom.window, 'pointermove', { clientX: 160, clientY: 70, pointerType });
+    ev(dom.window, 'pointerup', { clientX: 160, clientY: 70, pointerType });
+    assert.equal(S.spots['T-1']?.open ?? null, null, `${pointerType}: a drag marks nothing`);
+    assert.equal(Math.round(S.split), 15, `${pointerType}: the line followed it`);
+    S.split = 50;
+    ev(c, 'pointerdown', { clientX: 300, clientY: 70, pointerType }); // on the line (50% of 400 from 100)
+    ev(dom.window, 'pointerup', { clientX: 300, clientY: 70, pointerType });
+    assert.equal(S.spots['T-1']?.open ?? null, null, `${pointerType}: a press on the line marks nothing`);
+  }
+  assert.equal(isDrag(4), false); assert.equal(isDrag(5), true); assert.equal(isDrag(-9), true);
+});
+
+test('Escape removes the spot, and so does an emptied note; a spot is dropped when an empty note is sent', async () => {
+  const { dom, S, spot, c, ev } = await setup();
+  ev(c, 'pointerdown', { clientX: 140, clientY: 70 }); ev(dom.window, 'pointerup', { clientX: 140, clientY: 70 });
+  assert.ok(S.spots['T-1'].open);
+  ev(dom.document.querySelector('textarea'), 'keydown', { key: 'Escape' });
+  assert.equal(S.spots['T-1'].open, null, 'Escape in the note removes it');
+  ev(c, 'pointerdown', { clientX: 140, clientY: 70 }); ev(dom.window, 'pointerup', { clientX: 140, clientY: 70 });
+  const t = dom.document.querySelector('textarea');
+  t.value = 'a note'; ev(t, 'input', {});
+  assert.ok(S.spots['T-1'].open, 'words keep the spot');
+  t.value = ''; ev(t, 'input', {});
+  assert.equal(S.spots['T-1'].open, null, 'an emptied note removes it');
+  ev(c, 'pointerdown', { clientX: 140, clientY: 70 }); ev(dom.window, 'pointerup', { clientX: 140, clientY: 70 });
+  assert.equal(spot.spotNote('T-1', '  '), '  '); assert.equal(S.spots['T-1'].open, null, 'an empty send drops it');
+});
+
+test('the sent note holds the same place at two window widths, and says which picture', async () => {
+  const words = [];
+  for (const width of [400, 800]) {
+    const { dom, S, spot, c, ev } = await setup(width);
+    const x = 100 + width * 0.8, y = 40 + (width / 2) * 0.4; // 80% across, 40% down: right of the line
+    ev(c, 'pointerdown', { clientX: x, clientY: y }); ev(dom.window, 'pointerup', { clientX: x, clientY: y });
+    words.push(spot.spotNote('T-1', 'Too tight here'));
+    spot.spotSent('T-1');
+    assert.equal(S.spots['T-1'].open, null); assert.equal(S.spots['T-1'].sent.length, 1, 'the sent spot stays, numbered');
+  }
+  assert.equal(words[0], words[1]);
+  assert.equal(words[0], 'On the marked spot, After picture (80% across, 40% down): Too tight here');
+});
+
+test('the keyboard alone marks a spot: Add note offers one at the middle, the arrow keys move it, Escape removes it', async () => {
+  const { dom, S, spot, c, ev } = await setup();
+  S.split = 20;
+  assert.equal(spot.offerSpot('T-1'), true);
+  assert.deepEqual(S.spots['T-1'].open, { x: 50, y: 50, side: 'after' }, 'the middle, on the picture the line leaves there');
+  const html = pageCardHtml({ t: { id: 'T-1' }, q: card() }, { changes: changesOf(card()), st: initCard(), split: 20 });
+  assert.match(html, /data-act="pcard:note:T-1"/, 'Add note is on the card');
+  const box = dom.document.createElement('i'); box.id = 'spot-open'; c.querySelector('#spot-open')?.remove(); c.append(box);
+  ev(box, 'keydown', { key: 'ArrowLeft' }); ev(box, 'keydown', { key: 'ArrowDown', shiftKey: true });
+  assert.deepEqual([S.spots['T-1'].open.x, S.spots['T-1'].open.y], [48, 60]);
+  ev(box, 'keydown', { key: 'Tab' });
+  assert.deepEqual([S.spots['T-1'].open.x, S.spots['T-1'].open.y], [48, 60], 'Tab moves nothing');
+  for (let i = 0; i < 40; i++) ev(box, 'keydown', { key: 'ArrowRight', shiftKey: true });
+  assert.equal(S.spots['T-1'].open.x, 94, 'the box stays whole inside the picture');
+  ev(box, 'keydown', { key: 'Escape' });
+  assert.equal(S.spots['T-1'].open, null);
+});
+
+test('a spot belongs to the picture under it: left of the line is Before, right is After, and moving the line moves the side', () => {
+  assert.equal(makeSpot(10, 50, 50).side, 'before'); assert.equal(makeSpot(90, 50, 50).side, 'after');
+  assert.equal(sideAt(30, 20), 'after'); assert.equal(sideAt(30, 80), 'before');
+  const r = { left: 0, top: 0, width: 200, height: 100 };
+  assert.equal(spotAt(20, 50, r, 50).side, 'before'); assert.equal(spotAt(180, 50, r, 50).side, 'after');
+  assert.match(spotWords(makeSpot(10, 50)), /^On the marked spot, Before picture$/);
+  assert.match(noteWithSpot('x', makeSpot(90, 50)), /^On the marked spot, After picture \(90% across, 50% down\): x$/);
+  assert.equal(moveSpot(middleSpot(), 'q'), null);
+  const two = keepSent(withOpen(withOpen(emptySpots(), makeSpot(10, 20)), makeSpot(10, 20)));
+  assert.deepEqual(boxesOf(withOpen(two, makeSpot(90, 50))).map(b => [b.n, b.side, b.open]), [[1, 'before', false], [2, 'after', true]], 'one spot for each note, several notes');
+});
+
+test('Add note is on a question with no picture and no file, and on a plain pick question and a file card', () => {
+  const a = { t: { id: 'T-9' }, q: { round: 1, body: { text: 'What should the build do?' } } };
+  const text = answerFooterHtml(a, { pick: undefined, draft: '', note: false });
+  assert.match(text, /data-act="gnote:T-9"[^>]*>Add note</, 'a text question with its field open still has Add note');
+  assert.doesNotMatch(text, /marked spot/i, 'and no spot, no extra words');
+  const pick = { t: { id: 'T-9' }, q: { round: 1, body: { text: 'Which?', options: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }] } } };
+  assert.match(answerFooterHtml(pick, { draft: '', note: false }), /Add note/);
+  assert.match(answerFooterHtml(pick, { draft: 'words', note: true }), /Add note/, 'also with the note open');
+  const fc = { version: 2 };
+  assert.match(fileCardButtons({ t: { id: 'T-9' } }, fc, { noteOpen: true }), /Add note/, 'a file card with its note open');
+  assert.match(answerFooterHtml(pick, { draft: '', note: false, card: { primary: { act: 'npmsetup', label: 'Set up' } } }), /Add note/, 'the npm card, while a build runs');
+});

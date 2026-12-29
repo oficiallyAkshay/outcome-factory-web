@@ -70,14 +70,14 @@ test('pick one: a click holds one key', () => {
   assert.equal(togglePick(Q({ choices: ['A1', 'B1'] }), 'A', 'B'), 'B');
 });
 
-test('write: a question with no choices takes only words, and its box opens the text field at once', () => {
+test('write: a question with no choices takes only words, its box opens the text field at once, and Add note is still there', () => {
   const q = Q({ text: 'What should the post say first?' });
   assert.equal(kindOf(q), 'text');
   assert.equal(answerFor(q, undefined, '').error, 'write-answer');
   assert.deepEqual(answerFor(q, undefined, '  Hello  ').body, { round: 3, choice: null, text: 'Hello' });
   const html = askNodeHtml(ask(q), {});
   assert.doesNotMatch(html, /<textarea[^>]* hidden/);
-  assert.doesNotMatch(html, /gnote:/);
+  assert.match(html, /data-act="gnote:X-1"[^>]*>Add note</, 'Add note is on every question, with or without pictures or files');
   assert.match(html, /data-kind="text"/);
 });
 

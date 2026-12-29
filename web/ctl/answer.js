@@ -19,6 +19,7 @@ import { chase } from './fresh.js';
 import { viewModel } from '../core/vm.js';
 import { uploadAll, hasFiles } from './attach.js';
 import { withTranscripts } from '../model/voice.js';
+import { spotNote, spotSent } from './spot.js';
 
 const enc = encodeURIComponent;
 // What the person said, for the notes and the Answered list: the picks and the words.
@@ -85,7 +86,7 @@ export async function submitAnswer(id, note, { where = 'page', card = null, made
   if (S.sent?.busy && S.sent.id === id) return; // the answer is saving: a second press sends nothing
   const d = S.detail[id], q = openQuestion(d?.entries ?? []), at = here();
   if (S.voice?.key === id) { S.sent = { id, err: true, msg: 'The voice note is not ready yet. Stop it, or wait for its transcript.' }; return invalidate(); }
-  const said = withTranscripts(note, S.attach[id]); // a voice note's transcript is part of the answer: the agent reads it, not the audio
+  const noted = spotNote(id, note), said = withTranscripts(noted, S.attach[id]); // a voice note's transcript is part of the answer: the agent reads it, not the audio
   const made = given ?? (q ? answerFor(q, pickOf(id), said, true) : said ? { body: { choice: null, text: said } } : { error: 'write-answer' });
   if (made.error) { // answerFor says why with a code; views/question.js has the words
     S.sent = { id, err: true, code: made.error };
@@ -105,7 +106,7 @@ export async function submitAnswer(id, note, { where = 'page', card = null, made
   try {
     if (hasFiles(id)) await uploadAll(id, id); // the files reach the ticket before the answer wakes its agent
     await sendAnswer(id, q, made.body, text);
-    S.draft[id] = '';
+    S.draft[id] = ''; spotSent(id);
     if (where === 'box') {
       S.gclosed[closeKey(id, q)] = true;
       fileAnswered(id, q, d, text);
@@ -125,7 +126,7 @@ export async function submitAnswer(id, note, { where = 'page', card = null, made
     S.sending = null; S.reading.delete(id); S.answered = before; // the old state comes back
     if (answeredFirst(err)) return closedElsewhere(id, q, d, err);
     S.sent = { id, err: true, ...(err.attach ? { attach: true } : {}), msg: err.attach ? err.message : writeErr(err) }; // a file's reason shows once, under the files (views/attach.js)
-    if (where === 'page') S.draft[id] = (S.attach[id] ?? []).some(f => f.voice) ? note : said; // a note already sent keeps its words here
+    if (where === 'page') S.draft[id] = (S.attach[id] ?? []).some(f => f.voice) || noted !== note ? note : said; // a note already sent keeps its words here
     invalidate();
   }
 }

@@ -529,3 +529,13 @@ html.rz-drag .gside { animation:none }
 /* The markdown card (views/filecard.js): changes under the file's head, old text struck, new text under it; words say which, not colour alone */
 .fc-list { margin:0; padding:0; list-style:none; display:grid; gap:var(--s3) } .fc-ch { display:grid; gap:var(--s1); min-width:0; overflow-wrap:anywhere; font-size:var(--t3) } .fc-ch > b { font-size:var(--t4); color:var(--muted); font-weight:var(--w-med) } .fc-ch > small { font-size:var(--t4); color:var(--muted) }
 .fc-old { color:var(--muted); text-decoration:line-through } .fc-new { color:var(--text); text-decoration:none; border-left:2px solid var(--acc); padding-left:var(--s2) }
+
+/* A part still being read keeps its place (OSS-9485). .reading: the part holds older values, drawn at full strength; a 3 px rail sweeps its top edge until the read lands, then the rail goes and nothing else moves.
+   .unread: the part holds nothing yet; its children keep their boxes (hidden), three bars and the word Reading stand in. Neither class changes a box size. */
+.reading, .unread { position:relative }
+.reading::before { content:''; position:absolute; left:0; right:0; top:0; height:3px; z-index:3; pointer-events:none; border-radius:var(--r-xs) var(--r-xs) 0 0; background-color:var(--edge); background-image:linear-gradient(90deg, transparent, var(--text), transparent); background-size:40% 100%; background-repeat:no-repeat; animation:reading-sweep 1.4s var(--ease) infinite }
+@keyframes reading-sweep { from { background-position:-40% 0 } to { background-position:140% 0 } }
+.unread > * { visibility:hidden }
+.unread { background-image:linear-gradient(to bottom, transparent 0 34px, var(--lift-120) 34px 44px, transparent 44px 58px, var(--lift-120) 58px 68px, transparent 68px 82px, var(--lift-120) 82px 92px, transparent 92px); background-size:62% 100%; background-repeat:no-repeat; background-position:var(--s3) 0 }
+.unread::after { content:'Reading'; position:absolute; left:var(--s3); top:var(--s2); font-size:var(--t4); color:var(--faint); pointer-events:none }
+@media (prefers-reduced-motion:reduce) { .reading::before { animation:none; background-image:none } }

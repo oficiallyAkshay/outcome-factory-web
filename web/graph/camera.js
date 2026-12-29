@@ -5,6 +5,7 @@ import { FLY_MS, FLY_SETTLE_MS, ZOOM_ROOM_MS } from '../core/timing.js';
 import { syncSoon } from './pics.js';
 
 export const TOP = 60; // the floating tools cover the top of the canvas: the graph starts below them
+export const CARD_W = 420; // the width of an outcome card in the graph
 export const FIT_MIN = 0.25, ZOOM_MAX = 1.6, MIN_SEEN = 160;
 
 // The one place the graph keeps state outside the page's store. It is per canvas, never persisted
@@ -46,13 +47,15 @@ export function fitView(bb, W, H, floor = FIT_MIN, top = TOP) {
 // `cards`: the placed cards ({x, y, h}); a tall graph opened on a card slides to the nearest height where no card lies across the band above `top`, and opens at its top when no height does (cards in rows fill that band at any height).
 export function firstView(bb, W, H, fit = false, focus = null, top = TOP, cards = []) {
   const kw = (W - 80) / (bb.x1 - bb.x0), kh = (H - 80) / (bb.y1 - bb.y0);
-  const k = Math.min(1, Math.max(Math.min(kw, kh), fit === true ? FIT_MIN : fit || 1));
+  // A phone is narrower than one card: the view opens at the card's left edge, scaled down a little so one card's whole width shows (floor 0.7), centred on the card to open on.
+  const phone = W < 600, kp = phone ? Math.max(0.7, Math.min(1, (W - 24) / Math.max(CARD_W, ...cards.map(c => c.w || 0)))) : 1;
+  const k = phone ? Math.min(kp, Math.max(Math.min(kw, kh), fit === true ? FIT_MIN : fit || 1)) : Math.min(1, Math.max(Math.min(kw, kh), fit === true ? FIT_MIN : fit || 1));
   const wide = (bb.x1 - bb.x0) * k > W - 80;
-  let view = { k, x: wide ? 40 - bb.x0 * k : (W - (bb.x1 - bb.x0) * k) / 2 - bb.x0 * k, y: (wide ? top : Math.max(top, (H - (bb.y1 - bb.y0) * k) / 2 * (kh >= k ? 1 : 0))) - bb.y0 * k };
+  let view = { k, x: wide ? (phone ? 12 : 40) - bb.x0 * k : (W - (bb.x1 - bb.x0) * k) / 2 - bb.x0 * k, y: (wide ? top : Math.max(top, (H - (bb.y1 - bb.y0) * k) / 2 * (kh >= k ? 1 : 0))) - bb.y0 * k };
   // A card to open on moves the view only along a side where the cards do not fit: a graph that is only wide keeps its top under
   // the floats, and a tall one centres the card in the canvas under them (the tools and meters can be ~200 px high at 1000 px).
   const tall = (bb.y1 - bb.y0) * k > H - top;
-  if (wide && focus) view = { k, x: Math.min(40 - bb.x0 * k, W / 2 - focus.cx * k), y: tall ? Math.min(top - bb.y0 * k, (top + H) / 2 - focus.cy * k) : view.y };
+  if (wide && focus) view = { k, x: phone ? W / 2 - focus.cx * k : Math.min(40 - bb.x0 * k, W / 2 - focus.cx * k), y: tall ? Math.min(top - bb.y0 * k, (top + H) / 2 - focus.cy * k) : view.y };
   if (wide && focus && tall && cards.length) view.y = clearBand(view.y, k, top, H, focus, cards) ?? top - bb.y0 * k;
   return { view, wide };
 }

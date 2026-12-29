@@ -731,7 +731,7 @@ button.sn:hover { color:var(--text) } button.sn:focus-visible { outline:2px soli
 .spotchip b { display:inline-grid; place-items:center; width:24px; height:24px; border-radius:50%; background:var(--acc); color:#1a1307; font-size:13px; font-weight:600 }
 
 /* The Zoom button is for a phone; on a wider window a double click on the picture opens the same view. */
-.spothint { display:flex; align-items:center; justify-content:space-between; gap:var(--s3) } .spotzoom { display:none; flex:none }
+.spothint { display:flex; align-items:center; justify-content:space-between; gap:var(--s3) } .spotzoom { display:inline-flex; flex:none }
 /* The zoom view of a compare: a solid backdrop, the picture with the line and the spot, and the note under it. */
 .zoom.zcmp { display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start; gap:var(--s3); overflow:auto; padding:var(--s4); background:#0d0c0a; cursor:default; touch-action:auto }
 .zcmp .zshort { display:none } .zcmp .zhead { display:flex; align-items:center; justify-content:space-between; gap:var(--s3); color:var(--text); font-size:var(--t3) }
@@ -763,7 +763,7 @@ button.sn:hover { color:var(--text) } button.sn:focus-visible { outline:2px soli
   .qwrap > .qbody:has(.spotrail) > .qscroll { grid-column:1 } .qwrap > .qbody:has(.spotrail) > .qans { grid-column:2; grid-row:1 }
 }
 @media (max-width:600px) {
-  .spotzoom { display:inline-flex } .zcmp .zwide { display:none } .zcmp .zshort { display:inline }
+  .zcmp .zwide { display:none } .zcmp .zshort { display:inline }
   .zcmp .cmp.zbig { min-width:720px; width:720px; aspect-ratio:1280/760; max-height:none; touch-action:pan-x }
   .zcmp .cmp.zbig .hdl { touch-action:none; width:2px } .zcmp .cmp.zbig .hdl::before { content:""; position:absolute; top:0; bottom:0; left:50%; width:44px; translate:-50% 0 }
 }
@@ -794,3 +794,10 @@ button.sn:hover { color:var(--text) } button.sn:focus-visible { outline:2px soli
 .pgcard .pgcap { display:none } .pgcard .qft { border-top:1px solid var(--line); padding-top:var(--s3); margin-top:var(--s2) }
 .zjump .qsec[data-act$=":after"] { color:var(--acc) }
 @media (max-width:600px) { .pgcard .pgform { gap:var(--s2) } .pgcard .qtext { margin:0 } }
+
+/* Phone: the After tag stays whole at the edge of the zoom picture; the sent rail breathes. */
+@media (max-width:600px) {
+  .zcmp .cmp.zbig .tag.r { right:auto; left:calc(100% - 8px); translate:-100% 0 }
+  .zcmp .zpic { position:relative }
+  .spotrail { gap:var(--s4) } .spotsent { gap:var(--s4) } .spotsent li { gap:var(--s2) } .pgform:has(.spotrail) > .spotrail { margin-top:var(--s4) }
+}

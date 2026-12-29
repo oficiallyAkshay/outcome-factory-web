@@ -14,11 +14,11 @@ const web = fileURLToPath(new URL('../web/', import.meta.url));
 const css = readFileSync(join(web, 'app.css'), 'utf8');
 const rule = sel => (css.match(new RegExp(`(?:^|\\n)\\s*${sel.replace(/[.\[\]]/g, '\\$&')}\\s*\\{([^}]*)\\}`)) ?? [])[1] ?? '';
 
-test('the base tab strip never wraps a label and scrolls sideways when tabs do not fit', () => {
+test('the base tab strip never wraps a label, never hides a scrollbar and lets tabs shrink', () => {
   assert.match(rule('.ptabs'), /flex:\s*none|flex-shrink:\s*0/, 'the strip keeps its full height in the pane column');
   assert.match(rule('.ptabs a'), /white-space:\s*nowrap/, 'a tab label stays on one line');
-  assert.match(rule('.ptabs'), /overflow-x:\s*auto/, 'a strip that is too narrow scrolls');
-  assert.match(rule('.ptabs a'), /flex:\s*none/, 'a tab never shrinks below its label');
+  assert.doesNotMatch(rule('.ptabs'), /overflow-x|scrollbar-width/, 'no hidden scrollbar covers a cut strip');
+  assert.match(rule('.ptabs a'), /flex:\s*0 1 auto/, 'a tab may shrink');
 });
 
 const chrome = [process.env.CHROME_BIN, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser']
@@ -41,7 +41,7 @@ test('at a 400 px pane no tab label spans two lines', { skip: !chrome && 'no Chr
     }).listen(0, '127.0.0.1', () => ok(s));
   });
   const prof = mkdtempSync(join(tmpdir(), 'pane-tabs-'));
-  const proc = spawn(chrome, ['--headless=new', '--no-startup-window', '--disable-gpu', '--no-first-run', `--user-data-dir=${prof}`, '--remote-debugging-port=0', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  const proc = spawn(chrome, ['--headless=new', '--no-sandbox', '--no-startup-window', '--disable-gpu', '--no-first-run', `--user-data-dir=${prof}`, '--remote-debugging-port=0', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
   try {
     const wsUrl = await new Promise((ok, no) => { let b = ''; proc.stderr.on('data', d => { b += d; const m = b.match(/ws:\/\/\S+/); if (m) ok(m[0]); }); proc.on('exit', () => no(new Error('Chrome ended'))); });
     const sock = new WebSocket(wsUrl);
@@ -61,6 +61,7 @@ test('at a 400 px pane no tab label spans two lines', { skip: !chrome && 'no Chr
     const r = await evalIn(READ);
     assert.ok(r, 'the pane draws its tab strip');
     assert.ok(r.needs, 'a Needs you tab with its count is present');
+    assert.ok(!r.scroll, 'the strip needs no scrolling');
     assert.ok(r.tabs.length >= 5, `all tabs are drawn (${r.tabs.length})`);
     const tall = Math.max(...r.tabs.map(x => x.h));
     assert.ok(r.strip >= r.pad + tall, `the strip is as tall as its padding plus a tab (${r.strip} px)`);

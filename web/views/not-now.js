@@ -8,5 +8,5 @@ export const notNowHtml = list => {
   if (!list.length) return '';
   const rows = list.map(e => stCard('', settingRow(e.title, `You chose Not now ${e.at ? rel(e.at, 'day', 'qnnday') : 'earlier'}. Outcome Factory does not ask again.`,
     button('sm', `data-act="notnowopen" data-id="${esc(e.id)}"`, esc(e.start))))).join('');
-  return `<details class="qd nn" data-key="not-now"><summary>Not now <small>${list.length}</small></summary><div class="qnnrows">${rows}</div></details>`;
+  return `<details class="qd qnn" data-key="not-now"><summary>Not now <small>${list.length}</small></summary><div class="qnnrows">${rows}</div></details>`;
 };

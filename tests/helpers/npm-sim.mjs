@@ -92,7 +92,7 @@ export async function startSim({ setting = true, stepMs = 120, port = 0 } = {}) 
       res.writeHead(200, { 'content-type': 'text/html' });
       return res.end(`<!doctype html><title>npm: approve</title><h1>npm asks for your approval</h1><p>Allow ${REPO} to publish ${PKG}.</p><form method="post"><button id="approve">Approve</button></form>`);
     }
-    if (p === '/settings.json') return json(res, { 'cards.npm': sim.setting });
+    if (p === '/settings.json') return json(res, { 'cards.npm': sim.setting, 'cards.commands': true });
     const f = normalize(join(web, p === '/' ? 'index.html' : p));
     if (!f.startsWith(web) || !existsSync(f)) { res.writeHead(404); return res.end(); }
     res.writeHead(200, { 'content-type': types[extname(f)] ?? 'application/octet-stream' }); res.end(readFileSync(f));
@@ -110,7 +110,7 @@ export async function startSim({ setting = true, stepMs = 120, port = 0 } = {}) 
   await listen(port);
   sim.port = srv.address().port; sim.origin = `http://127.0.0.1:${sim.port}`;
   sim.url = `${sim.origin}/index.html#/needs/${ID}`;
-  sim.graphUrl = `${sim.origin}/index.html#/graph/@main/NPM-0/${ID}`;
+  sim.graphUrl = `${sim.origin}/index.html#/graph/@main`;
   const closeSrv = () => new Promise(r => { srv.closeAllConnections?.(); srv.close(r); });
   sim.failOnce = step => sim.fail.add(step === 'release' ? 'release' : STEPS.indexOf(step) >= 0 ? STEPS.indexOf(step) : step);
   // The engine ends and starts again on the same port: a setup in flight is lost and reads as failed.

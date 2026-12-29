@@ -1,6 +1,7 @@
 // The Not now list under Needs you: shown only with cards.commands on, one row for each put-off thing, no change to the Needs you number,
 // and its button brings the question back with its card.
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { S } from '../web/core/store.js';
 import { dispatcher } from '../web/core/dispatch.js';
@@ -59,4 +60,11 @@ test('its button opens the question again', () => {
   assert.ok(dispatcher.dispatch('click', { target: { closest: () => el } }));
   assert.equal(S.preview['npm:P-1'], undefined);
   assert.ok(npmCardOf(q, { on: true, st: S.preview['npm:P-1'] }), 'the card is back');
+});
+
+// Found by the browser run of every npm case: the folded Not now row was drawn outside the question's padded body, flush against the window edge.
+test('the Not now fold keeps the question\'s side margin, so it does not touch the window edge', () => {
+  const css = readFileSync(new URL('../web/graph.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const rule = [...css.matchAll(/(?:^|\})\s*([^{}]*\.qnn\b[^{}]*)\{([^}]*)\}/g)].map(m => m[2]).join(';');
+  assert.match(rule, /margin(-inline|-left)?:[^;]*var\(--s6\)/, 'the .qnn rule sets the same side margin as .body');
 });

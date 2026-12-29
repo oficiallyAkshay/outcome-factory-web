@@ -9,6 +9,8 @@
 // Rules: pure of the DOM, the clock (vm.now is the one time of the build) and storage. Only S in, a plain object out.
 import { S, version } from './store.js';
 import { asks, openQuestion, askShown } from '../model/questions.js';
+import { isPutOff } from '../model/not-now.js';
+import { settings } from '../model/owner-settings.js';
 import { ownedIds } from '../model/tree.js';
 import { graphData } from '../model/graph-data.js';
 import { posOf } from '../model/lists.js';
@@ -131,7 +133,8 @@ export function buildViewModel(s) {
     asks: () => {
       counts.asks++; if (!s.tv || !s.outs) return [];
       const h = s.sending, tv = h ? [...s.tv.filter(t => t.id !== h.t.id), h.t] : s.tv;
-      return asks(tv, vm.detail, s.outs).filter(a => a.q || !s.answered.some(x => x.id === a.t.id));
+      const cmds = settings()['cards.commands'] === true;
+      return asks(tv, vm.detail, s.outs).filter(a => (a.q || !s.answered.some(x => x.id === a.t.id)) && !isPutOff(s.preview, a.t.id, a.q, cmds));
     },
     // What you answered on this page: 'pending' until the engine has read the answer and the question closed.
     answered: () => s.answered.map(x => {

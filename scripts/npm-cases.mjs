@@ -73,7 +73,7 @@ for (const [i, name] of STEP.entries()) {
     if (i === 0) sim.registry.signedIn = false; else sim.failOnce(name);
     await h.press('Set up npm'); if (i === 3) { await h.card('approve'); await approve(ctx, sim); } await h.card('failed');
     assert.equal(await h.steps(), STEP.map((_, j) => (j < i ? 'done' : j === i ? 'failed' : 'not started')).join());
-    assert.ok(await h.page.evaluate(`document.body.innerText.includes('The npm setup stopped')`), 'the card says it stopped');
+    assert.ok(await h.page.evaluate(`[...document.querySelectorAll('button')].some(b => b.textContent.includes('Try again'))`), 'the card offers Try again');
     await h.shot('failed'); sim.registry.signedIn = true;
     await h.press('Try again'); await finish(h, ctx, sim); await doneAll(h, sim);
   });

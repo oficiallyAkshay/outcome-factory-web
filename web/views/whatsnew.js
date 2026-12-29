@@ -21,8 +21,13 @@ export function cornerHtml(plan) {
   </aside>`;
 }
 
-// The note's picture on the dot grid; a note with none keeps the empty grid, so every card has the same height.
-const stage = (n, big = false) => `<div class="wn-stage${big ? ' big' : ''}">${n.picture ? `<img class="wn-pic" src="${esc(n.picture)}" alt="" loading="lazy" data-retry="1">` : ''}</div>`;
+// The note's picture on the dot grid; a note with none keeps the empty grid, so every card has the same height. A drawing that came with
+// the notes (`svg`) is an <img> on a data address, never markup: no request, and a script in it cannot run. An older engine's note draws
+// its link, asked for again while the engine is away; a link that fails leaves the empty grid.
+const svgSrc = svg => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+const pic = n => n.svg ? `<img class="wn-pic" src="${svgSrc(n.svg)}" alt="">`
+  : n.picture ? `<img class="wn-pic" src="${esc(n.picture)}" alt="" loading="lazy" data-retry="1">` : '';
+const stage = (n, big = false) => `<div class="wn-stage${big ? ' big' : ''}">${pic(n)}</div>`;
 const TAG = { fix: 'Fixed', security: 'Security' }; // a feature, the most of them, carries no tag
 
 // One note card: picture, title, sentence, then its tag and Show me on one row at the bottom, so every card is the same height.

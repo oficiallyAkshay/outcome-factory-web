@@ -215,7 +215,7 @@ export const attachments = (q, api = '') => (q?.body?.attachments ?? []).map(a =
   const kind = fileKind(a), name = a.name ?? 'Attachment';
   // A document is saved under its name: the engine reads it from the address and types the bytes.
   const doc = kind === 'document' ? { document: true, hash: String(a.hash), title: a.title || name.replace(/\.(md|markdown)$/i, ''), ...versionOf(a) } : null;
-  return { href: `${api}/api/blobs/${encodeURIComponent(a.hash)}${doc ? `?name=${encodeURIComponent(name)}` : ''}`, name, image: kind === 'image', video: kind === 'video', ...(entry ? { entry: true } : {}), ...doc };
+  return { href: `${api}/api/blobs/${encodeURIComponent(a.hash)}${doc ? `?name=${encodeURIComponent(name)}` : ''}`, name, image: kind === 'image', video: kind === 'video', ...(a.width > 0 && a.height > 0 ? { w: Number(a.width), h: Number(a.height) } : {}), ...(entry ? { entry: true } : {}), ...doc };
 });
 export const documents = (q, api = '') => attachments(q, api).filter(f => f.document);
 
@@ -255,7 +255,7 @@ export function pictureOf(q, v, api = '') {
 
 // Every picture a choice shows, in order, each { src, label }: `images` (a list of addresses or { src, label }) and `image`.
 export const picturesOf = (q, op, api = '') => (op?.images ?? (op?.image ? [op.image] : [])).map(i => (typeof i === 'object' && i ? i : { src: i }))
-  .map(i => ({ src: pictureOf(q, i.src ?? i.href, api), label: String(i.label ?? i.name ?? '') })).filter(i => i.src);
+  .map(i => ({ src: pictureOf(q, i.src ?? i.href, api), label: String(i.label ?? i.name ?? ''), ...(i.width > 0 && i.height > 0 ? { w: i.width, h: i.height } : {}) })).filter(i => i.src);
 
 // The rounds before the open one, each { round, q: { body }, answer }, oldest first: the tabs of a question's earlier rounds.
 export function pastRounds(entries = [], q = null) {

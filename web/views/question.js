@@ -11,6 +11,7 @@ import { unlink } from '../model/text.js';
 import { rel } from '../ui/time.js';
 import { outHref } from './shared.js';
 import { micHtml, micNoteHtml, listeningHint } from './dictate.js';
+import { holdHtml, mediaCountHtml } from './media-hold.js';
 import { attachHeadHtml, attachToolHtml, dropHtml } from './attach.js';
 import { voiceToolHtml, recordingHtml, recording } from './voice.js';
 import { button } from '../ui/parts.js';
@@ -127,7 +128,8 @@ export const docsHtml = (q, api = '', state = {}, { history = [], earlier = true
 
 // The media a question carries, as the study shows them: two pictures named before and after make a compare (drag to move the line),
 // a video plays in place, any other picture shows as it is. api: the engine's address.
-const thumbLink = f => `<a href="${esc(f.href)}" target="_blank" rel="noopener"><img src="${esc(f.href)}" alt="${esc(f.name)}"></a>`;
+const thumbLink = (f, i = 0, list = [f]) => holdHtml({ kind: 'picture', name: f.name, i: i + 1, n: list.length, w: f.w, h: f.h, href: f.href, inner: `<img src="${esc(f.href)}" alt="${esc(f.name)}">` });
+const fileHold = (f, i = 0, list = [f]) => holdHtml({ kind: f.document ? 'document' : 'file', name: f.name, i: i + 1, n: list.length, href: f.href, inner: `<a class="lnk mh-open" href="${esc(f.href)}" target="_blank" rel="noopener">Open</a>` });
 const fileLink = f => `<a class="lnk" href="${esc(f.href)}" target="_blank" rel="noopener">${esc(f.name)}</a>`;
 export function qMedia(q, api = '', chosen = null, split = 50) {
   const fs = attachments(q, api), pic = fs.filter(f => f.image), vid = fs.filter(f => f.video), files = fs.filter(f => !f.image && !f.video && !f.document && !f.entry);
@@ -137,15 +139,15 @@ export function qMedia(q, api = '', chosen = null, split = 50) {
   const own = chosen && !chosen.own ? pictureOf(q, chosen.image, api) : null;
   const after = own ? { href: own, label: chosen.label } : afterFile && afterFile !== before ? { href: afterFile.href, label: 'After' } : null;
   const cmp = before && after
-    ? `<div class="cmp" style="--split:${Math.round(split)}%"><img src="${esc(before.href)}" alt="Before"><img class="aft" src="${esc(after.href)}" alt="${esc(after.label)}">`
+    ? `<div class="cmp mh" data-kind="pair" data-state="load" style="--split:${Math.round(split)}%;--mh:${before.w ? `${before.w} / ${before.h}` : '520 / 300'}"><span class="mh-bar skel" aria-hidden="true"></span><span class="mh-cap"><b>Before and after</b><small>${esc(before.name)}</small></span><img src="${esc(before.href)}" alt="Before"><img class="aft" src="${esc(after.href)}" alt="${esc(after.label)}">`
       + `<i class="hdl"></i><span class="tag l">Now</span><span class="tag r">${esc(after.label)}</span></div>`
     : '';
   const used = new Set(options(q).flatMap(o => picturesOf(q, o, api).map(p => p.src))); // a picture an option names shows with that option
   // Choices with their own pictures carry the evidence: loose pictures above them would push the choices out of view.
   const rest = used.size ? [] : pic.filter(f => !used.has(f.href) && (!cmp || (f !== before && (own || f !== afterFile))));
-  const pics = rest.length ? `<div class="qpics">${rest.map(thumbLink).join('')}</div>` : '';
-  const videos = vid.map(f => `<video class="qvid" src="${esc(f.href)}" controls preload="metadata"></video>`).join('');
-  return `${cmp}${pics}${videos}${files.length ? `<div class="qfiles">${files.map(fileLink).join('')}</div>` : ''}`;
+  const pics = rest.length ? `<div class="qpics">${rest.map((f, i) => thumbLink(f, i, rest)).join('')}</div>` : '';
+  const videos = vid.map((f, i) => holdHtml({ kind: 'video', name: f.name, i: i + 1, n: vid.length, w: f.w, h: f.h, href: f.href, inner: `<video class="qvid" src="${esc(f.href)}" controls preload="metadata"></video>` })).join('');
+  return `${pageHolds(q, api)}${cmp}${pics}${videos}${files.length ? `<div class="qfiles mhs">${files.map(fileHold).join('')}</div>` : ''}`;
 }
 
 // ---- The choices ------------------------------------------------------------------------------------------
@@ -159,8 +161,8 @@ const cardInner = (op, thumb = '') => {
 };
 // A choice's own pictures, each whole at its true shape with its label, in a grid that fits as many as the width holds (app.css).
 // Clicking one opens it over the page (ui/zoom.js) and never picks the choice.
-const fig = (p, hide = false) => `<span class="ofig"${hide ? ' hidden' : ''}><img class="oimg" src="${esc(p.src)}" alt="${esc(p.label)}" loading="lazy">${p.label ? `<span class="ocap">${esc(p.label)}</span>` : ''}</span>`;
-export const picsOf = list => (list.length ? `<span class="ogrid">${list.map(p => fig(p)).join('')}</span>` : '');
+const fig = (p, hide = false, i = 0, n = 1) => `<span class="ofig"${hide ? ' hidden' : ''}>${holdHtml({ kind: 'picture', name: p.label || 'Picture', i: i + 1, n, w: p.w, h: p.h, href: p.src, inner: `<img class="oimg" src="${esc(p.src)}" alt="${esc(p.label)}">` })}${p.label ? `<span class="ocap">${esc(p.label)}</span>` : ''}</span>`;
+export const picsOf = list => (list.length ? `<span class="ogrid">${list.map((p, i) => fig(p, false, i, list.length)).join('')}</span>` : '');
 // Your words and the engine's reply, between a follow-up's title and its body.
 const askedHtml = f => (f ? `<p class="qasked">You asked: &quot;${prose(f.asked)}&quot;</p>${f.reply.trim() ? `<p class="qtext">${prose(f.reply)}</p>` : ''}` : '');
 const OTHER_LABEL = /^(none of these|something else)$/i;
@@ -263,8 +265,8 @@ function testsTable(ts, opts, chosenAll) {
 }
 function attachmentsHtml(files) {
   if (!files.length) return '';
-  const one = f => (f.image ? `<a href="${esc(f.href)}" target="_blank" rel="noopener"><img src="${esc(f.href)}" alt="${esc(f.name)}"></a>` : fileLink(f));
-  return `<div class="att">${files.map(one).join('')}</div>`;
+  const pics = files.filter(f => f.image), rest = files.filter(f => !f.image);
+  return `<div class="att mhs">${pics.map((f, i) => thumbLink(f, i, pics)).join('')}${rest.map((f, i) => fileHold(f, i, rest)).join('')}</div>`;
 }
 // Choices with their own pictures carry the evidence: the loose pictures are not drawn above them.
 const loose = (q, api) => { const own = !!q && options(q).some(o => pictureOf(q, o.image, api)); return attachments(q, api).filter(f => !f.document && !f.entry).filter(f => !(own && f.image)); };
@@ -279,7 +281,7 @@ function decisionHtml(a, { pick, draft, sent, note = false, d, api, graph = fals
   const ticketBody = !q && a.t.body ? `<div class="ctx">${esc(unlink(a.t.body).slice(0, 600))}</div>` : '';
   const follow = followUp(d.entries, q, api), fst = fcard[`${a.t.id}#${q?.round}`] ?? {}, hist = { history: questionBodies(d?.entries, q) }; // the markdown card: views/filecard.js
   const { fc, docPart = docsHtml(q, api, docs, hist) } = tryFileCard(a, q, { api, hist, st: fst, docs });
-  const extra = `${ticketBody}${ctxText ? `<div class="ctx">${prose(ctxText)}</div>` : ''}${attachmentsHtml(loose(q, api))}${docPart}`;
+  const extra = `${ticketBody}${pageHolds(q, api)}${ctxText ? `<div class="ctx">${prose(ctxText)}</div>` : ''}${attachmentsHtml(loose(q, api))}${docPart}`;
   const openLink = o => `<a class="lnk" href="${esc(o.url)}" target="_blank" rel="noopener">Open ${esc(o.label)} ↗</a>`, files = opts.some(o => o.url) ? `<div class="qfiles">${opts.filter(o => o.url).map(openLink).join('')}</div>` : '';
   const quote = e => `<div class="quote">${prose(e.body?.text)}</div>`;
   const found = !ts.length && findings.length ? `<section class="sec"><div class="lab">What the run found</div>${findings.map(quote).join('')}</section>` : '';
@@ -315,13 +317,23 @@ export function previewHtml(a, { preview = {}, phone = isPhone() } = {}) {
   const why = p.state === 'failed' || st.err ? `<p class="msg-err" role="status">${esc(st.err ?? p.error)}</p>${p.state === 'failed' && p.output ? `<details class="qd"><summary>Show the output</summary><pre class="pvout"><code>${esc(p.output)}</code></pre></details>` : ''}` : '';
   return `<div class="qpv" data-preview="${why ? 'failed' : 'idle'}">${btn('previewstart', why ? 'Try again' : 'Start preview', 'btn sm')}${why}</div>`;
 }
+// What a question holds, in the order it shows: pictures (a before and after pair counts once), videos, pages, documents, other files.
+export function mediaItems(q, api = '') {
+  const fs = attachments(q, api).filter(f => !f.entry), pic = fs.filter(f => f.image), has = re => pic.some(f => re.test(f.name));
+  const pair = has(/before|now|old|current/i) && has(/after|new|proposed/i);
+  const optPics = q ? options(q).flatMap(o => picturesOf(q, o, api)) : [];
+  const kinds = [...pic.map(() => 'picture'), ...optPics.map(() => 'picture'), ...fs.filter(f => f.video).map(() => 'video'), ...pagesOf(q, api).map(() => 'page'), ...fs.filter(f => f.document).map(() => 'document'), ...fs.filter(f => !f.image && !f.video && !f.document).map(() => 'file')];
+  if (pair) kinds.splice(kinds.indexOf('picture'), 2, 'pair');
+  return kinds.map(kind => ({ kind }));
+}
+const pageHolds = (q, api) => { const ps = pagesOf(q, api); return ps.length ? `<div class="mhs">${ps.map((p, i) => holdHtml({ kind: 'page', name: p.title, i: i + 1, n: ps.length, href: p.entry?.hash ? `${api}/api/blobs/${encodeURIComponent(p.entry.hash)}` : '', inner: `<a class="lnk mh-open" href="${esc(p.href)}" target="_blank" rel="noopener">Open</a>` })).join('')}</div>` : ''; };
 export function questionHeadHtml(a, { link = false, long = false, extra = '', copied = null, follow = null, api = '', preview = null, card = undefined, chat = null } = {}) {
   card = card === undefined ? npmCard(a, preview ?? {}) : card;
   const q = a.q, raw = q?.body?.text ?? a.t.title ?? 'This ticket waits, but no question came with it.', id = esc(a.t.id), text = splitCommands(raw, q).plain; // the title keeps the sentence, the commands get blocks
   const idHtml = link ? `<a class="lnk" href="${makeHash({ view: 'ticket', ticket: a.t.id })}">${id}</a>` : `<span>${id}</span>`;
   const longCls = long || readQuestion(text).head.length > 160 ? 'long' : '';
   if (card) return `<div class="dq qcardw"><div class="id">${idHtml}${pageBtnHtml(q, api, { id: a.t.id, preview: preview ?? {} })}${chat ? qChatButton(a.t.id, chat) : ''}</div><h1 class="">${esc(card.title)}</h1>${npmBodyHtml(a, card, qCommand(q, null, copied))}${extra}</div>`;
-  return `<div class="dq"><div class="id">${idHtml}${pageBtnHtml(q, api, { id: a.t.id, preview: preview ?? {} })}${chat ? qChatButton(a.t.id, chat) : ''}</div>${preview ? previewHtml(a, { preview }) : ''}<h1 class="${longCls}">${qHead(text)}</h1>${qLines(text)}${askedHtml(follow)}${qText(q)}${preview ? signInHtml(a, { preview, phone: isPhone() }) : ''}${qCommand(q, raw, copied)}${extra}</div>`;
+  return `<div class="dq"><div class="id">${idHtml}${pageBtnHtml(q, api, { id: a.t.id, preview: preview ?? {} })}${chat ? qChatButton(a.t.id, chat) : ''}</div>${preview ? previewHtml(a, { preview }) : ''}<h1 class="${longCls}">${qHead(text)}</h1>${mediaCountHtml(mediaItems(q, api))}${qLines(text)}${askedHtml(follow)}${qText(q)}${preview ? signInHtml(a, { preview, phone: isPhone() }) : ''}${qCommand(q, raw, copied)}${extra}</div>`;
 }
 // The question's body under its title, above the choices: the engine's detail (what is asked, why, what each answer changes),
 // whole and wrapped. An older question with no body shows its first evidence item instead, except a pick question: there each

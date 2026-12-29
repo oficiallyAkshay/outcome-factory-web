@@ -1,0 +1,37 @@
+/* The place held for each picture, pair, video, page, document and file of a question (views/media-hold.js). The box keeps its shape
+   in every state, so nothing under it moves. Surfaces and hairlines only; ember is not used (nothing here waits for the owner). */
+.mh { position:relative; display:block; margin:0; border:1px solid var(--line); border-radius:var(--r-sm); background:var(--surf); overflow:hidden; aspect-ratio:var(--mh); width:100%; max-width:420px; min-width:0 }
+.mh.mh-row { aspect-ratio:auto; min-height:var(--h-inp,36px); display:flex; align-items:center; gap:var(--s3); padding:0 var(--s3); max-width:none }
+.mh > .mh-bar { position:absolute; inset:0; display:block; height:auto; border-radius:0 }
+.mh.mh-row > .mh-bar { opacity:.35 }
+.mh > img, .mh > video { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; display:block; opacity:0; background:var(--media-bg) }
+.mh[data-state="done"] > img, .mh[data-state="done"] > video { opacity:1 }
+.mh[data-state="done"] > .mh-bar, .mh[data-state="done"] .mh-cap, .mh[data-state="fail"] > .mh-bar { display:none }
+.mh[data-state="done"] { border-color:transparent; background:none }
+.mh .mh-cap { position:absolute; left:var(--s3); bottom:var(--s2); right:var(--s3); display:grid; gap:0; min-width:0; font-size:var(--t4); color:var(--muted) }
+.mh .mh-cap b { font-weight:var(--w-med); color:var(--dim) } .mh .mh-cap small { font-size:var(--t4); color:var(--faint); overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.mh.mh-row .mh-cap { position:relative; inset:auto; left:auto; bottom:auto; right:auto; flex:1; grid-auto-flow:column; justify-content:start; align-items:baseline; gap:var(--s3) }
+.mh .mh-msg { display:none; line-height:1.4 }
+.mh[data-state="slow"] .mh-slow { display:inline } .mh .mh-slow, .mh .mh-fail, .mh .mh-msg .mh-retry { display:none }
+.mh[data-state="slow"] .mh-msg { display:block; position:absolute; right:var(--s3); top:var(--s2); font-size:var(--t4); color:var(--muted); background:var(--surf); border-radius:var(--r-xs); padding:0 var(--s2) }
+.mh[data-state="fail"] { background:var(--surf); border-color:var(--bad-line, var(--line2)) }
+.mh[data-state="fail"] .mh-cap { display:none }
+.mh[data-state="fail"] .mh-msg { position:absolute; inset:0; display:flex; flex-wrap:wrap; align-content:center; justify-content:center; align-items:center; gap:var(--s2) var(--s3); padding:var(--s3); text-align:center; font-size:var(--t4); color:var(--bad-text) }
+.mh.mh-row[data-state="fail"] .mh-msg { position:relative; inset:auto; flex:1; justify-content:space-between; text-align:left; flex-wrap:nowrap }
+.mh[data-state="fail"] .mh-fail { display:inline } .mh[data-state="fail"] .mh-msg .mh-retry { display:inline-flex }
+.mh .mh-msg .mh-retry { width:auto; box-sizing:border-box; align-items:center; min-height:32px; padding:0 var(--s3); font:inherit; font-size:var(--t4); font-weight:var(--w-med); color:var(--text); background:var(--lift-50); border:1px solid var(--line2); border-radius:var(--r-sm); cursor:pointer }
+.mh .mh-retry:focus-visible { outline:2px solid var(--text); outline-offset:1px } .mh .mh-retry:hover { background:var(--hover) }
+.mh-count { font-size:var(--t4); color:var(--muted); font-variant-numeric:tabular-nums }
+.mh-count::before { content:""; display:inline-block; width:10px; height:8px; margin-right:var(--s1); border:1.5px solid currentColor; border-radius:2px; vertical-align:-1px; opacity:.8 }
+.mhs { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap:var(--s2); align-items:start }
+.mhs .mh-row, .mhs .mh[data-kind="pair"], .mhs .mh[data-kind="video"], .mhs .mh[data-kind="page"] { grid-column:1 / -1 }
+.ogrid .mh { max-width:none }
+@media (prefers-reduced-motion:reduce) { .mh > .mh-bar { animation:none } }
+.mh .mh-open { order:3; position:relative; z-index:1; margin-left:auto; opacity:0; pointer-events:none } .mh[data-state="done"] .mh-open { opacity:1; pointer-events:auto }
+.mh.mh-row[data-state="done"] { border-color:var(--line); background:var(--surf) } .mh.mh-row[data-state="done"] .mh-cap { display:grid }
+.cmp.mh { aspect-ratio:var(--mh); max-width:420px; width:100% } .cmp.mh[data-state="load"] > img, .cmp.mh[data-state="fail"] > img { opacity:0 } .cmp.mh[data-state="done"] > .mh-bar, .cmp.mh[data-state="done"] > .mh-cap { display:none } .cmp.mh[data-state="done"] { box-shadow:0 0 0 1px var(--line2) }
+.cmp.mh[data-state="load"] > .hdl, .cmp.mh[data-state="load"] > .tag { display:none }
+.mh.mh > img, .mh.mh > video { position:absolute; inset:0; width:100%; height:100%; max-width:none; max-height:none; border-radius:0; box-shadow:none }
+.mh.mh[data-state="done"] > img { border-radius:var(--r-sm) }
+.ofig:has(.mh:not([data-state="done"])) .ocap { visibility:hidden }
+.mh.mh-row .mh-msg { order:2 }

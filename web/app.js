@@ -30,6 +30,7 @@ import * as tourViews from './views/tour.js';
 useTourViews(tourViews);
 import { startCells } from './slot-cells.js';
 import { installDevHooks } from './ui/dev-hooks.js';
+import { armHold } from './views/media-hold.js'; armHold();
 import './ctl/answer.js'; import './ctl/compare.js'; import './ctl/pcard.js'; import './ctl/preview.js'; import './ctl/npm.js'; import './ctl/pagepress.js'; import './ctl/signin.js'; import './ctl/notes.js'; import './ctl/new.js'; import './ctl/lanes.js'; import './ctl/home.js'; import './ctl/statuses.js'; import './ctl/pause.js'; import './ctl/lessons.js'; import './ctl/chrome.js'; import './ctl/keys.js'; import './ctl/proof.js'; import './ctl/pchat.js'; import './ctl/qchat.js'; import './ctl/push.js';
 
 const params = new URLSearchParams(location.search);

@@ -228,6 +228,14 @@ export function installDemo({ mix = false } = {}) {
   entry('OF-53', 'answer', { choice: 'Revise it', text: 'Keep the fonts on our own server.' }, ago(25 * HOUR), 1, 'app');
   entry('OF-53', 'question', { text: `Build the cache plan? (${PLAN} v2)`, choices: [`Build it (${PLAN} v2)`, 'Revise it'], suggestion: `Build it (${PLAN} v2)`, attachments: [v2, notes] }, ago(40 * MIN), 2);
 
+  // OF-61: a question that carries media of every kind (pictures with and without a size, a before and after pair, a video, a page, a document, a file).
+  add({ id: 'OF-61', title: 'Pick the new habit card', outcome: 'OF-25', parent: 'OF-25', repo: 'habit-app', lane: 'design', job: 'design', stage: 'waiting', rank: 41, updated: ago(20 * MIN) });
+  const h = (n) => String(n).repeat(64).slice(0, 64), pic = (n, name, w, hh) => ({ hash: h(n), name, type: 'image/png', ...(w ? { width: w, height: hh } : {}) });
+  entry('OF-61', 'question', { text: 'Which card should the habit list use?', context: 'Both cards are drawn from the real list. Pick the one that reads best at a glance.',
+    choices: [{ key: 'A', label: 'Big streak number', detail: 'A large number with a flame.', images: [{ src: h(1), label: 'List', width: 600, height: 400 }, { src: h(2), label: 'Detail' }] }, { key: 'B', label: 'Week dots', detail: 'Seven dots, no number.', images: [{ src: h(3), label: 'List', width: 600, height: 400 }] }], suggestion: 'A',
+    attachments: [pic(4, 'list-before.png', 800, 500), pic(5, 'list-after.png', 800, 500), pic(6, 'phone-1.png', 390, 844), pic(7, 'phone-2.png'), { hash: h(8), name: 'walkthrough.mp4', type: 'video/mp4', width: 1280, height: 720 }, { hash: h(9), name: 'notes.csv', type: 'text/csv' }, { hash: h(10), name: 'card-spec.md', type: 'text/markdown', title: 'Card spec' }],
+    page: { url: 'https://example.com/card', title: 'Open the live card', entry: { name: 'index.html', hash: h(11) } } }, ago(20 * MIN), 1);
+
   // OF-26: replies to check
   entry('OF-26', 'question', { text: 'Check 3 replies the draft is unsure about', context: 'Three store reviews could be read two ways, so the draft reply may miss the point. Open each one and say which reading is right.',
     choices: ['The draft reply is right', 'The review asks for something else', 'Neither: check it by hand'], suggestion: 'B' }, ago(90 * MIN), 1);

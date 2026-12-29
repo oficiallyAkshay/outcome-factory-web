@@ -108,7 +108,8 @@ export function drawBar() {
   setText(document.querySelector('.tb-title'), n); if (document.title !== n) document.title = n;
   const inSettings = S.r.view === 'setup';
   setHtml($('tabs'), inSettings ? settingsBarHtml(makeHash({ view: 'outcomes', id: S.lastOut })) : tabsHtml(S.r.view, vm.needsN, S.tabRoutes, S.needsFrom));
-  setHtml($('miss'), missingHtml(S.missing));
+  const whole = fullPageError(S.live, vm.loaded); // the whole-page error carries the one status pill itself
+  setHtml($('miss'), whole ? '' : missingHtml(S.missing));
   { const sm = vm.slots; const sl = $('slots'), u = vm.urgent; sl.hidden = !u && (!sm || !sm.total);
     // With an urgent fix running the bar's slot figure is the meter (views/urgent.js), on every view; with none it is the plain figure.
     if (u) { setHtml(sl, meterHtml(u, S.ug)); sl.removeAttribute('title'); } else if (sm?.total) { setText(sl, slotsText(sm)); sl.title = heatNote(sm) || 'Slots in use now, of all slots'; }
@@ -119,7 +120,7 @@ export function drawBar() {
   document.body.classList.toggle('no-nums', !S.nums); // the order-numbers switch (S.nums) as the page class the card styles read
   setHtml($('live'), liveHtml(S.live, S.lastOk || null, S.error, S.runsOld, S.cut));
   $('live').className = `pill ${(S.runsOld || S.cut) && S.live !== 'offline' ? 'warn' : { live: '', polling: 'warn', offline: 'bad', loading: 'neutral' }[S.live]}`;
-  $('live').hidden = S.live !== 'offline' && !S.runsOld && !S.cut; // the bar names the read state only when Outcome Factory is paused
+  $('live').hidden = whole || (S.live !== 'offline' && !S.runsOld && !S.cut); // the bar names the read state only when Outcome Factory is paused
   document.querySelector('.vbar').hidden = fullPageError(S.live, vm.loaded) || S.r.view === 'new'; // New outcome is a focus mode: the view tabs step aside until it closes
   const name = vm.stats?.machine || (native ? 'This Mac' : location.hostname || 'This Mac');
   setHtml($('mm'), machineMenuHtml({ name, open: S.mm, app: !!native, version: newestVersion(S.app?.version, S.engine?.version) }));

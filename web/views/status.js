@@ -74,8 +74,9 @@ export const pausedHtml = ({ error = '' } = {}) => {
   const code = errorCode(error), reason = errorReason(error);
   const mark = markSvg('dmark');
   const head = `<h2>${code ? 'Outcome Factory hit an error' : 'Outcome Factory is not answering'}</h2>`;
-  const why = code ? `It answered with error ${code}. It tries again every 5 seconds.` : 'It tries again every 5 seconds.';
-  return `<div class="center paused down" role="alert">${mark}${head}<p>${why}</p>${reason ? `<p class="f">It said: ${esc(reason)}</p>` : ''}${button('acc lg', `data-act="retry"`, `Try again <kbd>r</kbd>`)}${!code && error ? `<p class="f">${esc(error)}</p>` : ''}</div>`;
+  const state = pill('bad', 'role="status"', code ? `Error ${code}` : 'Not answering'); // the one status pill: the bar's two stand down on this screen
+  const how = 'Start the engine or check its address, then try again. It tries again every 5 seconds.';
+  return `<div class="center paused down" role="alert">${mark}${state}${head}<p>${how}</p>${reason ? `<p class="f">It said: ${esc(reason)}</p>` : ''}${button('acc lg', `data-act="retry"`, 'Try again')}${!code && error ? `<p class="f">${esc(error)}</p>` : ''}</div>`;
 };
 export const loadingHtml = () => '<div class="body" aria-busy="true"><div class="skel" style="width:40%;height:22px"></div>'
   + '<div class="skel" style="width:70%"></div><div class="skel" style="width:60%"></div></div>';

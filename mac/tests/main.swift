@@ -1724,5 +1724,13 @@ do {
   try? FileManager.default.removeItem(at: script)
 }
 
+// ---- Page memory recycle ----
+check(PageMemory.due(age: 4000, footprint: nil, keyWindow: false, idle: 0), "an hour-old page nobody has focused is reloaded")
+check(!PageMemory.due(age: 4000, footprint: 10 << 20, keyWindow: true, idle: 10), "a small page in use is left")
+check(PageMemory.due(age: 600, footprint: 400 << 20, keyWindow: true, idle: 400), "a big page the person left alone is reloaded")
+check(!PageMemory.due(age: 600, footprint: 400 << 20, keyWindow: true, idle: 5), "a big page in use is left")
+check(!PageMemory.due(age: 60, footprint: 400 << 20, keyWindow: false, idle: 0), "a page just loaded is left")
+check(!PageMemory.due(age: 600, footprint: nil, keyWindow: false, idle: 0), "no reading, no reload before the hour")
+
 print("\(passed) passed, \(failed) failed")
 exit(failed == 0 ? 0 : 1)

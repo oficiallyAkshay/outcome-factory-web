@@ -797,7 +797,7 @@ button.sn:hover { color:var(--text) } button.sn:focus-visible { outline:2px soli
 
 /* Phone: the After tag stays whole at the edge of the zoom picture; the sent rail breathes. */
 @media (max-width:600px) {
-  .zcmp .cmp.zbig .tag.r { right:auto; left:calc(100% - 8px); translate:-100% 0 }
+  .zcmp .cmp.zbig .tag { display:none } /* the Before and After jump buttons name the sides; a tag cut at the edge shows as a sliver */
   .zcmp .zpic { position:relative }
   .spotrail { gap:var(--s4) } .spotsent { gap:var(--s4) } .spotsent li { gap:var(--s2) } .pgform:has(.spotrail) > .spotrail { margin-top:var(--s4) }
 }

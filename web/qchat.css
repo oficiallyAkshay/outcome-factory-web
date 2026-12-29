@@ -136,12 +136,12 @@ body:has(#pchat) :is(.gside, .qnode) { visibility:hidden }
 .pane .qft:has(> .qlock) button:disabled { height:44px; font-size:14px; color:var(--text); opacity:.85; border-color:var(--line3) }
 .pane .qft:has(> .qlock) { margin-top:var(--s2) }
 /* ---- round 5: readable quick actions in two rows, the empty-state words sit close above them ---- */
-.pc-quick { flex-wrap:wrap; gap:var(--s2); margin-top:var(--s3) }
-.pc-quick .pc-q { font-size:14px; min-height:40px; display:grid; place-items:center; flex:1 1 calc(50% - var(--s2)); padding:0 var(--s3) }
+.pc-quick { flex-wrap:wrap; gap:var(--s1); margin-top:var(--s3) }
+.pc-quick .pc-q { font-size:12px; min-height:32px; display:grid; place-items:center; flex:0 0 auto; padding:0 var(--s2) }
+.oc-chatp[data-mode="sheet"] .pc-quick .pc-q { min-height:44px; flex:1 1 auto; font-size:14px }
 .cp[data-state="open"] .cp-list:has(> :only-child) { justify-content:flex-end; padding-bottom:var(--s5) }
 .oc-tk-tip:has(.lc-chatb) { min-height:480px } .cp-wrap .cp-list { min-height:150px }
 /* ---- round 6: the proof header stacks like the question's (a label over one title line); the phone empty state sits on its actions ---- */
-.oc-lt .lc-hc > span:has(> b)::before { content:"Proof"; display:block; font-size:13px; line-height:24px; color:var(--muted); font-family:var(--mono, inherit); letter-spacing:.02em }
 .oc-lt .lc-hc b { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block; line-height:18px }
 .oc-chatp[data-mode="sheet"] .cp-list:has(> :only-child) { display:flex; flex-direction:column; justify-content:flex-end; padding-bottom:var(--s6) }
 .oc-chatp[data-mode="sheet"] .cp-list:has(> :only-child) > * { margin-top:auto; flex:none }
@@ -205,3 +205,11 @@ body:has(#pchat) .oc-tk-tip .lc-chatb, body:has(#qchat) .qnode .lc-chatb, body:h
 @media (min-width:760px) { .oc-chatp .pc-hd .pc-t { white-space:nowrap !important; display:block !important; -webkit-line-clamp:unset !important } }
 @media (min-width:760px) { .oc-chatp .pc-hd { box-sizing:border-box; height:78px; min-height:78px } }
 @media (min-width:760px) { #pchat .pc-hd { height:80px; min-height:80px } #qchat .pc-hd { height:78.3px; min-height:78.3px } }
+
+/* round 7: the design's send button is a plain filled square (focus shows as a lift, not a ring); the proof's head is the title on one row */
+.cp-wrap .cp-box button[type="submit"]:focus-visible { outline:0; filter:brightness(1.12) }
+.pc-quick { flex-wrap:nowrap }
+.pc-quick .pc-q { padding:0 6px; white-space:nowrap; flex:1 1 auto; text-align:center }
+.oc-chatp[data-mode="sheet"] .pc-quick { flex-wrap:wrap }
+.cp-wrap .cp-box button[type="submit"], .cp-wrap .cp-box button[type="submit"]:focus, .cp-wrap .cp-box button[type="submit"]:focus-visible { outline:0 !important; box-shadow:none !important }
+.cp-wrap .cp-box button[type="submit"] { border:0 }

@@ -139,7 +139,7 @@ CHECKS['state.action-wait'] = drawn('action-wait', 'fixed-actions', 'A');
 CHECKS['state.action-done'] = drawn('action-done', 'fixed-done', 'A');
 CHECKS['state.closed'] = drawn('closed', 'fixed-closed', 'A');
 
-CHECKS['flow.answer'] = async page => { await mount(page, 'live', 'Q-1'); await until(async () => (await state(page)) !== null, 'the panel'); await submit(page, 'ask [test:answer]'); await until(async () => (await text(page)).includes(ANSWER), 'the reply'); ok((await state(page)) === 'before', `the state is ${await state(page)}`); };
+CHECKS['flow.answer'] = async page => { await mount(page, 'live', 'Q-1'); await until(async () => (await state(page)) !== null, 'the panel'); await submit(page, 'ask [test:answer]'); await until(async () => (await text(page)).includes(ANSWER), 'the reply'); await until(async () => (await state(page)) === 'before', 'the state before, once the reply is whole'); };
 CHECKS['flow.stream-slow'] = async page => {
   await mount(page, 'live', 'Q-slow'); await until(async () => (await state(page)) !== null, 'the panel'); await submit(page, 'go [test:slow]');
   await until(async () => (await text(page)).includes('Part 1 of') && !(await text(page)).includes('Part 6 of') && (await state(page)) === 'replying', 'a part with the reply still on its way');

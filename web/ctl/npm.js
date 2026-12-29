@@ -28,12 +28,13 @@ export async function startNpm(id, { wait = sleep, open = openSite } = {}) {
     await post(`tickets/${enc(id)}/npm`, { round: qOf(id)?.round ?? null });
     let opened = false;
     for (let waited = 0; ; waited += NPM_POLL_MS) {
-      await reread(id); invalidate(); // the read changes the question in place, so the card is painted again
+      await reread(id);
       const n = npmRaw(qOf(id)), card = cardFor(id);
       if (card?.url && !opened) { opened = true; open(card.url); }
       if (!card || n?.state === 'done' || n?.state === 'failed') return set(id, null);
       if (waited >= NPM_TIMEOUT_MS) return set(id, { off: true });
       await wait(NPM_POLL_MS);
+      if (!S.preview[key(id)]?.busy) return; // Stop ended it: the engine keeps the finished steps and the card shows where it stands
     }
   } catch (err) { set(id, { off: true, err: writeErr(err) }); }
 }
@@ -44,6 +45,12 @@ export async function npmPrimary(id, opts = {}) {
   if (!c?.primary) return;
   if (c.primary.act === 'npmsetup') return startNpm(id, opts);
   if (c.primary.act === 'npmopen' && c.url) (opts.open ?? openSite)(c.url);
+}
+
+// Stop ends the setup and keeps the finished steps (POST tickets/{id}/npm/stop); the card then shows the step it stopped at.
+export async function stopNpm(id) {
+  try { await post(`tickets/${enc(id)}/npm/stop`, {}); set(id, null); await reread(id); }
+  catch (err) { S.preview[key(id)] = { ...(S.preview[key(id)] ?? {}), say: writeErr(err) }; invalidate(); }
 }
 
 // Add note: the first press opens the field; with words in it, the next press sends them to the ticket. The card keeps its state.
@@ -60,6 +67,7 @@ export async function npmNote(id) {
 }
 
 register('npmsetup', ({ el }) => startNpm(el.dataset.id));
+register('npmstop', ({ el }) => stopNpm(el.dataset.id));
 register('npmopen', ({ el }) => npmPrimary(el.dataset.id));
 register('npmnote', ({ arg }) => npmNote(arg));
 register('npmlater', ({ el }) => set(el.dataset.id, { ...(S.preview[key(el.dataset.id)] ?? {}), later: true, at: Date.now() }));

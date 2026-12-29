@@ -84,6 +84,27 @@ test('a refused pause goes back and says why', async () => {
   assert.equal(mode('w'), 'live');
   assert.match(S.hmsg, /Could not pause w: locked/);
 });
+test('a refused sign goes back and says why', async () => {
+  one({ 'PUT tickets/P/sign': { status: 409, json: { error: 'a run is live' } } }); await load();
+  await outcomePause('P', 'on');
+  assert.notEqual(S.tickets.find(t => t.id === 'P').signed, true);
+  assert.match(S.hmsg, /Could not put the sign on P: a run is live/);
+});
+test('a refused move of a workstream goes back and says why', async () => {
+  one({ 'PUT lanes/order': { status: 409, json: { error: 'order is held' } } }); await load();
+  await orderWrite(['x', 'w'], ['w', 'x']);
+  assert.deepEqual(S.laneCfg.lanes.map(l => l.id), ['w', 'x']);
+  assert.match(S.hmsg, /Could not keep the new order: order is held/);
+});
+test('a refused line goes back and says why', async () => {
+  const board = [T('A', null, 'ready', { job: 'outcome', lane: 'w', order: 0 }), T('a1', 'A', 'ready'), T('B', null, 'ready', { job: 'outcome', lane: 'w', order: 1 }), T('b1', 'B', 'ready')];
+  one({ 'PUT tickets/B/blockers': { status: 409, json: { error: 'would loop' } } }, board); await load();
+  S.r = { ...S.r, view: 'graph', ws: 'w', id: null, ticket: null };
+  const node = key => viewModel().graph.nodes.find(n => n.key === key);
+  await linkNodes({ blocker: node('A'), blocked: node('B') });
+  assert.equal(viewModel().graph.links.some(l => l.source === node('A').id && l.target === node('B').id), false);
+  assert.match(S.linkErr, /Could not link: would loop/);
+});
 test('a refused answer leaves the question open with its words, and says why', async () => {
   one({ 'GET tickets/P-1': { id: 'P-1', entries: [Qe(1)] }, 'POST tickets/P-1/answer': { status: 400, json: { error: 'bad round' } }, 'GET questions?state=open&limit=1000': [{ ticket: 'P-1', round: 1, at: 1, text: 'Which?', choices: [{ label: 'Yes' }] }] },
     [T('P', null, 'running'), T('P-1', 'P', 'waiting')]);

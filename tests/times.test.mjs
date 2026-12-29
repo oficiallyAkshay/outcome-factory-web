@@ -87,16 +87,17 @@ test('a read that fails to reach the engine is ok false, held in storage, and se
   assert.equal(up.rows().length, 0, 'sent rows leave the storage');
 });
 
-test('a save made while the engine process is gone is a restart row; a save to an engine that hung keeps its full time as a save', async () => {
+test('a save made while the engine process is gone or restarting is a save row, never a restart row; a save to an engine that hung keeps its full time', async () => {
   const r = rig({ fail: { 'config': new TypeError('refused') } });
   await assert.rejects(post('config', {}));
-  assert.deepEqual(r.rows().map(x => [x.kind, x.ok]), [['restart', false]]);
+  assert.deepEqual(r.rows().map(x => [x.kind, x.ok]), [['save', false]]);
   const busy = rig({ took: { 'lanes': 20000 }, fail: { 'lanes': new TypeError('hung up') } });
   await assert.rejects(post('lanes', {}, 'PUT'));
   assert.deepEqual(busy.rows().map(x => [x.kind, x.ms, x.ok]), [['save', 20000, false]]);
   const restarting = rig({ status: { 'config': 503 } });
   await assert.rejects(post('config', {}));
-  assert.equal(restarting.rows()[0].kind, 'restart');
+  assert.equal(restarting.rows()[0].kind, 'save');
+  assert.equal(restarting.rows().filter(x => x.kind === 'restart').length, 0);
 });
 
 test('a read stopped by a page change is left out when young and failed when old', async () => {
@@ -168,7 +169,7 @@ test('a save carries the jobs running when it was made; a refused or failed save
   await assert.rejects(post('lanes', {}, 'PUT'));
   await assert.rejects(post('jobs', {}));
   assert.deepEqual(heldRows().map(x => [x.kind, x.ok, x.jobs, Object.keys(x).sort().join()]), [
-    ['save', true, 4, 'at,jobs,kind,ms,ok,what'], ['save', false, 0, 'at,jobs,kind,ms,ok,what'], ['restart', false, 0, 'at,jobs,kind,ms,ok,what']]);
+    ['save', true, 4, 'at,jobs,kind,ms,ok,what'], ['save', false, 0, 'at,jobs,kind,ms,ok,what'], ['save', false, 0, 'at,jobs,kind,ms,ok,what']]);
 });
 
 test('a burst of reads never pushes a save out of the rows the window holds', async () => {
@@ -227,7 +228,8 @@ test('a save that waits for the engine and then lands is timed from the click to
   r.tick(900); retryNow();
   await p;
   const saves = heldRows().filter(x => x.kind === 'save');
-  assert.deepEqual(saves.map(x => [x.ms, x.ok]), [[1040, true]], 'the whole wait is in the time of the one save row');
+  assert.deepEqual(saves.map(x => [x.ms, x.ok]), [[100, false], [1040, true]], 'the held try is a save row, the whole wait is in the time of the confirmed one');
+  assert.equal(heldRows().filter(x => x.kind === 'restart').length, 0, 'a held save is never a restart row');
   closeWindow(); configureTimes({ jobs: () => 0 });
 });
 

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { get, configure } from '../web/core/api.js';
+import { get, post, configure } from '../web/core/api.js';
 import { configureTimes, heldRows, clearRows, record, flushTimes } from '../web/core/times.js';
 import { noteUpdate, caughtUp, resetAway } from '../web/core/away.js';
 
@@ -103,4 +103,22 @@ test('an engine that never went away gives no row', async () => {
   const r = rig(0);
   await get('stats'); caughtUp();
   assert.equal(r.rows().length, 0);
+});
+
+test('50 rounds of held saves (restart, update, kill, hang, lock) write no restart row marked failed, and a failed read still does', async () => {
+  const kinds = [['restart', 4000], ['update', 124000], ['kill', 32000], ['hang', 20000], ['lock', 500]];
+  for (let i = 0; i < 50; i++) {
+    const [k, away] = kinds[i % 5];
+    const r = rig(away); if (k === 'update') noteUpdate();
+    configure({ retryReads: false, fetch: async () => { throw new TypeError('Failed to fetch'); } });
+    await assert.rejects(post('tickets/abc/answer', {}));
+    assert.equal(heldRows().filter(x => x.kind === 'restart' && !x.ok).length, 0, `${k} ${i}`);
+    assert.equal(heldRows().filter(x => x.kind === 'save').length, 1, `${k} ${i}`);
+    assert.equal(r.rows().length, 0);
+  }
+  const g = rig(1e9, { stuck: true });
+  await assert.rejects(get('stats'));
+  configure({ fetch: async () => ({ ok: true, status: 200, json: async () => ({}) }) });
+  await get('runs'); caughtUp();
+  assert.equal(g.rows()[0].ok, false, 'a read that gave up still writes a restart row, ok false');
 });

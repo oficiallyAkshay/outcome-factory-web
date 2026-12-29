@@ -15,6 +15,8 @@ export function maybeFinished(tickets, now, hours = 168) {
 }
 // What the estimate needs of one outcome, from its own read (GET /api/tickets/<id>): its count of lines and when its last run ended.
 export const factsOf = t => ({ lines: t.lines?.length ?? 0, ended: Math.max(0, ...(t.runs ?? []).map(r => r.ended ?? 0)) || t.updated });
+// The engine's own figure (GET /api/throughput `expected`): null, or { perLine, outcomes, by: { stream: { lines, hours } } }.
+export const fromEngine = e => e ? { perLine: e.perLine, outcomes: e.outcomes, by: new Map(Object.entries(e.by ?? {})) } : null;
 // tickets: GET /api/tickets rows. facts: Map outcome -> factsOf; a finished outcome not in it is left out. ticketHours: the agent-hours one
 // ticket takes. Answers { perLine, outcomes, by: Map stream -> { lines, hours } }, or null.
 export function expectedExtra(tickets, facts, now, { ticketHours, hours = 168 } = {}) {

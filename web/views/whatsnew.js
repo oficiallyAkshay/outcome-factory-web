@@ -22,7 +22,7 @@ export function cornerHtml(plan) {
 }
 
 // The note's picture on the dot grid; a note with none keeps the empty grid, so every card has the same height.
-const stage = (n, big = false) => `<div class="wn-stage${big ? ' big' : ''}">${n.picture ? `<img class="wn-pic" src="${esc(n.picture)}" alt="" loading="lazy">` : ''}</div>`;
+const stage = (n, big = false) => `<div class="wn-stage${big ? ' big' : ''}">${n.picture ? `<img class="wn-pic" src="${esc(n.picture)}" alt="" loading="lazy" data-retry="1">` : ''}</div>`;
 const TAG = { fix: 'Fixed', security: 'Security' }; // a feature, the most of them, carries no tag
 
 // One note card: picture, title, sentence, then its tag and Show me on one row at the bottom, so every card is the same height.

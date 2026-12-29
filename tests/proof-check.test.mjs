@@ -32,7 +32,7 @@ const kids = [
 ];
 const line = n => { const by = Object.fromEntries(S.outs.map(o => [o.id, o])); return cardModel(by.G, by).lines[n - 1]; };
 const card = (n, tab = 'proof') => stepPanelHtml(line(n), { check: S.pcheck[`G:${n}`], tab });
-const button = h => h.match(/<button type="button" class="lx-icb" data-act="pcheck:run" aria-label="Check now" title="[^"]*"( disabled)?>/)?.[0];
+const button = h => h.match(/<button type="button" class="lx-chk" data-act="pcheck:run" aria-label="Check now" title="[^"]*"( disabled)?>/)?.[0];
 const free = h => !!button(h) && !button(h).includes('disabled');
 async function page(extra = {}) {
   const env = makeEnv(engineRoutes({ tickets: [outcome(LIVE.before.lines), ...kids], details: { G: outcome(LIVE.before.lines) }, extra }));
@@ -43,7 +43,7 @@ async function page(extra = {}) {
 test('a waiting proof has Check now beside its answer; a locked one says its ticket count and has none; a met one has none', async () => {
   await page();
   assert.deepEqual([1, 2, 3, 4].map(n => line(n).proof), ['waiting', 'waiting', 'met', 'locked'], 'the live read: two unmet, one met, one locked');
-  assert.match(card(1), /<span class="lx-hero"><span class="lx-big[^"]*">.*?<\/span><button type="button" class="lx-icb" data-act="pcheck:run"/);
+  assert.match(card(1), /<span class="lx-hero"><span class="lx-big[^"]*">.*?<\/span><button type="button" class="lx-chk" data-act="pcheck:run"/);
   assert.ok(free(card(1)), 'enabled');
   assert.equal(answer(card(4)), 'Locked waits for 2 tickets');
   assert.doesNotMatch(card(4), /pcheck/, 'nothing to check while locked');
@@ -60,7 +60,7 @@ test('a click on an unmet proof code reads: Checking… while it reads, then the
   const before = line(1), cellsBefore = before.card.checkIns.length;
   const asking = checkNow('G', 1);
   assert.ok(button(card(1)) && !free(card(1)), 'the button waits while the engine reads');
-  assert.match(card(1), /<span class="lx-now">Running your check <span class="tm" data-since="\d+" data-mode="sfor"><\/span><\/span>/, 'and says so, for how long');
+  assert.match(card(1), /<span class="lx-now">Check running <span class="tm" data-since="\d+" data-mode="sfor"><\/span><\/span>/, 'and says so, for how long');
   assert.match(card(1), /class="oc-fp run fp-wait"/, 'with the ring');
   assert.equal(await checkNow('G', 1), false, 'a second click while it reads asks nothing');
   hold(); assert.equal(await asking, true);
@@ -102,15 +102,24 @@ test('a proof code cannot read is queued for the proof check run: the button say
   assert.equal(env.sent('POST', /^tickets\/G\/lines\/2\/check$/).length, 1);
   assert.deepEqual(line(2).card.next, LIVE.queued.body.proof.next, 'the engine reads it now');
   assert.ok(button(card(2)) && !free(card(2)), 'the button waits for the run');
-  assert.match(card(2), /Running your check|Checking now|Queued/);
+  assert.match(card(2), /Check running|Queued/);
   assert.equal(line(2).proof, 'waiting', 'the state does not change');
 });
 
-test('a check the engine never answers ends: after the wait the button is ready again and says the engine did not answer', async () => {
-  await page({ 'POST tickets/G/lines/1/check': () => new Promise(() => {}) });
-  assert.equal(await checkNow('G', 1, 20), false);
-  assert.ok(free(card(1)));
-  assert.match(card(1), /<span class="lx-alert" role="alert" data-key="alert">Could not check: the engine did not answer\.<\/span>/);
+test('a slow read is watched, never called "engine away": the engine answers 202 at once, the card keeps running until the result lands', async () => {
+  const running = { ...LIVE.queued.body, proof: { ...LIVE.queued.body.proof, next: { kind: 'running', manual: true, phase: 'running', at: Date.now(), started: Date.now() } } };
+  let landed = false;
+  const lines = () => (landed ? LIVE.after.lines : [{ ...LIVE.before.lines[0], typedProof: { ...LIVE.before.lines[0].typedProof, next: running.proof.next } }, ...LIVE.before.lines.slice(1)]);
+  await page({ 'POST tickets/G/lines/1/check': { status: 202, json: running }, 'GET tickets/G': () => outcome(lines()) });
+  const asking = checkNow('G', 1, 5000);
+  await new Promise(r => setTimeout(r, 30));
+  assert.ok(button(card(1)) && !free(card(1)), 'Check now is off while it runs');
+  assert.match(card(1), /Check running/);
+  assert.doesNotMatch(card(1), /engine did not answer|Could not check/);
+  landed = true;
+  assert.equal(await asking, true);
+  assert.ok(free(card(1)), 'ready again once the result is there');
+  assert.doesNotMatch(card(1), /Check running|engine did not answer/);
 });
 
 test('the engine\'s refusal shows in its words, and an engine without the route says it cannot check on demand yet', async () => {

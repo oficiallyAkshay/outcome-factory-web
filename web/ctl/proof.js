@@ -17,7 +17,7 @@ import { draftOf, FAMILY, PRESETS, SOURCE_FIELDS } from '../model/proof-draft.js
 import { SOURCES } from '../model/proof-preview.js';
 import { shellHtml, drawerHtml, pvHtml, footHtml, calc, nextProof, dirty, chartHtml, CH, shownFaults, faultLine, GRP } from '../card/proof-drawer.js';
 import { freshen } from './fresh.js';
-import { CHECK_WAIT_MS } from '../core/timing.js';
+import { CHECK_WAIT_MS, READ_POLL_MS } from '../core/timing.js';
 
 const enc = encodeURIComponent;
 const recOf = (of, n) => (S.tickets?.find(t => t.id === of)?.lines ?? S.detail?.[of]?.lines ?? []).find(l => l.line === n) ?? null;
@@ -133,25 +133,38 @@ export async function saveEdit() {
   }
 }
 
-// Check now: POST /api/tickets/:id/lines/:line/check. The engine reads an unmet, unlocked proof once, as
-// a manual check-in that never counts for or against the target, moves no schedule and files nothing. It answers { read, proof }:
-// 200 when code read it at once (its manual check-in is the last of proof.checkIns: the new cell, labelled manual), 202 when a proof
-// check run reads it (its next check is `running`, so the button says Checking… until the run's check-in arrives on the next read); 409 is its refusal (met, locked, closed,
-// paused), said in its words. An engine without the route (404 "no route", or 405) cannot check on demand yet.
-// A check the engine never answers ends after `wait` (CHECK_WAIT_MS: past the engine's own limit on a command read), so the button is
-// never stuck at Checking…; an answer after that is shown by the next read.
+// Check now: POST /api/tickets/:id/lines/:line/check. The engine answers at once. 200 { read, proof }: code read the proof there and then (its
+// manual check-in is the last of proof.checkIns). 202: it stored the press and a read follows, so the line's `next` is `running` (manual)
+// and its press record, not this window, says the check runs: a reload or a second window shows the same. Until the result lands the card
+// says the check runs and Check now is off; the ticket is read again every READ_POLL_MS (at most `wait`, CHECK_WAIT_MS) and the card shows
+// the new reading, or the real reason the source could not be read, with no reload. A slow read is never "engine away": a read that
+// outlasts `wait` is shown by the next normal read. 409 is the engine's refusal (met, locked, closed, paused), said in its words. An engine
+// without the route (404 "no route", or 405) cannot check on demand yet.
 const OLD_ENGINE = 'This engine cannot check a proof on demand yet.';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const pending = (of, n) => { const c = recOf(of, n)?.typedProof ?? {}, x = c.next ?? recOf(of, n)?.next; return x?.kind === 'running' && x.manual === true; };
+// Reads the ticket again until the pressed check has left the line, or `wait` has passed.
+async function watchCheck(of, n, wait) {
+  const k = `${of}:${n}`, end = Date.now() + wait;
+  S.pcheck[k] = { busy: true, since: S.pcheck[k]?.since ?? Date.now() }; refreshLineCard();
+  try {
+    while (pending(of, n) && Date.now() < end) {
+      await sleep(READ_POLL_MS);
+      await freshen([of], { force: true }).catch(() => {});
+      redrawAll();
+    }
+  } finally { delete S.pcheck[k]; redrawAll(); keepLineCard(); }
+}
 export async function checkNow(of, n, wait = CHECK_WAIT_MS) {
   const k = `${of}:${n}`;
   if (!of || !Number.isInteger(n) || S.pcheck[k]?.busy) return false;
   S.pcheck[k] = { busy: true, since: Date.now() }; refreshLineCard();
-  let timer;
   try {
-    const late = new Promise((_, no) => { timer = setTimeout(() => no(new Error('the engine did not answer')), wait); });
-    const r = await Promise.race([post(`tickets/${enc(of)}/lines/${n}/check`, {}), late]);
-    delete S.pcheck[k];
+    const r = await post(`tickets/${enc(of)}/lines/${n}/check`, {});
     if (r?.proof) applySaved(of, n, r.proof);
     redrawAll(); keepLineCard();
+    if (pending(of, n)) { await watchCheck(of, n, wait); return true; }
+    delete S.pcheck[k];
     freshen([of], { force: true }).then(redrawAll, () => {});
     return true;
   } catch (err) {
@@ -159,7 +172,7 @@ export async function checkNow(of, n, wait = CHECK_WAIT_MS) {
     S.pcheck[k] = { msg: old ? OLD_ENGINE : `Could not check: ${String(err.message ?? err).replace(/[.\s]+$/, '')}.` };
     refreshLineCard();
     return false;
-  } finally { clearTimeout(timer); }
+  }
 }
 register('pcheck', ({ e, el }) => {
   e.preventDefault();
@@ -167,7 +180,9 @@ register('pcheck', ({ e, el }) => {
   return checkNow(box?.dataset.of, +box?.dataset.n);
 });
 
-useDetailReader(ids => freshen(ids).then(changed => { if (changed) { refreshLineCard(); afterDraw(refreshLineCard); } }, () => {}));
+// A card opened (or a window loaded) while a pressed check runs: the engine's press record says so, so this window watches it too.
+const resume = ids => { for (const of of ids) for (const l of S.tickets?.find(t => t.id === of)?.lines ?? S.detail?.[of]?.lines ?? []) if (pending(of, l.line) && !S.pcheck[`${of}:${l.line}`]?.busy) watchCheck(of, l.line, CHECK_WAIT_MS); };
+useDetailReader(ids => freshen(ids).then(changed => { if (changed) { refreshLineCard(); afterDraw(refreshLineCard); } resume(ids); }, () => {}));
 register('pedit', ({ e, args, el, data }) => {
   e.preventDefault();
   const what = args[0], ed = S.pedit;

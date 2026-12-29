@@ -30,7 +30,7 @@ test('the answer and the dot line say each mode of the check, every time as a sp
   const meta = { checkedAt: T, every: 'Every 60m', event: null };
   const wait = metaHtml(meta, { mode: 'wait', at: T + 36e5 });
   assert.match(wait, /data-mode="sago"/); assert.match(wait, /Every 60m/); assert.match(wait, /data-mode="soon"/);
-  for (const [mode, words] of [['queued', 'Queued'], ['held', 'Held'], ['running', 'Checking now'], ['asked', 'Running your check']]) {
+  for (const [mode, words] of [['queued', 'Queued'], ['held', 'Held'], ['running', 'Check running'], ['asked', 'Check running']]) {
     const h = metaHtml(meta, { mode, since: T, why: mode === 'held' ? 'Waits: no free slot' : null });
     assert.match(h, new RegExp(`${words} <span class="tm" data-since="${T}" data-mode="sfor">`), mode);
     assert.equal(h.includes('no free slot'), mode === 'held');

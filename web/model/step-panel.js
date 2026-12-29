@@ -68,7 +68,8 @@ export const phaseOf = next => (next?.kind === 'running' ? next.phase ?? (next.h
 // asked: your Check now. running, queued, held: the engine's phase (phaseOf).
 function actOf(mark, next, check) {
   const act = (mode, more = {}) => ({ mode, at: null, since: null, why: null, ...more });
-  if (check?.busy) return act('asked', { since: check.since ?? null });
+  // A read held for an account or a pause says so, also while this window watches the press.
+  if (check?.busy && !(next?.kind === 'running' && phaseOf(next) === 'held')) return act('asked', { since: check.since ?? null });
   if (mark !== 'waiting' || !next) return act('none');
   if (next.kind === 'running') {
     const phase = phaseOf(next);
@@ -173,7 +174,7 @@ const WAITS = {
   date: () => 'Runs until the date in its words',
 };
 const SIGNIFICANT = new Set(['target', 'window', 'trigger', 'source', 'readOn']);
-function notesOf({ mark, sp, card, l, checks, last, waitsFor, openCount }) {
+function notesOf({ mark, sp, card, l, checks, last, waitsFor, openCount, busy }) {
   const out = [], add = (text, at) => out.push(at == null ? { text } : { text, at });
   // Locked: the answer already says what it waits for, so only what it then has to keep is added.
   if (mark === 'locked') { if (sp.window) add(`Must hold for ${spanWords(sp.window)}`); return out; }
@@ -187,7 +188,8 @@ function notesOf({ mark, sp, card, l, checks, last, waitsFor, openCount }) {
   if (mark === 'waiting') {
     if (l.proof === 'not met') add('The due date passed and the target is not met');
     const why = card.waitsOn !== undefined ? card.waitsOn : last || card.checkIns === null ? null : 'first-check';
-    if (why && WAITS[why]) add(WAITS[why]({ sp, waitsFor }));
+    // The note keeps its line while the first check runs, so the card does not change size; it says what is true then.
+    if (why && WAITS[why]) add(busy && why === 'first-check' ? 'This is its first check' : WAITS[why]({ sp, waitsFor }));
     if (sp.window && why !== 'window') add(WAITS.window({ sp })); // what it has to keep is said whatever it waits on
     const held = heldSince(sp, card, checks);
     if (held != null) { add('Good since', held); add('Met if it stays good', held + sp.window.count * (MS[sp.window.unit] ?? 0)); }
@@ -274,13 +276,14 @@ export function panelModel(l, { check = null } = {}) {
     type, mark, ring: RING[act.mode] ?? null, title: l.text ?? '', n: l.n ?? null,
     tabs: tabsOf(tabs),
     first: type === 'plain' || mark === 'locked' ? 'work' : 'proof',
-    answer, act,
+    // The reading shown is older than the one that could not be read: it stays, but quieter, above the reason.
+    answer: unread && answer.tone !== 'wait' ? { ...answer, stale: true } : answer, act,
     meta: type === 'proof' ? metaOf(sp, card, checkedAt) : { checkedAt: pick?.at ?? null, every: null, event: null },
     chart: type === 'proof' && mark !== 'locked' ? chartOf({ sp, card, form, checks, cells, items, itemsCut, baseline, answer }) : null,
     goal: what ? stop(what) : sp ? goalSentence(sp) : type === 'plain' ? 'Needs no proof: met when its tickets merge.' : '',
     // The planner's question; with none, the target, when the step's own sentence stands above it.
     detail: stop(question) || (what && sp ? goalSentence(sp) : ''),
-    notes: type === 'proof' ? notesOf({ mark, sp, card, l, checks, last, waitsFor, openCount }) : [],
+    notes: type === 'proof' ? notesOf({ mark, sp, card, l, checks, last, waitsFor, openCount, busy: RING[act.mode] != null }) : [],
     alert: check?.msg ?? (unread ? `Could not read the source: ${unread.reason || 'no reason given'}` : null),
     can: { edit: !!sp, check: type === 'proof' && mark === 'waiting' },
     timeline,

@@ -37,11 +37,11 @@ function proofPane(p, pick) {
   if (p.type === 'pick') return pickPanelHtml(pick) || `<span class="lc-sec lx-proof">${answerHtml(p.answer)}${p.pick.at ? `<span class="lx-meta"><span>You picked it ${rel(p.pick.at, 'sago')}</span></span>` : ''}</span>`;
   const chart = chartHtml(p.chart, p.title);
   return `<span class="lc-sec lx-proof"><span class="lx-hero">${answerHtml(p.answer)}${checkButtonHtml(p.act, p.can)}</span>`
-    + `${p.mark === 'locked' ? '' : metaHtml(p.meta, p.act)}${alertHtml(p.alert)}${chart ? `<span class="lx-viz" data-key="viz">${chart}</span>` : ''}`
+    + `${p.mark === 'locked' ? '' : metaHtml(p.meta, p.act, p.can)}${alertHtml(p.alert)}${chart ? `<span class="lx-viz" data-key="viz">${chart}</span>` : ''}`
     + `<span class="lx-desc" data-key="desc"><span class="lc-say">${esc(p.goal)}</span>${p.detail ? `<span class="lx-full">${esc(p.detail)}</span>` : ''}</span>`
     + `${p.notes.length ? `<span class="lx-notes" data-key="notes">${p.notes.map(noteHtml).join('')}</span>` : ''}</span>`;
 }
-const timelinePane = (p, icon) => `${timelineHtml(p.timeline, { node: icon ?? stepMark(p.mark, p.ring), side: checkButtonHtml(p.act, p.can), meta: p.mark === 'locked' ? '' : metaHtml(p.meta, p.act) })}${p.alert ? `<span class="lc-sec">${alertHtml(p.alert)}</span>` : ''}`;
+const timelinePane = (p, icon) => `${timelineHtml(p.timeline, { node: icon ?? stepMark(p.mark, p.ring), side: checkButtonHtml(p.act, p.can), meta: p.mark === 'locked' ? '' : metaHtml(p.meta, p.act, p.can) })}${p.alert ? `<span class="lc-sec">${alertHtml(p.alert)}</span>` : ''}`;
 
 // The tab the panel shows: the one chosen, when the step has it, else the step's first.
 export const tabOf = (p, tab) => (p.tabs.some(t => t.id === tab) ? tab : p.first);

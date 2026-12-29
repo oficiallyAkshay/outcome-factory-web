@@ -255,6 +255,7 @@
 .gleft > .gfloat { position:relative; pointer-events:auto }
 .gbar .vsep { width:1px; align-self:stretch; margin:var(--s1) 0; background:var(--line2); flex:none }
 .garr, .garr-in { display:inline-flex; align-items:center; gap:var(--s2) }
+.garr { flex-wrap:wrap; min-width:0; max-width:100% } @media (max-width:700px) { .garr .slot { display:none } } /* a phone: Edit layout and its presets wrap inside the bar, never past the screen */
 .gnav { display:flex; flex-wrap:wrap; justify-content:flex-end; align-self:stretch; align-items:center; gap:var(--s2) } /* the camera tools wrap as one row, never one control alone */
 .graph:has(~ .gside) .gnav { display:contents } /* the narrow bar beside a pane packs every control */
 .graph:has(~ .gside) .garr { flex-wrap:wrap; min-width:0; max-width:100% } .graph:has(~ .gside) .gt-row { flex-wrap:wrap; row-gap:var(--s2) } /* a narrow canvas beside a pane (or Cmd plus): Frame, Move cards and the slot buttons wrap inside their float, never past its edge */

@@ -1,6 +1,7 @@
 // The Done-when line's mark and its tree guides, shared by the outcome card (card/view.js) and the outcome panel (views/outcome.js):
 // one look for one thing.
 import { icon } from './icons.js';
+import { rel } from './time.js';
 import { phaseOf, RING as RING_OF } from '../model/step-panel.js';
 
 export const CHECK = '<svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>';
@@ -26,4 +27,13 @@ export const markHtml = (l, ring = ringOf(l)) => {
   const p = l.proof && (PROOF[l.proof] ?? PROOF.waiting);
   if (p) return `<span class="oc-fp ${ring ? `${ring} ` : ''}${p[0]}" role="img" aria-label="${p[1]}">${FP}${p[0] === 'fp-ok' ? `<i>${CHECK}</i>` : ''}${ring ? RING : ''}</span>`;
   return l.ok ? `<span class="oc-met" role="img" aria-label="Met at review">${CHECK}</span>` : '<span class="oc-ring" role="img" aria-label="Not met yet"></span>';
+};
+
+// A watched proof on the outcome card: the fingerprint and the time left to its next check, in one pill. Only a proof that waits for a
+// known time has one: a check that runs or is in line keeps the fingerprint in its ring, and one that waits for an event keeps the plain mark.
+const TIMED = new Set(['clock', 'daily', 'due']);
+export const watchedAt = l => (!l.loose && l.proof === 'waiting' && TIMED.has(l.card?.next?.kind) && Number.isFinite(l.card.next.at) ? l.card.next.at : null);
+export const rowMarkHtml = l => {
+  const at = watchedAt(l);
+  return at == null ? markHtml(l) : `<span class="oc-pill">${markHtml(l)}${rel(at, 'left')}</span>`;
 };

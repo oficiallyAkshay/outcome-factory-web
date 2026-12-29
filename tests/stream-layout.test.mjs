@@ -10,8 +10,8 @@ import { ensureLayout, layoutChanged } from '../web/ctl/layout.js';
 import { holdDraw, releaseDraw } from '../web/core/store.js';
 import { arrangeMove, undoGraph } from '../web/ctl/graph.js';
 import { dispatcher } from '../web/core/dispatch.js';
-import { placeSaved, CARD_GAP } from '../web/graph/layout.js';
-import { streamOf } from '../web/model/stream-layout.js';
+import { placeSaved, CARD_GAP, CARD } from '../web/graph/layout.js';
+import { streamOf, toKept, fromKept } from '../web/model/stream-layout.js';
 import { graphState } from '../web/graph/camera.js';
 import { arrangeHtml } from '../web/views/graph-chrome.js';
 import { LAYOUT_RETRY_MS, LAYOUT_WAIT_MS } from '../web/core/timing.js';
@@ -47,7 +47,8 @@ async function pageLoad(eng) {
   await ensureLayout(WS); await settle();
   return env;
 }
-const move = (id, xy) => { S.garr = { scope: SCOPE, on: true, undo: [] }; arrangeMove(id, xy, { w: 420, h: 90 }); };
+// The page draws a card 630 wide and the engine keeps it 420 wide, so a spot drawn at x 960 is kept at x 640 (model/stream-layout.js).
+const move = (id, xy) => { S.garr = { scope: SCOPE, on: true, undo: [] }; arrangeMove(id, xy, { w: 630, h: 90 }); };
 
 test('only the all-outcomes graph of one work stream keeps its layout in the engine', () => {
   assert.equal(streamOf('all:w1:open'), 'w1');
@@ -59,15 +60,15 @@ test('only the all-outcomes graph of one work stream keeps its layout in the eng
 test('a move made in the app is seen in a browser on its next load, and a browser\'s move in the app', async () => {
   const eng = engine();
   let env = await pageLoad(eng); // the app
-  move('o:P', [640, 480]);
-  assert.deepEqual(savedLayout(SCOPE).saved, { 'o:P': [640, 480] }, 'the page shows the move at once');
+  move('o:P', [960, 480]);
+  assert.deepEqual(savedLayout(SCOPE).saved, { 'o:P': [960, 480] }, 'the page shows the move at once');
   await settle();
   assert.deepEqual(env.sent('PUT', /^streams\/w1\/layout\/cards\/P$/).map(c => c.body), [{ x: 640, y: 480, w: 420, h: 90 }], 'the move is saved as it is made, with no Save step');
   env = await pageLoad(eng); // a browser
-  assert.deepEqual(savedLayout(SCOPE).saved, { 'o:P': [640, 480] }, 'the browser draws the card where the app put it');
+  assert.deepEqual(savedLayout(SCOPE).saved, { 'o:P': [960, 480] }, 'the browser draws the card where the app put it');
   move('o:Q', [80, 900]); await settle();
   env = await pageLoad(eng); // the app again, reloaded
-  assert.deepEqual(savedLayout(SCOPE).saved, { 'o:P': [640, 480], 'o:Q': [80, 900] }, 'the app sees the browser\'s move');
+  assert.deepEqual(savedLayout(SCOPE).saved, { 'o:P': [960, 480], 'o:Q': [80, 900] }, 'the app sees the browser\'s move');
   assert.equal(kept(KEYS.layout(SCOPE)), null, 'nothing is kept in this browser');
 });
 
@@ -78,13 +79,13 @@ test('an old layout kept in this browser moves to the engine once, only when the
     const full = engine({ cards: { Q: { x: 1, y: 2, w: 420, h: 80 } } });
     let env = await pageLoad(full);
     assert.equal(env.sent('PUT', /layout/).length, 0, 'the engine has a layout: nothing is moved');
-    assert.deepEqual(savedLayout(SCOPE).saved, { 'o:Q': [1, 2] }, 'the engine\'s layout is drawn');
+    assert.deepEqual(savedLayout(SCOPE).saved, { 'o:Q': [1.5, 2] }, 'the engine\'s layout is drawn');
     assert.ok(local.has(KEYS.layout(SCOPE)), 'the old entry is left as it was');
     const empty = engine();
     env = await pageLoad(empty);
     assert.deepEqual(env.sent('PUT', /^streams\/w1\/layout\/cards\/P$/).map(c => c.body), [{ x: 40, y: 80, w: 420, h: 80 }], 'the old spot moves to the engine');
     assert.deepEqual(empty.db.cards, { P: { x: 40, y: 80, w: 420, h: 80 } });
-    assert.deepEqual(savedLayout(SCOPE).saved, { 'o:P': [40, 80] });
+    assert.deepEqual(savedLayout(SCOPE).saved, { 'o:P': [60, 80] });
     assert.ok(!local.has(KEYS.layout(SCOPE)), 'the old entry leaves this browser');
     env = await pageLoad(empty);
     assert.equal(env.sent('PUT', /layout/).length, 0, 'the next load moves nothing again');
@@ -139,7 +140,7 @@ test('a write the engine\'s database fails puts back the layout the engine keeps
   assert.deepEqual(eng.db.cards, { P: { x: 0, y: 0, w: 420, h: 80 } }, 'the engine keeps no part of it');
   assert.deepEqual(savedLayout(SCOPE).saved, { 'o:P': [0, 0] }, 'the page draws what the engine keeps');
   assert.equal(S.linkErr, 'Could not save the layout: database is locked. The graph shows what it keeps.');
-  move('o:P', [80, 80]); await settle();
+  move('o:P', [120, 80]); await settle();
   assert.deepEqual(eng.db.cards.P, { x: 80, y: 80, w: 420, h: 90 }, 'the next edit is saved as usual');
 });
 
@@ -166,7 +167,7 @@ test('a layout written elsewhere (the API, another window) shows on the open gra
   eng.db.notes.P = { text: 'from another window', w: 420, h: 32 };
   const t0 = Date.now();
   layoutChanged(WS); await settle();
-  assert.deepEqual(savedLayout(SCOPE).saved, { 'o:P': [300, 200] }, 'the card moves to the spot written elsewhere');
+  assert.deepEqual(savedLayout(SCOPE).saved, { 'o:P': [450, 200] }, 'the card moves to the spot written elsewhere');
   assert.equal(savedLayout(SCOPE).notes['o:P'], 'from another window');
   assert.ok(Date.now() - t0 < 5000, 'within 5 seconds');
   assert.equal(env.sent('GET', /^streams\/w1\/layout$/).length, 2, 'one read on load, one on the event');
@@ -184,13 +185,13 @@ test('a layout event during a drag or an unsent save waits until it is done, so 
   assert.equal(env.sent('GET', /^streams\/w1\/layout$/).length, 1, 'nothing is read during the drag');
   releaseDraw();
   await new Promise(r => setTimeout(r, LAYOUT_WAIT_MS * 2)); await settle();
-  assert.deepEqual(savedLayout(SCOPE).saved, { 'o:P': [500, 500] }, 'after the drop the graph shows the engine\'s layout');
+  assert.deepEqual(savedLayout(SCOPE).saved, { 'o:P': [750, 500] }, 'after the drop the graph shows the engine\'s layout');
   // A move of this page's own still on its way: the read waits for its answer, so the move never flicks back.
   eng.db.cards.Q = { x: 40, y: 900, w: 420, h: 80 };
   move('o:P', [640, 480]); layoutChanged(WS);
   assert.deepEqual(savedLayout(SCOPE).saved['o:P'], [640, 480]);
   await settle(); await new Promise(r => setTimeout(r, LAYOUT_WAIT_MS * 2)); await settle();
-  assert.deepEqual(savedLayout(SCOPE).saved, { 'o:P': [640, 480], 'o:Q': [40, 900] }, 'its own move and the other write both show');
+  assert.deepEqual(savedLayout(SCOPE).saved, { 'o:P': [640, 480], 'o:Q': [60, 900] }, 'its own move and the other write both show');
 });
 
 test('an engine with no layout route keeps the layout in this browser, as before', async () => {
@@ -208,12 +209,23 @@ test('the Move cards button ends the mode with no write of its own, and the move
   const eng = engine({ cards: { P: { x: 640, y: 480, w: 420, h: 80 } } });
   const env = await pageLoad(eng);
   const act = a => dispatcher.dispatch('click', { target: { closest: () => ({ dataset: { act: a, scope: SCOPE } }) } });
-  act('garr:on'); arrangeMove('o:Q', [80, 900], { w: 420, h: 90 }); await settle();
+  act('garr:on'); arrangeMove('o:Q', [120, 900], { w: 630, h: 90 }); await settle();
   const writes = env.sent('PUT', /layout/).length + env.sent('DELETE', /layout/).length;
   act('garr:off'); await settle();
   assert.equal(env.sent('PUT', /layout/).length + env.sent('DELETE', /layout/).length, writes, 'ending the mode stores no second copy: each move was saved as it was made');
   assert.equal(S.garr.on, false);
   assert.deepEqual(eng.db.cards, { P: { x: 640, y: 480, w: 420, h: 80 }, Q: { x: 80, y: 900, w: 420, h: 90 } }, 'the move made in the mode stays in the engine');
+});
+
+test('the page stretches a kept layout to its wider cards and keeps it back in the same units, so nothing that stood clear meets', () => {
+  const drawn = fromKept({ A: { x: 40, y: 10, w: 420, h: 90 }, B: { x: 500, y: 10, w: 420, h: 90 } }, CARD.outcome);
+  assert.deepEqual(drawn, { A: { x: 60, y: 10, w: CARD.outcome, h: 90 }, B: { x: 750, y: 10, w: CARD.outcome, h: 90 } });
+  assert.deepEqual(toKept(drawn.B, CARD.outcome), { x: 500, y: 10, w: 420, h: 90 });
+  for (let x = -80; x < 80; x += 8) for (let w = 200; w < 240; w += 8) { // two frames edge to edge, at every grid step
+    const a = toKept({ x, w }, CARD.outcome), b = toKept({ x: x + w, w }, CARD.outcome);
+    assert.ok(a.x + a.w <= b.x + 1e-9, `frames at ${x}, ${w} wide, do not overlap once kept`);
+    assert.deepEqual(fromKept({ a }, CARD.outcome).a, { x, w }, 'and come back where they were');
+  }
 });
 
 // ---- Where each card is drawn ----------------------------------------------------------------------------------------------------

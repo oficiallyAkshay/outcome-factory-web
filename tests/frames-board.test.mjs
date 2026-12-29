@@ -7,6 +7,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { makeDom } from './helpers/dom.mjs';
 import { boardRow } from './helpers/rows.mjs';
+import { toKept } from '../web/model/stream-layout.js';
+import { CARD } from '../web/graph/layout.js';
 
 const NOW = Date.now(), H = 36e5;
 const out = (id, title) => boardRow(id, { title, body: 'Done when\n- [ ] It works\n', updated: NOW - H, job: 'outcome' });
@@ -91,7 +93,7 @@ before(async () => {
     Object.defineProperty(p, 'clientHeight', { get() { return this.isConnected ? 800 : 0; }, configurable: true });
     p.setPointerCapture ??= () => {}; p.releasePointerCapture ??= () => {};
     // A drawn card has the size a browser gives it (its width is the layout's, 80 tall closed); nothing else is measured.
-    Object.defineProperty(p, 'offsetWidth', { get() { return this.isConnected && this.classList?.contains('gn') ? 420 : 0; }, configurable: true });
+    Object.defineProperty(p, 'offsetWidth', { get() { return this.isConnected && this.classList?.contains('gn') ? CARD.outcome : 0; }, configurable: true });
     Object.defineProperty(p, 'offsetHeight', { get() { return this.isConnected && this.classList?.contains('gn') ? tall.get(this.dataset.id.replace(/^.*:/, '')) ?? 80 : 0; }, configurable: true });
     break;
   }
@@ -107,9 +109,9 @@ before(async () => {
 });
 after(() => { globalThis.setTimeout = realST; globalThis.setInterval = realSI; restore?.(); });
 
-// Cards 420 x 80, a frame keeps 16 clear around its cards. The draw puts Billing page at (0, 0), Sign-in under it at (0, 108),
-// Invoices at (448, 0) and Receipts at (896, 0).
-const PAD = 16, W = 420, CH = 80;
+// Cards 630 x 80 as drawn, a frame keeps 16 clear around its cards; the engine keeps x and width in its own units (kept). The draw puts Billing page at (0, 0), Sign-in under it at (0, 108),
+// Invoices at (658, 0) and Receipts at (1316, 0).
+const PAD = 16, W = CARD.outcome, CH = 80, X2 = 658, X3 = 1316, kept = item => toKept(item, CARD.outcome);
 const err = () => $('.glinkerr')?.textContent ?? '';
 const state = () => structuredClone({ cards: db.cards, frames: db.frames });
 const fid = () => Object.keys(db.frames)[0];
@@ -117,13 +119,13 @@ const drawnFrame = () => { const s = frameEl().style; return [s.left, s.top, s.w
 const edge = d => frameEl().querySelector(`.gfr-e.${d}`);
 
 test('a Cmd+drag selects two cards, Frame frames them, and the typed name is kept in the engine', async () => {
-  assert.deepEqual([spot('OF-1'), spot('OF-4'), spot('OF-2'), spot('OF-3')], [{ x: 0, y: 0 }, { x: 0, y: 108 }, { x: 448, y: 0 }, { x: 896, y: 0 }]);
-  await drag(canvas(), [-30, -30], [500, 40], { metaKey: true }); // the box touches Billing page and Invoices, not Sign-in under them
+  assert.deepEqual([spot('OF-1'), spot('OF-4'), spot('OF-2'), spot('OF-3')], [{ x: 0, y: 0 }, { x: 0, y: 108 }, { x: X2, y: 0 }, { x: X3, y: 0 }]);
+  await drag(canvas(), [-30, -30], [700, 40], { metaKey: true }); // the box touches Billing page and Invoices, not Sign-in under them
   assert.deepEqual([...canvas()._sel].sort(), ['o:OF-1', 'o:OF-2']);
   $('[data-act="gframe:new"]').click(); await settle();
   assert.deepEqual(writes.map(w => w.replace(/frames\/.+/, 'frames/new')), ['PUT cards/OF-1', 'PUT cards/OF-2', 'PUT frames/new']);
-  assert.deepEqual(frameOf(), { title: '', x: -PAD, y: -PAD, w: 448 + W + 2 * PAD, h: CH + 2 * PAD, members: ['OF-1', 'OF-2'] });
-  assert.deepEqual(drawnFrame(), [-PAD, -PAD, 448 + W + 2 * PAD, CH + 2 * PAD], 'the page draws it where the engine keeps it');
+  assert.deepEqual(frameOf(), kept({ title: '', x: -PAD, y: -PAD, w: X2 + W + 2 * PAD, h: CH + 2 * PAD, members: ['OF-1', 'OF-2'] }));
+  assert.deepEqual(drawnFrame(), [-PAD, -PAD, X2 + W + 2 * PAD, CH + 2 * PAD], 'the page draws it where the engine keeps it');
   const name = frameEl().querySelector('.gfr-t');
   name.value = 'Billing'; name.dispatchEvent(new win.Event('change', { bubbles: true })); await settle();
   assert.equal(frameOf().title, 'Billing');
@@ -137,14 +139,14 @@ test('in Move cards mode a frame moved onto a loose card goes back and writes no
   assert.match(err(), /Could not move the frame: it would cover/);
   assert.equal(writes.length, n, 'nothing written');
   assert.deepEqual(state(), before);
-  assert.deepEqual([spot('OF-1'), spot('OF-2')], [{ x: 0, y: 0 }, { x: 448, y: 0 }], 'its cards are drawn back where they were');
+  assert.deepEqual([spot('OF-1'), spot('OF-2')], [{ x: 0, y: 0 }, { x: X2, y: 0 }], 'its cards are drawn back where they were');
   await drag(frameEl(), [430, -8], [430, -208]); // 200 up, clear of every card
   console.log('DBG', JSON.stringify(db), JSON.stringify([...g().pos]), g().pos === (await import('../web/graph/camera.js')).graphState.cam?.pos);
   // The frame lets go of its cards, they move, and it takes them back at its new place: the engine never sees it smaller than them.
   assert.deepEqual(writes.slice(n), [`PUT frames/${fid()}`, 'PUT cards/OF-1', 'PUT cards/OF-2', `PUT frames/${fid()}`]);
   assert.deepEqual(frameOf().members, ['OF-1', 'OF-2']);
   assert.deepEqual([db.cards['OF-1'].y, db.cards['OF-2'].y, frameOf().y], [-200, -200, -200 - PAD]);
-  assert.deepEqual([spot('OF-1'), spot('OF-2')], [{ x: 0, y: -200 }, { x: 448, y: -200 }]);
+  assert.deepEqual([spot('OF-1'), spot('OF-2')], [{ x: 0, y: -200 }, { x: X2, y: -200 }]);
   assert.equal(drawnFrame()[1], -200 - PAD);
 });
 
@@ -155,7 +157,7 @@ test('a drag on a frame\'s edge sizes it; sizing it onto a card goes back', asyn
   assert.equal(frameOf().h, h0 + 120);
   assert.equal(drawnFrame()[3], h0 + 120);
   const before = state(), m = writes.length;
-  await drag(edge('e'), [884, -100], [984, -100]); // the right edge 100 out: it would reach Receipts
+  await drag(edge('e'), [X2 + W + PAD, -100], [X2 + W + PAD + 100, -100]); // the right edge 100 out: it would reach Receipts
   assert.match(err(), /Could not size the frame: it would cover/);
   assert.equal(writes.length, m);
   assert.deepEqual(state(), before);
@@ -184,7 +186,7 @@ test('Cmd+Z takes back each change, one per press, each written to the engine, u
     ['the size to its cards', () => assert.equal(frameOf().h, 112 + 120)],
     ['the drop in', () => { assert.deepEqual(frameOf().members, ['OF-1', 'OF-2']); assert.deepEqual(spot('OF-4'), { x: 0, y: 108 }); }],
     ['the bottom edge', () => assert.equal(frameOf().h, 112)],
-    ['the frame move', () => { assert.equal(frameOf().y, -PAD); assert.deepEqual([spot('OF-1'), spot('OF-2')], [{ x: 0, y: 0 }, { x: 448, y: 0 }]); }],
+    ['the frame move', () => { assert.equal(frameOf().y, -PAD); assert.deepEqual([spot('OF-1'), spot('OF-2')], [{ x: 0, y: 0 }, { x: X2, y: 0 }]); }],
     ['the name', () => assert.equal(frameOf().title, '')],
     ['the frame', () => { assert.deepEqual(db.frames, {}); assert.equal(frameEl(), null); }],
   ];
@@ -200,10 +202,10 @@ test('Cmd+Z takes back each change, one per press, each written to the engine, u
 test('a card that opens taller inside a frame stays put, its frame grows around it, and the frame below moves down by the difference', async () => {
   const { ensureLayout } = await import('../web/ctl/layout.js');
   // Two frames in a row, one card each; Invoices and Receipts stay loose to the right.
-  const card = (x, y) => ({ x, y, w: W, h: CH });
+  const card = (x, y) => kept({ x, y, w: W, h: CH });
   Object.assign(db, { cards: { 'OF-1': card(0, 0), 'OF-4': card(0, 200) }, frames: {
-    top: { title: 'Top', x: -PAD, y: -PAD, w: W + 2 * PAD, h: CH + 2 * PAD, members: ['OF-1'] },
-    low: { title: 'Low', x: -PAD, y: 200 - PAD, w: W + 2 * PAD, h: CH + 2 * PAD, members: ['OF-4'] },
+    top: kept({ title: 'Top', x: -PAD, y: -PAD, w: W + 2 * PAD, h: CH + 2 * PAD, members: ['OF-1'] }),
+    low: kept({ title: 'Low', x: -PAD, y: 200 - PAD, w: W + 2 * PAD, h: CH + 2 * PAD, members: ['OF-4'] }),
   } });
   const draw = async () => { canvas()._sig = null; await ensureLayout('main', true); await settle(); };
   const drawn = id => { const s = $(`.gfr[data-frame="${id}"]`).style; return [parseFloat(s.top), parseFloat(s.height)]; };
@@ -220,10 +222,10 @@ test('a card that opens taller inside a frame stays put, its frame grows around 
 test('a frame drawn round an open card gives the room back when the card closes, also after a reload; one sized larger by hand keeps its size', async () => {
   const { ensureLayout } = await import('../web/ctl/layout.js');
   // The top frame was fitted round OF-1 while it was open (640 tall); the low frame was sized by hand 200 deeper than its card.
-  const card = (x, y, h = CH) => ({ x, y, w: W, h });
+  const card = (x, y, h = CH) => kept({ x, y, w: W, h });
   Object.assign(db, { cards: { 'OF-1': card(0, 0, 640), 'OF-4': card(0, 800) }, frames: {
-    top: { title: 'Top', x: -PAD, y: -PAD, w: W + 2 * PAD, h: 640 + 2 * PAD, members: ['OF-1'] },
-    low: { title: 'Low', x: -PAD, y: 800 - PAD, w: W + 2 * PAD, h: CH + 2 * PAD + 200, members: ['OF-4'] },
+    top: kept({ title: 'Top', x: -PAD, y: -PAD, w: W + 2 * PAD, h: 640 + 2 * PAD, members: ['OF-1'] }),
+    low: kept({ title: 'Low', x: -PAD, y: 800 - PAD, w: W + 2 * PAD, h: CH + 2 * PAD + 200, members: ['OF-4'] }),
   } });
   const draw = async () => { canvas()._sig = null; await ensureLayout('main', true); await settle(); };
   const drawn = id => { const s = $(`.gfr[data-frame="${id}"]`).style; return [parseFloat(s.top), parseFloat(s.height)]; };

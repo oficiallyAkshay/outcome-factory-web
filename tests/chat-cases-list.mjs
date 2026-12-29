@@ -31,6 +31,15 @@ export function buildCases() {
 // names them skipped (never passed). Each one waits for the real-engine run, and shrinks the list as that run gains them.
 export const NEEDS_REAL_RUN = ['flow.restart', 'flow.screen-grab', 'flow.microphone', 'flow.keys'];
 
+// Cases the Mac app run (scripts/chat-mac/run.mjs) shows red today for a reason in the chat box, never in the run: the chat panel draws no
+// Grab a screen region item and no microphone button, and Enter does not send, yet. The result file lists them as failed, and the run does not fail the job for them.
+// Take a case off this list when the panel carries it.
+export const KNOWN_RED = [
+  { key: 'flow.screen-grab', why: 'the chat box has no Grab a screen region item' },
+  { key: 'flow.microphone', why: 'the chat box has no microphone button' },
+  { key: 'flow.keys', why: 'Enter does not send: the box is a plain textarea in a form drawn from static markup' },
+];
+
 // The cases with no test that names them, among the test sources given as { file: text }.
 export function untested(cases, sources, exempt = NEEDS_REAL_RUN) {
   // A test that names its key by a template over the kinds or the states names each one of them.

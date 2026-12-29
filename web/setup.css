@@ -205,6 +205,14 @@
 .st-okmark { width:28px; height:28px; border-radius:50%; background:var(--done); color:var(--done-ink); display:grid; place-items:center; flex:none }
 @media (prefers-reduced-motion:reduce) { .st-bar i { transition:none } }
 
+/* The pause list: one row for each pause, four cells (way, who, when, why); the way is a bordered word so a manual pause reads apart from a guard or capacity one. */
 .pause-box { margin:var(--s3) 0 0; padding-top:var(--s3); border-top:1px solid var(--line) }
-.pause-head { display:block; margin:0 0 var(--s1); font-size:var(--t4); font-weight:var(--w-med); color:var(--muted) }
-.pause-by { list-style:none; margin:0; padding:0; display:grid; gap:var(--s1); font-size:var(--t4); color:var(--dim) } .pause-by li { overflow-wrap:anywhere }
+.pause-head { display:block; margin:0 0 var(--s2); font-size:var(--t3); font-weight:var(--w-med); color:var(--text) }
+.pause-by { list-style:none; margin:0; padding:0; display:grid; gap:var(--s2); font-size:var(--t3); color:var(--dim) }
+.pause-by li { display:grid; grid-template-columns:84px minmax(0,220px) 76px minmax(0,1fr); gap:var(--s1) var(--s3); align-items:baseline; overflow-wrap:anywhere }
+.pause-by .pw { justify-self:start; padding:0 var(--s2); border:1px solid var(--line3); border-radius:var(--r-pill); color:var(--text); font-size:var(--t4); font-weight:var(--w-med) }
+.pause-by li[data-way="guard"] .pw, .pause-by li[data-way="capacity"] .pw { border-style:dashed }
+.pause-by .pwho { color:var(--text) } .pause-by .none { color:var(--faint); font-style:italic }
+.pause-by .pat { white-space:nowrap; color:var(--faint) }
+.pause-by .phead { color:var(--faint); font-size:var(--t4) }
+@media (max-width:760px) { .pause-by .phead { display:none } .pause-by [data-k]::before { content:attr(data-k) ': '; color:var(--faint) } .pause-by li { grid-template-columns:auto minmax(0,1fr); } .pause-by .pwho { grid-column:2 } .pause-by .pat { grid-column:2 } .pause-by .pwhy { grid-column:1 / -1 } }

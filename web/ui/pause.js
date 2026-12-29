@@ -12,6 +12,6 @@ const mark = (off, size = 18) => (off ? PLAY_LG : PAUSE_LG).replace('width="18" 
 
 export function pauseIconBtn({ act, off, label, title, busy = false, held = false }) {
   const rest = `aria-pressed="${!!off}" aria-label="${esc(label)}" title="${esc(title)}">${mark(off)}</button>`;
-  if (held) return `<button type="button" class="hstate" disabled ${rest}`; // sends nothing: the factory pause is lifted from Home
+  if (held) return `<button type="button" class="hstate held" data-tip="${esc(title)}" disabled ${rest}`; // sends nothing: the factory pause is lifted from Home
   return `<button type="button" class="hstate" data-act="${esc(act)}"${busy ? ' disabled aria-busy="true"' : ''} ${rest}`;
 }

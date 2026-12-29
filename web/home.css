@@ -170,5 +170,11 @@ small.hx-when { display:block; margin:0; text-align:left; white-space:normal; co
 .hx-hold { position:absolute; top:7px; width:14px; height:14px; transform:translateX(-50%); box-sizing:border-box; border:1.5px solid var(--hx-join); border-radius:50%; background:var(--surf) } .hx-hold.undated { border-style:dashed }
 .hx-hold:is(:hover, :focus-visible) { border-color:var(--acc) } .hx-hold:focus-visible { outline:2px solid var(--text); outline-offset:1px } .hx-hold:is(:hover, :focus-visible) + .hx-tip { display:grid; z-index:var(--z-tip) }
 
-.hx .pause-box { margin:var(--s3) auto 0; width:fit-content; max-width:min(560px,100%); text-align:left }
-.hx .pause-by { list-style:none; margin:0; padding:0; display:grid; gap:var(--s1); font-size:var(--t4); color:var(--dim) } .hx .pause-by li { overflow-wrap:anywhere }
+.hx .pause-box { margin:var(--s5) auto 0; width:min(1080px,100% - 2*var(--s4)); text-align:left; box-sizing:border-box; padding:var(--s3) var(--s4); border:1px solid var(--line2); border-radius:var(--r); background:var(--surf) }
+.hx .pause-head { font-size:var(--t2); color:var(--text) }
+.hx .pause-by { font-size:var(--t3) }
+
+/* The held pause control: its title, drawn on hover so the who, when and why of every pause can be read (a disabled button gets no native tip on every platform). */
+.hstate.held { position:relative; opacity:1 } .hstate.held svg { opacity:.55 }
+.hstate.held:hover::after { content:attr(data-tip); position:absolute; top:calc(100% + var(--s2)); left:0; z-index:var(--z-tip); width:max-content; max-width:min(420px,80vw); padding:var(--s2) var(--s3); white-space:pre-line; text-align:left; font-size:var(--t4); line-height:1.5; color:var(--text); background:var(--surf2); border:1px solid var(--line2); border-radius:var(--r-sm); box-shadow:0 6px 20px rgba(0,0,0,.4) }
+.wset > .hstate.held, .wsr > .hstate.held { z-index:var(--z-menu) }

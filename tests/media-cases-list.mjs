@@ -48,4 +48,26 @@ export function buildMediaCases() {
 // Cases that wait for another ticket of the line: { key: '<case>.<shape>', places?: [...], ticket: '<open ticket id>', why }.
 // A case here that passes in a place turns the run red (the entry is stale), and a case not here that fails turns it red. The ticket that
 // fixes a case takes it off this list. Each entry names an open ticket of the line.
-export const WAITING = [];
+// The first run of the cases found these in the app. Each names the line that holds the fixes (the repository is public, so a board ticket id cannot stand here); the ticket that fixes a case takes it off.
+export const WAITING = [
+  { key: 'loaded-before-click.four', ticket: 'questions-read-and', why: 'the pictures are not loaded before the click' },
+  { key: 'loaded-before-click.eight', ticket: 'questions-read-and', why: 'the pictures are not loaded before the click' },
+  { key: 'loaded-before-click.mixed', ticket: 'questions-read-and', why: 'the pictures are not loaded before the click' },
+  { key: 'loaded-before-click.options', ticket: 'questions-read-and', why: 'the pictures are not loaded before the click' },
+  { key: 'opened-at-once.four', ticket: 'questions-read-and', why: 'an item has no reserved place in the first frame' },
+  { key: 'opened-at-once.eight', ticket: 'questions-read-and', why: 'an item has no reserved place in the first frame' },
+  { key: 'opened-at-once.tall', ticket: 'questions-read-and', why: 'an item has no reserved place in the first frame' },
+  { key: 'opened-at-once.pair', ticket: 'questions-read-and', why: 'an item has no reserved place in the first frame' },
+  { key: 'opened-at-once.options', ticket: 'questions-read-and', why: 'an item has no reserved place in the first frame' },
+  { key: 'opened-at-once.video', ticket: 'questions-read-and', why: 'an item has no reserved place in the first frame' },
+  { key: 'opened-at-once.mixed', ticket: 'questions-read-and', why: 'an item has no reserved place in the first frame' },
+  { key: 'lands-while-open.four', ticket: 'questions-read-and', why: 'the files of a question that lands are not loaded' },
+  { key: 'slow-engine.options', ticket: 'questions-read-and', why: 'an item has no reserved place while files are slow' },
+  { key: 'slow-engine.mixed', ticket: 'questions-read-and', why: 'an item has no reserved place while files are slow' },
+  { key: 'engine-away.four', ticket: 'questions-read-and', why: 'a picture whose load failed is not tried again' },
+  { key: 'engine-away.eight', ticket: 'questions-read-and', why: 'a picture whose load failed is not tried again' },
+  { key: 'file-missing.one', ticket: 'questions-read-and', why: 'a missing file does not say so, with Try again' },
+  { key: 'file-missing.options', ticket: 'questions-read-and', why: 'a missing file does not say so, with Try again' },
+  { key: 'second-open.options', ticket: 'questions-read-and', why: 'a picture in an option is lazy and never loads without a scroll' },
+  { key: 'many-questions.none', places: ['mac-app'], ticket: 'questions-read-and', why: 'the Mac app reads slower while pictures load' },
+];

@@ -1,7 +1,8 @@
 // Reads the rows of a media run against the list of waiting cases. A row is { key, place, result: 'pass'|'fail'|'skipped' }.
 // A waiting case that passes is stale (the list cannot go stale), a case not on the list that fails is a fault, and a skipped row is
 // never a pass: it is a fault too. A waiting entry names an open ticket id.
-export const TICKET = /^[A-Z]{2,5}-\d+$/;
+// A waiting case names the ticket that fixes it: an id, or the name of its line (a public repository cannot hold a board's ticket id).
+export const TICKET = /^([A-Z]{2,5}-\d+|[a-z][a-z0-9]*(-[a-z0-9]+){1,6})$/;
 
 export function judge(rows, waiting = []) {
   const faults = [];

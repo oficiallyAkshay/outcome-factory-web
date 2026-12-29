@@ -9,7 +9,7 @@ import { join, extname } from 'node:path';
 const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 
 export function startProxy({ enginePort, token, web, hooks = {}, plant = null }) {
-  const state = { streams: 0, delay: 0, gate: false, clicked: false, away: false, missing: new Set(), log: [], open: new Set() };
+  const state = { answers: [], streams: 0, delay: 0, gate: false, clicked: false, away: false, missing: new Set(), log: [], open: new Set() };
   const waiters = new Set();
   const release = () => { state.clicked = true; for (const w of waiters) w(); waiters.clear(); };
   const json = (res, v) => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(v)); };
@@ -27,6 +27,7 @@ export function startProxy({ enginePort, token, web, hooks = {}, plant = null })
     if (cmd === 'mark') { state.log = []; return json(res, { at: Date.now() }); }
     if (cmd === 'click') { release(); return json(res, { at: Date.now() }); }
     if (cmd === 'log') return json(res, state.log);
+    if (cmd === 'answers') return json(res, state.answers);
     if (cmd === 'stream') return json(res, { open: state.streams });
     if (cmd.startsWith('hook/') && hooks[cmd.slice(5)]) return json(res, await hooks[cmd.slice(5)](Object.fromEntries(q)));
     res.writeHead(404); res.end('no such control');
@@ -61,7 +62,8 @@ export function startProxy({ enginePort, token, web, hooks = {}, plant = null })
     if (url.pathname.startsWith('/api/blobs/')) return blob(req, res, url);
     if (url.pathname.startsWith('/api/')) {
       if (url.pathname === '/api/stream') { state.streams++; res.on('close', () => { state.streams--; }); } // the page's live stream: a question made before it opens is not announced to the page
-      const up = request({ host: '127.0.0.1', port: enginePort(), path: req.url, method: req.method, headers: req.headers }, r => { res.writeHead(r.statusCode, r.headers); r.pipe(res); });
+      const sent = req.method === 'POST' && /^\/api\/tickets\/([^/]+)\/answer$/.exec(url.pathname); // an answer the page sent: the engine records the event, its agent writes the answer later
+      const up = request({ host: '127.0.0.1', port: enginePort(), path: req.url, method: req.method, headers: req.headers }, r => { if (sent) state.answers.push({ id: decodeURIComponent(sent[1]), at: Date.now(), status: r.statusCode }); res.writeHead(r.statusCode, r.headers); r.pipe(res); });
       up.on('error', e => { res.writeHead(502); res.end(String(e.message)); });
       res.on('close', () => up.destroy());
       return req.pipe(up);

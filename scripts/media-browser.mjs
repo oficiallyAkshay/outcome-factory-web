@@ -21,7 +21,7 @@ export const sizesOf = c => (c.case === 'options-in-reach' ? Object.keys(SIZES) 
 export const phasesOf = c => (c.case === 'second-open' ? ['1', '2'] : ['1']);
 
 const reset = (proxy, plant) => {
-  Object.assign(proxy.state, { delay: 0, gate: false, clicked: false, away: false, missing: new Set(), log: [] });
+  Object.assign(proxy.state, { answers: [], delay: 0, gate: false, clicked: false, away: false, missing: new Set(), log: [] });
   plant?.state?.(proxy.state);
 };
 

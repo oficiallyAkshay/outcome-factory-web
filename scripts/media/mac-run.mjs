@@ -47,7 +47,7 @@ export async function run(outDir, engineDir, app = join(root, 'mac/build/Outcome
       const attempts = [];
       let why = '';
       for (let n = 1; n <= 2; n++) {
-        Object.assign(proxy.state, { delay: 0, gate: false, clicked: false, away: false, missing: new Set(), log: [] });
+        Object.assign(proxy.state, { answers: [], delay: 0, gate: false, clicked: false, away: false, missing: new Set(), log: [] });
         let r = { attempt: 'pass', why: '' };
         for (const phase of c.case === 'second-open' ? ['1', '2'] : ['1']) {
           const script = join(home, `probe-${c.key}.js`), out = join(home, `out-${c.key}-${n}-${phase}.json`);

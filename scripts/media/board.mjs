@@ -16,7 +16,6 @@ export async function startBoard(dir) {
     manifest: () => manifest,
     // A fresh copy of one shape, with new bytes for each picture, so a file that an earlier case loaded cannot hide a late one.
     land: ({ shape, salt }) => { const [m] = seedShapes({ db, ask }, { prefix: `L${++lands}-`, only: shape, salt: Number(salt ?? 100 + lands) }); return m; },
-    answered: ({ id }) => ({ open: !!db.openQuestion(id) }),
     'seed-many': () => { many ??= seedMany({ db, ask }); return { ids: many, hashes: many.flatMap(id => (db.openQuestion(id)?.body?.attachments ?? []).map(a => a.hash)) }; },
   };
   return { db, token, hooks, get port() { return api.address().port; }, close: () => { api.close(); api.closeAllConnections?.(); } };

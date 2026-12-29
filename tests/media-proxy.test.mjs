@@ -71,3 +71,13 @@ test('[proxy] a planted fault changes the page it gives', async () => {
   const r = await rig({ plant: { html: h => h.replace('</head>', '<style>x</style></head>') } });
   try { assert.match((await r.get('/')).text, /<style>x<\/style>/); } finally { r.done(); }
 });
+
+test('[proxy] it lists the answers the page sent, with the status the engine gave, and counts the live stream', async () => {
+  const r = await rig();
+  try {
+    await r.get('/api/stream');
+    assert.deepEqual(await r.ctl('stream'), { open: 0 });
+    await fetch(`${r.proxy.url}/api/tickets/T-1/answer`, { method: 'POST', body: '{}' });
+    assert.deepEqual((await r.ctl('answers')).map(a => [a.id, a.status]), [['T-1', 200]]);
+  } finally { r.done(); }
+});

@@ -19,6 +19,7 @@ async function open(id) {
   let first = null;
   const mo = new MutationObserver(() => { if (!first && shown(id)) first = shot(); });
   mo.observe(document.body, { subtree: true, childList: true, attributes: true });
+  if (shown(id)) first = shot(); // already drawn: no change of the page will say so
   // The page sends an address it does not know yet (a question that has just landed) to another question, so the address is put again until it holds.
   let put = 0;
   try { await until(() => { if (location.hash !== `#/needs/${id}` && Date.now() - put > 1500) { put = Date.now(); location.hash = `#/needs/${id}`; } return first; }, `the question ${id} drawn`, 20000); } finally { mo.disconnect(); }
@@ -35,7 +36,7 @@ const placeholders = (s, m) => {
 const still = (a, b, what) => ok(a == null || b == null || Math.abs(a - b) <= 1, `${what} moved from ${a} to ${b}`);
 const pick = () => { const o = options()[0]; o.click(); return until(() => options()[0].getAttribute('aria-checked') === 'true', 'the option picked', 3000); };
 const send = () => document.querySelector('button[type=submit].qadd').click();
-const answered = async id => !(await P('hook/answered', `id=${id}`)).open;
+const answered = async id => (await P('answers')).some(a => a.id === id && a.status < 300);
 // The app is drawn and its live stream is open: a question made after that is announced to the page.
 const ready = async () => {
   await until(() => document.body.innerText.trim().length > 20, 'the app drawn', 30000);

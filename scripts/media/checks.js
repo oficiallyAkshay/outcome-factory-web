@@ -36,13 +36,19 @@ const still = (a, b, what) => ok(a == null || b == null || Math.abs(a - b) <= 1,
 const pick = () => { const o = options()[0]; o.click(); return until(() => options()[0].getAttribute('aria-checked') === 'true', 'the option picked', 3000); };
 const send = () => document.querySelector('button[type=submit].qadd').click();
 const answered = async id => !(await P('hook/answered', `id=${id}`)).open;
+// The app is drawn and its live stream is open: a question made after that is announced to the page.
+const ready = async () => {
+  await until(() => document.body.innerText.trim().length > 20, 'the app drawn', 30000);
+  await until(async () => (await P('stream')).open > 0, 'the live stream open', 30000);
+  await sleep(500);
+};
 const median = a => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
 
 const CASES = {
   // The question is listed for 5 seconds before the click: every picture is there in the first frame, and no file is asked for after it.
   async 'loaded-before-click'() {
     const m = (await P('hook/manifest')).find(x => x.shape === SHAPE);
-    await until(() => document.body.innerText.trim().length > 20, 'the app drawn', 30000);
+    await ready();
     await sleep(5000);
     await P('mark'); await P('click');
     const s = await open(m.id);
@@ -53,7 +59,7 @@ const CASES = {
   },
   // The question is opened the moment it lands, with slow files: a place for each item in the first frame.
   async 'opened-at-once'() {
-    await until(() => document.body.innerText.trim().length > 20, 'the app drawn', 30000);
+    await ready();
     await P('set', 'delay=1500');
     const m = await land(SHAPE);
     const s = await open(m.id);
@@ -63,7 +69,7 @@ const CASES = {
   },
   async 'lands-while-open'() {
     const first = await land(SHAPE);
-    await until(() => document.body.innerText.trim().length > 20, 'the app drawn', 30000);
+    await ready();
     await open(first.id); await allLoaded(first.drawn);
     const scroller = [...document.querySelectorAll('*')].find(e => /auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 4 && e.contains(options()[0]));
     if (scroller) scroller.scrollTop = 20;
@@ -77,7 +83,7 @@ const CASES = {
     ok((scroller?.scrollTop ?? 0) === before.scroll, 'the open question scrolled');
   },
   async 'slow-engine'() {
-    await until(() => document.body.innerText.trim().length > 20, 'the app drawn', 30000);
+    await ready();
     await P('set', 'delay=3000');
     const m = await land(SHAPE);
     const s = await open(m.id);
@@ -89,7 +95,7 @@ const CASES = {
     await until(() => answered(m.id), 'the answer sent while the files were on their way', 8000);
   },
   async 'engine-away'() {
-    await until(() => document.body.innerText.trim().length > 20, 'the app drawn', 30000);
+    await ready();
     await P('set', 'delay=1500');
     const m = await land(SHAPE);
     await open(m.id); await sleep(300);
@@ -97,7 +103,7 @@ const CASES = {
     await allLoaded(m.drawn, 30000);
   },
   async 'file-missing'() {
-    await until(() => document.body.innerText.trim().length > 20, 'the app drawn', 30000);
+    await ready();
     const m = await land(SHAPE);
     await P('set', `missing=${m.hashes[0]}`);
     await open(m.id); await sleep(2500);
@@ -109,7 +115,7 @@ const CASES = {
     await until(() => blobImgs().some(i => hashOf(i) === m.hashes[0] && loaded(i)), 'the picture after Try again', 8000);
   },
   async 'options-in-reach'() {
-    await until(() => document.body.innerText.trim().length > 20, 'the app drawn', 30000);
+    await ready();
     const m = (await P('hook/manifest')).find(x => x.shape === SHAPE);
     await open(m.id); await allLoaded(m.drawn, 4000).catch(() => {}); // a picture that never loads is another case's fault: here only the shape of the options counts
     const list = options();
@@ -123,7 +129,7 @@ const CASES = {
     });
   },
   async 'one-scroll'() {
-    await until(() => document.body.innerText.trim().length > 20, 'the app drawn', 30000);
+    await ready();
     const m = (await P('hook/manifest')).find(x => x.shape === SHAPE);
     await open(m.id); await allLoaded(m.drawn, 4000).catch(() => {}); await sleep(500);
     const parts = [...document.querySelectorAll('body *')].filter(e => /auto|scroll|overlay/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1 && e.getBoundingClientRect().width > 0);
@@ -132,7 +138,7 @@ const CASES = {
   },
   async 'second-open'() {
     const m = (await P('hook/manifest')).find(x => x.shape === SHAPE);
-    await until(() => document.body.innerText.trim().length > 20, 'the app drawn', 30000);
+    await ready();
     if (PHASE === '1') { await open(m.id); await allLoaded(m.drawn); location.hash = '#/'; await sleep(500); await P('mark'); await open(m.id); await sleep(1500); const log = await P('log'); ok(!log.length, `${log.length} files asked for at the second open`); return; }
     await P('mark'); const s = await open(m.id); await sleep(1500);
     const log = await P('log');
@@ -140,7 +146,7 @@ const CASES = {
     ok(s.imgs.length >= m.drawn, 'the pictures of the question are not drawn');
   },
   async 'many-questions'() {
-    await until(() => document.body.innerText.trim().length > 20, 'the app drawn', 30000);
+    await ready();
     const many = await P('hook/seed-many');
     const read = async () => { const t = performance.now(); await fetch('/api/questions').then(r => r.text()); return performance.now() - t; };
     const quiet = [], busy = [];
@@ -156,7 +162,7 @@ const CASES = {
     ok(b.w <= q.w * 1.1 + slack * 2, `the worst read is ${b.w.toFixed(0)} ms with the pictures loading, ${q.w.toFixed(0)} ms without`);
   },
   async 'answered-while-loading'() {
-    await until(() => document.body.innerText.trim().length > 20, 'the app drawn', 30000);
+    await ready();
     await P('set', 'delay=3000');
     const m = await land(SHAPE);
     await open(m.id); await sleep(400);
@@ -169,7 +175,7 @@ const CASES = {
     ok(!log.some(e => !e.status && !e.aborted), 'a load of the question went on after the answer');
   },
   async 'next-and-back'() {
-    await until(() => document.body.innerText.trim().length > 20, 'the app drawn', 30000);
+    await ready();
     const ms = [];
     for (let i = 0; i < 10; i++) ms.push(await land(SHAPE, `&salt=${20 + i}`));
     const mine = new Map(ms.map(m => [m.id, new Set(m.hashes)]));

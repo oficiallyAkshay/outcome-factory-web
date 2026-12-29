@@ -35,7 +35,9 @@ jobs:
           npm ci --ignore-scripts
           npx playwright install --with-deps chromium webkit
       - name: Run every case in Chrome and WebKit
-        run: node scripts/media-run.mjs "$RUNNER_TEMP/out" engine | tee "$RUNNER_TEMP/media.log"
+        run: |
+          set -o pipefail
+          node scripts/media-run.mjs "$RUNNER_TEMP/out" engine | tee "$RUNNER_TEMP/media.log"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: media-browser, path: '${{ runner.temp }}/out', retention-days: 30 }
@@ -57,6 +59,7 @@ jobs:
           npx playwright install --with-deps chromium
       - name: A planted late picture, missing placeholder and squeezed option each turn their case red
         run: |
+          set -o pipefail
           node scripts/media-plants.mjs engine "$RUNNER_TEMP/plants" | tee "$RUNNER_TEMP/plants.log"
           cat "$RUNNER_TEMP/plants/media-plants.md" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -77,7 +80,9 @@ jobs:
         with: { node-version: 22 }
       - run: ./mac/build.sh
       - name: Run every case in the built Mac app
-        run: node scripts/media/mac-run.mjs "$RUNNER_TEMP/out" engine "mac/build/Outcome Factory.app" 2>&1 | tee "$RUNNER_TEMP/media-mac.log"
+        run: |
+          set -o pipefail
+          node scripts/media/mac-run.mjs "$RUNNER_TEMP/out" engine "mac/build/Outcome Factory.app" 2>&1 | tee "$RUNNER_TEMP/media-mac.log"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: media-mac, path: '${{ runner.temp }}/out/media-mac-outcomes.json', retention-days: 30 }
@@ -101,6 +106,7 @@ jobs:
         with: { path: '${{ runner.temp }}/in' }
       - name: Read every case against the waiting list
         run: |
+          set -o pipefail
           files=("$RUNNER_TEMP/in/media-browser/media-browser.json")
           [ -f "$RUNNER_TEMP/in/media-mac/media-mac-outcomes.json" ] && files+=("$RUNNER_TEMP/in/media-mac/media-mac-outcomes.json")
           node scripts/media-run.mjs --merge "$RUNNER_TEMP/out" engine "${files[@]}" | tee "$RUNNER_TEMP/merge.log"

@@ -88,6 +88,7 @@ test('[list] each planted fault names a case, changes the page or the faults, an
   const html = '<html><head></head><body></body></html>';
   for (const [name, p] of Object.entries(PLANTS)) {
     assert.ok(CASES.some(c => c[0] === p.case), name);
+    assert.ok(p.says instanceof RegExp, `${name} says what its red row must say`);
     assert.ok(p.html(html).includes('</head>'), name);
   }
   assert.notEqual(PLANTS.squeezed.html(html), html);

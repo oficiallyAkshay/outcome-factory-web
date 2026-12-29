@@ -12,7 +12,7 @@ export async function runPlants(engineDir, { log = () => {}, outDir = null } = {
   const rows = [];
   for (const [name, plant] of Object.entries(PLANTS)) {
     const out = await runBrowsers(engineDir, { places: ['chrome'], only: plant.case, plant: name, log, outDir: outDir && join(outDir, name) });
-    const red = out.filter(o => verdict(o.attempts) === 'fail');
+    const red = out.filter(o => verdict(o.attempts) === 'fail' && plant.says.test(o.why ?? ''));
     rows.push({ plant: name, case: plant.case, rows: out.length, red: red.length, first: red[0]?.why ?? '' });
   }
   return rows;
@@ -22,7 +22,7 @@ if (isMain(import.meta.url)) {
   const out = process.argv[3] ?? null;
   if (out) mkdirSync(out, { recursive: true });
   const rows = await runPlants(process.argv[2], { log: m => console.log(m), outDir: out });
-  const md = ['| Planted fault | Case | Rows run | Rows red | First red row says |', '| -- | -- | -- | -- | -- |', ...rows.map(r => `| ${r.plant} | ${r.case} | ${r.rows} | ${r.red} | ${r.first || 'nothing: the run stayed green'} |`)].join('\n');
+  const md = ['| Planted fault | Case | Rows run | Rows red for the planted fault | First red row says |', '| -- | -- | -- | -- | -- |', ...rows.map(r => `| ${r.plant} | ${r.case} | ${r.rows} | ${r.red} | ${r.first || 'nothing: the run stayed green'} |`)].join('\n');
   console.log(md);
   if (out) writeFileSync(join(out, 'media-plants.md'), `${md}\n`);
   process.exitCode = rows.every(r => r.red > 0) ? 0 : 1;

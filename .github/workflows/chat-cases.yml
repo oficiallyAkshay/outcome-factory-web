@@ -2,7 +2,8 @@
 # and when the engine's chat code changes on its main (repository_dispatch "engine-chat-changed"). It uses the newest main of the engine,
 # and the result file names the commit of both repositories. A skipped case is not a pass; a case that passes only on a second try is a fail.
 # The result (chat-results.json) is kept as an artifact and as the asset of the release "chat-results".
-# The Chrome, WebKit and Mac app runs of the cases are not built yet: until they are, the result file lists those places as skipped.
+# The cases run in Chrome and in WebKit (scripts/chat-browser.mjs) against the newest main of the engine, started with its test reply agent on an
+# empty board. The Mac app run is not built yet: until it is, the result file lists that place as skipped.
 name: chat-cases
 on:
   push:
@@ -30,8 +31,12 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 22 }
+      - name: Install the browsers
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.66.1
+          npx playwright install --with-deps chromium webkit
       - name: Run every case
-        run: node scripts/chat-run.mjs "$RUNNER_TEMP/out" engine | tee "$RUNNER_TEMP/chat.log"
+        run: node scripts/chat-run.mjs "$RUNNER_TEMP/out" engine --browsers | tee "$RUNNER_TEMP/chat.log"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: chat-results, path: '${{ runner.temp }}/out/chat-results.json', retention-days: 30 }

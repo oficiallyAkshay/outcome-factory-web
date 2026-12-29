@@ -88,10 +88,10 @@ add('stop', 'A stopped card keeps Not now and Add note, and Try again still work
 add('not-now', 'Not now shows the plain question, and the quiet row starts the setup again', ['webkit'], async ({ h, ctx, sim, goto }) => {
   await h.card('ready'); await h.press('Not now');
   await h.until(`!document.querySelector('.qnpm') && !!document.querySelector('textarea')`, 'the plain question has its answer field'); await h.shot('plain');
-  await h.until(`!!document.querySelector('details.nn')`, 'the Not now fold is on the page');
-  assert.ok(await h.page.evaluate(`document.querySelector('details.nn').getBoundingClientRect().left >= 16`), 'the Not now fold keeps the page margin');
-  await h.page.click('details.nn > summary'); await h.until(`document.querySelector('details.nn')?.open`, 'the fold opens'); await h.shot('quiet-row');
-  await h.page.click('details.nn button'); await h.card('ready'); assert.equal(sim.npmCalls, 0, 'the row only brings the card back');
+  await h.until(`!!document.querySelector('details.qnn')`, 'the Not now fold is on the page');
+  assert.ok(await h.page.evaluate(`document.querySelector('details.qnn').getBoundingClientRect().left >= 16`), 'the Not now fold keeps the page margin');
+  await h.page.click('details.qnn > summary'); await h.until(`document.querySelector('details.qnn')?.open`, 'the fold opens'); await h.shot('quiet-row');
+  await h.page.click('details.qnn button'); await h.card('ready'); assert.equal(sim.npmCalls, 0, 'the row only brings the card back');
   await h.press('Set up npm'); await h.card('approve'); await approve(ctx, sim); await doneAll(h, sim);
 });
 add('owned-name', 'A name owned by someone else stops the setup, and Try again finishes it when the name is free', ['webkit'], async ({ h, ctx, sim }) => {

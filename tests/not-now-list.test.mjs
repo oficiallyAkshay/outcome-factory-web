@@ -65,6 +65,6 @@ test('its button opens the question again', () => {
 // Found by the browser run of every npm case: the folded Not now row was drawn outside the question's padded body, flush against the window edge.
 test('the Not now fold keeps the question\'s side margin, so it does not touch the window edge', () => {
   const css = readFileSync(new URL('../web/graph.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-  const rule = [...css.matchAll(/(?:^|\})\s*([^{}]*\.nn\b[^{}]*)\{([^}]*)\}/g)].map(m => m[2]).join(';');
-  assert.match(rule, /margin(-inline|-left)?:[^;]*var\(--s6\)/, 'the .nn rule sets the same side margin as .body');
+  const rule = [...css.matchAll(/(?:^|\})\s*([^{}]*\.qnn\b[^{}]*)\{([^}]*)\}/g)].map(m => m[2]).join(';');
+  assert.match(rule, /margin(-inline|-left)?:[^;]*var\(--s6\)/, 'the .qnn rule sets the same side margin as .body');
 });

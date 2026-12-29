@@ -718,4 +718,4 @@ button.sn:hover { color:var(--text) } button.sn:focus-visible { outline:2px soli
 .qsteps { margin:0; padding:0; list-style:none; display:grid; gap:var(--s2) }
 .qstep { display:grid; grid-template-columns:18px minmax(0,1fr) auto; gap:var(--s2); align-items:center; font-size:var(--t4) } .qstep span:last-child { color:var(--muted) }
 .qwhere { color:var(--dim) } .qft .qghost { visibility:hidden; min-width:var(--h-btn) }
-.qd.nn { margin:var(--s3) var(--s6) var(--s6) } .qnnrows { display:grid; gap:var(--s2) } .qnnday { display:inline-block } .qnnday::first-letter { text-transform:lowercase }
+.qd.qnn { margin:var(--s3) var(--s6) var(--s6) } .qnnrows { display:grid; gap:var(--s2) } .qnnday { display:inline-block } .qnnday::first-letter { text-transform:lowercase }

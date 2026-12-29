@@ -8,7 +8,7 @@ const gate = readFileSync(new URL('../.github/workflows/gate.yml', import.meta.u
 test('the Tests step runs every test file with several files side by side', () => {
   const line = gate.split('\n').find(l => l.includes('node --test'));
   assert.ok(line, 'the Tests step runs node --test');
-  assert.match(line, /--test-concurrency=\d+/, 'several files side by side, more than the runner has cores, as a browser test waits more than it computes');
+  assert.match(line, /--test-concurrency="\$\(nproc\)"/, 'one file per core side by side');
   assert.match(line, /tests\/\*\.test\.mjs/, 'every file of tests/');
 });
 

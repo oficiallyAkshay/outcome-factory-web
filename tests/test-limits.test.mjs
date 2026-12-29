@@ -34,7 +34,7 @@ test('every job of every workflow has a time limit', () => {
 });
 
 test('the suite runs with a limit for each test', () => {
-  for (const f of ['gate.yml', 'page.yml']) assert.match(readFileSync(new URL(f, dir), 'utf8'), /node --test --test-timeout=\d+ (--test-shard="\$SHARD\/4" |--test-concurrency=\d+ )?tests\/\*\.test\.mjs/, f);
+  for (const f of ['gate.yml', 'page.yml']) assert.match(readFileSync(new URL(f, dir), 'utf8'), /node --test --test-timeout=\d+ (--test-shard="\$SHARD\/4" |--test-concurrency="\$\(nproc\)" )?tests\/\*\.test\.mjs/, f);
 });
 
 // The runner's limit also ends a whole file, so a longer limit set in a test never applies: a slow runner then fails a test that was still working.

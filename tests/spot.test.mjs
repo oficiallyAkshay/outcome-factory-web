@@ -229,7 +229,7 @@ test('after a click marks a spot the cursor is in the note field, so typing land
   assert.match(answerFooterHtml(a, { draft: '', note: true }), /class="spotcard notecard"><textarea[^>]*rows="1"/);
 });
 
-test('Send sends the note with its place, lists it in the rail, and the note card stays for the next spot', async () => {
+test('Send sends the note with its place and lists it in the rail, with no open note card under it', async () => {
   const { dom, S, c, ev } = await setup();
   const sent = [];
   const realFetch = globalThis.fetch;
@@ -242,5 +242,18 @@ test('Send sends the note with its place, lists it in the rail, and the note car
   } finally { globalThis.fetch = realFetch; }
   assert.ok(sent.some(([u, body]) => /tickets\/T-1\/notes/.test(u) && /On the marked spot, Before picture \(10% across, 15% down\): Too tight here/.test(body)), 'the note went with its place');
   assert.equal(S.spots['T-1'].open, null); assert.equal(S.spots['T-1'].sent[0].text, 'Too tight here');
-  assert.equal(S.noteOpen['T-1'], true, 'the card stays open for the next note');
+  assert.equal(S.noteOpen['T-1'], false, 'after Send the rail shows the chip and the sent line only');
+});
+
+test('the zoom view always opens with a spot and its chip, and the note field is one line with no resize corner', async () => {
+  const { dom, S, c } = await setup();
+  const z = openCompareZoom(dom.document, c);
+  assert.ok(S.spots['T-1'].open, 'a spot is offered at the middle when none is marked');
+  assert.match(z.querySelector('.zchip').textContent, /On the marked spot/);
+  assert.equal(z.querySelector('textarea').getAttribute('rows'), '1');
+  closeZoom(dom.document);
+  const html = pageCardHtml({ t: { id: 'T-1' }, q: card() }, { changes: changesOf(card()), st: initCard(), split: 50, note: true });
+  assert.match(html, /<textarea[^>]*rows="1"/);
+  const css = (await import('node:fs')).readFileSync(new URL('../web/graph.css', import.meta.url), 'utf8');
+  assert.match(css, /\.spotcard \.qnote[^{]*\{[^}]*resize:none[^}]*field-sizing:content/);
 });

@@ -50,9 +50,12 @@ export function openZoom(doc, src, alt = '', tag = 'img', set = null, at = 0) {
 // the page's own state (ctl/spot.js writes it), so the two views never differ; syncZoom redraws the box and the chip after a change.
 const ZOOM_WORDS = 'Zoom view. The line and the spot work here too.';
 const ZOOM_SHORT = 'Zoom view';
+let beforeOpen = null; // the page's own state offers a spot when the zoom view opens with none (ctl/spot.js)
+export const onZoomOpen = fn => { beforeOpen = fn; };
 export function openCompareZoom(doc, c) {
   const id = c?.closest?.('[data-id]')?.dataset.id;
   if (!id) return null;
+  beforeOpen?.(id);
   doc.querySelector('.zoom')?.remove();
   const box = doc.createElement('div');
   box.className = 'zoom zcmp qbody'; box.dataset.id = id;
@@ -64,7 +67,7 @@ export function openCompareZoom(doc, c) {
     + `<div class="zwrap"><div class="zpic"></div><div class="zjump"><button type="button" class="qsec" data-act="spot:jump:before">← Before</button><button type="button" class="qsec" data-act="spot:jump:after">After →</button></div></div>`
     + `<div class="zstrip" aria-hidden="true"><i class="zview"></i><i class="zln"></i><i class="zsp"></i></div><p class="spothint zphone">Drag sideways for the rest.</p>`
     + `<form class="zrail spotcard" data-act="pgform" data-id="${id}" autocomplete="off"><span class="zchip"></span>`
-    + `<textarea class="field qnote" name="text" rows="3" aria-label="Note" placeholder="Write a note about this spot"></textarea>${spotActionsHtml(id)}</form>`;
+    + `<textarea class="field qnote" name="text" rows="1" aria-label="Note" placeholder="Write a note about this spot"></textarea>${spotActionsHtml(id)}</form>`;
   box.querySelector('.zpic').append(big);
   box.querySelector('textarea').value = draft;
   doc.body.append(box);

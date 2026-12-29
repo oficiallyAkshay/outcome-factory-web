@@ -780,3 +780,6 @@ button.sn:hover { color:var(--text) } button.sn:focus-visible { outline:2px soli
 .spotcard.notecard .qnote { min-height:0; height:40px; resize:none }
 .zcmp .cmp .spot { background:none }
 .qbox .spotcard.notecard .field.qnote, .qbody .spotcard.notecard .field.qnote { min-height:0; height:40px; resize:none }
+
+/* A note field is one line with no resize corner; it grows as the text grows. */
+.spotcard .qnote, .qbox .spotcard .field.qnote { resize:none; min-height:40px; height:auto; field-sizing:content; max-height:160px }

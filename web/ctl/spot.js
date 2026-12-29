@@ -3,13 +3,15 @@
 // that say where go in front of the note when it is sent (model/spot.js); the place is kept in percent, so it holds at any width.
 import { S, invalidate } from '../core/store.js';
 import { on, register } from '../core/dispatch.js';
-import { openCompareZoom, syncZoom, closeZoom } from '../ui/zoom.js';
+import { openCompareZoom, syncZoom, closeZoom, onZoomOpen } from '../ui/zoom.js';
 import { sendNote } from './notes.js';
 import { writeErr } from '../core/api.js';
 import { focusAfterPaint, focusAfterDraw } from '../core/mount.js';
 import { setSpotSource, spotAt, middleSpot, moveSpot, resideSpot, noteWithSpot, withOpen, keepSent, emptySpots } from '../model/spot.js';
 
 setSpotSource(id => S.spots[id] ?? null);
+// The zoom view always has a spot to write about: with none marked, one is offered at the middle.
+onZoomOpen(id => { if (!S.spots[id]?.open) { S.spots[id] = withOpen(S.spots[id], middleSpot(Number(S.split ?? 50))); S.noteOpen[id] = true; invalidate(); } });
 
 const doc = () => globalThis.document;
 const sel = id => `[data-id="${String(id).replace(/"/g, '')}"]`;
@@ -99,8 +101,7 @@ const clearField = id => { for (const t of doc().querySelectorAll(`${sel(id)} .q
 async function sendSpotNote(id) {
   const raw = String(S.draft[id] ?? '').trim(), text = spotNote(id, raw);
   if (!raw) { closeZoom(doc()); changed(id); return; } // no words: no note, and the spot is dropped
-  const marked = !!S.spots[id]?.open;
-  try { await sendNote(id, text); spotSent(id, raw); clearField(id); S.noteOpen[id] = marked; } // after a spot note the card stays open for the next one, with the sent notes listed above it
+  try { await sendNote(id, text); spotSent(id, raw); clearField(id); S.noteOpen[id] = false; } // after Send the rail shows the chip and the sent line only; the next spot is marked by a click
   catch (err) { S.sent = { id, err: true, msg: writeErr(err) }; }
   closeZoom(doc()); invalidate();
 }

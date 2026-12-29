@@ -547,8 +547,8 @@
 
 /* A long question (an audit's fourteen findings) never grows past the window: the answers scroll inside the box, and the Send button stays in view. */
 .qnode { max-height:min(82vh,760px); display:flex; flex-direction:column }
-.qnode .qbody { min-height:0; flex:1 1 auto; overflow-y:auto }
-.qnode .qbody .qopts { overflow-y:auto; min-height:56px; overscroll-behavior:contain; padding-right:var(--s0); grid-auto-rows:max-content; align-content:start }
+.qnode .qbody { min-height:0; flex:1 1 auto; overflow:hidden; display:flex; flex-direction:column }
+.qnode .qbody .qopts { overflow:visible; min-height:auto; grid-auto-rows:max-content; align-content:start } /* one scroll per question: the .qscroll below; the options never scroll or shrink on their own */
 .qnode .qbody .opw, .qnode .qbody .qft { flex:none }
 /* a question is never clipped while there is room: the box grows, and its answers scroll */
 .qnode .qbody .qft { position:static } /* the answers scroll and the footer is a fixed flex row; sticky broke under the canvas transform */
@@ -606,9 +606,12 @@
 
 /* The box beside a card: the question scrolls above the footer, which is a plain last row, never sticky. The box sits on the canvas
    under a transform, and WebKit (the app) lifts a sticky footer there far above the bottom of the box. */
-.qnode .qscroll { display:flex; flex-direction:column; gap:var(--s3); min-height:0; flex:0 1 auto; overflow-y:auto; overscroll-behavior:contain }
+.qnode .qscroll { display:flex; flex-direction:column; gap:var(--s3); min-height:0; flex:0 1 auto; overflow-y:auto; overscroll-behavior:contain; scroll-padding-block:var(--s3) var(--s6) }
 .qnode .qscroll > * { flex:none }
-.qnode .qbody .qscroll > .pmulti, .qnode .qscroll > .qopts { flex:0 1 auto; min-height:56px }
+.qnode .qbody .qscroll > .pmulti, .qnode .qscroll > .qopts { flex:none; min-height:auto }
+/* When more of the question is below, a pill says so, sitting over the bottom edge (set by web/ui/more-below.js). 12px text, a 24px bar. */
+.qnode .qscroll[data-more]::after { content:"More below \2193"; position:sticky; bottom:var(--s2); align-self:center; flex:none; box-sizing:border-box; height:24px; margin-top:-24px; padding:0 var(--s3); display:flex; align-items:center; border-radius:var(--r-pill); background:var(--surf2); border:1px solid var(--acc-line); color:var(--acc); font-size:var(--t4); font-weight:var(--w-med); pointer-events:none; z-index:var(--z-raised) }
+.qnode .qscroll[data-more] { box-shadow:inset 0 -1px 0 var(--line2) }
 
 /* One question component for the pane, the box and the Needs page. Head: the id over the question. The choices run the
    full width of the head. Spacing by distance: no divider lines. The footer pins to the bottom; Select all, Select none and the count sit

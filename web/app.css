@@ -440,8 +440,8 @@ b, strong, th { font-weight:var(--w-med) }
 /* The pick-of-several list: one component for the question box on the graph and the full question page, and the ticket panel's history (read only). */
 .pmulti { display:grid; gap:var(--s2) }
 .plist { display:grid; gap:var(--s1); grid-template-columns:minmax(0,1fr) }
-.qnode .qbody .pmulti { min-height:0; flex:1 1 auto; grid-template-rows:auto minmax(0,1fr) } /* in the question box the list is the part that scrolls, so the Send button stays in view */
-.qnode .pmulti .plist { min-height:56px; overflow-y:auto; overscroll-behavior:contain; padding:1px; align-content:start; grid-auto-rows:max-content }
+.qnode .qbody .pmulti { min-height:auto; flex:none; grid-template-rows:auto auto } /* in the question box the list is the part that scrolls, so the Send button stays in view */
+.qnode .pmulti .plist { min-height:auto; overflow:visible; padding:1px; align-content:start; grid-auto-rows:max-content }
 .plist .opw:not(.lk) { display:contents } .plist .opw.lk { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:var(--s1); align-items:center }
 .plist .op.many { display:grid; grid-template-columns:16px minmax(0,1fr); align-items:start; gap:var(--s3); width:100%; box-sizing:border-box; text-align:left; font:inherit; color:var(--text); padding:var(--s2) var(--s3); background:var(--surf); border:1px solid var(--line2); border-radius:var(--r-sm); box-shadow:none; overflow:visible; cursor:pointer }
 .plist .op.many:hover { background:var(--surf2) }

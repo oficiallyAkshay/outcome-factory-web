@@ -16,6 +16,7 @@ import { savedAccent } from './core/model.js';
 import { initResize } from './resize.js';
 import { attachPlan } from './plan-hover.js';
 import { attachZoom } from './ui/zoom.js';
+import { installMoreBelow } from './ui/more-below.js';
 import { load, restoreSnapshot, startClocks, startLive } from './ctl/load.js';
 import { startMeters } from './ctl/meters-read.js';
 import { applyRoute } from './ctl/nav.js';
@@ -56,7 +57,7 @@ installWindow();
 installDevHooks(); // ?debug=1 only
 initResize();
 attachPlan(document.getElementById('main'));
-attachZoom(document);
+attachZoom(document); installMoreBelow();
 wireCards();
 startClocks();
 { // the page font swaps in late and changes how text wraps (ready can come before the swap, so loadingdone is the sign): every card and box is measured again once it is there, and a graph opens its first view again, since it was placed under tools that were a line taller in the fallback font

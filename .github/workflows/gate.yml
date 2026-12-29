@@ -95,7 +95,7 @@ jobs:
         if: ${{ !(github.event_name == 'pull_request' && github.event.action == 'edited') && steps.scope.outputs.skip != 'true' }}
         run: |
           set -o pipefail
-          node --test --test-timeout=300000 tests/*.test.mjs 2>&1 | tee "$RUNNER_TEMP/out.txt"
+          node --test --test-concurrency="$(nproc)" --test-timeout=300000 tests/*.test.mjs 2>&1 | tee "$RUNNER_TEMP/out.txt"
           n="$(sed -n 's/^[ℹ#] tests //p' "$RUNNER_TEMP/out.txt" | tail -n 1)"
           [ "${n:-0}" -gt 0 ] || { echo "the suite ran no cases"; exit 1; }
           echo "cases: $n"

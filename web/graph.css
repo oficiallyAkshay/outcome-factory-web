@@ -267,8 +267,8 @@
   .graph:has(~ .gside) .gbar { display:none }
 }
 /* The tickets table fits a narrow pane (a window of 700 px or less, or a pane held to 400 px beside an open question): the Updated column goes and the other cells wrap, so no column is left past the edge. */
-@media (max-width:700px) { table.tk td.tt { min-width:120px } table.tk td.nowrap { white-space:normal } table.tk tr > :last-child { display:none } }
-.graph:has(.qnode.on) ~ .gside table.tk td.tt { min-width:120px } .graph:has(.qnode.on) ~ .gside table.tk td.nowrap { white-space:normal } .graph:has(.qnode.on) ~ .gside table.tk tr > :last-child { display:none }
+@media (max-width:700px) { table.tk td.tt { min-width:120px } table.tk td.nowrap:not(.rn) { white-space:normal } table.tk tr > :last-child { display:none } }
+.graph:has(.qnode.on) ~ .gside table.tk td.tt { min-width:120px } .graph:has(.qnode.on) ~ .gside table.tk td.nowrap:not(.rn) { white-space:normal } .graph:has(.qnode.on) ~ .gside table.tk tr > :last-child { display:none }
 /* A switch: turn something on or off. One component for every on/off control on the canvas. */
 .gsw { display:inline-flex; align-items:center; gap:var(--s2); height:var(--h-btn); padding:0 var(--s2); background:none; border:0; border-radius:var(--r-sm); font:inherit; font-size:var(--t4); color:var(--dim); cursor:pointer; white-space:nowrap }
 .gsw:hover { background:var(--surf2) }

@@ -738,30 +738,38 @@ button.sn:hover { color:var(--text) } button.sn:focus-visible { outline:2px soli
 .zoom.zcmp > * { min-width:0; max-width:100% } .zcmp .zpic { overflow-x:auto }
 .zcmp .cmp.zbig { max-width:none; width:100%; aspect-ratio:16/10; max-height:calc(100vh - 260px) }
 .zcmp .cmp.zbig img { max-height:none; cursor:auto }
-.zcmp .zphone { display:none }
-.zcmp .zrail { display:flex; flex-direction:column; gap:var(--s2); max-width:640px }
+.zcmp .zphone, .zcmp .zjump, .zcmp .zstrip { display:none } .zcmp.zscroll .zphone { display:block } .zcmp.zscroll .zjump { display:flex; justify-content:space-between; gap:var(--s2) }
+.zcmp.zscroll .zstrip { display:block; position:relative; height:12px; border-radius:6px; background:var(--surf2) }
+.zstrip .zview { position:absolute; top:0; bottom:0; left:var(--vl,0); width:var(--vw,100%); border-radius:6px; background:rgba(255,255,255,.18) } .zstrip .zln { position:absolute; top:-2px; bottom:-2px; left:var(--ln,50%); width:2px; background:#fff } .zstrip .zsp { position:absolute; top:2px; bottom:2px; left:var(--sp,-10%); width:8px; margin-left:-4px; border-radius:2px; background:var(--acc) }
+.zcmp .zrail { width:100% }
 .zcmp .zchip:empty { display:none }
 /* The note card: the chip, the field and Remove / Send in one bordered card. */
 .spotcard { display:flex; flex-direction:column; gap:var(--s3); padding:var(--s3); background:var(--surf); border:1px solid var(--line3); border-radius:var(--r) }
 .spotcard .qnote { margin:0 } .spotact { display:flex; justify-content:space-between; align-items:center; gap:var(--s2) }
 /* The side rail: on a wide window the page card's note card sits beside the picture once a spot is marked. */
 @media (min-width:900px) {
-  .qnode:has(.pgform .spotcard) { width:min(1100px, 94vw) }
-  .pgform:has(.spotcard) { display:grid; grid-template-columns:minmax(0, 1fr) 320px; column-gap:var(--s4); align-items:start }
-  .pgform:has(.spotcard) > * { grid-column:1 }
-  .pgform:has(.spotcard) > .pghead, .pgform:has(.spotcard) > .qtext, .pgform:has(.spotcard) > .qft { grid-column:1 / -1 }
-  .pgform:has(.spotcard) > .cmp { grid-row:3 / span 4 }
-  .pgform:has(.spotcard) > .spotcard { grid-column:2; grid-row:3 }
+  .qnode:has(.pgform .spotrail, .pgform .notecard) { width:min(1100px, 94vw) }
+  .pgform:has(.spotrail) { display:grid; grid-template-columns:minmax(0, 1fr) 320px; column-gap:var(--s4); align-items:start }
+  .pgform:has(.spotrail) > * { grid-column:1 }
+  .pgform:has(.spotrail) > .pghead, .pgform:has(.spotrail) > .qtext, .pgform:has(.spotrail) > .qft { grid-column:1 / -1 }
+  .pgform:has(.spotrail) > .cmp { grid-row:3 / span 4 }
+  .pgform:has(.spotrail) > .spotrail { grid-column:2; grid-row:3 }
 }
 /* The same rail in the question box: the picture and the question on the left, the note card and the answer buttons on the right. */
 @media (min-width:900px) {
-  .qnode:has(.qwrap .spotcard) { width:min(1000px, 94vw) }
-  .qwrap > .qbody:has(.spotcard) { display:grid; grid-template-columns:minmax(0, 1fr) 320px; column-gap:var(--s4); align-items:start }
-  .qwrap > .qbody:has(.spotcard) > .qscroll { grid-column:1 } .qwrap > .qbody:has(.spotcard) > .qans { grid-column:2; grid-row:1 }
+  .qnode:has(.qwrap .spotrail) { width:min(1000px, 94vw) }
+  .qwrap > .qbody:has(.spotrail) { display:grid; grid-template-columns:minmax(0, 1fr) 320px; column-gap:var(--s4); align-items:start }
+  .qwrap > .qbody:has(.spotrail) > .qscroll { grid-column:1 } .qwrap > .qbody:has(.spotrail) > .qans { grid-column:2; grid-row:1 }
 }
 @media (max-width:600px) {
   .spotzoom { display:inline-flex }
   .zcmp .cmp.zbig { min-width:720px; width:720px; aspect-ratio:1280/760; max-height:none; touch-action:pan-x }
   .zcmp .cmp.zbig .hdl { touch-action:none; width:2px } .zcmp .cmp.zbig .hdl::before { content:""; position:absolute; top:0; bottom:0; left:50%; width:44px; translate:-50% 0 }
-  .zcmp .zphone { display:block }
 }
+
+/* The sent notes (the chip and "Spot N: text"), the keyboard line, the quiet buttons and the plain note card. */
+.spotrail { display:flex; flex-direction:column; gap:var(--s3) } .spotrail > .spotcard { margin:0 }
+.spotsent { display:flex; flex-direction:column; gap:var(--s2); margin:0; padding:0; list-style:none } .spotsent li { display:flex; flex-direction:column; gap:var(--s1); align-items:flex-start }
+.spotsent .spottext { font-size:14px; color:var(--text); overflow-wrap:anywhere }
+.spotkeys { margin:0; font-size:14px; color:#b9bec8 }
+.spotcard.notecard .spotact { justify-content:flex-end }

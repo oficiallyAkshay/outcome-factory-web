@@ -174,10 +174,23 @@ test('the note about a spot is one bordered card with the chip, the field, Remov
   ev(c, 'pointerdown', { clientX: 140, clientY: 70 }); ev(dom.window, 'pointerup', { clientX: 140, clientY: 70 });
   assert.notEqual(dom.document.activeElement, c, 'a press that marks leaves the focus off the picture (no outline round it)');
   const html = pageCardHtml({ t: { id: 'T-1' }, q: card() }, { changes: changesOf(card()), st: initCard(), split: 50, note: true });
-  assert.match(html, /<div class="spotcard"><span class="spotchip">[\s\S]*<textarea[\s\S]*<div class="spotact"><button[^>]*spot:remove:T-1[^>]*>Remove<\/button><button[^>]*spot:send:T-1[^>]*>Send<\/button><\/div><\/div>/);
+  assert.match(html, /<div class="spotrail"><div class="spotcard"><span class="spotchip">[\s\S]*Arrow keys move the spot\.[\s\S]*<textarea[\s\S]*<div class="spotact"><button[^>]*spot:remove:T-1[^>]*>Remove<\/button><button[^>]*spot:send:T-1[^>]*>Send<\/button><\/div><\/div><\/div>/);
+  assert.doesNotMatch(html, /class="qadd"[^>]*spot:send/, 'Send in the note card is a quiet button, not the filled one');
   const b = dom.document.createElement('button'); b.dataset.act = 'spot:remove:T-1'; dom.document.body.append(b);
   S.draft['T-1'] = 'words'; dom.document.querySelector('textarea').value = 'words';
   ev(b, 'click', {});
   assert.equal(S.spots['T-1'].open, null); assert.equal(S.draft['T-1'], ''); assert.equal(dom.document.querySelector('textarea').value, '');
   b.remove();
+});
+
+test('after Send the sent note shows as its chip and "Spot N: text"; a plain note has its own card with Cancel and Send', async () => {
+  const { dom, S, spot, c, ev } = await setup();
+  ev(c, 'pointerdown', { clientX: 140, clientY: 70 }); ev(dom.window, 'pointerup', { clientX: 140, clientY: 70 });
+  spot.spotSent('T-1', ' Too tight ');
+  const html = pageCardHtml({ t: { id: 'T-1' }, q: card() }, { changes: changesOf(card()), st: initCard(), split: 50, note: false });
+  assert.match(html, /<ul class="spotsent"[^>]*><li><span class="spotchip"><b>1<\/b>On the marked spot, Before picture<\/span><span class="spottext">Spot 1: Too tight<\/span><\/li><\/ul>/);
+  const a = { t: { id: 'T-9' }, q: { round: 1, body: { text: 'Which?', options: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }] } } };
+  const plain = answerFooterHtml(a, { draft: '', note: true });
+  assert.match(plain, /class="spotcard notecard"[\s\S]*placeholder="Write a note for the build"[\s\S]*spot:cancel:T-9[^>]*>Cancel<[\s\S]*spot:send:T-9[^>]*>Send</);
+  assert.doesNotMatch(answerFooterHtml(a, { draft: '', note: false }), /notecard/);
 });

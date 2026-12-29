@@ -375,8 +375,8 @@ export function answerFooterHtml(a, { pick, draft = '', sent = null, note = fals
   // data-id (ctl/attach.js opens the note).
   const foot = rec ? `<div class="qft">${recordingHtml(key, attach.rec, attach.now)}</div>` // a voice note records: stop, its time and bars, and Cancel (views/voice.js)
     : `<div class="qft">${open && !card ? attachToolHtml(key, attach) : ''}${micHtml(fid, mic)}${voiceToolHtml(key, attach.voice)}${navHtml(id, pos)}<div class="qtools">${all}${fullBtn}${err}</div>${addNote}${send}</div>`;
-  const field = `<textarea class="field qnote" id="${fid}" name="text" rows="3" ${open ? '' : 'hidden'} placeholder="${spotOpen(key) && !draft ? 'Write a note about this spot' : ph}" aria-label="Answer">${esc(draft)}</textarea>`;
-  const body = `${attachHeadHtml(key, attach)}${spotCardHtml(key, field)}
+  const field = `<textarea class="field qnote" id="${fid}" name="text" rows="3" ${open ? '' : 'hidden'} placeholder="${spotOpen(key) && !draft ? 'Write a note about this spot' : note && !follow && !card && !draft ? 'Write a note for the build' : ph}" aria-label="Answer">${esc(draft)}</textarea>`;
+  const body = `${attachHeadHtml(key, attach)}${spotCardHtml(key, field, { note: note && !follow && !card })}
       ${foot}`;
   return open
     ? `<div class="qans"><div class="qbox${drag}">${body}${dropHtml(key, attach)}</div>${micNoteHtml(fid, mic)}</div>`

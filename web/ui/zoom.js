@@ -60,7 +60,8 @@ export function openCompareZoom(doc, c) {
   big.classList.add('zbig'); big.removeAttribute('id'); big.querySelectorAll('.spot').forEach(s => s.remove());
   const draft = doc.querySelector(`[data-id="${id}"] .qnote`)?.value ?? '';
   box.innerHTML = `<div class="zhead"><span>${ZOOM_WORDS}</span><button type="button" class="qsec" data-act="spot:close">Close</button></div>`
-    + `<div class="zpic"></div><p class="spothint zphone">Drag sideways for the rest.</p>`
+    + `<div class="zpic"></div><div class="zjump"><button type="button" class="qsec" data-act="spot:jump:before">← Before</button><button type="button" class="qsec" data-act="spot:jump:after">After →</button></div>`
+    + `<div class="zstrip" aria-hidden="true"><i class="zview"></i><i class="zln"></i><i class="zsp"></i></div><p class="spothint zphone">Drag sideways for the rest.</p>`
     + `<form class="zrail spotcard" data-act="pgform" data-id="${id}" autocomplete="off"><span class="zchip"></span>`
     + `<textarea class="field qnote" name="text" rows="3" aria-label="Note" placeholder="Write a note about this spot"></textarea>${spotActionsHtml(id)}</form>`;
   box.querySelector('.zpic').append(big);
@@ -68,6 +69,7 @@ export function openCompareZoom(doc, c) {
   doc.body.append(box);
   syncZoom(doc, id);
   const pic = box.querySelector('.zpic'), line = big.querySelector('.hdl');
+  pic.addEventListener('scroll', () => syncZoom(doc, id));
   if (pic.scrollWidth > pic.clientWidth && line) { // a narrow window: the line and the spot come into view together when they fit, else the line whole
     const sp = box.querySelector('[data-spot="open"]'), w = pic.clientWidth;
     const lo = Math.min(line.offsetLeft, sp ? sp.offsetLeft - 12 : Infinity), hi = Math.max(line.offsetLeft + 12, sp ? sp.offsetLeft + sp.offsetWidth : 0);
@@ -82,6 +84,14 @@ export function syncZoom(doc, id) {
   c.querySelectorAll('.spot').forEach(s => s.remove());
   c.insertAdjacentHTML('beforeend', spotBoxesHtml(id).replace('id="spot-open"', 'id="zspot-open"'));
   box.querySelector('.zchip').innerHTML = spotChipHtml(id);
+  // A narrow window: the picture scrolls sideways. The strip shows the window, the line (white) and the spot (ember); the jump buttons and the hint show only then.
+  const pic = box.querySelector('.zpic'), strip = box.querySelector('.zstrip'), wide = pic.scrollWidth, scrolls = wide > pic.clientWidth + 1;
+  box.classList.toggle('zscroll', scrolls);
+  if (scrolls) {
+    const sp = spotsOf(id)?.open, ln = parseFloat(c.style.getPropertyValue('--split')) || 50;
+    strip.style.setProperty('--vl', `${(pic.scrollLeft / wide) * 100}%`); strip.style.setProperty('--vw', `${(pic.clientWidth / wide) * 100}%`);
+    strip.style.setProperty('--ln', `${ln}%`); strip.style.setProperty('--sp', sp ? `${sp.x}%` : '-10%');
+  }
   const line = doc.querySelector(`[data-id="${id}"] .cmp:not(.zbig)`);
   if (line) c.style.setProperty('--split', line.style.getPropertyValue('--split'));
 }

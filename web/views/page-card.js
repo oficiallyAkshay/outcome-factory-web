@@ -15,13 +15,13 @@ export function pageCardHtml(a, { changes, st, split = 50, note = false, draft =
   const id = esc(a.t.id), n = changes.length, c = changes[st.at], p = c.pairs[0], last = st.at >= n - 1;
   const btn = (k, cls) => `<button type="button" class="${cls}" data-act="pcard:press:${id}:${k}" aria-pressed="${st.picks[st.at] === k}">${CHOICES[k]}</button>`;
   const err = sent?.err ? `<span class="msg-err">${esc(sent.msg || 'The answer was not sent.')}</span>` : '';
-  const field = `<textarea class="field qnote" name="text" rows="3" ${note || draft || spotOpen(a.t.id) ? '' : 'hidden'} placeholder="${spotOpen(a.t.id) ? 'Write a note about this spot' : 'Anything to add'}" aria-label="Note">${esc(draft)}</textarea>`;
+  const field = `<textarea class="field qnote" name="text" rows="3" ${note || draft || spotOpen(a.t.id) ? '' : 'hidden'} placeholder="${spotOpen(a.t.id) ? 'Write a note about this spot' : note ? 'Write a note for the build' : 'Anything to add'}" aria-label="Note">${esc(draft)}</textarea>`;
   return `<div class="pgcard" data-id="${id}"><form class="qbody pgform" data-act="pgform" data-id="${id}" autocomplete="off"${sent?.busy ? ' aria-busy="true"' : ''}>`
     + `<div class="pghead"><b>${esc(c.name)}</b><span class="pgpos" role="status" aria-live="polite">${st.at + 1} of ${n}</span></div>`
     + `${c.text ? `<p class="qtext">${esc(c.text)}</p>` : ''}`
     + cmp(p.before, p.after, split, { label: `${c.name}, before and after`, id: a.t.id }) + hintHtml(a.t.id)
     + `<div class="pgcap"><span>${esc([p.label, p.size].filter(Boolean).join(' · '))}</span><button type="button" class="lnk" data-act="pcard:zoom:${id}">Open large</button></div>`
-    + spotCardHtml(a.t.id, field)
+    + spotCardHtml(a.t.id, field, { note })
     + `<div class="qft">${st.at > 0 ? `<button type="button" class="qsec" data-act="pcard:back:${id}">Back</button>` : ''}`
     + `<div class="qtools">${last ? `<span class="pghint">The last press sends your answer for all ${n} change${n === 1 ? '' : 's'}.</span>` : ''}${err}</div>`
     + `<button type="button" class="qsec" data-act="pcard:note:${id}">Add note</button>`

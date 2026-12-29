@@ -62,7 +62,7 @@ export function spotNote(id, text) {
   return noteWithSpot(text, st.open);
 }
 // The note was sent: its spot stays on the picture, numbered, and a new one may be marked.
-export const spotSent = id => { if (S.spots[id]?.open) { S.spots[id] = keepSent(S.spots[id]); syncZoom(doc(), id); } };
+export const spotSent = (id, text = '') => { if (S.spots[id]?.open) { S.spots[id] = keepSent(S.spots[id], text); syncZoom(doc(), id); } };
 export const spotsFor = id => (S.spots[id] ??= emptySpots());
 
 // Escape removes the open spot (from the box or from the note); an empty note removes it too.
@@ -93,12 +93,15 @@ const clearField = id => { for (const t of doc().querySelectorAll(`${sel(id)} .q
 async function sendSpotNote(id) {
   const raw = String(S.draft[id] ?? '').trim(), text = spotNote(id, raw);
   if (!raw) { closeZoom(doc()); changed(id); return; } // no words: no note, and the spot is dropped
-  try { await sendNote(id, text); spotSent(id); clearField(id); }
+  try { await sendNote(id, text); spotSent(id, raw); clearField(id); S.noteOpen[id] = false; }
   catch (err) { S.sent = { id, err: true, msg: writeErr(err) }; }
   closeZoom(doc()); invalidate();
 }
 register('spot', ({ args: [kind, id], e }) => {
+  const args0 = id;
   e.preventDefault();
+  if (kind === 'cancel') { dropSpot(id); clearField(id); S.noteOpen[id] = false; closeZoom(doc()); invalidate(); return; }
+  if (kind === 'jump') { const z = doc().querySelector('.zoom .zpic'); z?.scrollTo?.({ left: args0 === 'before' ? 0 : z.scrollWidth, behavior: 'smooth' }); return; }
   if (kind === 'remove') { dropSpot(id); clearField(id); closeZoom(doc()); invalidate(); return; }
   if (kind === 'send') return sendSpotNote(id);
   if (kind === 'zoom') { const c = pictureOf(id); if (c) openCompareZoom(doc(), c); return; }

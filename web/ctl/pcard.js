@@ -28,9 +28,10 @@ register('pcard', ({ args, el }) => {
     const st = press(cardOf(id), cs.length, pick);
     S.pcard[id] = st;
     if (!st.send) return invalidate();
+    const words = S.draft[id] ?? '';
     const made = pageAnswer(q, cs, st, spotNote(id, S.draft[id] ?? ''));
     if (made.error) return invalidate();
-    return submitAnswer(id, S.draft[id] ?? '', { where: 'page', made }).then(() => { if (!S.sent?.err) { delete S.pcard[id]; spotSent(id); } else S.pcard[id] = { ...st, send: false }; });
+    return submitAnswer(id, S.draft[id] ?? '', { where: 'page', made }).then(() => { if (!S.sent?.err) { delete S.pcard[id]; spotSent(id, words); } else S.pcard[id] = { ...st, send: false }; });
   }
 });
 register('pgform', ({ el, e }) => { S.draft[el.dataset.id] = e.target.value; }, 'input');

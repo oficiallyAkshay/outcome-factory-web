@@ -44,7 +44,7 @@ export const noteWithSpot = (text, spot) => (spot ? `${spotWords(spot)} (${place
 export const emptySpots = () => ({ open: null, sent: [] });
 export const withOpen = (st, spot) => ({ ...(st ?? emptySpots()), open: spot });
 // The open spot has been sent with its note: it joins the sent ones, and a new one may be marked.
-export const keepSent = st => (st?.open ? { open: null, sent: [...st.sent, st.open] } : (st ?? emptySpots()));
+export const keepSent = (st, text = '') => (st?.open ? { open: null, sent: [...st.sent, { ...st.open, text: String(text ?? '').trim() }] } : (st ?? emptySpots()));
 
 // What a person sees as one box on the picture: its place and size in percent, its number (1, 2, ...) and whether it is the open one.
 export const boxesOf = st => [...(st?.sent ?? []).map((s, i) => ({ ...s, n: i + 1, open: false })), ...(st?.open ? [{ ...st.open, n: (st.sent?.length ?? 0) + 1, open: true }] : [])];

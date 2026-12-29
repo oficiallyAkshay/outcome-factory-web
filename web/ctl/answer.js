@@ -106,7 +106,7 @@ export async function submitAnswer(id, note, { where = 'page', card = null, made
   try {
     if (hasFiles(id)) await uploadAll(id, id); // the files reach the ticket before the answer wakes its agent
     await sendAnswer(id, q, made.body, text);
-    S.draft[id] = ''; spotSent(id);
+    S.draft[id] = ''; spotSent(id, note);
     if (where === 'box') {
       S.gclosed[closeKey(id, q)] = true;
       fileAnswered(id, q, d, text);

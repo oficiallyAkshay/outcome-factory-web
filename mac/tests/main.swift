@@ -1711,5 +1711,18 @@ do {
   _ = p.feed("data: x"); eq(p.feed("")?.event ?? "", "message", "an event with no name is a message")
 }
 
+// ---- Chat probe test mode ----
+do {
+  let script = FileManager.default.temporaryDirectory.appendingPathComponent("chat-probe-\(UUID().uuidString).js")
+  try? "return '[]'".write(to: script, atomically: true, encoding: .utf8)
+  check(ChatProbe.load([:]) == nil, "chat probe mode is off by default")
+  check(ChatProbe.load(["OF_CHAT_PROBE": script.path]) == nil, "a script with no out file leaves it off")
+  check(ChatProbe.load(["OF_CHAT_PROBE": script.path + ".missing", "OF_CHAT_PROBE_OUT": "/tmp/x"]) == nil, "a missing script leaves it off")
+  let on = ChatProbe.load(["OF_CHAT_PROBE": script.path, "OF_CHAT_PROBE_OUT": "/tmp/x"])
+  eq(on?.out ?? "", "/tmp/x", "the out file is the one named"); check(on?.script.contains("return") == true, "the script is read")
+  check(ChatProbe.failure("it threw").contains("\"attempt\":\"fail\""), "a thrown script is a failed case with its reason")
+  try? FileManager.default.removeItem(at: script)
+}
+
 print("\(passed) passed, \(failed) failed")
 exit(failed == 0 ? 0 : 1)

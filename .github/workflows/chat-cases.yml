@@ -2,14 +2,17 @@
 # and when the engine's chat code changes on its main (repository_dispatch "engine-chat-changed"). It uses the newest main of the engine,
 # and the result file names the commit of both repositories. A skipped case is not a pass; a case that passes only on a second try is a fail.
 # The result (chat-results.json) is kept as an artifact and as the asset of the release "chat-results".
-# The Chrome, WebKit and Mac app runs of the cases are not built yet: until they are, the result file lists those places as skipped.
+# The cases run in Chrome and in WebKit (scripts/chat-browser.mjs) against the newest main of the engine, started with its test reply agent on an
+# empty board. The Mac app run: the `mac` job builds the app and runs each case whose places include the Mac app in it, on a test engine of its own
+# (scripts/chat-mac/run.mjs); the `result` job puts its outcomes in chat-results.json. A case the Mac app run shows red for a known reason
+# (KNOWN_RED in tests/chat-cases-list.mjs) is a failed row of the file and does not fail the job.
 name: chat-cases
 on:
   push:
     branches: [main]
-    paths: ['web/chat*', 'web/model/chatpanel.js', 'web/views/chatpanel.js', 'tests/chat-cases-*', 'scripts/chat-*', '.github/workflows/chat-cases.yml']
+    paths: ['web/chat*', 'web/model/chatpanel.js', 'web/views/chatpanel.js', 'tests/chat-cases-*', 'scripts/chat-*', 'scripts/chat-mac/**', 'mac/*.swift', '.github/workflows/chat-cases.yml']
   pull_request:
-    paths: ['web/chat*', 'web/model/chatpanel.js', 'web/views/chatpanel.js', 'tests/chat-cases-*', 'scripts/chat-*', '.github/workflows/chat-cases.yml']
+    paths: ['web/chat*', 'web/model/chatpanel.js', 'web/views/chatpanel.js', 'tests/chat-cases-*', 'scripts/chat-*', 'scripts/chat-mac/**', 'mac/*.swift', '.github/workflows/chat-cases.yml']
   schedule: [{ cron: '17 5 * * *' }]
   repository_dispatch: { types: [engine-chat-changed] }
   workflow_dispatch:
@@ -19,7 +22,6 @@ jobs:
   cases:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    permissions: { contents: write } # the result release
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -30,8 +32,55 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 22 }
+      - name: Install the browsers
+        run: |
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium webkit
       - name: Run every case
-        run: node scripts/chat-run.mjs "$RUNNER_TEMP/out" engine | tee "$RUNNER_TEMP/chat.log"
+        run: node scripts/chat-run.mjs "$RUNNER_TEMP/out" engine --browsers | tee "$RUNNER_TEMP/chat.log"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: chat-results-dom, path: '${{ runner.temp }}/out/chat-results.json', retention-days: 30 }
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ vars.PAGE_RELEASE_REPO || format('{0}/outcome-factory', github.repository_owner) }}
+          path: engine
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22 }
+      - run: ./mac/build.sh
+      - name: Run the cases the Mac app changes in the built app
+        run: node scripts/chat-mac/run.mjs "$RUNNER_TEMP/out" engine "mac/build/Outcome Factory.app" 2>&1 | tee "$RUNNER_TEMP/chat-mac.log"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: chat-mac-outcomes, path: '${{ runner.temp }}/out/chat-mac-outcomes.json', retention-days: 30 }
+  result:
+    needs: [cases, mac]
+    if: ${{ !cancelled() && needs.cases.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { contents: write } # the result release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with: { path: '${{ runner.temp }}/in' }
+      - name: Put the Mac app's outcomes in the result file
+        run: |
+          if [ -f "$RUNNER_TEMP/in/chat-mac-outcomes/chat-mac-outcomes.json" ]; then
+            node scripts/chat-run.mjs --merge "$RUNNER_TEMP/in/chat-results-dom/chat-results.json" "$RUNNER_TEMP/in/chat-mac-outcomes/chat-mac-outcomes.json" "$RUNNER_TEMP/out"
+          else
+            mkdir -p "$RUNNER_TEMP/out"; cp "$RUNNER_TEMP/in/chat-results-dom/chat-results.json" "$RUNNER_TEMP/out/"
+            echo "the Mac app run left no outcomes: its cases stay skipped"; exit 1
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: chat-results, path: '${{ runner.temp }}/out/chat-results.json', retention-days: 30 }

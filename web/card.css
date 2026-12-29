@@ -55,18 +55,24 @@
 .oc-fp.fp-ok i svg { width:7px; height:7px; stroke:currentColor; fill:none; stroke-width:4; stroke-linecap:round; stroke-linejoin:round }
 .oc-fp.fp-bad { border-radius:50%; background:var(--bad); color:var(--bg) }
 .oc-fp.fp-bad .ico { width:12px; height:12px; stroke-width:2.4 }
+/* A watched proof: the fingerprint and the time to its next check in one pill. A card with one gives every line the same mark column. */
+.oc-rows.pills .oc-row:not(.loose) { grid-template-columns:62px minmax(0,1fr) max-content; column-gap:10px }
+.oc-rows.pills .oc-row > :is(.oc-ring, .oc-met, .oc-fp) { justify-self:start } .oc-rows.pills .oc-row > :is(.oc-ring, .oc-met) { margin-left:2px }
+.oc-pill { justify-self:start; display:inline-flex; align-items:center; gap:5px; height:22px; box-sizing:border-box; padding:0 8px 0 3px; border-radius:11px; background:var(--surf2); border:1px solid var(--line3); color:var(--text); font-size:12px; font-weight:560; line-height:1; font-variant-numeric:tabular-nums; white-space:nowrap }
+.oc-pill .oc-fp { width:14px; height:14px; margin-left:1px; color:inherit } .oc-pill .oc-fp .ico { width:14px; height:14px }
 /* A line under the line it depends on: 22 px in a level, joined to its parent by a short └ as the approved mock draws it (line-states.html):
    a vertical that leaves the bottom of the parent's mark at its centre and an elbow that ends touching the left of the child's mark,
    at every depth; a parent with several children shares one vertical that stops at its last child. Each piece reaches up across the
    gap above its row (--rg: none, or the wired card's row gap), so the pieces join.
    --m is half the row's mark: 7 px for the ring or check, 9 px for the fingerprint. The ticket squares keep the row's right column. */
-.oc-row.tree { position:relative; padding-left:calc(var(--c-px) + var(--d) * 22px); --m:7px } .oc-row.tree:has(> .oc-fp) { --m:9px }
+.oc-row.tree { position:relative; padding-left:calc(var(--c-px) + var(--d) * 22px); --m:7px } .oc-row.tree:has(> :is(.oc-fp, .oc-pill)) { --m:9px }
 /* Each piece is a 1 px left border centred on the mark it hangs from: the mark's column is 18 px, so its centre is 9 px in. */
 .oc-row .gd { position:absolute; top:calc(-1 * var(--rg, 0px)); bottom:0; left:calc(var(--c-px) + (var(--k) - 1) * 22px + 8.5px); width:0; border-left:1px solid var(--line3); pointer-events:none }
 .oc-row .gd.e { bottom:calc(50% - .5px) } .oc-row .gd.e.more { bottom:0 }
 .oc-row .gd.e::after { content:''; position:absolute; left:-1px; top:calc(100% - 1px); width:calc(22.5px - var(--m)); border-top:1px solid var(--line3) }
 .oc-row .gd.e.more::after { top:calc(var(--rg, 0px) + (100% - var(--rg, 0px)) / 2 - .5px) }
 .oc-row .gd.dn { top:calc(50% + var(--m)) } /* from the bottom of its own mark, never through it */
+.oc-row:has(> .oc-pill) .gd.dn { top:calc(50% + 11px) }
 .oc-met { width:14px; height:14px; border-radius:50%; background:var(--done); color:var(--done-ink); display:grid; place-items:center }
 .oc-met svg { width:9px; height:9px; stroke:currentColor; fill:none; stroke-width:3.5; stroke-linecap:round; stroke-linejoin:round }
 .oc-row.m .lb { color:var(--faint) } .oc-row.loose .lb { color:var(--faint); font-style:italic }
@@ -140,7 +146,7 @@
 .oc .chk { position:absolute; right:14px; top:50%; translate:0 -50%; width:24px; height:24px; border-radius:50%; background:var(--done); color:var(--done-ink); display:grid; place-items:center }
 
 /* the hover chain: a child's card to the right, a line to it, everything else faded */
-.oc-pop { position:fixed; z-index:var(--z-modal); width:420px; pointer-events:none; opacity:0; visibility:hidden }
+.oc-pop { position:fixed; z-index:var(--z-modal); width:min(630px, calc(100vw - 16px)); pointer-events:none; opacity:0; visibility:hidden }
 .oc-pop.on { opacity:1; visibility:visible; pointer-events:auto } /* appears at once, fully opaque: no fade through the rows behind */
 .oc-pop .oc-card { box-shadow:0 14px 30px var(--shade-550) }
 #oc-link { position:fixed; inset:0; width:100vw; height:100vh; z-index:var(--z-pop); pointer-events:none; overflow:visible }

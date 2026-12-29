@@ -692,7 +692,7 @@
 .gsk-lane { display:flex; gap:var(--s4); align-items:flex-start; padding:var(--s4); border-top:1px solid var(--line) }
 .gsk-h { flex:none; width:168px; display:grid; gap:var(--s2) }
 .gsk-cards { display:flex; flex-wrap:wrap; gap:var(--s5); min-width:0 }
-.gsk-c { box-sizing:border-box; width:420px; max-width:100%; height:132px; padding:var(--s3); display:grid; align-content:start; gap:var(--s2); border:1px solid var(--line); border-radius:var(--r); background:var(--bg) }
+.gsk-c { box-sizing:border-box; width:630px; max-width:100%; height:132px; padding:var(--s3); display:grid; align-content:start; gap:var(--s2); border:1px solid var(--line); border-radius:var(--r); background:var(--bg) }
 .gsk-t { width:46%; height:14px } .gsk-l { width:84%; height:10px } .gsk-l.s { width:56% } .gsk-title { width:140px; height:18px; display:block }
 .gsk-f { display:flex; gap:var(--s2); margin-top:var(--s2) } .gsk-f i { width:var(--cell); height:var(--cell); border-radius:50% }
 @media (max-width:900px) { .gsk-lane { flex-direction:column } .gsk-h { width:100% } }
@@ -719,3 +719,4 @@ button.sn:hover { color:var(--text) } button.sn:focus-visible { outline:2px soli
 .qstep { display:grid; grid-template-columns:18px minmax(0,1fr) auto; gap:var(--s2); align-items:center; font-size:var(--t4) } .qstep span:last-child { color:var(--muted) }
 .nb { white-space:nowrap } @media (max-width:700px) and (hover:none) { .qft .qadd::after { display:none } .qft .qghost { display:none } .qft { column-gap:var(--s1) } .qft .qsec, .qft .qadd { padding:0 var(--s2) } } /* no keyboard on a phone: the shortcut hint goes and the buttons sit closer, so the bar keeps one row */
 .qwhere { color:var(--dim) } .qft .qghost { visibility:hidden; min-width:var(--h-btn) }
+.qd.qnn { margin:var(--s3) var(--s6) var(--s6) } .qnnrows { display:grid; gap:var(--s2) } .qnnday { display:inline-block } .qnnday::first-letter { text-transform:lowercase }

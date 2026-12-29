@@ -32,7 +32,7 @@ test('the panel mounts for a proof, a question and the sample object from a cont
     assert.ok(el.querySelector('textarea'), `${kind} has a field`);
     off();
   }
-  assert.ok(calls.some(u => u.endsWith('/api/proofs/P-1/chat')) && calls.some(u => u.endsWith('/api/questions/Q-1/chat')));
+  assert.ok(calls.some(u => u.endsWith('/api/chats/proof/P-1')) && calls.some(u => u.endsWith('/api/chats/question/Q-1')));
   configure({ base: undefined, token: undefined, fetch: undefined });
 });
 

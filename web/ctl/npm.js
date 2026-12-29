@@ -28,7 +28,7 @@ export async function startNpm(id, { wait = sleep, open = openSite } = {}) {
     await post(`tickets/${enc(id)}/npm`, { round: qOf(id)?.round ?? null });
     let opened = false;
     for (let waited = 0; ; waited += NPM_POLL_MS) {
-      await reread(id);
+      await reread(id); invalidate(); // the read changes the question in place, so the card is painted again
       if (!S.preview[key(id)]?.busy) return; // Stop was pressed: the card shows what the engine holds
       const n = npmRaw(qOf(id)), card = cardFor(id);
       if (card?.url && !opened) { opened = true; open(card.url); }

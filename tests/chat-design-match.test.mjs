@@ -23,7 +23,7 @@ if (pw) {
     try { res.writeHead(200, { 'content-type': TYPES[extname(f)] ?? 'application/octet-stream' }).end(await readFile(f)); } catch { res.writeHead(404).end(); }
   });
   await new Promise(r => server.listen(0, '127.0.0.1', r)); base = `http://127.0.0.1:${server.address().port}`;
-  try { browser = await pw.chromium.launch(); } catch { browser = null; }
+  try { browser = await (pw.chromium ?? pw.default.chromium).launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH, args: ['--no-sandbox'] } : {}); } catch { browser = null; }
 }
 const skip = browser ? false : 'no Playwright or Chrome here';
 test.after(async () => { await browser?.close(); server?.close(); });

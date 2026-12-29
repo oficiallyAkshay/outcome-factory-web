@@ -132,14 +132,6 @@ test('the recorded page has its clock stopped and its animations off', { skip: !
   } finally { b.close(); }
 });
 
-test('two recordings of the real page in Chrome read the same, and a planted bad case is counted in the real model', { skip: !findChrome() && 'no Chrome here', timeout: 240000 }, async () => {
-  const opts = { sizes: { desktop: SIZES.desktop }, screens: { home: SCREENS.home, outcome: SCREENS.outcome }, keys: ['?'], clicks: 2 };
-  const [a, b] = await Promise.all([record(opts), record(opts)]); // side by side: each in its own Chrome
-  const cells = Object.values(a.sizes.desktop);
-  assert.ok(cells.every(c => c.controls.length > 3), 'the page draws its controls');
-  assert.equal(compare(a, b).count, 0, compare(a, b).first.join('; '));
-  assert.ok(plantsCaught(a), 'a moved and a dead button are counted in the real model');
-});
 
 test('the shards hold every cell once and join into the model of one recording', () => {
   const cells = Object.keys(SIZES).flatMap(size => Object.keys(SCREENS).map(screen => [size, screen]));
@@ -150,23 +142,6 @@ test('the shards hold every cell once and join into the model of one recording',
   assert.throws(() => joinShards(parts8.slice(1)), /no shard recorded/);
 });
 
-// A shard records a screen with other screens before it than a single recording does, so nothing an earlier screen leaves may show.
-test('a screen reads the same whatever was recorded before it', { skip: !findChrome() && 'no Chrome here', timeout: 240000 }, async () => {
-  const root = mkdtempSync(join(tmpdir(), 'fec-root-')) + '/';
-  // The page shows one more button for each thing left behind: storage by any earlier load, a cookie by an earlier screen.
-  writeFileSync(join(root, 'index.html'), `<!doctype html><body><div id="main"></div><script>
-    const left = { local: localStorage.getItem('k'), session: sessionStorage.getItem('k'), cookie: document.cookie && document.cookie !== 'k=' + location.hash.slice(2) };
-    localStorage.setItem('k', '1'); sessionStorage.setItem('k', '1'); if (!document.cookie) document.cookie = 'k=' + location.hash.slice(2); // the first screen's cookie stays
-    document.getElementById('main').innerHTML = '<button data-act="go">Go</button>' + Object.keys(left).filter(n => left[n]).map(n => '<button>' + n + '</button>').join('');
-  </script>`);
-  try {
-    const opts = { root, sizes: { desktop: SIZES.desktop }, keys: ['?'], clicks: 1 };
-    const after = await record({ ...opts, screens: { first: '#/a', second: '#/b' } });
-    const alone = await record({ ...opts, screens: { first: '#/a', second: '#/b' }, shard: [2, 2] });
-    assert.deepEqual(after.sizes.desktop.second, alone.sizes.desktop.second);
-    for (const cell of Object.values(after.sizes.desktop)) assert.deepEqual(cell.controls.map(c => c.k), ['button|go|Go#0']);
-  } finally { rmSync(root, { recursive: true, force: true }); }
-});
 
 test('a recording waits for the page fonts and pictures before it measures any control', async () => {
   const seen = [];

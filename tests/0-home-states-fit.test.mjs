@@ -2,7 +2,7 @@
 // slots, paused, a stream with no work, long names, 1 and 20 streams, an old engine and no engine, each drawn by the real Home code in headless
 // Chrome with every style the page loads, at the smallest window (420 px), 1440 and a wide window. A stream's name shows in full or is cut
 // only past its own column; no chip is cut mid-word; no two parts of a row overlap; nothing scrolls sideways. The test skips with no Chrome.
-import test from 'node:test';
+import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
@@ -36,14 +36,17 @@ export const drawn = async (html, width) => {
   } finally { s.close(); rmSync(prof, { recursive: true, force: true }); }
 };
 
-for (const [name, state] of Object.entries(STATES())) {
-  test(`Home, ${name}: no name hidden, no chip cut, no overlap (${WIDTHS.join(', ')} px)`, { skip: !chrome && 'no Chrome' }, async () => {
-    const faults = [];
-    for (const w of WIDTHS) {
-      const r = await drawn(page(state), w);
-      if (r.rows !== state.D.streams.length) faults.push(`${w} px: ${r.rows} rows for ${state.D.streams.length} streams`);
-      faults.push(...r.out.map(f => `${w} px, ${f}`));
-    }
-    assert.deepEqual(faults, []);
-  });
-}
+// The states are drawn side by side: each waits on its own Chrome, so a run of them is not a queue.
+describe('Home states', { concurrency: 4 }, () => {
+  for (const [name, state] of Object.entries(STATES())) {
+    test(`Home, ${name}: no name hidden, no chip cut, no overlap (${WIDTHS.join(', ')} px)`, { skip: !chrome && 'no Chrome' }, async () => {
+      const faults = [];
+      for (const w of WIDTHS) {
+        const r = await drawn(page(state), w);
+        if (r.rows !== state.D.streams.length) faults.push(`${w} px: ${r.rows} rows for ${state.D.streams.length} streams`);
+        faults.push(...r.out.map(f => `${w} px, ${f}`));
+      }
+      assert.deepEqual(faults, []);
+    });
+  }
+});

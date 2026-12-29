@@ -14,9 +14,9 @@ const [o] = outcomes([{ id: 'OF-40', title: 'A runner <game>', stage: 'ready', b
 const tabs = html => [...html.matchAll(/<a [^>]*>([A-Z][a-z ]+)/g)].map(m => m[1].trim());
 
 test('Chat is the last tab of the outcome page and of the graph pane, and its address opens it', () => {
-  assert.equal(tabs(headHtml(o, 'overview', 2, { now: 0 })).at(-1), 'Chat');
-  assert.equal(tabs(headHtml(o, 'overview', 2, { side: true, now: 0 })).at(-1), 'Chat');
-  assert.match(headHtml(o, 'chat', 2, { side: true, now: 0 }), /data-act="gtab:chat" aria-current="page">Chat/);
+  assert.equal(tabs(headHtml(o, 'overview', { now: 0 })).at(-1), 'Chat');
+  assert.equal(tabs(headHtml(o, 'overview', { side: true, now: 0 })).at(-1), 'Chat');
+  assert.match(headHtml(o, 'chat', { side: true, now: 0 }), /data-act="gtab:chat" aria-current="page">Chat/);
   assert.equal(parseHash('#/outcomes/OF-40/chat').tab, 'chat');
   assert.equal(makeHash({ view: 'outcomes', id: 'OF-40', tab: 'chat' }), '#/outcomes/OF-40/chat');
 });

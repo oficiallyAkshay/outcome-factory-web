@@ -47,8 +47,8 @@ const byOut = Object.fromEntries(outs.map(o => [o.id, o]));
 // Each entry draws one view; the whole list is drawn twice and compared.
 const draws = {
   railHtml: () => [railHtml(outs, 'P', { tab: 'tickets', byOut }), railHtml(null, null), railHtml(outs, 'Q', { q: 'Ticket', showDone: true, app: true, byOut })],
-  headHtml: () => outs.flatMap(o => [headHtml(o, 'overview', 2, { now, byOut }), headHtml(o, 'needs', 2, { side: true, now, byOut })]),
-  overviewHtml: () => outs.flatMap(o => [overviewHtml(o, { detail, runs, now, seen: now - 1e7, byOut }), overviewHtml(o, { now, side: true, byOut })]),
+  headHtml: () => outs.flatMap(o => [headHtml(o, 'overview', { now, byOut }), headHtml(o, 'needs', { side: true, now, byOut })]),
+  overviewHtml: () => outs.flatMap(o => [overviewHtml(o, { detail, runs, now, byOut }), overviewHtml(o, { now, side: true, byOut })]),
   ticketsHtml: () => outs.flatMap(o => ['all', 'needs', 'done'].map(f => ticketsHtml(o, { sel: 'ABC-4', filter: f, runs, now }))),
   needsSummary: () => outs.map(o => JSON.stringify(needsSummary(o, detail, now))),
   sheetHtml: () => [sheetHtml(d, { now, ctx, ci }), sheetHtml(d, { now, ctx, wide: true, redo: { round: 1 } }), sheetHtml(null, { now }), ticketModalHtml('x'), ticketPageHtml(d, { id: 'ABC-4', t: tickets[2], now, ctx })],
@@ -78,8 +78,8 @@ test('a view takes the outcome map and the clock from its options, not from the 
   // headHtml's "Done about" is an empty span of the time left; the page's ticker says the clock time (tests/time.test.mjs).
   const live = outs.find(o => o.id === 'P');
   assert.notEqual(live.left, null);
-  same(headHtml(live, 'overview', 0, { now }), headHtml(live, 'overview', 0, { now: now + 864e5 * 3 }));
-  assert.match(headHtml(live, 'overview', 0, { now }), /Done about <span class="tm" data-since="\d+" data-mode="eta"><\/span>/);
+  same(headHtml(live, 'overview', { now }), headHtml(live, 'overview', { now: now + 864e5 * 3 }));
+  assert.match(headHtml(live, 'overview', { now }), /Done about <span class="tm" data-since="\d+" data-mode="eta"><\/span>/);
 });
 
 // The answer box keeps add, mic and voice note together at the left, before the question pager and the pick tools, as the

@@ -233,8 +233,8 @@ test('a compound outcome rolls up the tickets under its child outcomes: marks, t
     assert.deepEqual(asksOf(by.P, { byOut }).map(t => t.id), ['k2']);
     assert.match(railHtml(outs, 'P', { byOut }), /Running<\/div>[\s\S]*data-out="P"/);
     assert.match(railHtml(outs, 'P', { byOut }), /data-out="P"[\s\S]*?<span class="n">1\/3</);
-    assert.match(headHtml(by.P, 'overview', 0, { now: 5, byOut }), /Needs you<span>1<\/span>/);
-    const ov = overviewHtml(by.P, { detail: {}, metrics: null, runs: [], now: 5, seen: 0, byOut });
+    assert.match(headHtml(by.P, 'overview', { now: 5, byOut }), /Needs you<span>1<\/span>/);
+    const ov = overviewHtml(by.P, { detail: {}, metrics: null, runs: [], now: 5, byOut });
     assert.match(ov, /things? needs? you/); assert.match(ov, /Outcomes inside[\s\S]*href="#\/outcomes\/C"/); assert.match(ov, /Its child outcomes work toward this line/);
     assert.equal(outcomeSeg(by.D, { byOut }), outcomeSeg({ ...by.D }, { byOut }), 'a leaf outcome is unchanged');
   } finally { /* nothing is stored: the map came in as byOut */ }

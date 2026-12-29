@@ -6,7 +6,6 @@ import { optional } from '../core/api.js';
 import { resolveRoute, routeModel, keepWs, parseCurrent, writeHash, go, back, historyLength, onRoute, keepRoute } from '../core/router.js';
 import { register, fallback, on } from '../core/dispatch.js';
 import { send, TYPES, inApp } from '../core/bridge.js';
-import { seenAt, markSeen } from '../core/persist.js';
 import { makeHash } from '../model/route.js';
 import { load, loadDetailsAndDraw, readFound } from './load.js';
 import { readMeters } from './meters-read.js';
@@ -34,11 +33,6 @@ export function applyRoute() {
   const r = pane ? settle(parseCurrent()) : first;
   if (!pane && makeHash(r) !== makeHash(asked)) writeHash(makeHash(r));
   const changed = r.id !== S.r.id || r.ticket !== S.r.ticket || r.view !== S.r.view;
-  if (r.id && r.id !== S.r.id) {
-    // "Since you looked": the time of the last visit, read once per page load, then moved to now.
-    if (!(r.id in S.seen)) S.seen[r.id] = seenAt(r.id);
-    markSeen(r.id);
-  }
   if (r.ticket !== S.r.ticket) { S.note = {}; S.sent = null; }
   // Where a ticket was opened from, so Esc goes back there and not to a fixed tab.
   if (r.ticket && !S.r.ticket && S.r.view) S.origin = makeHash(S.r);

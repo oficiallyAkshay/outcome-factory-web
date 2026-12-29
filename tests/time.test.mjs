@@ -46,7 +46,7 @@ const surfaces = now => {
   const g = graphData(outs, { now, ctx: { asking: null, reading: new Map(), paused: false } });
   const gf = graphData(outs, { now, focus: 'P', ctx: { asking: null, reading: new Map(), paused: false } });
   return {
-    head: [headHtml(o, 'overview', 2, { now, byOut })], overview: [overviewHtml(o, { detail, runs: rs, now, seen: t0 - 1e7, byOut })],
+    head: [headHtml(o, 'overview', { now, byOut })], overview: [overviewHtml(o, { detail, runs: rs, now, byOut })],
     tickets: [ticketsHtml(o, { sel: 'ABC-4', filter: 'all', runs: rs, now })],
     sheet: [sheetHtml(detailD, { now, ctx }), ticketPageHtml(detailD, { id: 'ABC-4', t: tickets[2], now, ctx })],
     needs: [needsHtml(asks, { sel: 'ABC-4', detail, now, answered: [{ id: 'X', at: t0 - 1e5, question: 'Q', text: 'T' }] })],

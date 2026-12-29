@@ -18,7 +18,7 @@ const rec = (text, state, proof, parents = []) => ({ text, state, parents, ...(p
 function outcome(recs, tickets = []) {
   const lines = recs.map((r, i) => ({ line: i + 1, ...r }));
   const by = Object.fromEntries(outcomes([T('P', null, 'ready', { body: `Done when\n${lines.map(r => `- ${r.text}`).join('\n')}\n`, lines }), ...tickets]).map(o => [o.id, o]));
-  return { by, m: cardModel(by.P, by), page: overviewHtml(by.P, { detail: {}, runs: [], now: 5, seen: 0, byOut: by }) };
+  return { by, m: cardModel(by.P, by), page: overviewHtml(by.P, { detail: {}, runs: [], now: 5, byOut: by }) };
 }
 // A line's mark as the card draws it, and as the panel draws it: the first mark element in the row.
 const MARK = /<span class="(oc-ring|oc-met|oc-fp [a-z-]+)" role="img" aria-label="([^"]+)">/;
@@ -54,7 +54,7 @@ test('a nested pair: the child sits 22 px in under its parent, joined by the car
 test('no raw Proof or After row shows in the panel; the rest of the detail stays', () => {
   const body = 'The picks move over.\n\n## Done when\n\n- [ ] Root line\n- [ ] Picks match\n      The same picks as the old message.\n      Proof: Hold = 0 differing picks, Clock daily 05:30\n      After: root\n';
   const by = Object.fromEntries(outcomes([T('P', null, 'ready', { body })]).map(o => [o.id, o]));
-  const page = overviewHtml(by.P, { detail: {}, runs: [], now: 5, seen: 0, byOut: by });
+  const page = overviewHtml(by.P, { detail: {}, runs: [], now: 5, byOut: by });
   assert.match(page, /<p class="dw-d">The same picks as the old message<\/p>/);
   assert.doesNotMatch(page, /Proof:|After:|Hold = 0/);
   const eng = outcome([{ ...rec('Picks match', 'wait', 'waiting'), detail: 'The same picks. Proof: Hold = 0 differing picks, Clock daily 05:30' }]).page;

@@ -1,16 +1,16 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { KEYS, kept, set, remove, getJson, setJson, saveRoute, loadRoute, loadTabRoutes, saveTabRoutes, seenAt, markSeen, pruneSeen, readLayout, writeLayout } from '../web/core/persist.js';
+import { KEYS, kept, set, remove, getJson, setJson, saveRoute, loadRoute, loadTabRoutes, saveTabRoutes, readLayout, writeLayout } from '../web/core/persist.js';
 
 // A storage with the same surface as the browser's, kept in a Map.
 const fake = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), key: i => [...m.keys()][i] ?? null, get length() { return m.size; }, m }; };
 const broken = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('full'); }, removeItem() { throw new Error('blocked'); }, key() { throw new Error('x'); }, length: 1 };
 
 test('the stored key strings are the ones users already have', () => {
-  assert.deepEqual({ ...KEYS, seen: KEYS.seen('A-1'), layout: KEYS.layout('all') }, {
+  assert.deepEqual({ ...KEYS, layout: KEYS.layout('all') }, {
     snapshot: 'of:snapshot', route: 'of.route', tabRoutes: 'of.tabroutes', accent: 'of.accent', name: 'of.name', cellNums: 'of.cellnums',
-    hideDone: 'of.hidedone', meters: 'of.meters', meterRemote: 'of.meterremote', paneW: 'of.paneW', lastVersion: 'of.lastversion', light: 'of.light', seen: 'of.seen.A-1', layout: 'of.layout:all', textSizes: 'of.textsizes', lastWs: 'of.lastws', tourFrom: 'of.tour.from', pauseAll: 'of.pauseall', windowTimes: 'of.window-times', saveQueue: 'of.savequeue', roundTab: 'of.roundtab',
+    hideDone: 'of.hidedone', meters: 'of.meters', meterRemote: 'of.meterremote', paneW: 'of.paneW', lastVersion: 'of.lastversion', light: 'of.light', layout: 'of.layout:all', textSizes: 'of.textsizes', lastWs: 'of.lastws', tourFrom: 'of.tour.from', pauseAll: 'of.pauseall', windowTimes: 'of.window-times', saveQueue: 'of.savequeue', roundTab: 'of.roundtab',
   });
   assert.ok(Object.isFrozen(KEYS));
 });
@@ -55,20 +55,6 @@ test('layouts round-trip and an emptied layout removes its key', () => {
   assert.ok(s.m.has('of.layout:all'));
   writeLayout(s, 'all', {});
   assert.ok(!s.m.has('of.layout:all'));
-});
-
-test('seen keeps the newest 200 outcomes and leaves every other key alone', () => {
-  const s = fake();
-  s.setItem('of.accent', '#112233');
-  for (let i = 0; i < 230; i++) markSeen(`O-${i}`, 1000 + i, s);
-  assert.equal(seenAt('O-229', s), 1229);
-  assert.equal(seenAt('nope', s), 0);
-  assert.equal(pruneSeen(s), 30);
-  assert.equal(seenAt('O-29', s), 0, 'the 30 oldest are gone');
-  assert.equal(seenAt('O-30', s), 1030);
-  assert.equal(s.getItem('of.accent'), '#112233');
-  assert.equal(pruneSeen(s), 0);
-  assert.equal(pruneSeen(broken), 0);
 });
 
 test('no file under web/ but core/persist.js names an of. storage key or reads a browser store', () => {

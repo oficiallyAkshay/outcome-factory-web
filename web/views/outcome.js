@@ -4,7 +4,6 @@ import { forYou, stateWords, STAGE_WORD } from '../model/cells.js';
 import { FY } from '../ui/fy.js';
 import { trimShared, plural, shortDay } from '../model/words.js';
 import { runEndWord } from '../model/runs.js';
-import { activity } from '../model/activity.js';
 import { openQuestion, options } from '../model/questions.js';
 import { FINAL_WAIT, bareTitle, namedTickets, lineOutcome, lineShown, proofNow } from '../model/outcomes.js';
 import { cellHtml, cells } from '../ui/cells.js';
@@ -31,10 +30,10 @@ function doneLine(o, now, byOut, side, ctx) {
   const m = o.n ? outcomeMarks(o, { byOut, ctx }) : null;
   return `${o.n ? `<a class="strip" href="${side ? '#' : outHref(o.id, 'tickets')}" data-act="gstrip:${esc(o.id)}" title="Open the tickets">${cells(m.seg, 30, { ids: m.ids })}</a>` : ''}${when}`;
 }
-function headTabs(o, tab, runsN, side, byOut) {
+function headTabs(o, tab, side, byOut) {
   const asks = asksOf(o, { byOut }).length;
   return [['overview', 'Overview'], ...(asks || tab === 'needs' ? [['needs', 'Needs you', asks]] : []), ...(side ? [] : [['plan', 'Plan']]),
-    ['tickets', 'Tickets', o.n], ['activity', 'Activity', runsN], ['chat', 'Chat']];
+    ['tickets', 'Tickets', o.n], ['activity', 'Activity'], ['chat', 'Chat']];
 }
 const tabLink = (o, side, tab) => ([k, l, n]) => {
   const act = side ? ` data-act="gtab:${k}"` : '';
@@ -45,9 +44,9 @@ export const closeTools = () => `<div class="gside-tools">${button('sm ghost gsi
 // side: drawn in the graph's outcome pane, where a tab switches in place (data-act="gtab:…") and Plan is left out,
 // because the graph beside it already is the plan. now: the clock for "Done about"; byOut: outcome id to outcome;
 // ctx: what the page knows (the answers being read), so the strip draws the same cells as the rail.
-export function headHtml(o, tab, runsN, { side = false, now, byOut = {}, ctx = null } = {}) {
+export function headHtml(o, tab, { side = false, now, byOut = {}, ctx = null } = {}) {
   const line = o.ongoing ? ongoingLine(o) : doneLine(o, now, byOut, side, ctx);
-  const tabs = headTabs(o, tab, runsN, side, byOut);
+  const tabs = headTabs(o, tab, side, byOut);
   return `<div class="phead">${side ? closeTools() : ''}<span class="id">${esc(o.id)}</span><h1>${esc(o.title)}</h1><div class="pr">${line}</div></div>
     <nav class="ptabs" aria-label="Outcome">${tabs.map(tabLink(o, side, tab)).join('')}</nav>`;
 }
@@ -202,18 +201,6 @@ function runningRows(o, now) {
 
 // ---- Overview ---------------------------------------------------------------------------------------------
 
-const SINCE_KINDS = ['Shipped', 'Learned', 'Asked', 'Answered', 'Failed'];
-const sinceRow = i => `<div class="it2"><span class="k">${esc(i.kind)}</span><span>${esc(i.text)}</span></div>`;
-function sinceSection(o, { detail, runs, now, seen }) {
-  const openAsks = new Set(o.asks.map(t => unlink(openQuestion(detail[t.id]?.entries ?? [])?.body?.text)).filter(Boolean)); // as the feed words it
-  const kidDetail = Object.fromEntries(o.kids.map(k => [k.id, detail[k.id]]));
-  const since = activity(kidDetail, runs.filter(x => o.kids.some(k => k.id === x.ticket)), { now })
-    .flatMap(d => d.items)
-    .filter(i => i.at > seen && SINCE_KINDS.includes(i.kind) && !(i.kind === 'Asked' && openAsks.has(i.text))) // an open question is counted under Needs you already
-    .slice(0, 3);
-  if (!since.length) return '';
-  return `<section class="sec"><div class="lab">Since you looked ${seen ? `<span>${rel(seen, 'ago')}</span>` : ''}</div>${since.map(sinceRow).join('')}</section>`;
-}
 function doneWhenSection(o, metrics, byOut) {
   if (!o.lines.length) return '';
   const lab = `${o.ongoing ? 'Kept true when' : 'Done when'} <span>${o.met} of ${o.lines.length} ${o.ongoing ? 'holding' : 'met'}</span>`;
@@ -225,7 +212,7 @@ function runningSection(o, now) {
   const lab = `${o.ongoing ? 'Checking' : o.live.length ? 'Running' : 'In progress'} ${o.live.length ? `<span>${o.live.length}</span>` : ''}`;
   return `<section class="sec"><div class="lab">${lab}</div><div class="runs">${running}</div></section>`;
 }
-export function overviewHtml(o, { detail = {}, metrics = null, runs = [], now, seen = 0, side = false, byOut = {} }) {
+export function overviewHtml(o, { detail = {}, metrics = null, runs = [], now, side = false, byOut = {} }) {
   const asks = asksOf(o, { byOut }), o0 = o; o = { ...o, asks };
   const goal = goalText(o.head.body); // the engine's explain text is a status ("running now"), not the goal
   return `<div class="body"><div class="ov"><div class="col">
@@ -236,7 +223,6 @@ export function overviewHtml(o, { detail = {}, metrics = null, runs = [], now, s
     ${o.asks.length ? needsCard(o, detail, now, side) : ''}
     ${childRows(o0, byOut)}
     ${runningSection(o, now)}
-    ${sinceSection(o, { detail, runs, now, seen })}
   </div></div></div>`;
 }
 

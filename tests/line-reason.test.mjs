@@ -13,7 +13,7 @@ const rec = (line, reason) => ({ line, state: 'open', text: body.split('\n')[lin
 const off = { code: 'stream-off', stream: 'of', text: 'work stream of is off: it starts nothing' };
 const shown = lines => {
   const outs = outcomes([T('P', null, 'ready', { body, lines })], { now: 5, runs: [] }), by = Object.fromEntries(outs.map(o => [o.id, o]));
-  return { card: cardHtml(cardModel(by.P, by)), page: overviewHtml(by.P, { detail: {}, runs: [], now: 5, seen: 0, byOut: by }) };
+  return { card: cardHtml(cardModel(by.P, by)), page: overviewHtml(by.P, { detail: {}, runs: [], now: 5, byOut: by }) };
 };
 
 test('a line with no session ticket reads Not fully filed, and a filed line keeps Review not reached', () => {

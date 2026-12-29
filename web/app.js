@@ -3,7 +3,7 @@
 //   ctl/    one controller per feature; the only code that calls the engine and changes the state
 // Inside the macOS app (window.webkit.messageHandlers.of), the page reports its bar layout so the app can drag the window from it.
 import { inApp } from './core/bridge.js';
-import { pruneSeen, isolate } from './core/persist.js';
+import { isolate } from './core/persist.js';
 import { S, onDraw, holdWhilePressed, version, asleep, invalidate } from './core/store.js';
 import { draw } from './draw.js';
 import { graphState } from './graph/camera.js';
@@ -38,7 +38,6 @@ const touring = params.has('demo') && params.has('tour'); // ?demo&tour=<stop>: 
 if (touring) tourBoot(); // the page stays hidden until the tour shows it as skeleton, so nothing real is seen for a frame
 if (inApp()) document.documentElement.classList.add('in-app');
 applyAccent(savedAccent());
-pruneSeen(); // the "since you looked" times keep the newest 200 outcomes only
 restoreSnapshot(); // the last answer, so a restart shows data at once
 onDraw(draw);
 holdWhilePressed(window); // no redraw between a press and its release

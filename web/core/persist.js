@@ -2,7 +2,7 @@
 // A key string here is what users already have stored, so it never changes (the snapshot's colon is on purpose).
 // Every call is safe: a missing, full or blocked store answers with the fallback and never throws.
 
-const SEEN = 'of.seen.', LAYOUT = 'of.layout:';
+const LAYOUT = 'of.layout:';
 
 export const KEYS = Object.freeze({
   snapshot: 'of:snapshot', // the last good read of the engine, so a restart shows data at once
@@ -23,7 +23,6 @@ export const KEYS = Object.freeze({
   pauseAll: 'of.pauseall', // [lane ids] the workstreams Pause all stopped, so Resume all brings back only those (ctl/pause.js)
   saveQueue: 'of.savequeue', // [{ id, path, body, method }] the saves that wait for the engine, sent once when it is back (core/save.js)
   windowTimes: 'of.window-times', // the timing rows not yet sent to the engine (core/times.js)
-  seen: id => `${SEEN}${id}`, // when an outcome was last opened, one key each (pruned, see pruneSeen)
   layout: scope => `${LAYOUT}${scope}`, // the arranged positions of one graph
   textSizes: 'of.textsizes', // { workstream: { frames: { id: size }, notes: { outcomeId: size } } } kept by an older page; moved to the engine once (ctl/layout.js)
 });
@@ -73,19 +72,6 @@ export const readLayout = (store, scope) => { return getJson(KEYS.layout(scope),
 export const writeLayout = (store, scope, pos) => { if (Object.keys(pos).length) setJson(KEYS.layout(scope), pos, store); else remove(KEYS.layout(scope), store); };
 // The graph levels this browser keeps a layout for (a work stream's is moved to the engine once: ctl/layout.js).
 export const layoutScopes = (store = local()) => { const out = []; try { for (let i = 0; i < store.length; i++) { const k = store.key(i); if (k?.startsWith(LAYOUT)) out.push(k.slice(LAYOUT.length)); } } catch { /* a blocked store */ } return out; };
-
-// When an outcome was last opened (ms), 0 when never.
-export const seenAt = (id, store = local()) => Number(kept(KEYS.seen(id), store) ?? 0) || 0;
-export const markSeen = (id, at = Date.now(), store = local()) => set(KEYS.seen(id), at, store);
-// One key per outcome ever opened would grow for ever: keep the newest `keep`, drop the rest. Run once per page load.
-export const SEEN_KEEP = 200;
-export function pruneSeen(store = local(), keep = SEEN_KEEP) {
-  const found = [];
-  try { for (let i = 0; i < store.length; i++) { const k = store.key(i); if (k?.startsWith(SEEN)) found.push([k, Number(store.getItem(k)) || 0]); } } catch { return 0; }
-  const drop = found.sort((a, b) => b[1] - a[1]).slice(keep);
-  for (const [k] of drop) remove(k, store);
-  return drop.length;
-}
 
 // The text sizes of a work stream's frame names and card notes an older page kept in this browser; they now live in the engine's
 // layout. Read once to move them there (ctl/layout.js), then dropped. A bad or missing store reads as none.

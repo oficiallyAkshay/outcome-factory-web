@@ -59,20 +59,13 @@ test('a ticket page that gains an outcome with the next read opens on the outcom
   assert.equal(S.r.view, 'outcomes');
 });
 
-test('opening a ticket remembers where it came from; closing it clears that and the wide view; "since you looked" is read once per outcome', async () => {
+test('opening a ticket remembers where it came from; closing it clears that and the wide view', async () => {
   const env = await page('#/graph');
   env.loc.hash = '#/graph/~/P-2'; applyRoute();
   assert.equal(S.origin, '#/graph');
   S.tmodal = true;
   env.loc.hash = '#/graph'; applyRoute();
   assert.equal(S.origin, null); assert.equal(S.tmodal, false);
-  const t0 = JSON.parse(JSON.stringify(S.seen));
-  env.loc.hash = '#/outcomes/P'; applyRoute();
-  assert.ok('P' in S.seen);
-  const seenBefore = S.seen.P;
-  env.loc.hash = '#/outcomes/Q'; applyRoute(); env.loc.hash = '#/outcomes/P'; applyRoute();
-  assert.equal(S.seen.P, seenBefore, 'read once per page load');
-  void t0;
   env.loc.hash = '#/outcomes/P/tickets'; applyRoute();
   S.tfilter = 'done'; env.loc.hash = '#/outcomes/Q'; applyRoute();
   assert.equal(S.tfilter, 'all', 'a new outcome starts on all its tickets');

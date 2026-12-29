@@ -10,7 +10,7 @@ You say what should be true, and Outcome Factory turns it into tickets. An intel
 - **Bar**: the six views, the slots in use, the tickets done this week, and a Live / Polling / Offline pill with the age of the data.
 - **Outcome rail**: every outcome. Open questions show in ember with a count. Ongoing outcomes and reached ones sit in their own groups.
 - **Outcome page**, with five tabs, and a link to its Graph:
-  - **Overview**: Needs you, the Done when lines with their value (one chart on a watch line), Running now, and Since you looked. Each Done when line draws the outcome card's mark (ring, check, or the fingerprint in its proof state), nests under its parent with the card's guide lines, and on hover or focus opens the card's line card; its Proof and After rows show only there.
+  - **Overview**: Needs you, the Done when lines with their value (one chart on a watch line), and Running now. Each Done when line draws the outcome card's mark (ring, check, or the fingerprint in its proof state), nests under its parent with the card's guide lines, and on hover or focus opens the card's line card; its Proof and After rows show only there.
   - **Plan**: a map of what waits on what, and a timeline.
   - **Tickets**: a table and a ticket panel. The panel shows why the ticket is not moving, its question rounds, its voice notes to play back, a note box and its runs.
   - **Activity**: runs by lane over the last 48 hours, then a feed by day, with filters.

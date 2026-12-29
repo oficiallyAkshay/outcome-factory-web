@@ -56,8 +56,8 @@ test('rail, graph and plan draw the same cell as the card', () => {
 });
 
 test('the outcome head strip and the tickets table say the same, by cell and by word', () => {
-  assert.match(headHtml(by.P, 'tickets', 0, { now: 5, byOut: by, ctx }), /class="c a"[^>]*data-t="A"/, 'head strip');
-  assert.match(headHtml(by.P, 'tickets', 0, { now: 5, byOut: by }), /class="c q"[^>]*data-t="A"/, 'the read ended: the tracker cell again');
+  assert.match(headHtml(by.P, 'tickets', { now: 5, byOut: by, ctx }), /class="c a"[^>]*data-t="A"/, 'head strip');
+  assert.match(headHtml(by.P, 'tickets', { now: 5, byOut: by }), /class="c q"[^>]*data-t="A"/, 'the read ended: the tracker cell again');
   const table = ticketsHtml(by.P, { now: 5, ctx }), row = id => table.split('<tr ').find(r => r.includes(`data-ticket="${id}"`));
   assert.match(row('A'), /class="c a"[\s\S]*<span class="sr">Reading your answer<\/span>/);
   assert.match(row('Q'), /<span class="sr">Needs you<\/span>/);

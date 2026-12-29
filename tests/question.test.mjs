@@ -258,10 +258,10 @@ test('the pane: Start with the oldest is an in-place switch to the Needs you tab
   const outs = outcomes([T('P', null, 'ready', { body: 'Done when\n- a\n' }), T('k2', 'P', 'waiting')], { now: 5, runs: [] }), o = outs.find(x => x.id === 'P');
   const byOut = Object.fromEntries(outs.map(x => [x.id, x]));
   try {
-    const side = overviewHtml(o, { detail: {}, runs: [], now: 5, seen: 0, side: true, byOut });
+    const side = overviewHtml(o, { detail: {}, runs: [], now: 5, side: true, byOut });
     assert.match(side, /<a class="btn acc sm" href="#" data-act="gq:k2">Start with the oldest/);
     assert.doesNotMatch(side, /href="#\/outcomes\/P\/needs/);
-    assert.match(overviewHtml(o, { detail: {}, runs: [], now: 5, seen: 0, byOut }), /href="#\/outcomes\/P\/needs\/k2">Start with the oldest/, 'the Outcomes tab keeps its link');
+    assert.match(overviewHtml(o, { detail: {}, runs: [], now: 5, byOut }), /href="#\/outcomes\/P\/needs\/k2">Start with the oldest/, 'the Outcomes tab keeps its link');
   } finally { /* nothing is stored */ }
   // The in-place switch is tested in ctl-graph.test.mjs.
 });

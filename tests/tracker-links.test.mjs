@@ -52,13 +52,6 @@ test('the goal, the activity feed, the ticket view and a question show tracker l
   assert.doesNotMatch(questionHeadHtml({ t: { id: 'P-1' }, q }) + choicesHtml(q, 'P-1', { page: true }), RAW);
 });
 
-test('an open question with a link is not listed again under "since you looked"', () => {
-  const text = `Keep [AST-1](<${U('AST-1')}>)?`;
-  const [o] = outcomes([T('P', null, 'running', { job: 'outcome' }), T('P-1', 'P', 'waiting')]);
-  const detail = { 'P-1': { entries: [{ kind: 'question', round: 1, at: 5, body: { text } }] } };
-  assert.doesNotMatch(overviewHtml({ ...o, asks: o.kids }, { now: 9, seen: 1, detail }), /class="it2"><span class="k">Asked/);
-});
-
 test('a Done-when line key is not shown, escaped or not, and Markdown escapes read as the mark', () => {
   assert.equal(unlink('You approve one plan \\[you-approve-one\\]'), 'You approve one plan');
   assert.equal(unlink('Work stops at your signs [work-stops-at]'), 'Work stops at your signs');

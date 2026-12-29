@@ -70,7 +70,6 @@ export const makeState = () => ({
   railDone: false, // the rail shows the reached outcomes
   tfilter: 'all', // the Tickets tab filter
   afilter: 'all', // the Activity tab filter
-  seen: {}, // when each outcome was last opened before this visit, by id
   tmodal: false, // the wide ticket view is open
   redo: {}, // the ticket's redo form: { round, draft, state, msg, open }
   note: {}, // the ticket's note form: { draft, state, msg }

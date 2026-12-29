@@ -4,7 +4,7 @@
 // A row: { at, kind: read | poll | save | restart | draw, ms, jobs, ok, what } and no other field. `what` is the route with its ids as {id}, or a page name
 // with no space (`page/home`, `graph/first-card`): the engine refuses a `what` that holds a space after anything but a method;
 // `jobs` is the number of jobs running when the call or click was made. No ticket id, text or name is ever kept.
-import { TIMES_SEND_MS, TIMES_READ_LIMIT_MS, TIMES_STOPPED_MS, TIMES_AWAY_MS, TIMES_CLICK_STALE_MS, TIMES_CLICK_IDLE_MS } from './timing.js';
+import { TIMES_SEND_MS, TIMES_READ_LIMIT_MS, TIMES_STOPPED_MS, TIMES_CLICK_STALE_MS, TIMES_CLICK_IDLE_MS } from './timing.js';
 import { isAway } from './awayflag.js';
 import { KEYS, local, kept, set, remove } from './persist.js';
 
@@ -97,22 +97,23 @@ export function timeCall(method, path, { poll = false, since } = {}) {
   // `since`: a save sent again after the engine was away keeps the time of the click, so its row is the whole wait to the confirmation
   const route = routeOf(method, path), t0 = since ?? env.now(), hidden0 = env.hidden(), jobs0 = jobsNow();
   const c = { settled: false, t0 };
-  const kindOf = (away) => (method === 'GET' ? (poll ? 'poll' : 'read') : away ? 'restart' : 'save');
-  const finish = (ok, away, ms = env.now() - t0) => {
+  // A save the engine could not take while it was away is still a save (held, kept or put back): only the window's span (core/away.js) writes a restart row.
+  const kindOf = () => (method === 'GET' ? (poll ? 'poll' : 'read') : 'save');
+  const finish = (ok, ms = env.now() - t0) => {
     if (c.settled) return; c.settled = true; pending.delete(c); clearTimeout(c.timer);
-    if (!hidden0 && (method !== 'GET' || !env.hidden())) record(kindOf(away), route, ms, ok, jobs0); // a time taken while the window is hidden is never sent; a save made awake still counts when the window falls asleep before the engine confirms it
+    if (!hidden0 && (method !== 'GET' || !env.hidden())) record(kindOf(), route, ms, ok, jobs0); // a time taken while the window is hidden is never sent; a save made awake still counts when the window falls asleep before the engine confirms it
   };
-  c.stop = () => { if (env.now() - t0 >= TIMES_STOPPED_MS) finish(false, false); else { c.settled = true; pending.delete(c); clearTimeout(c.timer); } };
+  c.stop = () => { if (env.now() - t0 >= TIMES_STOPPED_MS) finish(false); else { c.settled = true; pending.delete(c); clearTimeout(c.timer); } };
   // A read that waits while the engine is away is no timeout: the window holds its page and the span's restart row says how long it took.
-  const watch = () => { c.timer = env.after(() => { if (method === 'GET' && isAway()) watch(); else finish(false, false, TIMES_READ_LIMIT_MS); }, TIMES_READ_LIMIT_MS); c.timer?.unref?.(); };
+  const watch = () => { c.timer = env.after(() => { if (method === 'GET' && isAway()) watch(); else finish(false, TIMES_READ_LIMIT_MS); }, TIMES_READ_LIMIT_MS); c.timer?.unref?.(); };
   watch();
   pending.add(c);
   return ({ error, status } = {}) => {
-    if (!error) return finish(true, false); // a read that rightly says no (a not found) is the engine answering; a save the engine refuses is not saved: ok false
+    if (!error) return finish(true); // a read that rightly says no (a not found) is the engine answering; a save the engine refuses is not saved: ok false
     if (error.name === 'AbortError') return c.stop(); // stopped by a page change
     const ms = env.now() - t0;
-    if (status == null) return finish(false, ms < TIMES_AWAY_MS); // never answered: a quick refusal means the engine process is gone or restarting
-    return finish(method === 'GET' && status < 500, status === 502 || status === 503 ? true : false); // 502 and 503: a restarting engine; a 5xx is a failed read
+    if (status == null) return finish(false, ms); // never answered: a read that fails is ok false; a save is a save row, whether the engine was gone, restarting or hung
+    return finish(method === 'GET' && status < 500, ms); // a 5xx read is a failed read
   };
 }
 // ---- A click that draws a page: from the click to the first full frame -------------------------------------------

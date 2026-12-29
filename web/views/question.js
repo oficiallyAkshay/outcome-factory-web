@@ -365,7 +365,7 @@ export function answerFooterHtml(a, { pick, draft = '', sent = null, note = fals
   const rec = recording(key, attach.rec), voiced = attach.rec?.key === key || (attach.items?.[key] ?? []).some(f => f.voice);
   const ph = rec ? 'Recording a voice note' : voiced && !draft ? 'Add text, or send the note as it is' : listeningHint(mic, notePlaceholder({ many, mw, kind, chosenAll, follow }));
   const p = card?.primary;
-  const addNote = card ? `<button type="button" class="qsec" data-act="npmnote:${id}">Add note</button>` : open ? '' : `<button type="button" class="qsec" data-act="gnote:${id}">Add note</button>`;
+  const addNote = card ? `${card.secondary ? `<button type="button" class="qsec" data-act="${card.secondary.act}" data-id="${id}">${esc(card.secondary.label)}</button>` : ''}<button type="button" class="qsec" data-act="npmnote:${id}">Add note</button>` : open ? '' : `<button type="button" class="qsec" data-act="gnote:${id}">Add note</button>`;
   const send = card ? (p ? `<button type="button" class="qadd" data-act="${p.act}" data-id="${id}"${p.busy ? ' disabled aria-busy="true"' : ''}>${esc(p.label)}</button>` : '<span class="qadd qghost" aria-hidden="true"></span>')
     : sent?.busy ? '<button type="submit" class="qadd" disabled aria-busy="true">Sending…</button>' : `<button type="submit" class="qadd">${many ? mw.send : 'Send answer'}</button>`;
   // Files go with the answer (views/attach.js). With the note open, the chips, the field and the footer sit in one bordered box, the

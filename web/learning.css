@@ -8,9 +8,11 @@
 .ltn svg { color:var(--faint); flex:none } .ltn.level { color:var(--text); font-weight:var(--w-med); margin-top:var(--s2) } .ltn.level:first-child { margin-top:0 }
 .ltn.nil { color:var(--faint) } .ltn:hover { background:var(--hover) } .ltn[aria-pressed="true"] { background:var(--surf2); color:var(--text) }
 .lmain { overflow:auto; min-width:0 }
-.lhist { display:flex; align-items:flex-end; gap:var(--s0); height:56px; padding:var(--s3) var(--s5); border-bottom:1px solid var(--sep) }
+.lchart { padding:var(--s3) var(--s5); border-bottom:1px solid var(--sep) } .lcap { margin:0 0 var(--s2); font-size:var(--t4); font-weight:var(--w-med); color:var(--muted) }
+.lhist { display:flex; align-items:flex-end; gap:var(--s0); height:56px }
+.llegend { display:flex; flex-wrap:wrap; gap:var(--s1) var(--s3); margin:var(--s2) 0 0; font-size:var(--t4); color:var(--muted) } .llegend span { display:inline-flex; align-items:center; gap:var(--s1) } .llegend span::before { content:''; width:8px; height:8px; border-radius:1px; background:var(--faint) } .llegend .proposed::before { background:var(--acc) } .llegend .retired::before { background:var(--edge) }
 .lbar { flex:1; height:100%; display:flex; flex-direction:column-reverse; gap:1px; border-bottom:1px solid var(--line) }
-.lbar i { display:block; border-radius:1px; min-height:2px } .lbar i.proposed { background:var(--acc) } .lbar i.kept { background:var(--edge) } .lbar i.retired { background:var(--line2) }
+.lbar i { display:block; border-radius:1px; min-height:2px } .lbar i.proposed { background:var(--acc) } .lbar i.kept { background:var(--faint) } .lbar i.retired { background:var(--edge) }
 .lgrp h2 { display:flex; align-items:center; gap:var(--s2); height:var(--h-inp); margin:0; padding:0 var(--s5); font-size:var(--t4); font-weight:var(--w-med); color:var(--dim); background:var(--surf); border-bottom:1px solid var(--sep) }
 .lgrp h2 span { color:var(--faint); font-weight:400 }
 .lrow { display:flex; align-items:center; gap:var(--s3); min-height:var(--bar-h); padding:var(--s2) var(--s4) var(--s2) var(--s5); border-bottom:1px solid var(--sep); color:var(--text) }

@@ -70,3 +70,10 @@ test('a failed lessons read says so with Try again; a true empty list keeps its 
   assert.doesNotMatch(empty, /did not load|lretry/);
   assert.match(empty, /Nothing to review/);
 });
+
+test('the history has a visible caption and a legend naming each colour; none when nothing was learned', () => {
+  const h = learningHtml(rows, { now, tab: 'proposed' });
+  assert.match(h, /<h2 class="lcap">Lessons learned, last 30 days<\/h2>/);
+  assert.match(h, /class="llegend"><span class="proposed">To review<\/span><span class="kept">In use<\/span><span class="retired">Retired<\/span>/);
+  assert.doesNotMatch(learningHtml([], { now, tab: 'proposed' }), /lcap|llegend/);
+});

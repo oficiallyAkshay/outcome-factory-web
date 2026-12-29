@@ -142,7 +142,7 @@ export function qMedia(q, api = '', chosen = null, split = 50) {
   const own = chosen && !chosen.own ? pictureOf(q, chosen.image, api) : null;
   const after = own ? { href: own, label: chosen.label } : afterFile && afterFile !== before ? { href: afterFile.href, label: 'After' } : null;
   const cmp = before && after
-    ? `<div class="cmp mh" data-kind="pair" data-state="load" style="--split:${Math.round(split)}%;--mh:${before.w ? `${before.w} / ${before.h}` : '520 / 300'}"><span class="mh-bar skel" aria-hidden="true"></span><span class="mh-cap"><b>Before and after</b><small>${esc(before.name)}</small></span><img src="${esc(before.href)}" alt="Before"><img class="aft" src="${esc(after.href)}" alt="${esc(after.label)}">`
+    ? `<div class="cmp mh" data-kind="pair" data-state="load" style="--split:${Math.round(split)}%;--mh:${before.w ? `${before.w} / ${before.h}` : '520 / 300'}"><span class="mh-bar skel" aria-hidden="true"></span><span class="mh-cap"><b>Before and after</b><small>${esc(before.name)}</small></span><span class="mh-msg" role="status"><span class="mh-slow">Still loading…</span><span class="mh-fail">Could not load ${esc(before.name)}.</span><span class="mh-retry" role="button" tabindex="0" data-act="mhretry">Try again</span></span><img src="${esc(before.href)}" alt="Before"><img class="aft" src="${esc(after.href)}" alt="${esc(after.label)}">`
       + `<i class="hdl"></i><span class="tag l">Now</span><span class="tag r">${esc(after.label)}</span></div>`
     : '';
   const used = new Set(options(q).flatMap(o => picturesOf(q, o, api).map(p => p.src))); // a picture an option names shows with that option

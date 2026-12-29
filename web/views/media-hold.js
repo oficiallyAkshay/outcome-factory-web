@@ -44,8 +44,8 @@ export function armHold(doc = globalThis.document) {
   doc.addEventListener('loadeddata', e => { const f = of(e.target); if (f) set(f, 'done'); }, true);
   doc.addEventListener('error', e => { const f = of(e.target); if (f && e.target.matches?.('img, video')) set(f, 'fail'); }, true);
   doc.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.mh-retry')) { e.preventDefault(); e.stopPropagation(); e.target.click(); } }, true);
-  doc.addEventListener('click', e => { const b = e.target.closest?.('[data-act="mhretry"]'); if (!b) return; e.preventDefault(); e.stopPropagation(); const f = of(b), m = f.querySelector('img, video');
-    set(f, 'load'); f.__w = 0; if (m) { const u = new URL(m.getAttribute('src'), doc.baseURI); u.searchParams.set('try', String(Date.now())); m.src = u.href; } watch(f); });
+  doc.addEventListener('click', e => { const b = e.target.closest?.('[data-act="mhretry"]'); if (!b) return; e.preventDefault(); e.stopPropagation(); const f = of(b);
+    set(f, 'load'); f.__w = 0; f.querySelectorAll('img, video').forEach(m => { const u = new URL(m.getAttribute('src'), doc.baseURI); u.searchParams.set('try', String(Date.now())); m.src = u.href; }); watch(f); });
   new MutationObserver(() => scan(doc)).observe(doc.documentElement, { childList: true, subtree: true });
   scan(doc);
 }

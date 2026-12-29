@@ -47,3 +47,4 @@
 .mh.mh-row[data-kind="document"][data-state="fail"] .mh-msg { position:absolute; inset:0 var(--s2); }
 .mh.mh-row[data-kind="document"][data-state="fail"] .mh-cap { display:none }
 .mh .mh-msg .mh-retry { white-space:nowrap; flex:none }
+.cmp.mh[data-state="fail"] > .hdl, .cmp.mh[data-state="fail"] > .tag { display:none }

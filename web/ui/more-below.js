@@ -11,8 +11,11 @@ export function markMoreBelow(root = document) {
   }
 }
 export function installMoreBelow() {
-  let q = 0; const run = () => { q = 0; markMoreBelow(); };
-  const later = () => { q ||= requestAnimationFrame(run); };
+  let q = 0; const run = () => { if (q) { cancelAnimationFrame(q); clearTimeout(q); } q = 0; markMoreBelow(); };
+  // a frame callback never fires in a window that is not on screen (and can lag in WebKit), so a timer races it
+  const later = () => { if (!q) { q = requestAnimationFrame(run); setTimeout(() => q && run(), 60); } };
   document.addEventListener('scroll', later, true); addEventListener('resize', later);
+  document.addEventListener('load', later, true); document.fonts?.addEventListener?.('loadingdone', later); // pictures and fonts that arrive grow the scroll without touching the page tree
+  later();
   new MutationObserver(later).observe(document.body, { childList: true, subtree: true });
 }

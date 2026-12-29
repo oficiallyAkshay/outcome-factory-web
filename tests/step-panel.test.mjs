@@ -1,6 +1,6 @@
 // The step panel assembled (web/card/step-panel.js in web/card/hover.js): an open Edits list stays open over redraws, the ring says
 // whether a check reads or waits, Edit is reached by keyboard, and the markup does not change with the clock.
-import { test } from 'node:test';
+import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { makeDom } from './helpers/dom.mjs';
@@ -9,6 +9,7 @@ import { cardHtml } from '../web/card/view.js';
 import { stepPanelHtml } from '../web/card/step-panel.js';
 import { markHtml } from '../web/ui/marks.js';
 import { cardModel } from './helpers/ctx.mjs';
+import { ticker } from '../web/card/tick.js';
 
 const LIVE = JSON.parse(readFileSync(new URL('./fixtures/typed-proof-live.json', import.meta.url), 'utf8'));
 const d = n => Date.UTC(2026, 11, n, 14, 0);
@@ -21,6 +22,8 @@ const tickets = [
 const by = Object.fromEntries(outcomes(tickets).map(o => [o.id, o]));
 const model = () => cardModel(by.P, by);
 const line = () => model().lines[0];
+
+after(() => ticker.stop()); // a card with a time on it keeps the page's one tick running
 
 test('the panel\'s html is the same one second later, on every tab', t => {
   const real = Date.now;

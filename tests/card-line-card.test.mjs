@@ -3,7 +3,7 @@ process.env.TZ = 'America/New_York'; // the reader's own zone in these tests
 // Timeline, the chosen tab, and the edits last. A step with a typed proof opens on Proof (on Work while locked); Proof says the answer,
 // when it was checked, the chart, the goal and the quiet notes. Every case reads the engine's live shape
 // (tests/fixtures/typed-proof-live.json: typedView of GET /api/tickets/:id).
-import { test } from 'node:test';
+import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { makeDom } from './helpers/dom.mjs';
@@ -12,6 +12,7 @@ import { cardHtml } from '../web/card/view.js';
 import { stepPanelHtml } from '../web/card/step-panel.js';
 import { chartHtml } from '../web/card/proof-chart.js';
 import { cardModel } from './helpers/ctx.mjs';
+import { ticker } from '../web/card/tick.js';
 import { tabs, selected, answer, chart, values, notes, count, mark, text } from './helpers/panel.mjs';
 import { ticketRow as T } from './helpers/rows.mjs';
 
@@ -31,6 +32,8 @@ function card(line2, tickets = [['done', 'AST-2', 'Load images when seen']]) {
 }
 const on = (l, tab, more = {}) => stepPanelHtml(l, { tab, ...more });
 const links = h => [...h.matchAll(/<a class="lc-tk" href="#\/ticket\/([^"]+)"[^>]*>/g)].map(x => x[1]);
+
+after(() => ticker.stop()); // a card with a time on it keeps the page's one tick running
 
 test('the model takes the four states and the check-ins from the typed proof, and the old states are gone', () => {
   for (const [k, want] of [['locked', 'locked'], ['waiting', 'waiting'], ['met', 'met'], ['notMet', 'not met']]) {

@@ -753,6 +753,12 @@ button.sn:hover { color:var(--text) } button.sn:focus-visible { outline:2px soli
   .pgform:has(.spotcard) > .cmp { grid-row:3 / span 4 }
   .pgform:has(.spotcard) > .spotcard { grid-column:2; grid-row:3 }
 }
+/* The same rail in the question box: the picture and the question on the left, the note card and the answer buttons on the right. */
+@media (min-width:900px) {
+  .qnode:has(.qwrap .spotcard) { width:min(1000px, 94vw) }
+  .qwrap > .qbody:has(.spotcard) { display:grid; grid-template-columns:minmax(0, 1fr) 320px; column-gap:var(--s4); align-items:start }
+  .qwrap > .qbody:has(.spotcard) > .qscroll { grid-column:1 } .qwrap > .qbody:has(.spotcard) > .qans { grid-column:2; grid-row:1 }
+}
 @media (max-width:600px) {
   .spotzoom { display:inline-flex }
   .zcmp .cmp.zbig { min-width:720px; width:720px; aspect-ratio:1280/760; max-height:none; touch-action:pan-x }

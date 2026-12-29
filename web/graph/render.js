@@ -16,7 +16,7 @@ import { fillTimes } from '../core/mount.js';
 import { localHtml, localTimes } from '../model/local-time.js';
 import { CARD, NEST_W, layout, laneFlow, stablePositions, separate, curveD, placeSaved, stubSpots, outStubSpots, makeRoom, fitFrames, NOTE_SLOT } from './layout.js';
 import { graphState, apply, boundsOf, firstView, focusOf, syncSize, flyView, seenW, seenTop, glide } from './camera.js';
-import { attachInput, lightWire, markSel } from './input.js';
+import { attachInput, lightWire, markSel, openRoom } from './input.js';
 import { plural } from '../model/words.js';
 import { signZones, withPost, SIGN_ROOM, ZONE } from '../model/signs.js';
 import { NOTE_MAX, TEXT_SIZES, textSize } from '../model/stream-layout.js';
@@ -109,14 +109,14 @@ function faceHtml(n, f) {
 
 const FSTATE = { waiting: 'waiting', running: '', done: '', open: '' };
 // A frame: the outcome id, its title, and the same cells as the rail, one per ticket inside.
-const frameHtml = f => `<div class="gframe ${FSTATE[f.stage] ?? ''}" style="left:${f.x}px;top:${f.y}px;width:${f.w}px;height:${f.h}px">
+const frameHtml = f => `<div class="gframe ${FSTATE[f.stage] ?? ''}" data-key="gframe:${esc(f.id)}" style="left:${f.x}px;top:${f.y}px;width:${f.w}px;height:${f.h}px">
   <div class="fh"><span class="ni">${esc(f.id)}</span><a href="${makeHash({ view: 'graph', ticket: f.id })}">${esc(f.title)}</a>${cells(f.seg, 10)}</div></div>`;
 
 // A frame you made on a work stream's graph (look B): a grey area with no line, its name a grey label above it
 // that you type in, and Remove frame beside the name (its cards stay where they are). In the Move cards mode its edges size it.
 const EDGES = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'];
 // The name wraps to the frame's width and grows taller, never cut: its box sits on a hidden copy of the text (data-v) that sizes it.
-export const userFrameHtml = (f, on) => `<div class="gfr" data-frame="${esc(f.id)}" style="left:${f.x}px;top:${f.y}px;width:${f.w}px;height:${f.h}px">
+export const userFrameHtml = (f, on) => `<div class="gfr" data-key="gfr:${esc(f.id)}" data-frame="${esc(f.id)}" style="left:${f.x}px;top:${f.y}px;width:${f.w}px;height:${f.h}px">
   <div class="gfr-head"><div class="gfr-tw ts-${textSize(f.size)}" data-v="${esc(f.title ?? '')}"><textarea class="gfr-t" data-act="gframe:title" data-id="${esc(f.id)}" rows="1" placeholder="Name this frame" aria-label="Frame name" autocomplete="off" spellcheck="false">${esc(f.title ?? '')}</textarea></div>${sizePickHtml(textSize(f.size), `gframe:size:${esc(f.id)}:`)}<button type="button" class="gfr-x" data-act="gframe:del:${esc(f.id)}">Remove frame</button></div>${on ? EDGES.map(d => `<i class="gfr-e ${d}" data-edge="${d}" aria-hidden="true"></i>`).join('') : ''}</div>`;
 
 const NO_MOTION = '(prefers-reduced-motion:reduce)';
@@ -185,7 +185,7 @@ export function drawGraph(root, data, { scope = 'all', sel = null, onPick, onOpe
   const body = localHtml(`${inner}${ovKey ? `<div data-own data-key="${esc(ovKey)}" class="qnode on${overlay.cls ? ` ${overlay.cls}` : ''}"></div>` : ''}`);
   if (patch) {
     // the classes the page set on a card (picked, in focus, lit, kept by an open card beside it) go back before anything is measured, so no filter eases from dimmed again
-    const held = [...patch.querySelectorAll('.gn, .pt-row')].map(e => [e, ['sel', 'focus', 'lit', 'oc-keep'].filter(k => e.classList.contains(k))]);
+    const held = [...patch.querySelectorAll('.gn, .pt-row')].map(e => [e, ['sel', 'focus', 'lit', 'oc-keep', 'roomopen'].filter(k => e.classList.contains(k))]);
     morph(patch, body);
     for (const [e, ks] of held) for (const k of ks) e.classList.add(k);
     for (const e of patch.querySelectorAll('.gn.focus')) if (e.dataset.id !== overlay?.node) e.classList.remove('focus');
@@ -270,8 +270,8 @@ export function drawGraph(root, data, { scope = 'all', sel = null, onPick, onOpe
   for (const f of frames) { const ns = data.nodes.filter(n => n.frame === f.id); f.seg = segOfStages(ns.map(n => n.stage), ns.map(n => n.why), ns.map(n => n.reading)); }
   // Each stop sign's held zone: a striped area behind the signed card and the cards it holds after it (design C).
   const zones = signZones(signNodes, ownLinks, pos, size);
-  const zoneHtml = zones.flatMap(z => z.rects.map((r, i) => `<div class="gsignz${z.tight ? ' tight' : ''}" data-sign="${esc(z.id)}" style="left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px">${i ? '' : `<b${z.tight ? '' : ` style="margin:${z.corner.y - r.y}px 0 0 ${z.corner.x - r.x}px"`}>${z.holds ? 'Held: holds work now' : 'Held by your sign'}</b>`}</div>`)).join('');
-  world.insertAdjacentHTML('afterbegin', zoneHtml + frames.map(frameHtml).join('') + heads.map(h => `<div class="ghead" style="left:${h.x}px;width:${h.w}px">${esc(h.text)}</div>`).join(''));
+  const zoneHtml = zones.flatMap(z => z.rects.map((r, i) => `<div class="gsignz${z.tight ? ' tight' : ''}" data-key="sign:${esc(z.id)}:${i}" data-sign="${esc(z.id)}" style="left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px">${i ? '' : `<b${z.tight ? '' : ` style="margin:${z.corner.y - r.y}px 0 0 ${z.corner.x - r.x}px"`}>${z.holds ? 'Held: holds work now' : 'Held by your sign'}</b>`}</div>`)).join('');
+  world.insertAdjacentHTML('afterbegin', zoneHtml + frames.map(frameHtml).join('') + heads.map((h, i) => `<div class="ghead" data-key="head:${i}" style="left:${h.x}px;width:${h.w}px">${esc(h.text)}</div>`).join(''));
 
   // Wires: out port (right of the header) to in port (left of the next), a cubic curve.
   // Into a ticket that needs you: the accent wire. Every other wire is neutral; running work's wire moves.
@@ -368,6 +368,11 @@ export function drawGraph(root, data, { scope = 'all', sel = null, onPick, onOpe
   const rewireFrame = f => { const w = startNode && [...svg.querySelectorAll('path[data-f]')].find(p => p.dataset.f === f.id); if (w) w.setAttribute('d', frameD(f)); };
   const ctx = { cam, pos, size, byId, els, svg, world, arr, frames: shownFrames, cb: { onPick, onOpen, onLink, onUnlink, onReorder, onArrange, onGroup, onNote, onFrame }, light, rewire, rewireFrame, portAt, sel: null, picked: () => world.querySelector('.gn.sel')?.dataset.id ?? null };
   box._g = ctx;
+  // Every card was laid at its resting place: the card the pointer holds open (roomopen, kept above) opens its room again, so its lines,
+  // the cards below it and the grid under the pointer stay where they were before this draw.
+  box._room = null;
+  const open = world.querySelector('.gn.roomopen');
+  if (open) openRoom(box, ctx, open);
   if (onUnlink) lightWire(box); // the lines were drawn again: the one under a still pointer stays lit
   select(ctx, sel);
   markSel(box);

@@ -16,7 +16,7 @@ const wait = () => new Promise(r => setTimeout(r));
 const host = () => { const { document } = makeDom('<main><div id="p"></div></main>'); return document.getElementById('p'); };
 const m = (from, text, extra = {}) => ({ id: `${from}${text}`, from, text, ...extra });
 const chat = o => ({ messages: [], draft: '', phase: 'idle', error: '', closed: false, ...o });
-const path = { question: id => `/api/questions/${id}/chat`, proof: id => `/api/proofs/${id}/chat` };
+const path = { question: id => `/api/chats/question/${id}`, proof: id => `/api/chats/proof/${id}` };
 
 // A fake engine: records each call, answers by the script it is given.
 function engine(script = {}) {
@@ -24,8 +24,9 @@ function engine(script = {}) {
   configure({ base: 'http://engine', token: 'made-up', fetch: async (url, init = {}) => {
     const u = String(url).replace('http://engine', ''); calls.push({ u, method: init.method ?? 'GET', body: init.body ? JSON.parse(init.body) : null });
     if (script.fail) return { ok: false, status: 500, headers: new Headers(), json: async () => ({ error: 'engine down' }) };
-    if (u.endsWith('/chat') && !init.method) return { ok: true, headers: new Headers(), json: async () => ({ messages: script.history ?? [] }) };
-    if (u.endsWith('/chat')) return { ok: true, headers: new Headers(), json: async () => ({ messages: [m('agent', 'The answer')] }) };
+    if (u.startsWith('/api/chats/') && !init.method) return { ok: true, headers: new Headers(), json: async () => ({ messages: script.history ?? [], acts: [{ id: 'a1', label: 'Go', route: 'POST /api/tickets/T-1/lines/2/check', body: { count: true } }] }) };
+    if (u.startsWith('/api/chats/')) return { ok: true, headers: new Headers(), json: async () => ({ messages: [m('agent', 'The answer')] }) };
+    if (u === '/api/chat-presses') return { ok: true, headers: new Headers(), json: async () => ({ id: 'P1' }) };
     return { ok: true, headers: new Headers(), json: async () => ({}) };
   } });
   return calls;
@@ -44,15 +45,18 @@ for (const kind of CONTRACT_KINDS) {
     assert.equal(await contractOf(kind, 'X').send({ text: 'ask' }), 'The answer');
     assert.deepEqual([calls[0].method, calls[0].body], ['POST', { text: 'ask' }]); off();
   });
-  test(`[object.${kind}.act] posts the action id to its act route`, async () => {
+  test(`[object.${kind}.act] runs the route the engine names for the action`, async () => {
     const calls = engine(); registerContracts();
     await contractOf(kind, 'X').act({ id: 'a1' });
-    assert.deepEqual([calls[0].u, calls[0].body], [`${path[kind]('X')}/act`, { action: 'a1' }]); off();
+    assert.deepEqual([calls[1].u, calls[1].method, calls[1].body], ['/api/tickets/T-1/lines/2/check', 'POST', { count: true }]);
+    await assert.rejects(contractOf(kind, 'X').act({ id: 'nope' }), /no such action/); off();
   });
-  test(`[object.${kind}.press] posts the press to its press route`, async () => {
+  test(`[object.${kind}.press] starts and ends the press at the engine's press routes`, async () => {
     const calls = engine(); registerContracts();
-    await contractOf(kind, 'X').press({ event: 'start' });
-    assert.equal(calls[0].u, `${path[kind]('X')}/press`); off();
+    const c = contractOf(kind, 'X');
+    await c.press({ event: 'start', version: 'v1' }); await c.press({ event: 'end', ready: true });
+    assert.deepEqual(calls.map(x => x.u), ['/api/chat-presses', '/api/chat-presses/P1/end']);
+    assert.deepEqual([calls[0].body.kind, calls[0].body.id, calls[0].body.place, calls[1].body], [kind, 'X', 'needs', { outcome: 'ready' }]); off();
   });
   test(`[object.${kind}.send] a failing engine is an error the panel can show`, async () => {
     engine({ fail: true }); registerContracts();
@@ -124,4 +128,15 @@ test('[flow.press-log] opening the panel logs a start and an end with the versio
   const el = host(); mountPanel(el, 'f-press', 'P'); await wait(); await wait();
   const p = presses.list().filter(x => x.kind === 'f-press').at(-1);
   assert.ok(p.start && p.end); assert.deepEqual(sent, ['start', 'end']);
+});
+
+test('Enter sends the message and Shift+Enter does not', async () => {
+  const sent = [];
+  registerContract('f-enter', { history: async () => [], send: async ({ text }) => { sent.push(text); return 'ok'; } });
+  const el = host(); mountPanel(el, 'f-enter', 'E'); await wait();
+  const box = el.querySelector('textarea'); box.value = 'line'; el.oninput?.({ target: box });
+  el.onkeydown({ key: 'Enter', shiftKey: true, target: box, preventDefault() {} }); await wait();
+  assert.deepEqual(sent, []);
+  el.onkeydown({ key: 'Enter', shiftKey: false, target: box, preventDefault() {} }); await wait();
+  assert.deepEqual(sent, ['line']);
 });

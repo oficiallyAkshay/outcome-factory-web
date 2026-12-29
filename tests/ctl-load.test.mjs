@@ -246,7 +246,7 @@ test('the live stream\'s layout event reads that work stream\'s layout again, an
     for (const f of sources[0].h.layout) f({ data: JSON.stringify({ stream: 'w1' }) });
     await settle();
     assert.equal(reads(), 1);
-    assert.deepEqual(S.layouts.w1.cards.P, layout.cards.P, 'the layout written elsewhere shows');
+    assert.deepEqual(S.layouts.w1.cards.P, { x: 12, y: 8, w: 630, h: 80 }, 'the layout written elsewhere shows, at the width the page draws');
     sources[0].onerror(); live.connect(); sources[1].onopen(); await settle();
     assert.equal(reads(), 2, 'the stream back after a drop reads it again');
   } finally { live.stop(); delete globalThis.EventSource; }

@@ -506,7 +506,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     pageUp = w.url?.scheme == AppPage.scheme
     if pageUp, let r = pendingRoute { pendingRoute = nil; js("location.hash = \(Self.jsString(r))") }
     if pageUp, let u = pendingUpdate { showUpdate(u) }
-    if pageUp { testGrab(); testVoice() }
+    if pageUp { testGrab(); testVoice(); testChatProbe() }
     if pageUp && !window.occlusionState.contains(.visible) { sendHidden() } // a page loaded while the window is hidden starts asleep
   }
   static func jsString(_ s: String) -> String { String(decoding: (try? JSONSerialization.data(withJSONObject: s, options: .fragmentsAllowed)) ?? Data("\"\"".utf8), as: UTF8.self) }
@@ -599,6 +599,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     testVoiceDone = true
     DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in // after a pause, so the page has drawn and the engine is reachable
       self?.web.evaluateJavaScript("window.of?.testVoice(\(VoiceTestSource.payload(ticket: ticket, src)))")
+    }
+  }
+
+  /// Chat case mode (off unless OF_CHAT_PROBE is set, see ChatProbe): once, the script runs in the page and its text goes to the out file; then the app ends.
+  var testChatProbeDone = false
+  func testChatProbe() {
+    guard !testChatProbeDone, let p = ChatProbe.load() else { return }
+    testChatProbeDone = true
+    DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in // after a pause, so the page has drawn and the engine is reachable
+      self?.web.callAsyncJavaScript(p.script, arguments: [:], in: nil, in: .page) { result in
+        var text = ChatProbe.failure("the script returned no text")
+        switch result {
+        case .success(let v): if let s = v as? String, !s.isEmpty { text = s }
+        case .failure(let e): text = ChatProbe.failure(e.localizedDescription)
+        }
+        try? text.write(toFile: p.out, atomically: true, encoding: .utf8)
+        NSApp.terminate(nil)
+      }
     }
   }
 

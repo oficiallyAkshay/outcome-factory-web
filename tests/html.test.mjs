@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { esc } from '../web/ui/html.js';
-import { plural, cap, clock, dayLabel, weekdayDay, wsName } from '../web/model/words.js';
+import { plural, cap, clock, dayLabel, weekdayDay, wsName, nameStreams } from '../web/model/words.js';
 import { makeHash, parseHash } from '../web/model/route.js';
+import { normalizeLanes } from '../web/model/lanes.js';
 
 test('esc escapes the five characters that break markup, in either quote style', () => {
   assert.equal(esc(`<a href="x" title='y'>&</a>`), '&lt;a href=&quot;x&quot; title=&#39;y&#39;&gt;&amp;&lt;/a&gt;');
@@ -32,6 +33,15 @@ test('clock and the day words', () => {
 test('one workstream name function', () => {
   assert.equal(wsName('open-source'), 'Open Source');
   assert.equal(wsName(null), '');
+});
+
+test('a work stream shows the name the owner gave it, and the one made from its id when that name is cleared', () => {
+  const read = name => nameStreams(normalizeLanes({ key: 'repo', lanes: [{ id: 'S-V2', name, values: [], slots: 1 }, { id: 'open-source', values: [], slots: 1 }] }).cfg.lanes);
+  read(' The Open Source Factory ');
+  assert.equal(wsName('S-V2'), 'The Open Source Factory');
+  assert.equal(wsName('open-source'), 'Open Source');
+  read('');
+  assert.equal(wsName('S-V2'), 'S V2');
 });
 
 test('the graph and card links round-trip through makeHash and parseHash', () => {

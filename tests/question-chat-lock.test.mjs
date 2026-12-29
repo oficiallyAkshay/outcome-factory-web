@@ -57,7 +57,7 @@ test('an answered question shows the button, for its chat to read', () => {
 
 const KEYS = [...'123456789jkqgrcn?/0'.split('').map(key => ({ key })), { key: 'Enter' }, { key: 'Escape' }, { key: 'Enter', metaKey: true }, { key: 'Enter', ctrlKey: true }];
 test('with the chat open no way to answer works, by mouse or key, and the pick and the note stay as they were', async () => {
-  const env = makeEnv(engineRoutes({ tickets: [T('OF-7', null, 'waiting', {})], extra: { 'GET tickets/OF-7': { id: 'OF-7', entries: [Qe(1)] }, 'GET questions/OF-7/chat': { messages: [] }, 'GET questions/OF-7/chat/press': {} } }));
+  const env = makeEnv(engineRoutes({ tickets: [T('OF-7', null, 'waiting', {})], extra: { 'GET tickets/OF-7': { id: 'OF-7', entries: [Qe(1)] }, 'GET chats/question/OF-7': { messages: [], acts: [] }, 'POST chat-presses': { id: 'P1' }, 'POST chat-presses/P1/end': {} } }));
   registerContracts();
   env.setRoute({ view: 'needs', ticket: 'OF-7' }, '#/needs/OF-7');
   S.pick['OF-7'] = 'A'; S.draft['OF-7'] = 'my note'; S.detail['OF-7'] = { id: 'OF-7', entries: [Qe(1)] };
@@ -69,8 +69,8 @@ test('with the chat open no way to answer works, by mouse or key, and the pick a
   const panel = dom.document.getElementById('qchat'); assert.ok(panel, 'the one chat panel is joined');
   // the press: a start and an end reach the engine's press route
   await new Promise(r => realST(r, 30));
-  const press = env.sent('POST', /questions\/OF-7\/chat\/press/).map(c => c.body.event);
-  assert.deepEqual(press, ['start', 'end'], 'the start and the end of the press reach the engine');
+  const start = env.sent('POST', /chat-presses$/), end = env.sent('POST', /chat-presses\/P1\/end$/);
+  assert.deepEqual([start.length, end.length, start[0]?.body.kind, start[0]?.body.id], [1, 1, 'question', 'OF-7'], 'the start and the end of the press reach the engine');
   assert.equal(presses.list().filter(p => p.kind === 'question' && p.id === 'OF-7').length >= 1, true);
   const before = [JSON.stringify(S.pick), JSON.stringify(S.draft), JSON.stringify(S.r), env.calls.length];
   const state = () => [JSON.stringify(S.pick), JSON.stringify(S.draft), JSON.stringify(S.r), env.calls.length];
@@ -96,9 +96,9 @@ test('with the chat open no way to answer works, by mouse or key, and the pick a
   assert.ok(env.sent('POST', /tickets\/OF-7\/answer/).length >= 1, 'the answer is sent once the chat is closed');
 });
 
-test('the old question chat code is gone and the press route is the same', () => {
+test('the old question chat code is gone and the chat and press routes of the engine are used', () => {
   const src = f => readFileSync(new URL(`../web/${f}`, import.meta.url), 'utf8');
   assert.doesNotMatch(src('chat.js'), /data-qchat|questionChatRoute|questionPressRoute|setQChat|QUESTION_WORDS|questionFetch/);
-  assert.match(src('chat-contracts.js'), /`\/api\/questions\/\$\{encodeURIComponent\(id\)\}\/chat`/);
-  assert.match(src('chat-contracts.js'), /\/press/);
+  assert.match(src('chat-contracts.js'), /\/api\/chats\/\$\{kind\}\/\$\{encodeURIComponent\(id\)\}/);
+  assert.match(src('chat-contracts.js'), /\/api\/chat-presses/);
 });

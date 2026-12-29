@@ -4,6 +4,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PAD, fitOf, makeFrame, moveFrame, resizeFrame, dropCard, nameRoom } from '../web/model/frames.js';
+import { toKept } from '../web/model/stream-layout.js';
+import { CARD } from '../web/graph/layout.js';
 import { makeEnv } from './fe-env.mjs';
 import { S } from '../web/core/store.js';
 import { savedLayout } from '../web/core/model.js';
@@ -153,7 +155,7 @@ test('Frame makes a frame around the selected cards: their spots are written fir
   newFrame(); await settle();
   assert.deepEqual(eng.order.map(x => x.replace(/\/f\w+$/, '/new')), ['PUT cards/A', 'PUT cards/B', 'PUT frames/new']);
   const [f] = Object.values(eng.db.frames);
-  assert.deepEqual(f, { title: '', x: -PAD, y: -PAD, w: 300 + 2 * PAD, h: 50 + 2 * PAD, members: ['A', 'B'] });
+  assert.deepEqual(f, toKept({ title: '', x: -PAD, y: -PAD, w: 300 + 2 * PAD, h: 50 + 2 * PAD, members: ['A', 'B'] }, CARD.outcome), 'kept in the engine\'s units');
   assert.equal(graphState.cam.box._sel, null, 'the selection is the frame now');
   const id = Object.keys(eng.db.frames)[0];
   nameFrame(id, 'Billing'); await settle();
@@ -216,7 +218,7 @@ test('a frame moved in Move cards mode writes its cards and itself; one moved on
   assert.match(S.linkErr, /Could not move the frame: it would cover L/);
   editFrame({ id: 'F', rect: { x: -PAD, y: -PAD, w: 40, h: 40 } }); await settle();
   assert.deepEqual(eng.order, ['PUT frames/F']);
-  assert.equal(eng.db.frames.F.w, 100 + 2 * PAD, 'sized no smaller than its card');
+  assert.equal(eng.db.frames.F.w, toKept({ w: 100 + 2 * PAD }, CARD.outcome).w, 'sized no smaller than its card');
 });
 test('a card dropped in a frame is written before the frame that grows; one dropped out, after the frame that loses it', async () => {
   const start = { cards: { A: card(0, 0) }, frames: { F: { title: 'F', x: -PAD, y: -PAD, w: 100 + 2 * PAD, h: 50 + 2 * PAD, members: ['A'] } } };

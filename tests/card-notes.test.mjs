@@ -45,7 +45,7 @@ async function pageLoad(eng) {
   return env;
 }
 // The text box the page draws while a note is typed: its card is measured for the size the engine keeps.
-const box = (id, value) => ({ dataset: { note: id }, value, closest: sel => (sel === '.gn' ? { offsetWidth: 420 } : { offsetHeight: 40 }) });
+const box = (id, value) => ({ dataset: { note: id }, value, closest: sel => (sel === '.gn' ? { offsetWidth: 630 } : { offsetHeight: 40 }) });
 const type = (id, value) => keepNote(box(id, value));
 const pressAdd = id => dispatcher.dispatch('click', { target: { closest: sel => (sel === '[data-act]' ? { dataset: { act: 'cnote', id }, tagName: 'BUTTON' } : null) }, preventDefault() {}, stopPropagation() {} });
 

@@ -131,7 +131,7 @@ test('a size picked for a frame\'s name or a card\'s note is kept in the engine,
   assert.equal(eng.db.frames.F.size, 'XL'); assert.equal(eng.db.notes.P.size, 'S');
   page(eng); await ensureLayout(WS); await settle(); // a second page, with no storage of its own
   assert.equal(savedLayout(SCOPE).frames[0].size, 'XL'); assert.equal(savedLayout(SCOPE).noteSizes['o:P'], 'S');
-  writeNote(SCOPE, 'o:P', 'Wait for the keys', { w: 300, h: 40 }); await settle();
+  writeNote(SCOPE, 'o:P', 'Wait for the keys', { w: 450, h: 40 }); await settle();
   assert.deepEqual(eng.db.notes.P, { text: 'Wait for the keys', w: 300, h: 40, size: 'S' }, 'the note keeps its size');
   nameFrame('F', 'Billing and tax'); await settle();
   assert.equal(eng.db.frames.F.size, 'XL', 'the frame keeps its size');

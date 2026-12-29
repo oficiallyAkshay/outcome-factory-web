@@ -44,3 +44,31 @@ test('[coverage] the runner reads a test line by its key and a retried pass stay
   const o = outcomesOf([[{ key: 'k', attempt: 'fail' }], [{ key: 'k', attempt: 'pass' }]]);
   assert.equal(verdict(o[0].attempts), 'fail');
 });
+
+test('[coverage] the Mac app run covers each case whose places name the Mac app, and its outcomes fill the result file', async () => {
+  const { macCases } = await import('../scripts/chat-mac/run.mjs');
+  const { mergeMac } = await import('../scripts/chat-run.mjs');
+  const { KNOWN_RED } = await import('./chat-cases-list.mjs');
+  const keys = macCases();
+  assert.deepEqual(keys, buildCases().filter(c => c.places.includes('mac-app')).map(c => c.key));
+  assert.ok(keys.length >= 4);
+  const probe = readFileSync(new URL('../scripts/chat-mac/probe.js', import.meta.url), 'utf8');
+  for (const k of keys) assert.ok(probe.includes(`CASE === '${k}'`), `the probe has no body for ${k}`);
+  for (const r of KNOWN_RED) assert.ok(keys.includes(r.key), `${r.key} is known red but is no Mac app case`);
+  const cases = buildCases().map(c => ({ ...c, places: ['dom', ...c.places] }));
+  const first = buildResult({ cases, outcomes: [], commits: { app: 'x', engine: 'y' } });
+  assert.ok(first.rows.some(r => r.place === 'mac-app' && r.result === 'skipped'));
+  const merged = mergeMac(first, keys.map(key => ({ key, place: 'mac-app', attempts: key === keys[0] ? ['fail', 'pass'] : ['pass'] })));
+  assert.deepEqual(merged.rows.filter(r => r.place === 'mac-app' && r.result === 'skipped'), []);
+  assert.equal(merged.rows.find(r => r.key === keys[0] && r.place === 'mac-app').result, 'fail', 'a pass on a second try is a fail');
+  assert.equal(merged.skipped, first.skipped - keys.length);
+  assert.equal(merged.pass + merged.fail + merged.skipped, first.rows.length);
+});
+
+test('[coverage] the workflow builds the Mac app and runs the cases in it, then merges their outcomes', () => {
+  const y = readFileSync(new URL('../.github/workflows/chat-cases.yml', import.meta.url), 'utf8');
+  assert.match(y, /mac:\n\s+runs-on: macos-latest/);
+  assert.match(y, /\.\/mac\/build\.sh/);
+  assert.match(y, /node scripts\/chat-mac\/run\.mjs/);
+  assert.match(y, /node scripts\/chat-run\.mjs --merge/);
+});

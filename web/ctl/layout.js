@@ -6,7 +6,7 @@ import { get, post, fail } from '../core/api.js';
 import { S, invalidate, pressed } from '../core/store.js';
 import { readLayout, writeLayout, layoutScopes, remove, KEYS, local, oldTextSizes, dropTextSizes } from '../core/persist.js';
 import { savedLayout } from '../core/model.js';
-import { streamOf, outcomeOf, isStreamNote, isEmpty, unframed, noteText, storedFrame, textSize, nodeScope } from '../model/stream-layout.js';
+import { streamOf, outcomeOf, isStreamNote, isEmpty, unframed, noteText, storedFrame, textSize, nodeScope, KEPT_W, toKept, fromKept } from '../model/stream-layout.js';
 import { CARD } from '../graph/layout.js';
 import { union } from '../model/frames.js';
 import { viewModel } from '../core/vm.js';
@@ -23,7 +23,7 @@ const CARDS = 'cards', NOTE_H = 32; // a note's height when the edit did not mea
 function setLayout(ws, next) {
   held.set(ws, next);
   const was = S.layouts[ws], shown = new Set((viewModel().graph?.nodes ?? []).map(n => outcomeOf(n.id)).filter(Boolean));
-  S.layouts[ws] = { cards: { ...next.cards }, frames: { ...next.frames }, notes: { ...next.notes } };
+  S.layouts[ws] = Object.fromEntries(['cards', 'frames', 'notes'].map(k => [k, fromKept(next[k], CARD.outcome)])); // the page's own units
   // The first read: a graph drawn before it (the plain #/graph address settles on its stream only once the outcomes are read) fixed
   // its first view on the automatic spots. Drop it, so the next draw opens on the running card where the cards really are.
   if (was === undefined) for (const [scope, st] of graphState.scopes) if (streamOf(scope) === ws) st.view = null;
@@ -72,7 +72,7 @@ async function moveOld(ws, empty) {
   let l = empty;
   for (const [id, xy] of Object.entries(old)) {
     const o = outcomeOf(id);
-    if (o && Array.isArray(xy)) l = await post(`streams/${enc(ws)}/layout/${CARDS}/${enc(o)}`, { x: xy[0], y: xy[1], w: CARD.outcome, h: CARD_H }, 'PUT');
+    if (o && Array.isArray(xy)) l = await post(`streams/${enc(ws)}/layout/${CARDS}/${enc(o)}`, { x: xy[0], y: xy[1], w: KEPT_W, h: CARD_H }, 'PUT');
   }
   for (const sc of scopes) remove(KEYS.layout(sc));
   return l;
@@ -107,7 +107,7 @@ function put(ws, kind, id, item) {
   writes.set(ws, (writes.get(ws) ?? 0) + 1);
   const left = () => { const n = writes.get(ws) - 1; writes.set(ws, n); return n; };
   const n = fails.get(ws) ?? 0;
-  const p = (chains.get(ws) ?? Promise.resolve()).then(() => (fails.get(ws) ?? 0) === n ? post(`streams/${enc(ws)}/layout/${kind}/${enc(id)}`, item, item ? 'PUT' : 'DELETE') : null)
+  const p = (chains.get(ws) ?? Promise.resolve()).then(() => (fails.get(ws) ?? 0) === n ? post(`streams/${enc(ws)}/layout/${kind}/${enc(id)}`, toKept(item, CARD.outcome), item ? 'PUT' : 'DELETE') : null)
     .then(next => { if (!next) { left(); return; } if (!left()) setLayout(ws, next); else held.set(ws, next); }, err => {
       left(); fails.set(ws, (fails.get(ws) ?? 0) + 1);
       say(`${fail('save the layout', err.status ? err : { message: 'Outcome Factory is not answering' })} The graph shows what it keeps.`);

@@ -14,7 +14,7 @@ import { urgentMarkHtml } from '../ui/urgent-mark.js';
 const HINT = { a: 'Back to work once it reads it', q: 'Click to answer', g: 'Waits on a merge or a check', x: 'Click to see why it stopped', d: 'Click to open the ticket' };
 // A time for a cell's hover: running counts up from the start (m:ss), a waiting or stopped ticket says how long ago (ui/time.js).
 const dayAt = t => { const d = new Date(t); return `${d.toLocaleDateString('en-US', { day: 'numeric', month: 'short' })}, ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).toLowerCase()}`; };
-import { CHECK, guides, markHtml } from '../ui/marks.js';
+import { CHECK, guides, markHtml, rowMarkHtml, watchedAt } from '../ui/marks.js';
 export { CHECK, guides, markHtml };
 
 import { FY, fyWord } from '../ui/fy.js';
@@ -141,7 +141,7 @@ const treeAttr = t => (t ? ` style="--d:${t.d}"` : '');
 // A Done-when line's row. Each line (not a row of loose tickets) takes a hover and keyboard focus (data-line) that open its step panel
 // beside the outcome card, built from the card model when it opens (card/hover.js cellTips, card/step-panel.js); the short tip of a
 // muted line stays as the fallback when no model is found.
-const rowHtml = (l, now, i = null) => `<div class="oc-row${l.tree ? ' tree' : ''}${l.met ? ' m' : ''}${l.ok ? ' ok' : ''}${l.loose ? ' loose' : ''}${l.after ? ' wait' : ''}"${treeAttr(l.tree)}${l.after || l.needs ? ' data-why' : ''}${l.card ? ' data-line' : ''}${l.card || l.after || l.needs ? ' tabindex="0"' : ''}>${guides(l.tree)}${markHtml(l)}<span class="lb">${esc(l.text)}</span><span class="tks">${l.cells.length ? cellsHtml(l.cells, now, MAXC, i) : noneHtml(l) ? `<span class="oc-none">${esc(noneHtml(l))}</span>` : ''}</span>${l.after || l.needs ? whyTip(l) : ''}</div>`;
+const rowHtml = (l, now, i = null) => `<div class="oc-row${l.tree ? ' tree' : ''}${l.met ? ' m' : ''}${l.ok ? ' ok' : ''}${l.loose ? ' loose' : ''}${l.after ? ' wait' : ''}"${treeAttr(l.tree)}${l.after || l.needs ? ' data-why' : ''}${l.card ? ' data-line' : ''}${l.card || l.after || l.needs ? ' tabindex="0"' : ''}>${guides(l.tree)}${rowMarkHtml(l)}<span class="lb">${esc(l.text)}</span><span class="tks">${l.cells.length ? cellsHtml(l.cells, now, MAXC, i) : noneHtml(l) ? `<span class="oc-none">${esc(noneHtml(l))}</span>` : ''}</span>${l.after || l.needs ? whyTip(l) : ''}</div>`;
 
 // A child row is the title, its marks and its state word in one link, then its tickets as cells beside it (links of their own, so never
 // inside the row's link). A row holds fewer cells than a line, so the title keeps its room.
@@ -179,8 +179,9 @@ export function cardHtml(m, now = null) { // now is unused: a time is a span the
   const sign = m.signed ? `<button type="button" class="oc-sign${m.holdsWork ? ' holds' : ''}" data-act="opause:${esc(m.id)}:off" data-tip="Remove sign" aria-label="Remove the stop sign on ${esc(m.id)}">${signSvg()}<i aria-hidden="true"></i></button>` : '';
   const lines = m.lines ?? []; // they are always in the markup; the CSS shows them while the outcome runs or waits on CI, and on hover otherwise
   // A card that holds outcomes always shows them; its own lines sit in a block of their own that, like any card's lines, shows only while it runs or on hover.
+  const pills = lines.some(l => watchedAt(l) != null) ? ' pills' : ''; // one watched proof widens the mark column of every line, so the words stay in one column
   const wl = wiresHtml(lines.map(l => l.cells)), wk = m.kids ? kidWires(m.kids) : '', wired = w => (w ? ' wired' : '');
-  const rows = m.kids ? `<div class="oc-rows kids${wired(wk)}">${wk}${m.kids.map((k, i) => kidHtml(k, i, m.id, now)).join('')}</div>${lines.length ? `<div class="oc-rows oc-lines${lines.some(l => l.cells.some(c => c.c !== 'd')) ? ' due' : ''}${wired(wl)}">${linesHtml(lines, now, wl)}</div>` : ''}`
-    : lines.length ? `<div class="oc-rows${wired(wl)}">${linesHtml(lines, now, wl)}</div>` : '';
+  const rows = m.kids ? `<div class="oc-rows kids${wired(wk)}">${wk}${m.kids.map((k, i) => kidHtml(k, i, m.id, now)).join('')}</div>${lines.length ? `<div class="oc-rows oc-lines${lines.some(l => l.cells.some(c => c.c !== 'd')) ? ' due' : ''}${pills}${wired(wl)}">${linesHtml(lines, now, wl)}</div>` : ''}`
+    : lines.length ? `<div class="oc-rows${pills}${wired(wl)}">${linesHtml(lines, now, wl)}</div>` : '';
   return `<div class="oc${m.signed ? ' signed' : ''}${m.running ? ' run' : ''}${m.ci || m.proof ? ' ci' : ''}${m.kids ? ' holds' : ''}${badge ? ' has-badge' : ''}${m.review ? ' review' : ''}${m.urgent ? ' ug-urgent' : ''}" data-oc="${esc(m.id)}">${sign}${m.urgent ? urgentMarkHtml(m.urgent) : ''}${badge}<div class="oc-card">${m.review ? REVRING : ''}<div class="oc-hd"><div class="oc-id">${esc(m.id)}</div><div class="oc-tt">${esc(m.title)}</div>${proofWaitHtml(m.proofWait)}${finalReviewHtml(m.finalReview)}${FY(m.fy)}</div>${rows}</div></div>`;
 }

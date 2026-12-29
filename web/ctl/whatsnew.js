@@ -9,7 +9,7 @@ import { KEYS, kept, set } from '../core/persist.js';
 import { inApp, send, TYPES } from '../core/bridge.js';
 import { focusAfterDraw } from '../core/mount.js';
 import { whatsNew, parseVersion, changelog, planNotes } from '../model/whatsnew.js';
-import { loadSettings, settings } from '../model/owner-settings.js';
+import { loadSettings } from '../model/owner-settings.js';
 
 // What's new first shipped in 0.11.0, so an install that has no version kept but already has tickets is not fresh: it ran
 // a version before 0.11.0 and missed every note since. It reads from here; no notes are older.
@@ -35,9 +35,8 @@ export async function whatsNewBoot({ wait } = {}) {
   const now = S.engine?.version;
   if (!parseVersion(now)) return null; // an engine older than the version route, or none: nothing to compare
   await appSettings(wait);
-  const was = JSON.stringify(settings());
-  await loadSettings(); // the copy's own values (the older-releases site); none: neutral defaults
-  if (JSON.stringify(settings()) !== was) invalidate(); // a page drawn before the values arrived draws again with them (a card that is switched on)
+  await loadSettings(); // the copy's own values (the older-releases site, cards.npm); none: neutral defaults
+  invalidate(); // a question already on screen draws again with them (the npm card shows only while cards.npm is on)
   let last = lastOpened();
   if (!parseVersion(last)) {
     if (!S.tickets?.length) { keep(now); return null; } // a fresh install (an empty board) shows nothing

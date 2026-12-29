@@ -213,3 +213,34 @@ test('the keyboard state: the line sits under the field, focus stays on Add note
   const none = answerFooterHtml(a, { draft: '', note: true, picture: false });
   assert.doesNotMatch(none, /spotsent|On the marked spot|Spot 1/, 'a question with no picture shows no spot of another one');
 });
+
+test('after a click marks a spot the cursor is in the note field, so typing lands there; the spot box has a clear inside; a plain note is one line', async () => {
+  const { dom, S, c, ev } = await setup();
+  const { onDraw, flush } = await import('../web/core/store.js');
+  onDraw(() => {});
+  dom.document.activeElement?.blur?.();
+  ev(c, 'pointerdown', { clientX: 140, clientY: 70 }); ev(dom.window, 'pointerup', { clientX: 140, clientY: 70 });
+  flush();
+  assert.equal(dom.document.activeElement, dom.document.querySelector('textarea'), 'the focus is in the note field once the draw has shown it');
+  const css = (await import('node:fs')).readFileSync(new URL('../web/graph.css', import.meta.url), 'utf8');
+  assert.match(css, /\.qbody \.cmp \.spot \{[^}]*background:none/, 'the box is an outline with a clear inside');
+  assert.doesNotMatch(css, /\.spot \{[^}]*rgba\(224,164,88,\.05\)/);
+  const a = { t: { id: 'T-9' }, q: { round: 1, body: { text: 'Which?', options: [{ id: 'a', label: 'A' }] } } };
+  assert.match(answerFooterHtml(a, { draft: '', note: true }), /class="spotcard notecard"><textarea[^>]*rows="1"/);
+});
+
+test('Send sends the note with its place, lists it in the rail, and the note card stays for the next spot', async () => {
+  const { dom, S, c, ev } = await setup();
+  const sent = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => { sent.push([String(url), init?.body]); return { ok: true, status: 200, json: async () => ({}), text: async () => '{}', headers: new Map() }; };
+  try {
+    ev(c, 'pointerdown', { clientX: 140, clientY: 70 }); ev(dom.window, 'pointerup', { clientX: 140, clientY: 70 });
+    S.draft['T-1'] = 'Too tight here'; dom.document.querySelector('textarea').value = 'Too tight here';
+    const b = dom.document.createElement('button'); b.dataset.act = 'spot:send:T-1'; dom.document.body.append(b);
+    ev(b, 'click', {}); await new Promise(r => setTimeout(r, 50)); b.remove();
+  } finally { globalThis.fetch = realFetch; }
+  assert.ok(sent.some(([u, body]) => /tickets\/T-1\/notes/.test(u) && /On the marked spot, Before picture \(10% across, 15% down\): Too tight here/.test(body)), 'the note went with its place');
+  assert.equal(S.spots['T-1'].open, null); assert.equal(S.spots['T-1'].sent[0].text, 'Too tight here');
+  assert.equal(S.noteOpen['T-1'], true, 'the card stays open for the next note');
+});

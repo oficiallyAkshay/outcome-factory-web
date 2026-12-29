@@ -36,6 +36,6 @@ export const spotListHtml = id => {
 export const spotCardHtml = (id, field, { note = false, picture = true } = {}) => {
   const list = picture ? spotListHtml(id) : '', open = picture && spotOpen(id); // a spot belongs to a picture: no picture, no spot
   const card = open ? `<div class="spotcard">${spotChipHtml(id)}${field}${spotKeysHtml(id)}${spotActionsHtml(id)}</div>`
-    : note ? `<div class="spotcard notecard">${field}${spotActionsHtml(id, true)}</div>` : field;
+    : note ? `<div class="spotcard notecard">${field.replace('rows="3"', 'rows="1"')}${spotActionsHtml(id, true)}</div>` : field;
   return list || open ? `<div class="spotrail">${list}${card}</div>` : card;
 };

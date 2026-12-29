@@ -6,7 +6,7 @@ import { on, register } from '../core/dispatch.js';
 import { openCompareZoom, syncZoom, closeZoom } from '../ui/zoom.js';
 import { sendNote } from './notes.js';
 import { writeErr } from '../core/api.js';
-import { focusAfterPaint } from '../core/mount.js';
+import { focusAfterPaint, focusAfterDraw } from '../core/mount.js';
 import { setSpotSource, spotAt, middleSpot, moveSpot, resideSpot, noteWithSpot, withOpen, keepSent, emptySpots } from '../model/spot.js';
 
 setSpotSource(id => S.spots[id] ?? null);
@@ -18,7 +18,7 @@ const pictureOf = id => doc()?.querySelector(`${sel(id)} .cmp`) ?? null;
 // The page's picture, and the zoom view of it when that is open: either shows the same state (ui/zoom.js syncZoom).
 const zoomed = () => doc()?.querySelector('.zoom.zcmp');
 const focusSpot = () => focusAfterPaint(() => zoomed()?.querySelector('[data-spot="open"]') ?? doc().getElementById('spot-open'));
-const focusNote = id => focusAfterPaint(() => zoomed()?.querySelector('.qnote') ?? doc().querySelector(`${sel(id)} .qnote`));
+const focusNote = id => focusAfterDraw(() => zoomed()?.querySelector('.qnote') ?? doc().querySelector(`${sel(id)} .qnote`)); // after the draw that shows the field: typing lands in it
 const changed = id => { invalidate(); syncZoom(doc(), id); };
 
 // The place of the line now, for a spot's picture side.
@@ -99,7 +99,8 @@ const clearField = id => { for (const t of doc().querySelectorAll(`${sel(id)} .q
 async function sendSpotNote(id) {
   const raw = String(S.draft[id] ?? '').trim(), text = spotNote(id, raw);
   if (!raw) { closeZoom(doc()); changed(id); return; } // no words: no note, and the spot is dropped
-  try { await sendNote(id, text); spotSent(id, raw); clearField(id); S.noteOpen[id] = false; }
+  const marked = !!S.spots[id]?.open;
+  try { await sendNote(id, text); spotSent(id, raw); clearField(id); S.noteOpen[id] = marked; } // after a spot note the card stays open for the next one, with the sent notes listed above it
   catch (err) { S.sent = { id, err: true, msg: writeErr(err) }; }
   closeZoom(doc()); invalidate();
 }

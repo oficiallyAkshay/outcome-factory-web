@@ -722,7 +722,7 @@ button.sn:hover { color:var(--text) } button.sn:focus-visible { outline:2px soli
 
 /* The marked spot on a picture (model/spot.js): an ember outline with a numbered badge, a hint under the picture, and a chip over the note. */
 .qbody .cmp .tag { top:auto; bottom:8px; font-size:13px; background:rgba(0,0,0,.72) }
-.qbody .cmp .spot { position:absolute; box-sizing:border-box; min-width:36px; min-height:36px; border:2px solid var(--acc); border-radius:4px; background:rgba(224,164,88,.05); cursor:move; touch-action:none }
+.qbody .cmp .spot { position:absolute; box-sizing:border-box; min-width:36px; min-height:36px; border:2px solid var(--acc); border-radius:4px; background:none; cursor:move; touch-action:none }
 .qbody .cmp .spot b { position:absolute; left:-12px; top:-12px; width:24px; height:24px; border-radius:50%; background:var(--acc); color:#1a1307; font-size:13px; font-weight:600; line-height:24px; text-align:center; box-shadow:0 0 0 3px rgba(0,0,0,.5) }
 .qbody .cmp .spot:not(.open) { cursor:default; pointer-events:none }
 .qbody .cmp .spot:focus-visible { outline:2px solid #fff; outline-offset:3px }
@@ -774,3 +774,8 @@ button.sn:hover { color:var(--text) } button.sn:focus-visible { outline:2px soli
 .spotsent .spottext { font-size:14px; color:var(--text); overflow-wrap:anywhere }
 .spotkeys { margin:0; font-size:14px; color:#b9bec8 }
 .spotcard.notecard .spotact { justify-content:flex-end }
+
+/* The note field keeps a plain hairline when it has the focus (no ember frame), and a plain note is one line. */
+.spotcard .qnote:focus, .spotcard .qnote:focus-visible { border-color:var(--line3); outline:none; box-shadow:none }
+.spotcard.notecard .qnote { min-height:0; height:40px; resize:none }
+.zcmp .cmp .spot { background:none }

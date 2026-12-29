@@ -101,8 +101,9 @@ jobs:
         with: { path: '${{ runner.temp }}/in' }
       - name: Read every case against the waiting list
         run: |
-          mac=""; [ -f "$RUNNER_TEMP/in/media-mac/media-mac-outcomes.json" ] && mac="$RUNNER_TEMP/in/media-mac/media-mac-outcomes.json"
-          node scripts/media-run.mjs --merge "$RUNNER_TEMP/out" engine "$RUNNER_TEMP/in/media-browser/media-browser.json" $mac | tee "$RUNNER_TEMP/merge.log"
+          files=("$RUNNER_TEMP/in/media-browser/media-browser.json")
+          [ -f "$RUNNER_TEMP/in/media-mac/media-mac-outcomes.json" ] && files+=("$RUNNER_TEMP/in/media-mac/media-mac-outcomes.json")
+          node scripts/media-run.mjs --merge "$RUNNER_TEMP/out" engine "${files[@]}" | tee "$RUNNER_TEMP/merge.log"
           cp "$RUNNER_TEMP/merge.log" "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()

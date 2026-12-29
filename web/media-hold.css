@@ -21,8 +21,10 @@
 .mh[data-state="fail"] .mh-fail { display:inline } .mh[data-state="fail"] .mh-msg .mh-retry { display:inline-flex }
 .mh .mh-msg .mh-retry { width:auto; box-sizing:border-box; align-items:center; min-height:32px; padding:0 var(--s3); font:inherit; font-size:var(--t4); font-weight:var(--w-med); color:var(--text); background:var(--lift-50); border:1px solid var(--line2); border-radius:var(--r-sm); cursor:pointer }
 .mh .mh-retry:focus-visible { outline:2px solid var(--text); outline-offset:1px } .mh .mh-retry:hover { background:var(--hover) }
-.mh-count { font-size:var(--t4); color:var(--muted); font-variant-numeric:tabular-nums }
-.mh-count::before { content:""; display:inline-block; width:10px; height:8px; margin-right:var(--s1); border:1.5px solid currentColor; border-radius:2px; vertical-align:-1px; opacity:.8 }
+/* The head's line: one chip for each kind, readable size, breaks between chips on a narrow screen. */
+.mh-count { display:flex; flex-wrap:wrap; gap:var(--s2); margin:var(--s2) 0 0; padding:0; font-size:var(--t3); color:var(--dim); font-variant-numeric:tabular-nums }
+.mh-chip { display:inline-flex; align-items:center; gap:var(--s2); min-height:24px; padding:0 var(--s2); border:1px solid var(--line); border-radius:var(--r-sm); background:var(--surf); white-space:nowrap }
+.mh-chip::before { content:""; width:14px; height:11px; border:1.5px solid currentColor; border-radius:2px; opacity:.7; flex:none }
 .mhs { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap:var(--s2); align-items:start }
 .mhs .mh-row, .mhs .mh[data-kind="pair"], .mhs .mh[data-kind="video"], .mhs .mh[data-kind="page"] { grid-column:1 / -1 }
 .ogrid .mh { max-width:none }

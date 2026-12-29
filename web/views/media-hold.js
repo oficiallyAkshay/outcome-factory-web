@@ -13,7 +13,9 @@ export const mediaWords = items => {
   const n = {}; for (const i of items) n[i.kind] = (n[i.kind] ?? 0) + 1;
   return Object.keys(WORD).filter(k => n[k]).map(k => plural(n[k], WORD[k])).join(', ');
 };
-export const mediaCountHtml = (items, cls = 'mh-count') => (items.length ? `<span class="${cls}" data-mh-count>${esc(mediaWords(items))}</span>` : '');
+// One chip for each kind, so a narrow screen breaks between chips and never inside one.
+export const mediaCountHtml = (items, cls = 'mh-count') => (items.length
+  ? `<p class="${cls}" data-mh-count aria-label="${esc(`Holds ${mediaWords(items)}`)}">${mediaWords(items).split(', ').map(w => `<span class="mh-chip">${esc(w)}</span>`).join('')}</p>` : '');
 
 const shape = ({ w, h }) => (w > 0 && h > 0 ? `${w} / ${h}` : '3 / 2'); // an old engine sends no size: 3:2
 // One placeholder. i, n: its place among items of its kind ("Picture 2 of 4"). inner: the real element (an img, a video), drawn

@@ -31,6 +31,7 @@ import { send, TYPES, inApp, canGrab, canDictate, canVoice } from './core/bridge
 import { attachKey } from './views/attach.js';
 import { call } from './core/dispatch.js';
 import { S } from './core/store.js';
+import { isAway } from './core/awayflag.js';
 import { base } from './core/api.js';
 import { drawn } from './core/times.js';
 import { $, setHtml, setCls, setText, keepUi, restoreUi, fillTimes } from './core/mount.js';
@@ -52,7 +53,7 @@ import { homeHtml, homeLoadingHtml } from './views/home.js';
 import { outcomeActivityHtml } from './views/runs.js';
 import { setupHtml } from './views/setup.js';
 import { makeHash } from './model/route.js';
-import { fullPageError } from './model/status.js';
+import { fullPageError, shownState } from './model/status.js';
 import { ownedIds } from './model/tree.js';
 import { askState, pickOf, gscope, nameShown, savedName, savedAccent, runOf, hasLayout, savedLayout } from './core/model.js';
 import { viewModel } from './core/vm.js';
@@ -117,9 +118,10 @@ export function drawBar() {
   drawMeters(vm);
   refreshCells(); // the header's cells: a busy cell's mark is its ticket's card cell, so it follows the board
   document.body.classList.toggle('no-nums', !S.nums); // the order-numbers switch (S.nums) as the page class the card styles read
-  setHtml($('live'), liveHtml(S.live, S.lastOk || null, S.error, S.runsOld, S.cut));
-  $('live').className = `pill ${(S.runsOld || S.cut) && S.live !== 'offline' ? 'warn' : { live: '', polling: 'warn', offline: 'bad', loading: 'neutral' }[S.live]}`;
-  $('live').hidden = S.live !== 'offline' && !S.runsOld && !S.cut; // the bar names the read state only when Outcome Factory is paused
+  const shown = shownState(S.live, isAway());
+  setHtml($('live'), liveHtml(shown, S.lastOk || null, S.error, S.runsOld, S.cut));
+  $('live').className = `pill ${(S.runsOld || S.cut) && shown !== 'offline' ? 'warn' : { live: '', polling: 'warn', offline: 'bad', loading: 'neutral' }[shown]}`;
+  $('live').hidden = shown !== 'offline' && !S.runsOld && !S.cut; // the bar names the read state only when Outcome Factory is paused
   document.querySelector('.vbar').hidden = fullPageError(S.live, vm.loaded) || S.r.view === 'new'; // New outcome is a focus mode: the view tabs step aside until it closes
   const name = vm.stats?.machine || (native ? 'This Mac' : location.hostname || 'This Mac');
   setHtml($('mm'), machineMenuHtml({ name, open: S.mm, app: !!native, version: newestVersion(S.app?.version, S.engine?.version) }));

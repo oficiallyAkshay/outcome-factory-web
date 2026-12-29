@@ -32,7 +32,9 @@ test('the row shows its count and one settings row for each thing, and adds noth
   assert.match(h, /<summary>Not now <small>2<\/small><\/summary>/);
   assert.equal((h.match(/class="st-row"/g) ?? []).length, 2);
   assert.match(h, /Set up sample-pkg on npm/);
-  assert.match(h, /You chose Not now <span class="tm" data-since="1000" data-mode="day">/);
+  assert.match(h, /You chose Not now <span class="tm nn-day" data-since="1000" data-mode="day">/);
+  assert.match(h, /Outcome Factory does not ask again\./);
+  assert.doesNotMatch(h, /stays here/);
   assert.match(h, /data-act="notnowopen" data-id="P-1"/);
   const o = { asks: [{ id: 'P-1' }], kids: [] };
   const before = needsSummary(o, detail, 9000).n;

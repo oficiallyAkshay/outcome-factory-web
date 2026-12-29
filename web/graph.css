@@ -154,7 +154,7 @@
 .gfr-t::placeholder { color:var(--faint) } .gfr-t:focus { color:var(--text); border-bottom-color:var(--acc) }
 .gfr-x { display:none; flex:none; font:inherit; font-size:var(--t4); color:var(--dim); background:var(--surf); border:1px solid var(--line2); border-radius:var(--r-sm); padding:0 var(--s2); cursor:pointer; opacity:0 }
 .gfr-head .tsz { display:none }
-.gfr.on .gfr-x { display:inline-block; opacity:1 } .gfr.on .gfr-head .tsz { display:inline-flex; opacity:1 } /* only the clicked frame, only in Edit layout */ .gfr-x:hover { background:var(--surf2); color:var(--text) } .gfr-x:focus-visible { outline:2px solid var(--text); outline-offset:1px }
+.gfr.on .gfr-x { display:inline-block; opacity:1 } .gfr.on .gfr-head .tsz { display:inline-flex; opacity:1 } .gfr.on .gfr-x, .gfr.on .gfr-head .tsz { zoom:min(2.2, calc(1 / var(--gk, 1))) } .gfr.on .gfr-head { flex-wrap:wrap; row-gap:var(--s1) } /* the canvas zoom never shrinks them: S, M, L, XL and Remove frame keep one screen size to read and hit */ /* only the clicked frame, only in Edit layout */ .gfr-x:hover { background:var(--surf2); color:var(--text) } .gfr-x:focus-visible { outline:2px solid var(--text); outline-offset:1px }
 .arranging .gfr { cursor:move }
 .gfr-e { position:absolute; width:12px; height:12px }
 .gfr-e.n, .gfr-e.s { left:12px; right:12px; width:auto; cursor:ns-resize } .gfr-e.e, .gfr-e.w { top:12px; bottom:12px; height:auto; cursor:ew-resize }
@@ -255,7 +255,7 @@
 .gleft > .gfloat { position:relative; pointer-events:auto }
 .gbar .vsep { width:1px; align-self:stretch; margin:var(--s1) 0; background:var(--line2); flex:none }
 .garr, .garr-in { display:inline-flex; align-items:center; gap:var(--s2) }
-.garr { flex-wrap:wrap; min-width:0; max-width:100% } @media (max-width:700px) { .garr .slot { display:none } } /* a phone: Edit layout and its presets wrap inside the bar, never past the screen */
+.garr { flex-wrap:wrap; min-width:0; max-width:100% } @media (max-width:700px) { .garr .slot { display:none } } @media (max-width:700px) { .garr { flex:1 1 100%; justify-content:flex-end } .garr-r { order:8 } .garr-m { order:9 } } /* a phone: Edit layout, and Save layout in its place, ends the last row at the right, with Reset layout beside it */ /* a phone: Edit layout and its presets wrap inside the bar, never past the screen */
 .gnav { display:flex; flex-wrap:wrap; justify-content:flex-end; align-self:stretch; align-items:center; gap:var(--s2) } /* the camera tools wrap as one row, never one control alone */
 .graph:has(~ .gside) .gnav { display:contents } /* the narrow bar beside a pane packs every control */
 .graph:has(~ .gside) .garr { flex-wrap:wrap; min-width:0; max-width:100% } .graph:has(~ .gside) .gt-row { flex-wrap:wrap; row-gap:var(--s2) } /* a narrow canvas beside a pane (or Cmd plus): Frame, Edit layout and the slot buttons wrap inside their float, never past its edge */

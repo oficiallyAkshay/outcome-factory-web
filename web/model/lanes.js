@@ -16,7 +16,7 @@ export function normalizeLanes(v) {
   if (!v || typeof v !== 'object' || !Array.isArray(v.lanes)) return { legacy: [], cfg: null };
   const cfg = {
     key: v.key === 'team' ? 'team' : 'repo',
-    lanes: v.lanes.map(l => ({ id: String(l.id), values: (l.values ?? []).map(String), slots: int(l.slots, 0), used: int(l.used, 0), ...(l.mode ? { mode: String(l.mode) } : {}), ...(l.description ? { description: String(l.description) } : {}), ...(l.catchAll ? { catchAll: true } : {}) })),
+    lanes: v.lanes.map(l => ({ id: String(l.id), ...(String(l.name ?? '').trim() ? { name: String(l.name).trim() } : {}), values: (l.values ?? []).map(String), slots: int(l.slots, 0), used: int(l.used, 0), ...(l.mode ? { mode: String(l.mode) } : {}), ...(l.description ? { description: String(l.description) } : {}), ...(l.catchAll ? { catchAll: true } : {}) })),
     pools: (v.pools ?? []).map(p => ({ id: String(p.id), jobs: (p.jobs ?? []).map(String), slots: int(p.slots, 0), used: int(p.used, 0) })),
     total: int(v.total, null), cap: int(v.cap, null), // the slots the scheduler uses now (under the Settings total when hot) and the machine total
   };

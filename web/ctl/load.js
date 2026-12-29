@@ -14,6 +14,7 @@ import { finished } from '../model/report.js';
 import { splitWaits, withOpenQuestions, openQuestion } from '../model/questions.js';
 import { snapPack, snapUnpack, snapFits, snapSmall, madeUp } from '../model/status.js';
 import { normalizeLanes, inOrder } from '../model/lanes.js';
+import { nameStreams } from '../model/words.js';
 import { lanesDirty } from '../model/setup.js';
 import { viewModel } from '../core/vm.js';
 import { deepKids } from '../model/tree.js';
@@ -59,7 +60,7 @@ export function restoreSnapshot() {
   const snap = snapUnpack(kept(KEYS.snapshot));
   if (!snap) return false;
   if (madeUp(snap.tickets)) { unkeep(KEYS.snapshot); return false; } // a demo or samples board an older page saved is never the real board
-  S.tickets = snap.tickets.map(asCancelled); S.lanesRaw = snap.lanes; ({ legacy: S.lanes, cfg: S.laneCfg } = normalizeLanes(snap.lanes));
+  S.tickets = snap.tickets.map(asCancelled); S.lanesRaw = snap.lanes; ({ legacy: S.lanes, cfg: S.laneCfg } = normalizeLanes(snap.lanes)); nameStreams(S.laneCfg?.lanes);
   S.next = snap.next ?? []; S.runs = snap.runs ?? []; S.stats = snap.stats ?? null; S.lastOk = snap.at;
   derive();
   return true;
@@ -116,7 +117,7 @@ async function run() {
   if (!kept) S.cut = t.value?.cut === true;
   if (kept) { placeRows(board.rows); fillShort(); } else { board.full(t.value, seq, holding() && (!live || live.connected())); placeRows(t.value); }
   S.lanesRaw = l.value;
-  ({ legacy: S.lanes, cfg: S.laneCfg } = normalizeLanes(l.value));
+  ({ legacy: S.lanes, cfg: S.laneCfg } = normalizeLanes(l.value)); nameStreams(S.laneCfg?.lanes);
   if (S.lorder) S.laneCfg = inOrder(S.laneCfg, S.lorder); // a Home reorder the engine has not kept yet (ctl/lanes.js) stays drawn
   if (!S.ldraft || !lanesDirty(S.ldraft, S.laneCfg)) S.ldraft = null; // an edit in progress stays; a saved or untouched one follows the engine
   S.next = n.status === 'fulfilled' ? n.value : [];

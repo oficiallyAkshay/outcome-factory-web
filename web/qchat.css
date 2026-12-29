@@ -60,15 +60,128 @@
 .cp-list [data-msg].is-result .rc-head { flex-direction:row; align-items:baseline; gap:var(--s2); border:0; padding:0; margin:0; min-width:0 }
 .rc-head b { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:210px }
 .cp-list [data-msg].is-result > div:first-child { padding:var(--s2) var(--s3) }
-.oc-tk-tip:has(.lc-chatb) { min-height:385px }
+.oc-tk-tip:has(.lc-chatb) { min-height:412px }
 .qlock { color:var(--text) }
 .qft:has(> .qlock) button:disabled { opacity:.7 }
 .oc-chatp[data-mode="sheet"] .pc-t, .oc-chatp[data-mode="below"] .pc-t { white-space:normal; line-height:1.3 }
 /* ---- review fixes: 44px targets, whole-pixel header, a lock that reads as off ---- */
 .pc-x { width:44px; height:44px; margin-right:calc(-1 * var(--s2)) }
 .lc-chatb { min-height:44px; box-sizing:border-box }
-.dq .id .lc-chatb { height:44px; top:calc(-1 * var(--s2)) }
+.dq .id .lc-chatb { height:44px; top:0 }
 .cp-wrap .cp-box [data-slot="input-group-addon"] .attb { min-width:44px; min-height:44px }
 .qnode .dq h1 { line-height:18px }
 .qft:has(> .qlock) button:disabled { opacity:1; background:transparent; color:var(--muted); border:1px solid var(--line2); cursor:default }
 .qft:has(> .qlock) .qlock { font-weight:560 }
+/* A met proof with no messages: its words sit under the header and the read-only line follows them, with no empty band between. */
+.cp[data-state="closed"] .cp-list { flex:0 0 auto; place-content:start center; padding:var(--s4) 0 }
+/* ---- last fixes: the whole proof name in the result card, the Chat button centred in the 64px header ---- */
+.cp-list [data-msg].is-result .rc-head { flex-direction:column; gap:0 }
+.rc-head b { white-space:normal; max-width:none; overflow:visible }
+.cp-list [data-msg].is-result > div:first-child { row-gap:var(--s1) }
+.dq .id .lc-chatb { top:10px }
+.cp-wrap .cp-box textarea { min-height:36px; height:36px; max-height:36px }
+.pc-quick { margin-top:var(--s1) }
+/* ---- Focus pair: while a chat is open the card and its chat panel are the page. Everything else dims to a ghost (the drawer, the other cards,
+   the toolbar), so no fragment of it reads beside the pair and nothing behind it can be pressed. ---- */
+body:has(#pchat, #qchat) :is(.gside, .graph .oc, .graph .gtools, .graph .gbar, .gins, .meters) { opacity:.12; pointer-events:none; transition:opacity .15s }
+body:has(#pchat) .qnode { opacity:.12; pointer-events:none }
+body:has(#qchat) .gside { visibility:hidden }
+body:has(#pchat) :is(.gside, .qnode) { visibility:hidden }
+/* ---- review fixes: the chat title wraps to two lines, a larger Chat button with room beside the title, a met chat's line right under its words ---- */
+.pc-t { white-space:normal; overflow:hidden; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-height:1.3; text-overflow:clip }
+.lc-chatb { font-size:13px; gap:var(--s2); padding:0 var(--s3) }
+.oc-lt .lc-hc { column-gap:var(--s3) }
+.cp[data-state="closed"] .cp-closed { margin-top:var(--s3) }
+/* ---- review fixes: a fade where the option list continues, a lock that reads as off, one line for the chat title, a phone footer on two tidy rows ---- */
+.qnode .qbody .qopts, .qnode .qscroll { -webkit-mask-image:linear-gradient(to bottom, #000 calc(100% - 28px), transparent); mask-image:linear-gradient(to bottom, #000 calc(100% - 28px), transparent) }
+.qft:has(> .qlock) button:disabled { border-style:dashed; color:var(--faint, var(--muted)); background:transparent }
+.qft:has(> .qlock) button:disabled kbd { display:none }
+.pc-t { display:block; -webkit-line-clamp:unset; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.oc-chatp[data-mode="sheet"] .pc-t, .oc-chatp[data-mode="below"] .pc-t { white-space:nowrap }
+@media (max-width: 760px) {
+  .qft:has(> .qlock) { flex-wrap:wrap }
+  .qft:has(> .qlock) .qlock { flex:1 0 100% }
+  .qft:has(> .qlock) .sp { display:none }
+  .qft:has(> .qlock) button { flex:1 1 0 }
+}
+/* ---- Needs-first phone and calmer lock ---- */
+.qnode:has(.qlock) .op .pc, .qnode:has(.qlock) .op small { display:none } /* locked: one line for each option, so every option shows beside the chat */
+.qft:has(> .qlock) button:disabled { border-style:solid; border-color:var(--line2); color:var(--muted); background:var(--surf2) }
+.qft:has(> .qlock) { column-gap:var(--s3) } .qft:has(> .qlock) .qlock { margin-right:var(--s3) }
+.oc-lt .lc-hc { padding-top:10px; padding-bottom:10px }
+/* ---- Needs-first phone, round 2: a locked footer on two clear rows, a shorter locked question, a met chat with no rule ---- */
+.qft:has(> .qlock) { flex-wrap:wrap; justify-content:flex-end; row-gap:var(--s2) }
+.qft:has(> .qlock) .qlock { flex:1 0 100%; margin:0 }
+.qft:has(> .qlock) .sp, .qft:has(> .qlock) kbd { display:none }
+.qnode:has(.qlock) .dq > p { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
+.qnode .qbody .qopts, .qnode .qscroll { -webkit-mask-image:none; mask-image:none }
+.cp[data-state="closed"] .cp-closed { border-top:0 }
+.cp[data-state="closed"] .cp-list { padding-bottom:0 }
+.oc-chatp[data-mode="sheet"] { scroll-margin:0 }
+.cp[data-state="closed"] .cp-closed { text-align:center }
+/* ---- round 3: the whole description, room above the lock line, a last option that clears the footer, readable option text ---- */
+.qnode:has(.qlock) .dq > p { display:block; -webkit-line-clamp:unset; overflow:visible }
+@media (min-width:760px) { body:has(#qchat) .qnode { min-height:640px } }
+.qft:has(> .qlock) { margin-top:var(--s3) }
+.pane:has(.qlock) .qopts { padding-bottom:var(--s6) }
+.qlock ~ *, .qft:has(> .qlock) { position:relative }
+.plist .op small, .op .d, .op .pc { font-size:13px; color:var(--text); opacity:.72 }
+/* ---- Full-screen phone chat: the chat is the page on a phone; its header names the whole question; the card's header text and Chat button match the proof's at the graph's zoom ---- */
+.oc-chatp[data-mode="sheet"] { border-radius:0; border:0; padding-top:env(safe-area-inset-top) }
+.oc-chatp[data-mode="sheet"] .pc-t { white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
+.oc-chatp[data-mode="sheet"] .pc-quick { padding-bottom:var(--s3) }
+.qnode .dq .id { font-size:15px } .qnode .dq .id .lc-chatb { height:52px; min-width:92px; font-size:15.5px }
+.lc-chatb { border-color:var(--acc); }
+.pane:has(.qlock) .qopts { padding-bottom:var(--s3) }
+.pane .qft:has(> .qlock) button:disabled { height:44px; font-size:14px; color:var(--text); opacity:.85; border-color:var(--line3) }
+.pane .qft:has(> .qlock) { margin-top:var(--s2) }
+/* ---- round 5: readable quick actions in two rows, the empty-state words sit close above them ---- */
+.pc-quick { flex-wrap:wrap; gap:var(--s2); margin-top:var(--s3) }
+.pc-quick .pc-q { font-size:14px; min-height:40px; display:grid; place-items:center; flex:1 1 calc(50% - var(--s2)); padding:0 var(--s3) }
+.cp[data-state="open"] .cp-list:has(> :only-child) { justify-content:flex-end; padding-bottom:var(--s5) }
+.oc-tk-tip:has(.lc-chatb) { min-height:480px } .cp-wrap .cp-list { min-height:150px }
+/* ---- round 6: the proof header stacks like the question's (a label over one title line); the phone empty state sits on its actions ---- */
+.oc-lt .lc-hc > span:has(> b)::before { content:"Proof"; display:block; font-size:13px; line-height:24px; color:var(--muted); font-family:var(--mono, inherit); letter-spacing:.02em }
+.oc-lt .lc-hc b { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block; line-height:18px }
+.oc-chatp[data-mode="sheet"] .cp-list:has(> :only-child) { display:flex; flex-direction:column; justify-content:flex-end; padding-bottom:var(--s6) }
+.oc-chatp[data-mode="sheet"] .cp-list:has(> :only-child) > * { margin-top:auto; flex:none }
+.oc-chatp[data-mode="sheet"] .cp-list > div > div { height:100% }
+.oc-chatp[data-mode="sheet"] .cp-list > div > div > .size-full { justify-content:flex-end; padding-bottom:var(--s5) }
+.oc-chatp[data-mode="sheet"] .cp-wrap .cp-list:not(:has([data-msg])) { flex:0 0 auto; margin-top:auto; min-height:0 }
+/* ---- Bottom sheet, tall headers: a phone chat is a 55% sheet under its card; every header is 80px with the whole title on up to two lines ---- */
+:root { --head-h:80px }
+.oc-lt .lc-hc b { white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; line-height:18px }
+.pc-t { white-space:normal !important; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; line-height:18px }
+.oc-chatp[data-mode="sheet"] { border-top:1px solid var(--line3); border-radius:var(--r-sm) var(--r-sm) 0 0 }
+@media (min-width:760px) { .oc-tk-tip:has(.lc-chatb) { min-height:480px } }
+.oc-chatp[data-mode="sheet"] .cp-list .p-8, .oc-chatp[data-mode="sheet"] .cp-list .p-4 { padding:var(--s2) }
+.oc-chatp[data-mode="sheet"] .cp-list > div > div > .size-full { padding-bottom:0 }
+.oc-chatp[data-mode="sheet"] .cp-list:has(> :only-child) { padding-bottom:0 }
+/* ---- Needs page, wide window: the question's header band stays on screen while the options scroll, so the chat header and the question header stay one line ---- */
+@media (min-width:760px) { .pane > .body:has(> .dq) > .dq { position:sticky; top:0; z-index:3; background:var(--win); padding-bottom:var(--s2) } }
+/* a met proof has no actions or result cards: its card and panel take the card's own height, with no empty band */
+/* ---- Docked tab: the open Chat button is a filled tab joined to its panel; the lock words live in the phone sheet; the proof card on a phone drops its chart while the sheet is up ---- */
+.pc-lock { display:none; margin:0; padding:var(--s2) var(--s3); font-size:var(--t2); font-weight:600; color:var(--text); border-bottom:1px solid var(--line2) }
+.oc-chatp[data-mode="sheet"] .pc-lock { display:block }
+body:has(#pchat) .oc-tk-tip .lc-chatb, body:has(#qchat) .qnode .lc-chatb, body:has(#qchat) .pane .lc-chatb { background:var(--acc); color:var(--acc-ink); border-color:var(--acc) }
+@media (max-width:759px) { .oc-tk-tip.chatted [data-pc] { display:none } }
+.dq .id .lc-chatb { top:18px }
+.qft:has(> .qlock) .qlock { font-size:15px; font-weight:600 }
+.qft:has(> .qlock) button:disabled { color:var(--text); opacity:1; background:var(--surf2); border-color:var(--line3) }
+.cp[data-state="closed"] .cp-list { padding:var(--s5) 0 var(--s1) }
+.cp[data-state="closed"] .cp-closed { margin-top:0 }
+.oc-chatp[data-mode="sheet"] .pc-hd { height:56px !important; min-height:56px !important }
+/* ---- Docked tab, round 3: one proof card and panel height in every state; on a phone the card fades out at the sheet's edge instead of cutting a line ---- */
+.cp-wrap .cp-list { min-height:110px }
+.cp[data-state="closed"] .cp-closed { margin-top:auto }
+@media (max-width:759px) { .oc-tk-tip.chatted { overflow:hidden !important; -webkit-mask-image:linear-gradient(to bottom, #000 calc(100% - 36px), transparent); mask-image:linear-gradient(to bottom, #000 calc(100% - 36px), transparent) } }
+/* ---- Matched heads: the chat header stacks a Chat label over the title, as the card header stacks Proof or the id over its title; the Needs page keeps a gap under its pinned header and fades where the list scrolls on ---- */
+@media (min-width:760px) {
+  .oc-chatp .pc-hd { display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-rows:24px auto; align-content:center; padding-top:10px; padding-bottom:10px; column-gap:var(--s3) }
+  .oc-chatp .pc-hd b { grid-row:1; grid-column:1; font-family:var(--mono, inherit); font-size:13px; font-weight:400; color:var(--muted); line-height:24px }
+  .oc-chatp .pc-hd .pc-t { grid-row:2; grid-column:1; color:var(--text); font-weight:560 }
+  .oc-chatp .pc-hd .pc-x { grid-row:1 / 3; grid-column:2; align-self:center }
+  .pane > .body:has(> .dq) > .dq { padding-top:var(--s4); padding-bottom:var(--s4) }
+  .pane[data-qdock] { -webkit-mask-image:linear-gradient(to bottom, #000 calc(100% - 32px), transparent); mask-image:linear-gradient(to bottom, #000 calc(100% - 32px), transparent) }
+}
+@media (min-width:760px) { .pane > .body:has(> .dq) > .dq { border-bottom:1px solid var(--line2); box-shadow:0 10px 14px -10px #000 } }

@@ -18,6 +18,7 @@ import { freshen } from './fresh.js';
 const enc = encodeURIComponent;
 const recOf = (of, n) => (S.tickets?.find(t => t.id === of)?.lines ?? S.detail?.[of]?.lines ?? []).find(l => l.line === n) ?? null;
 const isMet = (of, n) => { const r = recOf(of, n); return r?.state === 'met' || r?.typedProof?.state === 'met'; };
+const PIN_TOP = 96; // below the page's top bar
 const root = () => document.getElementById('pchat');
 const open = () => !!S.pchat;
 
@@ -47,8 +48,9 @@ function place() {
   const el = root(), box = lineBox(); if (!el || !box) return;
   const r = box.getBoundingClientRect(), p = placeAny(r, { width: innerWidth, height: innerHeight });
   el.dataset.mode = p.mode; box.classList.add('chatted'); box.classList.toggle('chat-over', p.mode === 'over'); box.inert = p.mode === 'over';
+  if (p.mode === 'sheet' && p.top > 0 && r.bottom < p.top) { p.height += p.top - Math.round(r.bottom); p.top = Math.round(r.bottom); } // the sheet starts at the card's foot: no gap, no overlap
   Object.assign(el.style, { left: `${p.left}px`, top: `${p.top}px`, width: `${p.width}px`, height: p.mode === 'below' ? 'auto' : `${p.height}px`, maxHeight: `${p.height}px` });
-  Object.assign(box.style, p.mode === 'sheet' ? { maxHeight: `${Math.max(120, p.top - r.top - 8)}px`, overflowY: 'auto' } : { maxHeight: '', overflowY: '' }); // above a sheet the card scrolls inside the room it has // a panel under its card ends with its box: no empty area below the composer
+  Object.assign(box.style, p.mode === 'sheet' && p.top > 0 ? { maxHeight: `${Math.max(120, p.top - r.top)}px`, overflowY: 'auto' } : { maxHeight: '', overflowY: '' }); // above a sheet the card scrolls inside the room it has // a panel under its card ends with its box: no empty area below the composer
   el.style.setProperty('--pc-hh', `${box.querySelector('.lc-h')?.offsetHeight ?? 0}px`);
 }
 export function openChat(of, n) {
@@ -56,7 +58,8 @@ export function openChat(of, n) {
   S.pchat = { of, n, from: document.activeElement?.closest?.('[data-act="pchat:toggle"]') ?? box.querySelector('[data-act="pchat:toggle"]'), ask: null };
   const el = document.createElement('aside'); el.id = 'pchat'; el.className = 'oc-chatp'; el.setAttribute('role', 'complementary'); el.setAttribute('aria-label', 'Chat about this proof');
   el.innerHTML = `${head(box.querySelector('.lc-h b')?.textContent ?? '')}<div class="pc-body" data-pc-body></div>`;
-  const r0 = box.getBoundingClientRect(); Object.assign(box.style, { width: `${r0.width}px`, height: `${r0.height}px` }); box.classList.add('chat-fixed'); // the card keeps its place and size while the chat is open
+  const r0 = box.getBoundingClientRect(); Object.assign(box.style, { width: `${r0.width}px`, height: `${r0.height}px` }); box.classList.add('chat-fixed'); if (innerWidth < 760) box.style.top = '92px'; else if (innerWidth >= 760) box.style.top = `${Math.max(8, Math.min(PIN_TOP, innerHeight - r0.height - 8))}px`; // one place for the card in every state (open, met, checking), so nothing jumps between them
+  // the card keeps its place and size while the chat is open
   document.body.append(el); place(); requestAnimationFrame(follow);
   off = mountPanel(el.querySelector('[data-pc-body]'), 'proofline', chatId(of, n));
   refreshLineCard();
@@ -66,7 +69,7 @@ export function openChat(of, n) {
 export function closeChat({ focus = true } = {}) {
   const c = S.pchat; if (!c) return;
   off?.(); off = null; root()?.remove(); S.pchat = null;
-  const box = lineBox(); if (box) { box.inert = false; box.classList.remove('chatted', 'chat-over', 'chat-fixed'); box.style.height = ''; box.style.maxHeight = ''; box.style.overflowY = ''; }
+  const box = lineBox(); if (box) { box.inert = false; box.classList.remove('chatted', 'chat-over', 'chat-fixed'); box.style.height = ''; box.style.minHeight = ''; box.style.maxHeight = ''; box.style.overflowY = ''; }
   refreshLineCard();
   if (focus) (lineBox()?.querySelector('[data-act="pchat:toggle"]') ?? (c.from?.isConnected ? c.from : null))?.focus?.();
 }

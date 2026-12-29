@@ -34,7 +34,7 @@ export const swallows = e => e.key !== 'Tab';
 // with the page's top and height (the page makes room for it); in a narrow one it is a sheet under the question, which scrolls above it.
 export function placeNeeds(page, view, w = PANEL_W) {
   if (view.width >= 760) return { mode: 'side', left: view.width - w, top: page.top, width: w, height: page.height };
-  const height = Math.round(view.height * 0.45);
+  const height = Math.round(view.height * (view.sheetFrac ?? 0.56)); // a phone: the chat is a sheet over the lower 56%, the card stays above it
   return { mode: 'sheet', left: 0, top: view.height - height, width: view.width, height };
 }
 

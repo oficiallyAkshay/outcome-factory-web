@@ -14,7 +14,7 @@ import { pickPanelHtml } from './pick-panel.js';
 
 const ET = { month: 'short', day: 'numeric' };
 const etDay = t => new Date(t).toLocaleDateString('en-US', ET);
-const etAt = t => new Date(t).toLocaleString('en-US', { ...ET, hour: 'numeric', minute: '2-digit' });
+const etAt = t => new Date(t).toLocaleString('en-US', { ...ET, hour: 'numeric', minute: '2-digit' }).replace(' at ', ', '); // one wording in every browser
 // A note and its date. A goal date is a day; a sentence that ends on the word before its date reads on, else a dot parts them.
 function noteHtml({ text, at }) {
   if (at == null) return `<span>${esc(text)}</span>`;

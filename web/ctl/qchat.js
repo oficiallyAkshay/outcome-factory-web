@@ -18,7 +18,7 @@ function place() {
   const c = S.qchat; if (!c) return;
   const el = root(), box = boxOf(c.id);
   if (!el || !box) return closeChat({ focus: false }); // the question left the page
-  const view = { width: window.innerWidth || 1440, height: window.innerHeight || 900 };
+  const view = { width: window.innerWidth || 1440, height: window.innerHeight || 900, sheetFrac: 0.43 }; // a question sheet holds a header, the lock line, a short empty state and a composer: the options stay above it
   const pane = box.classList.contains('pane');
   // On the Needs page the question has no box of its own: the panel docks to the page's right edge (a wide window) or under the question (a narrow one),
   // and the page keeps that room free so the question and its footer stay whole beside or above it.
@@ -30,13 +30,19 @@ function place() {
   // The panel's header is as tall as the question's header: from the box's top to the foot of the title band (its hairline included).
   const h1 = box.querySelector('.dq h1'), dq = box.querySelector('.dq');
   if (pane && dq && p.mode === 'side') { // on the Needs page the panel starts at the header's top, so its header and the question's are one line
-    const t = Math.round(dq.getBoundingClientRect().top); el.style.top = `${t}px`; el.style.height = `${p.top + p.height - t}px`;
+    const t = Math.max(Math.round(p.top), Math.round(dq.getBoundingClientRect().top)); el.style.top = `${t}px`; el.style.height = `${p.top + p.height - t}px`;
     el.style.setProperty('--pc-hh', `${h1 ? Math.round(h1.getBoundingClientRect().bottom - t) : 0}px`); return;
   }
-  el.style.setProperty('--pc-hh', `${h1 ? (h1.getBoundingClientRect().bottom - r.top).toFixed(2) : 0}px`);
+  el.style.setProperty('--pc-hh', `${h1 ? (h1.getBoundingClientRect().bottom - r.top - 1).toFixed(2) : 0}px`);
 }
 export function openChat(id) {
   if (S.qchat || !id) return false;
+  // A phone has no room for a graph card beside a sheet: the question opens on its own page (Needs), where its options stand above the sheet.
+  if ((window.innerWidth || 1440) < 760 && !/^#\/needs/.test(location.hash)) {
+    location.hash = `#/needs/${encodeURIComponent(id)}`;
+    let tries = 0; const wait = () => { const b = buttonOf(id); if (b) b.click(); else if (++tries < 40) setTimeout(wait, 100); }; setTimeout(wait, 200);
+    return true;
+  }
   S.qchat = { id, from: document.activeElement ?? null };
   const el = document.createElement('aside'); el.id = 'qchat'; el.className = 'oc-chatp'; el.setAttribute('role', 'complementary'); el.setAttribute('aria-label', 'Chat about this question');
   const title = boxOf(id)?.querySelector('.dq h1')?.textContent ?? '';
@@ -44,7 +50,7 @@ export function openChat(id) {
   el.popover = 'manual'; document.body.append(el); try { el.showPopover(); } catch { /* a browser without popovers keeps the fixed place the style gives it */ }
   off = mountPanel(el.querySelector('[data-pc-body]'), 'question', id);
   invalidate(); // the answer is drawn locked
-  requestAnimationFrame(() => { place(); root()?.querySelector('[data-cp-text]')?.focus(); });
+  requestAnimationFrame(() => { place(); root()?.querySelector('[data-cp-text]')?.focus(); if ((window.innerWidth || 1440) < 760) { const q = boxOf(id)?.querySelector('.qans'), sh = root(); if (q && sh) { q.style.scrollMarginBottom = `${sh.getBoundingClientRect().height + 8}px`; q.scrollIntoView({ block: 'end' }); } } }); // on a phone the lock line and the answer buttons stand above the sheet
   place(); const follow = () => { if (!S.qchat) return; place(); requestAnimationFrame(follow); }; requestAnimationFrame(follow);
   return true;
 }

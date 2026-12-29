@@ -58,6 +58,6 @@ test('the preset never asks for a new slot order', () => {
 test('S, M, L, XL and Remove frame are drawn only in the mode and show only on the clicked frame', () => {
   const f = { id: 'f', title: 'T', x: 0, y: 0, w: 100, h: 100, size: 'M' };
   assert.doesNotMatch(userFrameHtml(f, false, true), /gfr-x|tsz/, 'never outside the mode');
-  assert.match(userFrameHtml(f, true, false), /gfr-x/); assert.doesNotMatch(userFrameHtml(f, true, false), /class="gfr picked/);
-  assert.match(userFrameHtml(f, true, true), /class="gfr picked"/);
+  assert.match(userFrameHtml(f, true, false), /gfr-x/); assert.doesNotMatch(userFrameHtml(f, true, false), /class="gfr on/);
+  assert.match(userFrameHtml(f, true, true), /class="gfr on"/);
 });

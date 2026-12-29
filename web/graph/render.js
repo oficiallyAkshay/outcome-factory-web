@@ -116,7 +116,7 @@ const frameHtml = f => `<div class="gframe ${FSTATE[f.stage] ?? ''}" data-key="g
 // that you type in, and Remove frame beside the name (its cards stay where they are). In the Move cards mode its edges size it.
 const EDGES = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'];
 // The name wraps to the frame's width and grows taller, never cut: its box sits on a hidden copy of the text (data-v) that sizes it.
-export const userFrameHtml = (f, on, picked = false) => `<div class="gfr${on && picked ? ' picked' : ''}" data-key="gfr:${esc(f.id)}" data-frame="${esc(f.id)}" style="left:${f.x}px;top:${f.y}px;width:${f.w}px;height:${f.h}px">
+export const userFrameHtml = (f, on, picked = false) => `<div class="gfr${on && picked ? ' on' : ''}" data-key="gfr:${esc(f.id)}" data-frame="${esc(f.id)}" style="left:${f.x}px;top:${f.y}px;width:${f.w}px;height:${f.h}px">
   <div class="gfr-head"><div class="gfr-tw ts-${textSize(f.size)}" data-v="${esc(f.title ?? '')}"><textarea class="gfr-t" data-act="gframe:title" data-id="${esc(f.id)}" rows="1" placeholder="Name this frame" aria-label="Frame name" autocomplete="off" spellcheck="false">${esc(f.title ?? '')}</textarea></div>${on ? `${sizePickHtml(textSize(f.size), `gframe:size:${esc(f.id)}:`)}<button type="button" class="gfr-x" data-act="gframe:del:${esc(f.id)}">Remove frame</button>` : ''}</div>${on ? EDGES.map(d => `<i class="gfr-e ${d}" data-edge="${d}" aria-hidden="true"></i>`).join('') : ''}</div>`;
 
 const NO_MOTION = '(prefers-reduced-motion:reduce)';

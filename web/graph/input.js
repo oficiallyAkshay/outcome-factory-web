@@ -366,7 +366,7 @@ export function frameDrag(box, c, e, el, edge) {
   };
   const up = () => {
     box.removeEventListener('pointermove', move); box.removeEventListener('pointerup', up); el.classList.remove('drag');
-    if (!out || (!edge && !out[0] && !out[1])) { for (const q of box.querySelectorAll('.gfr.picked')) q.classList.toggle('picked', q === el); el.classList.add('picked'); return c.cb.onFrame({ id: f.id, pick: true }); } // a click picks the frame: its text sizes and Remove frame show, nothing else's
+    if (!out || (!edge && !out[0] && !out[1])) { for (const q of box.querySelectorAll('.gfr.on')) q.classList.toggle('on', q === el); el.classList.add('on'); return c.cb.onFrame({ id: f.id, pick: true }); } // a click picks the frame: its text sizes and Remove frame show, nothing else's
     if (!out) return;
     if (edge) return c.cb.onFrame({ id: f.id, rect: out });
     for (const [k, p] of p0) c.pos.set(k, p); // the controller measures from where the cards were; the next draw puts them where it kept them

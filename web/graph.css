@@ -154,7 +154,7 @@
 .gfr-t::placeholder { color:var(--faint) } .gfr-t:focus { color:var(--text); border-bottom-color:var(--acc) }
 .gfr-x { display:none; flex:none; font:inherit; font-size:var(--t4); color:var(--dim); background:var(--surf); border:1px solid var(--line2); border-radius:var(--r-sm); padding:0 var(--s2); cursor:pointer; opacity:0 }
 .gfr-head .tsz { display:none }
-.gfr.picked .gfr-x { display:inline-block; opacity:1 } .gfr.picked .gfr-head .tsz { display:inline-flex; opacity:1 } /* only the clicked frame, only in Edit layout */ .gfr-x:hover { background:var(--surf2); color:var(--text) } .gfr-x:focus-visible { outline:2px solid var(--text); outline-offset:1px }
+.gfr.on .gfr-x { display:inline-block; opacity:1 } .gfr.on .gfr-head .tsz { display:inline-flex; opacity:1 } /* only the clicked frame, only in Edit layout */ .gfr-x:hover { background:var(--surf2); color:var(--text) } .gfr-x:focus-visible { outline:2px solid var(--text); outline-offset:1px }
 .arranging .gfr { cursor:move }
 .gfr-e { position:absolute; width:12px; height:12px }
 .gfr-e.n, .gfr-e.s { left:12px; right:12px; width:auto; cursor:ns-resize } .gfr-e.e, .gfr-e.w { top:12px; bottom:12px; height:auto; cursor:ew-resize }

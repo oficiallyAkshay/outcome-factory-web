@@ -29,7 +29,8 @@
       "grabbed": [],
       "testGrab": [],
       "testVoice": [],
-      "hidden": []
+      "hidden": [],
+      "keep": []
     },
     "ofUpdate": { "about": "the update window: the phase (available, downloading, installing, restarting, done, current, failed), the Outcome Factory version it brings, the version that runs, the share downloaded (0 to 1), why it failed, and while restarting the seconds until the app restarts and the Laters left; Install now answers with the installUpdate action, Later in the countdown with laterUpdate, Restart now with restartUpdate", "fields": ["phase", "version", "from", "progress", "error", "seconds", "laters"] },
     "ofApp": { "about": "the app's own settings, as one object, replacing the page's copy; version is the one Outcome Factory version; allowlist is the bundled telemetry allowlist (its shown words and fields), lastSent the last batch PostHog accepted, as text byte for byte, or null; whisper the Voice settings (as ofWhisper), or null in an app built without Whisper", "fields": ["perms", "startEngine", "updates", "autoRestart", "metrics", "version", "allowlist", "lastSent", "notes", "notesAllowed", "port", "engineCommand", "engineFolder", "seenNotes", "whisper"] },

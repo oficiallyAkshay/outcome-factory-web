@@ -16,6 +16,7 @@ import { savedAccent } from './core/model.js';
 import { initResize } from './resize.js';
 import { attachPlan } from './plan-hover.js';
 import { attachZoom } from './ui/zoom.js';
+import { restorePlace } from './ctl/recycle.js';
 import { load, restoreSnapshot, startClocks, startLive } from './ctl/load.js';
 import { startMeters } from './ctl/meters-read.js';
 import { applyRoute } from './ctl/nav.js';
@@ -77,6 +78,7 @@ startClocks();
   if (!params.has('demo')) configure({ retryReads: true }); // a read the engine refused is asked again (core/api.js)
   if (!params.has('demo')) startSendingTimes(); // the timing rows go to the engine about once a minute, from the first moment: a slow first read never holds them (core/times.js)
   restore(); // a reload keeps the page you were on
+  restorePlace(); // and the drafts kept before the app freed the page's memory
   routed();
   resumeSaves(); // a save that waited when the window closed goes now, once
   await load();

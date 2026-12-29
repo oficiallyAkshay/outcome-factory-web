@@ -779,3 +779,4 @@ button.sn:hover { color:var(--text) } button.sn:focus-visible { outline:2px soli
 .spotcard .qnote:focus, .spotcard .qnote:focus-visible { border-color:var(--line3); outline:none; box-shadow:none }
 .spotcard.notecard .qnote { min-height:0; height:40px; resize:none }
 .zcmp .cmp .spot { background:none }
+.qbox .spotcard.notecard .field.qnote, .qbody .spotcard.notecard .field.qnote { min-height:0; height:40px; resize:none }

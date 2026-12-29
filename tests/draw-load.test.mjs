@@ -6,8 +6,8 @@ import { availableParallelism } from 'node:os';
 
 test('the load run prints a row for each page and the share within 100 ms', { timeout: 120000 }, () => {
   const out = execFileSync(process.execPath, ['scripts/draw-load.mjs', '1', '1'], { encoding: 'utf8' });
-  for (const page of ['Home', 'Graph', 'Outcome', 'Ticket', 'Questions', 'Runs', 'Settings']) assert.match(out, new RegExp(`^${page}\\s+\\d+\\s+\\d+\\s+\\d+ ms\\s+\\d/1$`, 'm'));
-  assert.match(out, /all pages: \d+\/7 within 100 ms/);
+  for (const page of ['Home', 'Graph', 'Outcome', 'Ticket', 'Questions', 'Runs', 'Learning', 'Settings']) assert.match(out, new RegExp(`^${page}\\s+\\d+\\s+\\d+\\s+\\d+ ms\\s+\\d/1$`, 'm'));
+  assert.match(out, /all pages: \d+\/8 within 100 ms/);
 });
 
 test('the load run counts frames by own work and says when jobs outnumber cores', { timeout: 180000 }, () => {

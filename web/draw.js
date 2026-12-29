@@ -116,7 +116,7 @@ export function drawBar() {
     const ug = $('ug'); if (ug) setHtml(ug, u && S.ug ? popHtml(u) : ''); if (ug && u && S.ug) fillTimes(ug); }
   drawMeters(vm);
   refreshCells(); // the header's cells: a busy cell's mark is its ticket's card cell, so it follows the board
-  document.body.classList.toggle('no-nums', !S.nums); // the order-numbers switch (S.nums) as the page class the card styles read
+  document.body.classList.toggle('no-nums', !S.nums || !!S.garr.on); // also hidden while Edit layout is on // the order-numbers switch (S.nums) as the page class the card styles read
   setHtml($('live'), liveHtml(S.live, S.lastOk || null, S.error, S.runsOld, S.cut));
   $('live').className = `pill ${(S.runsOld || S.cut) && S.live !== 'offline' ? 'warn' : { live: '', polling: 'warn', offline: 'bad', loading: 'neutral' }[S.live]}`;
   $('live').hidden = S.live !== 'offline' && !S.runsOld && !S.cut; // the bar names the read state only when Outcome Factory is paused
@@ -138,7 +138,7 @@ let railDone = 0; // the rail-follow request this draw already scrolled for
 const groupTo = scope => (moves, sizes) => call('graph:group', scope, moves, sizes);
 // Notes go under the outcome cards of a work stream's graph only (its layout is kept in the engine): `noted`, and `note` the card typed in.
 // framing: a work stream's graph, where frames are made.
-export const arrangeOf = scope => { const { ws, saved, frames, notes, noteSizes } = savedLayout(scope); return { scope, on: !!S.garr.on && S.garr.scope === scope, has: hasLayout(scope), saved, frames, notes, noteSizes, noted: !!ws, note: ws ? S.cnote : null, framing: !!ws }; };
+export const arrangeOf = scope => { const { ws, saved, frames, notes, noteSizes } = savedLayout(scope); return { scope, on: !!S.garr.on && S.garr.scope === scope, has: hasLayout(scope), saved, frames, notes, noteSizes, noted: !!ws, note: ws ? S.cnote : null, framing: !!ws, picked: S.garr.on ? S.gframe ?? null : null }; };
 
 // Home: the loading skeleton until the board and the machines are read. ?demo draws sample data; ?slots=18 and ?block=a:b play the queue
 // on other counts and other waits and change no setting.

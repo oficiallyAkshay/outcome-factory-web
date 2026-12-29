@@ -97,6 +97,7 @@ export const makeState = () => ({
   meterOn: kept(KEYS.meters) !== '0', // the graph shows the machine meters (and reads them)
   snote: null, // the work stream note being typed in the graph header: { id, fresh, text?, err? }
   cnote: null, // the outcome card (graph id) whose note is being typed on a work stream's graph
+  gframe: null, // the frame clicked in Edit layout (its text sizes and Remove frame show)
   garr: { scope: null, on: false, undo: [] }, // Move cards: the graph level the mode is on for, the layout before each change on that level (Cmd+Z, ctl/layout.js rememberLayout), newest last: [{ prev | snap, at, scope }]
   layouts: {}, // stream -> its graph's layout as the engine keeps it (ctl/layout.js), or null: the engine has none, so this browser keeps it
   gclosed: {}, // question boxes closed on the graph, keyed by ticket and round

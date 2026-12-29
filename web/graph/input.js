@@ -175,6 +175,8 @@ export function attachInput(box) {
   });
   box.addEventListener('pointercancel', () => { const d = drag; drag = null; box.classList.remove('panning', 'grouping'); if (d?.moved && d.group) moveGroup(g(), d.group, 0, 0); });
   box.addEventListener('dblclick', e => {
+    const edge = e.target.closest?.('.gfr-e'), c0 = g();
+    if (edge && c0?.arr?.on) { e.preventDefault(); return c0.cb.onFrame?.({ id: edge.closest('.gfr').dataset.frame, snap: true }); } // an edge or corner: the frame snaps to its cards
     const id = e.target.closest?.('.gn')?.dataset.id, c = g();
     if (!id || !c || e.target.closest('a, .tsz')) return; // a text size button is its own
     if (e.target.closest('.gnote')) { if (c.cb.onNote && !e.target.closest('.gnote.edit, .gnote.add')) c.cb.onNote(id); return; } // a note is edited, its card stays shut
@@ -364,6 +366,7 @@ export function frameDrag(box, c, e, el, edge) {
   };
   const up = () => {
     box.removeEventListener('pointermove', move); box.removeEventListener('pointerup', up); el.classList.remove('drag');
+    if (!out || (!edge && !out[0] && !out[1])) { for (const q of box.querySelectorAll('.gfr.picked')) q.classList.toggle('picked', q === el); el.classList.add('picked'); return c.cb.onFrame({ id: f.id, pick: true }); } // a click picks the frame: its text sizes and Remove frame show, nothing else's
     if (!out) return;
     if (edge) return c.cb.onFrame({ id: f.id, rect: out });
     for (const [k, p] of p0) c.pos.set(k, p); // the controller measures from where the cards were; the next draw puts them where it kept them

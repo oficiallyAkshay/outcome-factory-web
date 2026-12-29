@@ -93,3 +93,63 @@ export function dropCard(id, [x, y], { frames, boxes }, into0 = null) {
   const same = ['x', 'y', 'w', 'h'].every(k => grown[k] === into[k]) && grown.members === into.members;
   return { before, after: same ? [] : [grown] };
 }
+
+// ---- Layout presets (Edit layout) -----------------------------------------------------------------------------------------------
+// Grid lays items out in rows, left to right, then down; Snake the same rows with every second row running right to left, so each item
+// is beside the next. Pure: nothing here changes the order of the cards (the caller keeps the lane order as it is).
+const GAP = 24, ROW_GAP = 48; // ROW_GAP clears the name above a frame
+const colsOf = (n, max) => Math.max(1, Math.min(max, Math.ceil(Math.sqrt(n))));
+// items: [{ id, w, h }] in order -> { at: { id: { x, y } }, w, h } from (0, 0).
+export function flowRows(items, kind, { cols = colsOf(items.length, 4), gx = GAP, gy = ROW_GAP } = {}) {
+  const rows = []; for (let i = 0; i < items.length; i += cols) rows.push(items.slice(i, i + cols));
+  const colW = Array.from({ length: cols }, () => 0), at = {};
+  const vis = (r, c) => (kind === 'snake' && r % 2 ? cols - 1 - c : c);
+  rows.forEach((row, r) => row.forEach((it, c) => { colW[vis(r, c)] = Math.max(colW[vis(r, c)], it.w); }));
+  const xs = colW.map((_, i) => colW.slice(0, i).reduce((a, w) => a + w + gx, 0));
+  let y = 0;
+  rows.forEach((row, r) => { row.forEach((it, c) => { at[it.id] = { x: xs[vis(r, c)], y }; }); y += Math.max(...row.map(i => i.h)) + gy; });
+  return { at, w: xs.at(-1) + colW.at(-1), h: Math.max(0, y - gy) };
+}
+// A frame's members laid out inside it, the frame fitted round them: { frame: {x, y, w, h}, spots: { id: [x, y] } } with its top left at (x, y).
+function inFrame(f, members, boxes, kind, x, y) {
+  const mine = members.map(k => ({ id: k, ...boxes.get(k) })), r = flowRows(mine, kind, { cols: colsOf(mine.length, 3), gx: GAP, gy: GAP });
+  return { frame: { ...f, x, y, w: r.w + 2 * PAD, h: r.h + 2 * PAD }, spots: Object.fromEntries(mine.map(m => [m.id, [x + PAD + r.at[m.id].x, y + PAD + r.at[m.id].y]])) };
+}
+// kind: 'grid' | 'snake'. order: card ids in slot order. boxes: every card now. frames: the frames now. selected: the cards picked (empty: the whole work stream).
+// Answers { spots: { id: [x, y] }, frames: [frame at its new place] }, or { err }. Nothing it answers overlaps.
+export function presetLayout(kind, { order, boxes, frames, selected = [] }) {
+  const rank = new Map(order.map((k, i) => [k, i])), rk = k => rank.get(k) ?? Infinity;
+  const sel = new Set(selected.filter(k => boxes.has(k)));
+  const whole = !sel.size, spots = {}, out = [];
+  const touched = whole ? frames : frames.filter(f => f.members.some(k => sel.has(k)));
+  const inside = new Set(frames.flatMap(f => f.members));
+  const loose = [...(whole ? boxes.keys() : sel)].filter(k => !inside.has(k)).sort((a, b) => rk(a) - rk(b));
+  const sized = touched.map(f => ({ f, ...inFrame(f, [...f.members].filter(k => boxes.has(k)).sort((a, b) => rk(a) - rk(b)), boxes, kind, 0, 0) }));
+  if (whole) {
+    const all = [...boxes.values(), ...frames], x0 = Math.min(...all.map(b => b.x)), y0 = Math.min(...all.map(b => b.y));
+    const items = [...loose.map(k => ({ id: k, w: boxes.get(k).w, h: boxes.get(k).h, o: rk(k) })), ...sized.map(z => ({ id: `frame:${z.f.id}`, w: z.frame.w, h: z.frame.h, o: Math.min(...z.f.members.map(rk)), z }))].sort((a, b) => a.o - b.o);
+    const r = flowRows(items, kind);
+    for (const it of items) {
+      const { x, y } = r.at[it.id];
+      if (!it.z) { spots[it.id] = [x0 + x, y0 + y]; continue; }
+      const q = inFrame(it.z.f, [...it.z.f.members].filter(k => boxes.has(k)).sort((a, b) => rk(a) - rk(b)), boxes, kind, x0 + x, y0 + y);
+      Object.assign(spots, q.spots); out.push(q.frame);
+    }
+    return { spots, frames: out };
+  }
+  // Some cards: the frames they are in keep their top left and lay their cards out inside; the loose ones go in rows where they were.
+  for (const z of sized) { const q = inFrame(z.f, [...z.f.members].filter(k => boxes.has(k)).sort((a, b) => rk(a) - rk(b)), boxes, kind, z.f.x, z.f.y); Object.assign(spots, q.spots); out.push(q.frame); }
+  if (loose.length) {
+    const items = loose.map(k => ({ id: k, w: boxes.get(k).w, h: boxes.get(k).h })), r = flowRows(items, kind);
+    const x0 = Math.min(...items.map(i => boxes.get(i.id).x)), y0 = Math.min(...items.map(i => boxes.get(i.id).y));
+    const others = [...[...boxes].filter(([k]) => !loose.includes(k) && !(k in spots)).map(([, b]) => b), ...frames.filter(f => !out.some(g => g.id === f.id)), ...out];
+    let dy = 0; const hit = d => others.some(b => meets({ x: x0, y: y0 + d - HEAD, w: r.w, h: r.h + HEAD }, b));
+    if (hit(0)) dy = Math.max(...others.map(b => b.y + b.h)) + ROW_GAP + HEAD - y0;
+    for (const it of items) spots[it.id] = [x0 + r.at[it.id].x, y0 + dy + r.at[it.id].y];
+  }
+  const moved = new Map([...boxes].map(([k, b]) => [k, spots[k] ? { ...b, x: spots[k][0], y: spots[k][1] } : b]));
+  const fr = frames.map(f => out.find(g => g.id === f.id) ?? f);
+  for (const f of fr) { const err = frameFault(f, fr, moved); if (err) return { err }; }
+  for (const [k, a] of moved) for (const [j, b] of moved) if (k < j && meets(a, b)) return { err: 'cards would overlap' };
+  return { spots, frames: out };
+}

@@ -116,8 +116,8 @@ const frameHtml = f => `<div class="gframe ${FSTATE[f.stage] ?? ''}" data-key="g
 // that you type in, and Remove frame beside the name (its cards stay where they are). In the Move cards mode its edges size it.
 const EDGES = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'];
 // The name wraps to the frame's width and grows taller, never cut: its box sits on a hidden copy of the text (data-v) that sizes it.
-export const userFrameHtml = (f, on) => `<div class="gfr" data-key="gfr:${esc(f.id)}" data-frame="${esc(f.id)}" style="left:${f.x}px;top:${f.y}px;width:${f.w}px;height:${f.h}px">
-  <div class="gfr-head"><div class="gfr-tw ts-${textSize(f.size)}" data-v="${esc(f.title ?? '')}"><textarea class="gfr-t" data-act="gframe:title" data-id="${esc(f.id)}" rows="1" placeholder="Name this frame" aria-label="Frame name" autocomplete="off" spellcheck="false">${esc(f.title ?? '')}</textarea></div>${sizePickHtml(textSize(f.size), `gframe:size:${esc(f.id)}:`)}<button type="button" class="gfr-x" data-act="gframe:del:${esc(f.id)}">Remove frame</button></div>${on ? EDGES.map(d => `<i class="gfr-e ${d}" data-edge="${d}" aria-hidden="true"></i>`).join('') : ''}</div>`;
+export const userFrameHtml = (f, on, picked = false) => `<div class="gfr${on && picked ? ' picked' : ''}" data-key="gfr:${esc(f.id)}" data-frame="${esc(f.id)}" style="left:${f.x}px;top:${f.y}px;width:${f.w}px;height:${f.h}px">
+  <div class="gfr-head"><div class="gfr-tw ts-${textSize(f.size)}" data-v="${esc(f.title ?? '')}"><textarea class="gfr-t" data-act="gframe:title" data-id="${esc(f.id)}" rows="1" placeholder="Name this frame" aria-label="Frame name" autocomplete="off" spellcheck="false">${esc(f.title ?? '')}</textarea></div>${on ? `${sizePickHtml(textSize(f.size), `gframe:size:${esc(f.id)}:`)}<button type="button" class="gfr-x" data-act="gframe:del:${esc(f.id)}">Remove frame</button>` : ''}</div>${on ? EDGES.map(d => `<i class="gfr-e ${d}" data-edge="${d}" aria-hidden="true"></i>`).join('') : ''}</div>`;
 
 const NO_MOTION = '(prefers-reduced-motion:reduce)';
 const SVG_DEFS = '<defs><marker id="xws-end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1.5 L9 5 L0 8.5" class="xws-tip"/></marker></defs>';
@@ -158,10 +158,10 @@ export function drawGraph(root, data, { scope = 'all', sel = null, onPick, onOpe
   const wired = new Set(data.links.flatMap(l => [l.source, l.target])); // done tickets with no wires show small
   const noteOf = id => ({ text: arrange?.notes?.[id] ?? '', size: arrange?.noteSizes?.[id], edit: arrange?.note === id, can: !!arrange?.noted });
   const model = data.lanes ?? null; // lane rows, each a node graph (lanes.js), when the engine has lanes
-  const inner = `${model ? layersHtml(model) : ''}${stored.frames.map(f => userFrameHtml(f, arr.on)).join('')}<svg class="gwires" data-key="wires" width="1" height="1"></svg>${data.nodes.map(n => graphCardHtml(n, !!data.frames || (!!data.columns?.length && n.stage === 'done' && !wired.has(n.id)), noteOf(n.id))).join('')}`;
+  const inner = `${model ? layersHtml(model) : ''}${stored.frames.map(f => userFrameHtml(f, arr.on, arrange?.picked === f.id)).join('')}<svg class="gwires" data-key="wires" width="1" height="1"></svg>${data.nodes.map(n => graphCardHtml(n, !!data.frames || (!!data.columns?.length && n.stage === 'done' && !wired.has(n.id)), noteOf(n.id))).join('')}`;
   // The same picture is not drawn again: a background load that changes nothing leaves every node, wire and open question where it is,
   // so hover and focus survive and nothing flickers. Everything the drawing reads is in the signature.
-  const sig = (() => { try { return JSON.stringify([scope, inner, data.links, data.frames, data.columns, data.streams, model, overlay ? [overlay.kind, overlay.node, overlay.cls, overlay.key ?? overlay.html] : null, linkErr, !!onUnlink, data.ws ? data.nodes.map(n => n.order ?? null) : null, arr.on, stored]); } catch { return null; } })();
+  const sig = (() => { try { return JSON.stringify([scope, inner, data.links, data.frames, data.columns, data.streams, model, overlay ? [overlay.kind, overlay.node, overlay.cls, overlay.key ?? overlay.html] : null, linkErr, !!onUnlink, data.ws ? data.nodes.map(n => n.order ?? null) : null, arr.on, arrange?.picked ?? null, stored]); } catch { return null; } })();
   if (sig && box._sig === sig && box.firstElementChild && box._g && st.view) { // a level whose view was reset (resetGraph) is drawn again, and fitted
     const c = box._g;
     Object.assign(c, { byId, arr, cb: { onPick, onOpen, onLink, onUnlink, onReorder, onArrange, onGroup, onNote, onFrame } });

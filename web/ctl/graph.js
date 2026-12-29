@@ -9,7 +9,7 @@ import { byIdFocus, focusAfterPaint, afterPaint } from '../core/mount.js';
 import { step } from '../model/lists.js';
 import { KEYS, set as keep, setJson, writeLayout, local } from '../core/persist.js';
 import { writeSaved, writeNote, writeStreamNote, writeNoteSize, sendFrame, rememberLayout, restoreLayout } from './layout.js';
-import { makeFrame, moveFrame, resizeFrame, dropCard, union } from '../model/frames.js';
+import { makeFrame, moveFrame, resizeFrame, dropCard, union, fitOf, presetLayout } from '../model/frames.js';
 import { streamOf, textSize, nodeScope, nextStreamNoteId } from '../model/stream-layout.js';
 import { rowOf } from '../model/lanes.js';
 import { fitFrames, CARD } from '../graph/layout.js';
@@ -362,9 +362,15 @@ export function newFrame() {
   focusAfterPaint(() => globalThis.document?.querySelector(`.gfr[data-frame="${r.frame.id}"] .gfr-t`));
 }
 // A frame dragged (dx, dy: its cards move with it) or sized by its edges (rect), in the Move cards mode. A refused edit goes back.
-export function editFrame({ id, dx = 0, dy = 0, rect = null }) {
+export function editFrame({ id, dx = 0, dy = 0, rect = null, pick = false, snap = false }) {
   const scope = gscope(), { ws, saved, frames } = savedLayout(scope);
   if (!ws) return;
+  if (pick) { S.gframe = id; return; } // drawn already (graph/input.js); the next draw keeps it
+  if (snap) { // a double-click on an edge or corner: the frame takes the size of its cards, with the usual padding; no cards, no change
+    const b = cardBoxes(), held = frames.find(f => f.id === id)?.members.map(k => b.get(k)).filter(Boolean) ?? [];
+    if (!held.length) return;
+    rect = fitOf(held);
+  }
   const v = asDrawn(scope, ws, frames), ctx = { frames: v.drawn, boxes: cardBoxes() }, r = rect ? resizeFrame(id, rect, ctx) : moveFrame(id, dx, dy, ctx);
   if (r.err) return refuse(`Could not ${rect ? 'size' : 'move'} the frame: ${r.err}.`);
   // Judged as drawn, kept as the same change of the kept frame and the cards' kept spots.
@@ -417,6 +423,25 @@ on('keydown', e => { if (e.key === 'Enter' && e.target.classList?.contains('gfr-
 on('input', e => { if (e.target.classList?.contains('gfr-t') && e.target.parentElement) e.target.parentElement.dataset.v = e.target.value; });
 register('graph:frame', m => editFrame(m), 'call');
 on('gzoom', () => redraw()); // a zoom settled: the graph makes room for notes and frame names at it (graph/camera.js)
+// Grid and Snake (Edit layout): the selected cards, or the whole work stream when none is selected, laid out in rows. The order of the cards
+// is never touched (no keepOrder), cards stay in their frames and the frames fit them, and one Cmd+Z takes the whole preset back.
+export function layoutPreset(kind, scope) {
+  const { ws, saved, frames } = savedLayout(scope);
+  if (!ws || !S.garr.on || S.garr.scope !== scope) return;
+  const v = asDrawn(scope, ws, frames), boxes = cardBoxes();
+  const order = (viewModel().graph?.nodes ?? []).filter(n => n.kind === 'outcome').sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity) || String(a.key).localeCompare(String(b.key))).map(n => n.id);
+  const r = presetLayout(kind, { order, boxes, frames: v.drawn, selected: [...(graphState.cam?.box?._sel ?? [])].filter(id => String(id).startsWith('o:')) });
+  if (r.err) return refuse(`Could not lay out the cards: ${r.err}.`);
+  rememberLayout(scope);
+  v.keep();
+  const home = new Map(v.drawn.flatMap(f => f.members.map(k => [k, f.id]))), next = { ...saved };
+  for (const [k, [x, y]] of Object.entries(r.spots)) { const o = v.off(home.get(k)); next[k] = [x - o.x, y - o.y]; }
+  const sizes = Object.fromEntries(Object.keys(r.spots).map(k => [k, boxes.get(k)]));
+  for (const f of r.frames) sendFrame(ws, f.id, { ...f, ...union(v.kept(f.id), f) }); // each frame covers both places while its cards move, so it is never smaller than they are
+  writeSaved(scope, next, sizes);
+  for (const f of r.frames) sendFrame(ws, f.id, v.back(f));
+  redraw();
+}
 // Reset layout: each moved card no frame holds goes back to its automatic spot; frames, the cards in them and notes stay.
 const framedOnly = scope => prev => { const { frames } = savedLayout(scope); return Object.fromEntries(Object.entries(prev).filter(([id]) => frames.some(f => f.members.includes(id)))); };
 register('garr', ({ arg, data }) => {
@@ -424,6 +449,7 @@ register('garr', ({ arg, data }) => {
   if (!scope) return false;
   if (arg === 'on') { S.gsign = false; S.garr = { scope, on: true, undo: S.garr.undo }; } // Move cards ends the Stop sign mode
   else if (arg === 'off') return endArrange();
+  else if (arg === 'grid' || arg === 'snake') return layoutPreset(arg, scope);
   else if (arg === 'reset') { if (S.garr.scope !== scope || !hasLayout(scope)) return; forgetPlaces(scope); return keepLayout(scope, framedOnly(scope), invalidate); }
   else return false;
   invalidate();
@@ -431,7 +457,7 @@ register('garr', ({ arg, data }) => {
 // The Move cards button (pressed) and Esc end the mode. Each move is already kept, so nothing is written; Cmd+Z still takes them back.
 export function endArrange() {
   if (!S.garr.on) return false;
-  S.garr = { scope: null, on: false, undo: S.garr.undo };
+  S.garr = { scope: null, on: false, undo: S.garr.undo }; S.gframe = null;
   invalidate(); return true;
 }
 // A note under an outcome card of a work stream's graph: Add a note (under the hovered card) or a double-click on a note opens it for

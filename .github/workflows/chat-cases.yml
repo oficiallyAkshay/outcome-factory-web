@@ -2,9 +2,9 @@
 # and when the engine's chat code changes on its main (repository_dispatch "engine-chat-changed"). It uses the newest main of the engine,
 # and the result file names the commit of both repositories. A skipped case is not a pass; a case that passes only on a second try is a fail.
 # The result (chat-results.json) is kept as an artifact and as the asset of the release "chat-results".
-# The Mac app run: the `mac` job builds the app, starts the engine's test engine (the test reply agent, a board of its own) and runs each case whose
-# places include the Mac app in it (scripts/chat-mac/run.mjs); the `result` job puts its outcomes in chat-results.json. The Chrome and WebKit
-# runs are not built yet: until they are, the result file lists those places as skipped. A case the Mac app run shows red for a known reason
+# The cases run in Chrome and in WebKit (scripts/chat-browser.mjs) against the newest main of the engine, started with its test reply agent on an
+# empty board. The Mac app run: the `mac` job builds the app and runs each case whose places include the Mac app in it, on a test engine of its own
+# (scripts/chat-mac/run.mjs); the `result` job puts its outcomes in chat-results.json. A case the Mac app run shows red for a known reason
 # (KNOWN_RED in tests/chat-cases-list.mjs) is a failed row of the file and does not fail the job.
 name: chat-cases
 on:
@@ -32,8 +32,12 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 22 }
+      - name: Install the browsers
+        run: |
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium webkit
       - name: Run every case
-        run: node scripts/chat-run.mjs "$RUNNER_TEMP/out" engine | tee "$RUNNER_TEMP/chat.log"
+        run: node scripts/chat-run.mjs "$RUNNER_TEMP/out" engine --browsers | tee "$RUNNER_TEMP/chat.log"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: chat-results-dom, path: '${{ runner.temp }}/out/chat-results.json', retention-days: 30 }

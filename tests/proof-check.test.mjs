@@ -81,8 +81,8 @@ test('a click on an unmet proof code reads: Checking… while it reads, then the
   assert.equal(line(1).proof, 'waiting');
 });
 
-// Many presses of Check now: a manual check-in never counts, and it never takes the place of a counted one.
-test('a line with more manual than counted check-ins keeps every counted reading beside the manual ones', async () => {
+// Many presses of Check now: a manual check-in never counts, but the newest one is the reading the card shows.
+test('a line with more manual than counted check-ins keeps every counted reading beside the manual ones, and shows the newest', async () => {
   const base = LIVE.before.lines[0], tp = base.typedProof, man = LIVE.code.body.proof.checkIns.at(-1);
   const press = i => ({ ...man, value: 3 + i / 10, made: man.made + i * 60_000, got: man.made + i * 60_000 });
   const withIns = checkIns => [{ ...base, typedProof: { ...tp, checkIns } }, ...LIVE.before.lines.slice(1)];
@@ -92,7 +92,7 @@ test('a line with more manual than counted check-ins keeps every counted reading
   await page({ 'GET tickets/G': () => outcome(lines) });
   const pts = chart(card(1)).points;
   assert.deepEqual([pts.length, pts.filter(x => !x.manual).map(x => x.v)], [14, [2.4, 2.3, 1.8, 2.5, 2.3]], 'all five counted points with the nine manual ones');
-  assert.match(answer(card(1)), /^2\.3 /, 'the answer is the newest counted reading, not a manual one');
+  assert.match(answer(card(1)), /^3\.8 /, 'the answer is the newest reading, the one you asked for, so it agrees with the end of the chart');
   assert.equal(line(1).proof, 'waiting', 'and the state is as it was');
 });
 

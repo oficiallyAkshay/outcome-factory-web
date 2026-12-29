@@ -245,7 +245,8 @@ export function panelModel(l, { check = null } = {}) {
   const mark = pick || (type === 'plain' && l.met) ? 'met' : type === 'proof' ? (l.proof === 'locked' || l.proof === 'met' ? l.proof : 'waiting') : 'waiting';
 
   const checks = sp ? presentChecks(card) : [], values = checks.filter(x => x.kind === 'value');
-  const last = values.filter(x => x.counts !== false).at(-1) ?? values.at(-1) ?? null;
+  // The newest reading is the one shown, also a manual one that counts for nothing: the card never shows an older reading beside a newer chart end.
+  const last = values.at(-1) ?? null;
   // The items of the value shown: an earlier check's names never stand beside a newer value.
   const items = (last?.items ?? []).map(i => ({ name: i.name, ok: !!i.ok, url: i.url ?? null })), itemsCut = last?.itemsCut ?? 0;
   // The engine's baseline, else none: an older engine's oldest reading is not known to be from before the work.

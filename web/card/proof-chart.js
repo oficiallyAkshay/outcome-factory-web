@@ -61,8 +61,9 @@ function line(P, el, c, now, W) {
         P.text([g], { y: d => d, frameAnchor: 'right', dx: right, text: () => label, textAnchor: 'end', fill: 'var(--muted)', fontSize: 12 })]),
       ...(vals.length > 1 ? [P.lineY(pts, { ...stroke, stroke: 'var(--dim)', className: 'lx-line' })] : []),
       ...(vals.length > 1 && pts.some(p => p.miss) ? [P.lineY(pts, { ...stroke, stroke: 'var(--bad)', className: 'lx-red' })] : []),
+      ...(end > last.t && !hold && ps.at(-1) !== last ? [P.lineY([{ x: last.t, y: +last.v }, { x: end, y: +last.v }], { x: 'x', y: 'y', stroke: 'var(--line3)', strokeWidth: 1.5 })] : []),
       P.dot(ps.filter(skipped), { x: 't', y: () => lo, r: 3.5, symbol: 'diamond2', stroke: 'var(--muted)', fill: 'none', strokeWidth: 1.5 }),
-      P.text(ps.filter(unread), { x: 't', y: () => lo, text: () => '?', fill: 'var(--muted)', fontSize: 12, fontWeight: 700 }),
+      P.text(ps.filter(unread), { x: 't', y: () => +last.v, dy: -10, textAnchor: 'end', text: () => '?', fill: 'var(--muted)', fontSize: 12, fontWeight: 700 }),
       P.dot([dot], { x: 'x', y: 'y', r: 4, fill: dot.miss ? 'var(--bad)' : 'var(--text)', stroke: 'var(--surf2)', strokeWidth: 2.5, className: 'lx-end' }),
     ] });
   const X = svg.scale('x'), Y = svg.scale('y');

@@ -18,10 +18,11 @@ const DOING = {
 };
 // meta: { checkedAt, every, event }. The facts stand on one line; what the check does now stands on a line of its own, whose room is kept
 // whenever a check can be asked, so the card keeps its size from idle to running to done. What holds a held check is in the engine's words.
-export function metaHtml(meta, act, can = { check: true }) {
+export function metaHtml(meta, act, can = { check: true }, alert = '', alertText = '') {
   const items = [meta.checkedAt != null && `Checked ${rel(meta.checkedAt, 'sago')}`, meta.every && esc(meta.every), meta.event && esc(meta.event)].filter(Boolean);
-  const doing = [DOING[act.mode]?.(act), act.why && esc(act.why)].filter(Boolean).join(' <span class="lx-sep">\u2022</span> ');
-  const row = doing || can.check ? `<span class="lx-doing">${doing}</span>` : '';
+  const doing = [DOING[act.mode]?.(act), act.why && esc(act.why), alert].filter(Boolean).join(' <span class="lx-sep">\u2022</span> ');
+  // A failure's reason stands in this same row, on one line (its full words are the row's tooltip), so the card never grows.
+  const row = doing || can.check ? `<span class="lx-doing"${alertText ? ` title="${esc(alertText)}"` : ''}>${doing}</span>` : '';
   return items.length || row ? `<span class="lx-meta">${items.map(i => `<span>${i}</span>`).join('')}${row}</span>` : '';
 }
 

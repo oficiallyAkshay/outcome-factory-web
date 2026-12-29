@@ -730,3 +730,7 @@ button.sn:hover { color:var(--text) } button.sn:focus-visible { outline:2px soli
 @media (hover:none) { .qftc .qstep { min-width:44px } .qftc button, .qnpm .qcmd button, .qnpm .qd > summary { min-height:44px } .qnpm .qd > summary { line-height:44px } }
 .qft .qghost { visibility:hidden; min-width:var(--h-btn) }
 .qft .qsec.qlast { margin-left:auto }
+.dec .pane > .body > .dq.qcardw, .dec .pane > .body > .qans.qansc, .dec.norail .pane > .body > .dq.qcardw, .dec.norail .pane > .body > .qans.qansc { max-width:640px } /* the card and its footer share one width, so the buttons end at the rows' right edge */
+.qnode:has(.qnpm) { width:min(460px, calc(100vw - var(--s4))) } /* a phone: the box fits the screen at full size */
+.qnpm .qcmd { align-items:stretch } .qnpm .qcmd .qcopy { height:auto }
+@media (max-width:480px) { .qftc .qadd { flex:1 0 100% } } .qnode .qftc .qadd { flex:1 0 100% } /* the main button takes a full row of its own when the footer is narrow */

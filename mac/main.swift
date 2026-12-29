@@ -299,6 +299,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
   var pendingRoute: String?
   var retry: DispatchWorkItem?
   var pageUp = false
+  var pageLoadedAt = Date()
   var startError: String?
   var pageWaiting = false               // a newer page is in place; show it when the window is not in use
   var pageWatch: DispatchWorkItem?
@@ -376,6 +377,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     connect()
     Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in self?.monitor.read() }
     Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in self?.engine.rotateLog() }
+    Timer.scheduledTimer(withTimeInterval: 600, repeats: true) { [weak self] _ in self?.recycleIfIdle() }
     monitor.read()
     monitor.watch()
     if Onboarding.dryRun && ProcessInfo.processInfo.arguments.contains("--replay") { settings.onReplay?() } // debug: Settings › Replay the introduction
@@ -484,6 +486,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     pageUp = false
     web.load(URLRequest(url: AppPage.home))
   }
+  /// A page open for hours holds memory only a new page frees. Every ten minutes, a page older than an hour that the person is not using
+  /// (the window is not the key window, nothing is recording, uploading or sending) keeps its drafts and loads again on the same route.
+  static let recycleAfter: TimeInterval = 3600
+  func recycleIfIdle() {
+    guard pageUp, !window.isKeyWindow, Date().timeIntervalSince(pageLoadedAt) >= Self.recycleAfter else { return }
+    web.evaluateJavaScript("window.of?.keep()") { [weak self] ok, _ in
+      guard let self, ok as? Bool == true, self.pageUp, !self.window.isKeyWindow else { return }
+      self.reloadPage()
+    }
+  }
   func windowDidResignKey(_ n: Notification) { if pageWaiting { reloadPage() } }
 
   /// A downloaded page reports its bar once it has drawn. One that says nothing for 15 seconds is broken:
@@ -504,6 +516,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 
   func webView(_ w: WKWebView, didFinish n: WKNavigation!) {
     pageUp = w.url?.scheme == AppPage.scheme
+    if pageUp { pageLoadedAt = Date() }
     if pageUp, let r = pendingRoute { pendingRoute = nil; js("location.hash = \(Self.jsString(r))") }
     if pageUp, let u = pendingUpdate { showUpdate(u) }
     if pageUp { testGrab(); testVoice(); testChatProbe() }

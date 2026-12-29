@@ -53,11 +53,16 @@ const capacity = (D, nameOf) => {
   return `<section class="hx-cap" aria-label="Slots by machine" data-region="capacity"><p class="hx-busy"><b>${used} of ${all}</b><span>${plural(all, 'slot').replace(/^\d+ /, '')} busy</span></p><div class="hx-places">${D.places.map(p => `<div role="group" aria-label="${esc(p.name)}" data-group="machines" data-id="${esc(p.id)}"><span class="hx-pname">${esc(p.name)}</span><span class="cells">${p.slots.map(x => (x ? cellHtml('r', { attrs: `title="${esc(`${nameOf(x[0])} • ${x[2]}`)}"` }) : cellHtml('n', { attrs: 'title="Free"' }))).join('')}</span>${step(p, p.slots.length - 1, '−', 'One fewer slot', p.slots.length > (p.id === 'local' ? 1 : 0))}${step(p, p.slots.length + 1, '+', 'One more slot', p.slots.length < (p.max ?? 40))}</div>`).join('')}</div>${ctx.slotErr ? `<p class="hx-err" role="alert">${esc(ctx.slotErr)}</p>` : ''}</section>`;
 };
 // The Slots view: one card for each slot, on its machine.
-const slotCard = (x, nameOf, paused = false) => (x ? `<div class="hx-slot" data-state="running" data-ws="${esc(x[0])}" title="${esc(`${x[2]} (${nameOf(x[0])})`)}">${cellHtml('r')}<span><b>${esc(x[2])}</b><em>${esc(nameOf(x[0]))}${x[1] == null ? '' : ` • ${duration(x[1] * 6e4)}`}</em></span></div>` : `<div class="hx-slot free" data-state="${paused ? 'paused' : 'free'}">${cellHtml('n')}<span><b>${paused ? 'Paused' : 'Free'}</b></span></div>`);
+const freeCard = (paused, why) => {
+  const refused = !paused && why && why.code !== 'no-ready';
+  // A paused factory says so once, in the note above the cards; each card then shows only its square, named for a screen reader.
+  return `<div class="hx-slot free" data-state="${paused ? 'paused' : refused ? 'refused' : 'free'}"${paused ? ' aria-label="Paused"' : ''}${why && !paused ? ` title="${esc(why.line)}"` : ''}>${cellHtml('n')}${paused ? '' : `<span><b>${refused ? 'Held' : 'Free'}</b>${why ? `<em>${esc(why.line)}</em>` : ''}</span>`}</div>`;
+};
+const slotCard = (x, nameOf, paused = false, why = null) => (x ? `<div class="hx-slot" data-state="running" data-ws="${esc(x[0])}" title="${esc(`${x[2]} (${nameOf(x[0])})`)}">${cellHtml('r')}<span><b>${esc(x[2])}</b><em>${esc(nameOf(x[0]))}${x[1] == null ? '' : ` • ${duration(x[1] * 6e4)}`}</em></span></div>` : freeCard(paused, why));
 const floor = (D, nameOf) => {
   const places = D.places.filter(p => p.slots.length);
   if (!places.length) return `<p class="hx-none" data-state="empty">No slots yet. A slot appears here when a machine can run work.</p>`;
-  return `${D.paused ? '<p class="hx-none" data-state="paused">Paused: no new run starts until you resume.</p>' : ''}${places.map(p => `<div class="hx-mach" data-group="slot-machines"><h3>${esc(p.name)}</h3><div>${p.slots.map(x => slotCard(x, nameOf, !!D.paused)).join('')}${ghosts((4 - p.slots.length % 4) % 4, '<div class="hx-slot ghost" aria-hidden="true"></div>')}</div></div>`).join('')}`;
+  return `${D.paused ? '<p class="hx-none" data-state="paused">Paused: no new run starts until you resume.</p>' : ''}${places.map(p => `<div class="hx-mach" data-group="slot-machines"><h3>${esc(p.name)}</h3><div>${p.slots.map((x, i) => slotCard(x, nameOf, !!D.paused, p.why?.[i])).join('')}${ghosts((4 - p.slots.length % 4) % 4, '<div class="hx-slot ghost" aria-hidden="true"></div>')}</div></div>`).join('')}`;
 };
 // What is parked, once: work held by questions, in a paused workstream, or held by something stopped. With the figure of work that
 // runs without you, these add up to all open work. The line is left out when nothing is parked.

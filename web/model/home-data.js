@@ -5,6 +5,7 @@
 import { homePlan } from './home-plan.js';
 import { unitsAhead, creditAhead } from './usage-plan.js';
 import { wsName } from './words.js';
+import { freeLine } from '../slot-cells.js';
 
 const H = 36e5;
 
@@ -72,10 +73,15 @@ export function livePlaces({ cells, meters, tickets, now }) {
   const byTicket = new Map((tickets ?? []).map(t => [t.id, t]));
   const one = c => { const id = c?.ticket ?? c?.run?.ticket ?? null; if (!id) return null; const t = byTicket.get(id), o = byTicket.get(t?.parent), since = c.since ?? c.started ?? c.run?.started ?? c.run?.since; return [t?.lane ?? '', since ? Math.max(0, Math.round((now - (typeof since === 'number' ? since : Date.parse(since))) / 6e4)) : null, o?.title ?? t?.title ?? id]; };
   const fill = (list, n) => { const on = (list ?? []).map(one).filter(Boolean); return [...on, ...Array.from({ length: Math.max(0, n - on.length) }, () => null)]; };
+  // The engine's reason for each free slot of a machine, in slot order (cells.free: { kind, code, why }), as the header strip says it.
+  // A held slot says its cause, never the word Paused: that is the whole factory's state.
+  const heldWords = t => { const w = t.replace(/^Paused until /, 'Until ').replace(/^Paused:\s*/, ''); return w.charAt(0).toUpperCase() + w.slice(1); };
+  const reasons = id => (Array.isArray(cells.free) ? cells.free : []).filter(e => e && typeof e.why === 'string' && e.why && (e.kind ?? e.slot) === id).map(e => ({ code: e.code, line: heldWords(freeLine(e, cells)) }));
+  const withWhy = p => ({ ...p, why: (r => p.slots.map(x => (x ? null : r.shift() ?? null)))(reasons(p.id)) });
   const L = cells.limits ?? {}, out = [{ id: 'local', name: 'This Mac', slots: fill(cells['local'], localSet(cells)) }];
   if (Number.isInteger(L.remote) || cells.remote?.length) out.push({ id: 'remote', name: meters?.remote?.name ?? 'Other machine', slots: fill(cells.remote, L.remote ?? cells.remote.length) });
   if (Number.isInteger(L.burst)) out.push({ id: 'burst', name: 'Railway', slots: fill(cells.burstCells, L.burst), max: L.maxCells });
-  return out;
+  return out.map(withWhy);
 }
 // ?block=a:b plays the queue as if all work of the first workstream waited for all open work of the second. It changes nothing.
 export function whatIf(tickets, block) {

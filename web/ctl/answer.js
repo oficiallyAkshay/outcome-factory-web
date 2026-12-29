@@ -19,7 +19,7 @@ import { chase } from './fresh.js';
 import { viewModel } from '../core/vm.js';
 import { uploadAll, hasFiles } from './attach.js';
 import { withTranscripts } from '../model/voice.js';
-import { spotNote, spotSent } from './spot.js';
+import { spotNote, spotSent, spotEnd } from './spot.js';
 
 const enc = encodeURIComponent;
 // What the person said, for the notes and the Answered list: the picks and the words.
@@ -106,7 +106,7 @@ export async function submitAnswer(id, note, { where = 'page', card = null, made
   try {
     if (hasFiles(id)) await uploadAll(id, id); // the files reach the ticket before the answer wakes its agent
     await sendAnswer(id, q, made.body, text);
-    S.draft[id] = ''; spotSent(id, note);
+    S.draft[id] = ''; if (q) spotEnd(id); else spotSent(id, note);
     if (where === 'box') {
       S.gclosed[closeKey(id, q)] = true;
       fileAnswered(id, q, d, text);

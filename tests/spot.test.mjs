@@ -99,7 +99,7 @@ test('the keyboard alone marks a spot: Add note offers one at the middle, the ar
   const { dom, S, spot, c, ev } = await setup();
   S.split = 20;
   assert.equal(spot.offerSpot('T-1'), true);
-  assert.deepEqual(S.spots['T-1'].open, { x: 50, y: 50, side: 'after' }, 'the middle, on the picture the line leaves there');
+  assert.deepEqual(S.spots['T-1'].open, { x: 50, y: 50, side: 'after', kbd: true }, 'the middle, on the picture the line leaves there');
   const html = pageCardHtml({ t: { id: 'T-1' }, q: card() }, { changes: changesOf(card()), st: initCard(), split: 20 });
   assert.match(html, /data-act="pcard:note:T-1"/, 'Add note is on the card');
   const box = dom.document.createElement('i'); box.id = 'spot-open'; box.dataset.spot = 'open'; c.querySelector('#spot-open')?.remove(); c.append(box);
@@ -174,7 +174,8 @@ test('the note about a spot is one bordered card with the chip, the field, Remov
   ev(c, 'pointerdown', { clientX: 140, clientY: 70 }); ev(dom.window, 'pointerup', { clientX: 140, clientY: 70 });
   assert.notEqual(dom.document.activeElement, c, 'a press that marks leaves the focus off the picture (no outline round it)');
   const html = pageCardHtml({ t: { id: 'T-1' }, q: card() }, { changes: changesOf(card()), st: initCard(), split: 50, note: true });
-  assert.match(html, /<div class="spotrail"><div class="spotcard"><span class="spotchip">[\s\S]*Arrow keys move the spot\.[\s\S]*<textarea[\s\S]*<div class="spotact"><button[^>]*spot:remove:T-1[^>]*>Remove<\/button><button[^>]*spot:send:T-1[^>]*>Send<\/button><\/div><\/div><\/div>/);
+  assert.match(html, /<div class="spotrail"><div class="spotcard"><span class="spotchip">[\s\S]*<textarea[\s\S]*<div class="spotact"><button[^>]*spot:remove:T-1[^>]*>Remove<\/button><button[^>]*spot:send:T-1[^>]*>Send<\/button><\/div><\/div><\/div>/);
+  assert.doesNotMatch(html, /Arrow keys move the spot/, 'a spot marked by a pointer has no keyboard line');
   assert.doesNotMatch(html, /class="qadd"[^>]*spot:send/, 'Send in the note card is a quiet button, not the filled one');
   const b = dom.document.createElement('button'); b.dataset.act = 'spot:remove:T-1'; dom.document.body.append(b);
   S.draft['T-1'] = 'words'; dom.document.querySelector('textarea').value = 'words';
@@ -188,9 +189,27 @@ test('after Send the sent note shows as its chip and "Spot N: text"; a plain not
   ev(c, 'pointerdown', { clientX: 140, clientY: 70 }); ev(dom.window, 'pointerup', { clientX: 140, clientY: 70 });
   spot.spotSent('T-1', ' Too tight ');
   const html = pageCardHtml({ t: { id: 'T-1' }, q: card() }, { changes: changesOf(card()), st: initCard(), split: 50, note: false });
-  assert.match(html, /<ul class="spotsent"[^>]*><li><span class="spotchip"><b>1<\/b>On the marked spot, Before picture<\/span><span class="spottext">Spot 1: Too tight<\/span><\/li><\/ul>/);
+  assert.match(html, /<ul class="spotsent"[^>]*><li><span class="spotchip"><b>1<\/b>On the marked spot, Before picture<\/span><span class="spottext"><b>Spot 1:<\/b> Too tight<\/span><\/li><\/ul>/);
   const a = { t: { id: 'T-9' }, q: { round: 1, body: { text: 'Which?', options: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }] } } };
   const plain = answerFooterHtml(a, { draft: '', note: true });
   assert.match(plain, /class="spotcard notecard"[\s\S]*placeholder="Write a note for the build"[\s\S]*spot:cancel:T-9[^>]*>Cancel<[\s\S]*spot:send:T-9[^>]*>Send</);
   assert.doesNotMatch(answerFooterHtml(a, { draft: '', note: false }), /notecard/);
+});
+
+test('the keyboard state: the line sits under the field, focus stays on Add note, the arrow keys move the spot from there, and a round that closes drops the spots', async () => {
+  const { dom, S, spot, c, ev } = await setup();
+  spot.offerSpot('T-1', 'pcard:note:T-1');
+  const html = pageCardHtml({ t: { id: 'T-1' }, q: card() }, { changes: changesOf(card()), st: initCard(), split: 50, note: true });
+  assert.match(html, /<textarea[\s\S]*<\/textarea><p class="spotkeys">Arrow keys move the spot\.<\/p><div class="spotact">/);
+  const add = dom.document.createElement('button'); add.dataset.act = 'pcard:note:T-1'; dom.document.querySelector('form').append(add);
+  ev(add, 'keydown', { key: 'ArrowRight' });
+  assert.equal(S.spots['T-1'].open.x, 52, 'from Add note the arrow key moves the spot');
+  assert.equal(S.spots['T-1'].open.kbd, true);
+  add.remove();
+  spot.spotSent('T-1', 'x'); spot.spotEnd('T-1');
+  assert.equal(S.spots['T-1'], undefined, 'the answer closed the round: no spot, no sent note left');
+  const a = { t: { id: 'T-1' }, q: { round: 2, body: { text: 'No picture here' } } };
+  S.spots['T-1'] = { open: { x: 50, y: 50, side: 'after' }, sent: [{ x: 10, y: 10, side: 'before', text: 'old' }] };
+  const none = answerFooterHtml(a, { draft: '', note: true, picture: false });
+  assert.doesNotMatch(none, /spotsent|On the marked spot|Spot 1/, 'a question with no picture shows no spot of another one');
 });

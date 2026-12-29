@@ -48,7 +48,7 @@ register('qchat', ({ e, arg, el }) => {
   if (arg === 'close') return closeChat();
   if (arg.startsWith('note:')) { // Add note while the chat is open: the chat closes, the note opens (with a spot offered on a picture)
     const id = arg.slice(5); closeChat({ focus: false }); S.noteOpen[id] = true;
-    if (!offerSpot(id)) focusAfterPaint(() => document.querySelector(`[data-id="${id}"] .qnote`));
+    if (!offerSpot(id, `gnote:${id}`)) focusAfterPaint(() => document.querySelector(`[data-id="${id}"] .qnote`));
     return;
   }
   if (arg === 'toggle') return S.qchat ? closeChat() : openChat(el.dataset.id);

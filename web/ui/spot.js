@@ -27,14 +27,15 @@ export const spotOpen = id => !!spotsOf(id)?.open;
 // spot, Cancel and Send for a plain note. The notes already sent show above it as the chip and "Spot N: text". With nothing to show it is the field alone.
 const act = (id, name, word) => `<button type="button" class="qsec" data-act="spot:${name}:${esc(id)}">${word}</button>`;
 export const spotActionsHtml = (id, plain = false) => `<div class="spotact">${plain ? act(id, 'cancel', 'Cancel') : act(id, 'remove', 'Remove')}${act(id, 'send', 'Send')}</div>`;
-export const spotKeysHtml = () => '<p class="spotkeys">Arrow keys move the spot.</p>';
+// The line for the keyboard shows only when the spot was offered by Add note (a spot marked by a pointer or a tap has none).
+export const spotKeysHtml = id => (spotsOf(id)?.open?.kbd ? '<p class="spotkeys">Arrow keys move the spot.</p>' : '');
 export const spotListHtml = id => {
   const sent = spotsOf(id)?.sent ?? [];
-  return sent.length ? `<ul class="spotsent" aria-label="Notes sent">${sent.map((s, i) => `<li><span class="spotchip"><b>${i + 1}</b>${esc(spotWords(s))}</span><span class="spottext">Spot ${i + 1}: ${esc(s.text ?? '')}</span></li>`).join('')}</ul>` : '';
+  return sent.length ? `<ul class="spotsent" aria-label="Notes sent">${sent.map((s, i) => `<li><span class="spotchip"><b>${i + 1}</b>${esc(spotWords(s))}</span><span class="spottext"><b>Spot ${i + 1}:</b> ${esc(s.text ?? '')}</span></li>`).join('')}</ul>` : '';
 };
-export const spotCardHtml = (id, field, { note = false } = {}) => {
-  const list = spotListHtml(id), open = spotOpen(id);
-  const card = open ? `<div class="spotcard">${spotChipHtml(id)}${spotKeysHtml()}${field}${spotActionsHtml(id)}</div>`
+export const spotCardHtml = (id, field, { note = false, picture = true } = {}) => {
+  const list = picture ? spotListHtml(id) : '', open = picture && spotOpen(id); // a spot belongs to a picture: no picture, no spot
+  const card = open ? `<div class="spotcard">${spotChipHtml(id)}${field}${spotKeysHtml(id)}${spotActionsHtml(id)}</div>`
     : note ? `<div class="spotcard notecard">${field}${spotActionsHtml(id, true)}</div>` : field;
   return list || open ? `<div class="spotrail">${list}${card}</div>` : card;
 };

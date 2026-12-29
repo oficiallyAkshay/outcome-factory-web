@@ -351,13 +351,13 @@ function notePlaceholder({ many, mw, kind, chosenAll, follow }) {
   if (kind === 'text') return 'Write your answer';
   return chosenAll.some(o => o.other) ? 'Write what to do instead' : chosenAll[0] ? 'Anything to add' : 'Write your answer';
 }
-export function answerFooterHtml(a, { pick, draft = '', sent = null, note = false, full = false, pos = null, fid = 'g-ans', follow = false, attach = {}, mic = null, card = null, lock = false }) {
+export function answerFooterHtml(a, { pick, draft = '', sent = null, note = false, full = false, pos = null, fid = 'g-ans', follow = false, attach = {}, mic = null, card = null, lock = false, picture = false }) {
   if (lock) return `<div class="qans">${lockHtml()}<div class="qft"><button type="button" class="qsec" data-act="qchat:note:${esc(a.t.id)}">Add note</button></div></div>`; // the chat is open: no option, note, file, voice or send; the pick and the note stay in the page's state
   const q = a.q, id = esc(a.t.id), many = manyQ(q), kind = q ? kindOf(q) : 'text', chosenAll = chosenOf(ownOpts(q, many), pick, many);
   const mw = many ? multiWords(q, pick, !!draft.trim()) : null, ms = many ? multiState(q, pick) : null;
   const key = a.t.id, drag = attach.drag === key ? ' atdrag' : '';
   // Attaching lives with the note: the + tool shows only with the note field, and a box holding files keeps the field open.
-  const open = note || !!draft || (!card && kind === 'text' && !ownOpts(q, many).length) || chosenAll.some(o => o.other) || !!attach.items?.[key]?.length || attach.rec?.key === key || spotOpen(key);
+  const open = note || !!draft || (!card && kind === 'text' && !ownOpts(q, many).length) || chosenAll.some(o => o.other) || !!attach.items?.[key]?.length || attach.rec?.key === key || (picture && spotOpen(key));
   const all = many && ms.cards.length
     ? `<button type="button" class="qsec" data-act="mall:${id}:all"${ms.on.length === ms.cards.length ? ' disabled' : ''}>Select all</button><button type="button" class="qsec" data-act="mall:${id}:none"${ms.on.length ? '' : ' disabled'}>Select none</button>`
       + `<span class="pcount" role="status" aria-live="polite">${ms.on.length} of ${ms.cards.length} selected</span>` : '';
@@ -375,8 +375,8 @@ export function answerFooterHtml(a, { pick, draft = '', sent = null, note = fals
   // data-id (ctl/attach.js opens the note).
   const foot = rec ? `<div class="qft">${recordingHtml(key, attach.rec, attach.now)}</div>` // a voice note records: stop, its time and bars, and Cancel (views/voice.js)
     : `<div class="qft">${open && !card ? attachToolHtml(key, attach) : ''}${micHtml(fid, mic)}${voiceToolHtml(key, attach.voice)}${navHtml(id, pos)}<div class="qtools">${all}${fullBtn}${err}</div>${addNote}${send}</div>`;
-  const field = `<textarea class="field qnote" id="${fid}" name="text" rows="3" ${open ? '' : 'hidden'} placeholder="${spotOpen(key) && !draft ? 'Write a note about this spot' : note && !follow && !card && !draft ? 'Write a note for the build' : ph}" aria-label="Answer">${esc(draft)}</textarea>`;
-  const body = `${attachHeadHtml(key, attach)}${spotCardHtml(key, field, { note: note && !follow && !card })}
+  const field = `<textarea class="field qnote" id="${fid}" name="text" rows="3" ${open ? '' : 'hidden'} placeholder="${picture && spotOpen(key) && !draft ? 'Write a note about this spot' : note && !follow && !card && !draft ? 'Write a note for the build' : ph}" aria-label="Answer">${esc(draft)}</textarea>`;
+  const body = `${attachHeadHtml(key, attach)}${spotCardHtml(key, field, { note: note && !follow && !card, picture })}
       ${foot}`;
   return open
     ? `<div class="qans"><div class="qbox${drag}">${body}${dropHtml(key, attach)}</div>${micNoteHtml(fid, mic)}</div>`
@@ -396,6 +396,6 @@ export function askNodeHtml(a, { pick, draft = '', sent = null, note = false, po
   return `<div class="qwrap"><form class="qbody" data-act="ganswer" data-id="${id}" data-kind="${kind}" autocomplete="off">
       <div class="qscroll">${roundTabsHtml(a.t.id, past, q?.round, null)}${questionHeadHtml(a, { card, copied, follow, api, preview, chat: chat(a.t.id) })}${docsHtml(q, api, docs, { history: questionBodies(entries, q) })}${media}
       ${card ? '' : choicesHtml(q, a.t.id, { pick, api, media, lock })}</div>
-      ${answerFooterHtml(a, { card, pick, draft, sent, note: note || !!follow, pos, full: true, follow: !!follow, attach, mic, lock })}
+      ${answerFooterHtml(a, { card, pick, draft, sent, note: note || !!follow, pos, full: true, follow: !!follow, attach, mic, lock, picture: /class="cmp"/.test(media) })}
     </form></div>`;
 }

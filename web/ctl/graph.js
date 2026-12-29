@@ -499,7 +499,7 @@ register('ghidedone', () => { const w = S.r.ws ?? ''; const next = { ...S.hideDo
 register('gask', ({ arg }) => { if (arg !== 'close') return false; S.gshut = S.r.ticket; invalidate(); }); // the box is closed for this card; a click on the badge or the card opens it again
 register('gnote', ({ arg, el }) => { // No Skip: a question is answered, never passed over.
   S.noteOpen[arg] = true; const sc = el.closest('.qnode') ? '.qnode' : '.dec'; invalidate();
-  if (offerSpot(arg)) return; // a question with a picture offers a spot at the middle, and the box takes the focus
+  if (offerSpot(arg, `gnote:${arg}`)) return; // a question with a picture offers a spot at the middle, and the box takes the focus
   focusAfterPaint(() => document.querySelector(`${sc} .qnote`));
 });
 register('gfit', () => fitAll());

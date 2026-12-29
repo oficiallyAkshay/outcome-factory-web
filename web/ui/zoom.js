@@ -49,6 +49,7 @@ export function openZoom(doc, src, alt = '', tag = 'img', set = null, at = 0) {
 // The zoom view of a compare: the same picture, line and spot, large, with the note under it. The line, the box and the note are
 // the page's own state (ctl/spot.js writes it), so the two views never differ; syncZoom redraws the box and the chip after a change.
 const ZOOM_WORDS = 'Zoom view. The line and the spot work here too.';
+const ZOOM_SHORT = 'Zoom view';
 export function openCompareZoom(doc, c) {
   const id = c?.closest?.('[data-id]')?.dataset.id;
   if (!id) return null;
@@ -59,8 +60,8 @@ export function openCompareZoom(doc, c) {
   const big = c.cloneNode(true);
   big.classList.add('zbig'); big.removeAttribute('id'); big.querySelectorAll('.spot').forEach(s => s.remove());
   const draft = doc.querySelector(`[data-id="${id}"] .qnote`)?.value ?? '';
-  box.innerHTML = `<div class="zhead"><span>${ZOOM_WORDS}</span><button type="button" class="qsec" data-act="spot:close">Close</button></div>`
-    + `<div class="zpic"></div><div class="zjump"><button type="button" class="qsec" data-act="spot:jump:before">← Before</button><button type="button" class="qsec" data-act="spot:jump:after">After →</button></div>`
+  box.innerHTML = `<div class="zhead"><span class="zwide">${ZOOM_WORDS}</span><span class="zshort">${ZOOM_SHORT}</span><button type="button" class="qsec" data-act="spot:close">Close</button></div>`
+    + `<div class="zwrap"><div class="zpic"></div><div class="zjump"><button type="button" class="qsec" data-act="spot:jump:before">← Before</button><button type="button" class="qsec" data-act="spot:jump:after">After →</button></div></div>`
     + `<div class="zstrip" aria-hidden="true"><i class="zview"></i><i class="zln"></i><i class="zsp"></i></div><p class="spothint zphone">Drag sideways for the rest.</p>`
     + `<form class="zrail spotcard" data-act="pgform" data-id="${id}" autocomplete="off"><span class="zchip"></span>`
     + `<textarea class="field qnote" name="text" rows="3" aria-label="Note" placeholder="Write a note about this spot"></textarea>${spotActionsHtml(id)}</form>`;
@@ -90,7 +91,7 @@ export function syncZoom(doc, id) {
   if (scrolls) {
     const sp = spotsOf(id)?.open, ln = parseFloat(c.style.getPropertyValue('--split')) || 50;
     strip.style.setProperty('--vl', `${(pic.scrollLeft / wide) * 100}%`); strip.style.setProperty('--vw', `${(pic.clientWidth / wide) * 100}%`);
-    strip.style.setProperty('--ln', `${ln}%`); strip.style.setProperty('--sp', sp ? `${sp.x}%` : '-10%');
+    strip.style.setProperty('--ln', `${ln}%`); strip.style.setProperty('--sp', sp ? `${sp.x}%` : '-20%');
   }
   const line = doc.querySelector(`[data-id="${id}"] .cmp:not(.zbig)`);
   if (line) c.style.setProperty('--split', line.style.getPropertyValue('--split'));

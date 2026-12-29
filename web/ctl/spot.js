@@ -32,10 +32,11 @@ export function markAt(c, id, clientX, clientY) {
   changed(id); focusNote(id);
 }
 // Add note on a question with a picture offers a spot at the middle for the keyboard; the box takes the focus.
-export function offerSpot(id) {
+export function offerSpot(id, act = '') {
   if (!pictureOf(id)) return false;
-  if (!S.spots[id]?.open) S.spots[id] = withOpen(S.spots[id], middleSpot(splitNow()));
-  changed(id); focusSpot();
+  if (!S.spots[id]?.open) S.spots[id] = withOpen(S.spots[id], { ...middleSpot(splitNow()), kbd: true });
+  changed(id);
+  if (act) focusAfterPaint(() => doc().querySelector(`[data-act="${act}"]`)); // the focus stays on Add note, which the arrow keys then move the spot from
   return true;
 }
 // The box dragged to a place (the page redraws on the release, so the pointer's own moves write the box's style).
@@ -63,6 +64,8 @@ export function spotNote(id, text) {
 }
 // The note was sent: its spot stays on the picture, numbered, and a new one may be marked.
 export const spotSent = (id, text = '') => { if (S.spots[id]?.open) { S.spots[id] = keepSent(S.spots[id], text); syncZoom(doc(), id); } };
+// The question's round closed with its answer: its spots go (a spot belongs to a picture of that round).
+export const spotEnd = id => { delete S.spots[id]; syncZoom(doc(), id); };
 export const spotsFor = id => (S.spots[id] ??= emptySpots());
 
 // Escape removes the open spot (from the box or from the note); an empty note removes it too.
@@ -71,14 +74,17 @@ on('keydown', e => {
   if (!st?.open) return;
   if (e.key === 'Escape') {
     e.preventDefault(); e.stopPropagation();
-    dropSpot(id); focusAfterPaint(() => doc().querySelector(`${sel(id)} .cmp`));
+    const back = e.target.closest?.('[data-act]')?.dataset.act;
+    dropSpot(id); focusAfterPaint(() => doc().querySelector(`${sel(id)} [data-act^="gnote:"], ${sel(id)} [data-act^="pcard:note:"]`) ?? (back ? doc().querySelector(`[data-act="${back}"]`) : null));
     return;
   }
-  if (e.target.dataset?.spot !== 'open') return;
+  const fromAdd = !!st.open.kbd && !!e.target.closest?.('[data-act^="gnote:"], [data-act^="pcard:note:"]');
+  if (e.target.dataset?.spot !== 'open' && !fromAdd) return;
   const next = moveSpot(st.open, e.key, e.shiftKey, splitNow());
   if (!next) return;
   e.preventDefault(); e.stopPropagation();
-  S.spots[id] = withOpen(st, next); changed(id); focusSpot();
+  S.spots[id] = withOpen(st, st.open.kbd ? { ...next, kbd: true } : next); changed(id);
+  if (fromAdd) { const act = e.target.closest('[data-act]').dataset.act; focusAfterPaint(() => doc().querySelector(`[data-act="${act}"]`)); } else focusSpot();
 }, { capture: true });
 on('input', e => {
   const t = e.target, id = idOf(t), st = id && S.spots[id];

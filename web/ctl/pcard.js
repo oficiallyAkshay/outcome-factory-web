@@ -6,7 +6,7 @@ import { changesOf, initCard, press, back, pageAnswer } from '../model/page-card
 import { submitAnswer } from './answer.js';
 import { base } from '../core/api.js';
 import { openZoom, openCompareZoom } from '../ui/zoom.js';
-import { offerSpot, spotNote, spotSent } from './spot.js';
+import { offerSpot, spotNote, spotEnd } from './spot.js';
 
 const cardOf = id => (S.pcard[id] ??= initCard());
 const changesFor = id => { const q = openQuestion(S.detail[id]?.entries ?? []); return { q, cs: q ? changesOf(q, base?.() ?? '') : null }; };
@@ -15,7 +15,7 @@ register('pcard', ({ args, el }) => {
   const [kind, id, pick] = args;
   const { q, cs } = changesFor(id);
   if (kind === 'else') { S.pcardElse[id] = true; return invalidate(); }
-  if (kind === 'note') { S.noteOpen[id] = true; if (offerSpot(id)) return; return invalidate(); }
+  if (kind === 'note') { S.noteOpen[id] = true; if (offerSpot(id, el.dataset.act)) return; return invalidate(); }
   if (!cs) return;
   if (kind === 'back') { S.pcard[id] = back(cardOf(id)); return invalidate(); }
   if (kind === 'zoom') {
@@ -28,10 +28,9 @@ register('pcard', ({ args, el }) => {
     const st = press(cardOf(id), cs.length, pick);
     S.pcard[id] = st;
     if (!st.send) return invalidate();
-    const words = S.draft[id] ?? '';
     const made = pageAnswer(q, cs, st, spotNote(id, S.draft[id] ?? ''));
     if (made.error) return invalidate();
-    return submitAnswer(id, S.draft[id] ?? '', { where: 'page', made }).then(() => { if (!S.sent?.err) { delete S.pcard[id]; spotSent(id, words); } else S.pcard[id] = { ...st, send: false }; });
+    return submitAnswer(id, S.draft[id] ?? '', { where: 'page', made }).then(() => { if (!S.sent?.err) { delete S.pcard[id]; spotEnd(id); } else S.pcard[id] = { ...st, send: false }; });
   }
 });
 register('pgform', ({ el, e }) => { S.draft[el.dataset.id] = e.target.value; }, 'input');

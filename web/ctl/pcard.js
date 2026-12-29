@@ -11,11 +11,11 @@ import { offerSpot, spotNote, spotEnd } from './spot.js';
 const cardOf = id => (S.pcard[id] ??= initCard());
 const changesFor = id => { const q = openQuestion(S.detail[id]?.entries ?? []); return { q, cs: q ? changesOf(q, base?.() ?? '') : null }; };
 
-register('pcard', ({ args, el }) => {
+register('pcard', ({ args, el, e }) => {
   const [kind, id, pick] = args;
   const { q, cs } = changesFor(id);
   if (kind === 'else') { S.pcardElse[id] = true; return invalidate(); }
-  if (kind === 'note') { S.noteOpen[id] = true; if (offerSpot(id, el.dataset.act)) return; return invalidate(); }
+  if (kind === 'note') { S.noteOpen[id] = true; if (offerSpot(id, e?.detail === 0 ? el.dataset.act : '')) return; return invalidate(); }
   if (!cs) return;
   if (kind === 'back') { S.pcard[id] = back(cardOf(id)); return invalidate(); }
   if (kind === 'zoom') {

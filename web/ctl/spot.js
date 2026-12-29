@@ -34,11 +34,12 @@ export function markAt(c, id, clientX, clientY) {
   changed(id); focusNote(id);
 }
 // Add note on a question with a picture offers a spot at the middle for the keyboard; the box takes the focus.
+// act: the Add note button when it was pressed with a key (the focus stays on it, and the arrow keys move the spot from there); empty for a mouse click, which puts the cursor in the note.
 export function offerSpot(id, act = '') {
   if (!pictureOf(id)) return false;
-  if (!S.spots[id]?.open) S.spots[id] = withOpen(S.spots[id], { ...middleSpot(splitNow()), kbd: true });
+  if (!S.spots[id]?.open) S.spots[id] = withOpen(S.spots[id], { ...middleSpot(splitNow()), ...(act ? { kbd: true } : {}) });
   changed(id);
-  if (act) focusAfterPaint(() => doc().querySelector(`[data-act="${act}"]`)); // the focus stays on Add note, which the arrow keys then move the spot from
+  if (act) focusAfterPaint(() => doc().querySelector(`[data-act="${act}"]`)); else focusNote(id);
   return true;
 }
 // The box dragged to a place (the page redraws on the release, so the pointer's own moves write the box's style).

@@ -726,7 +726,7 @@ button.sn:hover { color:var(--text) } button.sn:focus-visible { outline:2px soli
 .qbody .cmp .spot b { position:absolute; left:-12px; top:-12px; width:24px; height:24px; border-radius:50%; background:var(--acc); color:#1a1307; font-size:13px; font-weight:600; line-height:24px; text-align:center; box-shadow:0 0 0 3px rgba(0,0,0,.5) }
 .qbody .cmp .spot:not(.open) { cursor:default; pointer-events:none }
 .qbody .cmp .spot:focus-visible { outline:2px solid #fff; outline-offset:3px }
-.spothint { margin:0; font-size:14px; line-height:1.4; color:#b9bec8 }
+.spothint { margin:0; font-size:14px; line-height:1.4; color:var(--faint) }
 .spotchip { display:inline-flex; width:fit-content; align-items:center; gap:var(--s2); align-self:flex-start; padding:var(--s0) var(--s3) var(--s0) var(--s0); font-size:13px; color:var(--text); background:var(--surf); border:1px solid var(--line3); border-radius:999px }
 .spotchip b { display:inline-grid; place-items:center; width:24px; height:24px; border-radius:50%; background:var(--acc); color:#1a1307; font-size:13px; font-weight:600 }
 
@@ -788,3 +788,9 @@ button.sn:hover { color:var(--text) } button.sn:focus-visible { outline:2px soli
 .qbody .cmp .spot.open.kbd { outline:2px solid #fff; outline-offset:3px }
 @media (max-width:600px) { .pgcard .pgcap { display:none } } /* a phone has the Zoom button beside the hint, and no caption row */
 .qbox .spotcard .field.qnote, .qans .spotcard .field.qnote { border:1px solid var(--line3); border-radius:var(--r-sm); background:var(--bg); padding:var(--s2) var(--s3); line-height:1.4 } .qbox .spotcard .field.qnote:focus { border:1px solid var(--line3) }
+
+/* The page card is one framed card: the picture, the hint and the note card above, a hairline, then the footer row. The caption row is not shown. */
+.pgcard { border:1px solid var(--line2); border-radius:var(--r); padding:var(--s4); background:var(--surf) } .qnode .pgcard { border:0; padding:0; background:none }
+.pgcard .pgcap { display:none } .pgcard .qft { border-top:1px solid var(--line); padding-top:var(--s3); margin-top:var(--s2) }
+.zjump .qsec[data-act$=":after"] { color:var(--acc) }
+@media (max-width:600px) { .pgcard .pgform { gap:var(--s2) } .pgcard .qtext { margin:0 } }

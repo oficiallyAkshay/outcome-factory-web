@@ -5,7 +5,7 @@ import { send as sendSave } from '../core/save.js';
 import { go, replace } from '../core/router.js';
 import { register, on } from '../core/dispatch.js';
 import { gscope, derive, savedLayout, hasLayout } from '../core/model.js';
-import { byIdFocus, focusAfterPaint, afterPaint } from '../core/mount.js';
+import { byIdFocus, focusAfterPaint, focusAfterDraw, afterPaint } from '../core/mount.js';
 import { step } from '../model/lists.js';
 import { KEYS, set as keep, setJson, writeLayout, local } from '../core/persist.js';
 import { writeSaved, writeNote, writeStreamNote, writeNoteSize, sendFrame, rememberLayout, restoreLayout } from './layout.js';
@@ -497,10 +497,10 @@ export function undoGraph() {
 // Hide done: kept per workstream, so each workstream's graph remembers its own choice.
 register('ghidedone', () => { const w = S.r.ws ?? ''; const next = { ...S.hideDone }; if (next[w]) delete next[w]; else next[w] = true; S.hideDone = next; S.gshow = null; setJson(KEYS.hideDone, next); invalidate(); });
 register('gask', ({ arg }) => { if (arg !== 'close') return false; S.gshut = S.r.ticket; invalidate(); }); // the box is closed for this card; a click on the badge or the card opens it again
-register('gnote', ({ arg, el }) => { // No Skip: a question is answered, never passed over.
+register('gnote', ({ arg, el, e }) => { // No Skip: a question is answered, never passed over.
   S.noteOpen[arg] = true; const sc = el.closest('.qnode') ? '.qnode' : '.dec'; invalidate();
-  if (offerSpot(arg, `gnote:${arg}`)) return; // a question with a picture offers a spot at the middle, and the box takes the focus
-  focusAfterPaint(() => document.querySelector(`${sc} .qnote`));
+  if (offerSpot(arg, e?.detail === 0 ? `gnote:${arg}` : '')) return; // a question with a picture offers a spot at the middle; a mouse click puts the cursor in the note, a key keeps the focus on Add note
+  focusAfterDraw(() => document.querySelector(`${sc} .qnote`));
 });
 register('gfit', () => fitAll());
 register('gfind', () => openFind());

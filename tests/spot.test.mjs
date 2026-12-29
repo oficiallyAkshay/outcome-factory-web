@@ -98,7 +98,7 @@ test('the sent note holds the same place at two window widths, and says which pi
 test('the keyboard alone marks a spot: Add note offers one at the middle, the arrow keys move it, Escape removes it', async () => {
   const { dom, S, spot, c, ev } = await setup();
   S.split = 20;
-  assert.equal(spot.offerSpot('T-1'), true);
+  assert.equal(spot.offerSpot('T-1', 'pcard:note:T-1'), true);
   assert.deepEqual(S.spots['T-1'].open, { x: 50, y: 50, side: 'after', kbd: true }, 'the middle, on the picture the line leaves there');
   const html = pageCardHtml({ t: { id: 'T-1' }, q: card() }, { changes: changesOf(card()), st: initCard(), split: 20 });
   assert.match(html, /data-act="pcard:note:T-1"/, 'Add note is on the card');
@@ -256,4 +256,15 @@ test('the zoom view always opens with a spot and its chip, and the note field is
   assert.match(html, /<textarea[^>]*rows="1"/);
   const css = (await import('node:fs')).readFileSync(new URL('../web/graph.css', import.meta.url), 'utf8');
   assert.match(css, /\.spotcard \.qnote[^{]*\{[^}]*resize:none[^}]*field-sizing:content/);
+});
+
+test('a mouse click on Add note puts the cursor in the note field; a key keeps the focus on Add note', async () => {
+  const { dom, S, spot } = await setup();
+  const { onDraw, flush } = await import('../web/core/store.js');
+  onDraw(() => {});
+  dom.document.activeElement?.blur?.();
+  spot.offerSpot('T-1', '');
+  flush();
+  assert.equal(dom.document.activeElement, dom.document.querySelector('textarea'), 'a mouse click: typing lands in the note');
+  assert.equal(S.spots['T-1'].open.kbd, undefined, 'a spot offered to the mouse has no keyboard line');
 });

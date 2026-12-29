@@ -3,9 +3,9 @@
 // (a browser or the Mac app) stays skipped, never passed. With --browsers the cases also run in Chrome and WebKit against the engine folder
 // (scripts/chat-browser.mjs); only the Mac app place stays skipped. A case that fails, and then passes on the second run, is a fail.
 import { spawnSync } from 'node:child_process';
-import { readdirSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { buildCases } from '../tests/chat-cases-list.mjs';
-import { buildResult } from './chat-results.mjs';
+import { buildResult, verdict } from './chat-results.mjs';
 import { isMain } from './is-main.mjs';
 import { fileURLToPath } from 'node:url';
 
@@ -41,7 +41,27 @@ export async function run(out, engineDir, { browsers = false } = {}) {
   return result;
 }
 
-if (isMain(import.meta.url)) {
+// The Mac app's outcomes (scripts/chat-mac/run.mjs: [{ key, place: 'mac-app', attempts }]) put in a result: each row of the place takes its
+// verdict, and the counts are made again. A case the Mac run did not return stays skipped.
+export function mergeMac(result, outcomes) {
+  const rows = result.rows.map(r => {
+    const o = outcomes.find(x => x.key === r.key && x.place === r.place);
+    return o ? { ...r, result: verdict(o.attempts) } : r;
+  });
+  const count = v => rows.filter(x => x.result === v).length;
+  return { ...result, pass: count('pass'), fail: count('fail'), skipped: count('skipped'), rows };
+}
+
+if (isMain(import.meta.url) && process.argv[2] === '--merge') {
+  // node scripts/chat-run.mjs --merge <chat-results.json> <chat-mac-outcomes.json> <out folder>
+  const [, , , file, macFile, out = 'chat-out'] = process.argv;
+  const r = mergeMac(JSON.parse(readFileSync(file, 'utf8')), JSON.parse(readFileSync(macFile, 'utf8')));
+  mkdirSync(out, { recursive: true });
+  writeFileSync(`${out}/chat-results.json`, JSON.stringify(r, null, 1));
+  const left = r.rows.filter(x => x.place === 'mac-app' && x.result === 'skipped');
+  console.log(`chat cases with the Mac app: ${r.pass} pass, ${r.fail} fail, ${r.skipped} skipped; ${left.length} skipped for the Mac app`);
+  process.exitCode = left.length ? 1 : 0;
+} else if (isMain(import.meta.url)) {
   const r = await run(process.argv[2] ?? 'chat-out', process.argv[3], { browsers: process.argv.includes('--browsers') });
   console.log(`chat cases: ${r.pass} pass, ${r.fail} fail, ${r.skipped} skipped`);
   process.exitCode = r.rows.some(x => x.place === 'dom' && x.result !== 'pass') ? 1 : 0;

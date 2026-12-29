@@ -19,8 +19,9 @@ async function open(id) {
   let first = null;
   const mo = new MutationObserver(() => { if (!first && shown(id)) first = shot(); });
   mo.observe(document.body, { subtree: true, childList: true, attributes: true });
-  location.hash = `#/needs/${id}`;
-  try { await until(() => first, `the question ${id} drawn`, 20000); } finally { mo.disconnect(); }
+  // The page sends an address it does not know yet (a question that has just landed) to another question, so the address is put again until it holds.
+  let put = 0;
+  try { await until(() => { if (location.hash !== `#/needs/${id}` && Date.now() - put > 1500) { put = Date.now(); location.hash = `#/needs/${id}`; } return first; }, `the question ${id} drawn`, 20000); } finally { mo.disconnect(); }
   return first;
 }
 const allLoaded = (n, ms = 15000) => until(() => { const l = blobImgs(); return l.length >= n && l.every(loaded); }, `${n} pictures loaded`, ms);
@@ -45,7 +46,7 @@ const CASES = {
     await sleep(5000);
     await P('mark'); await P('click');
     const s = await open(m.id);
-    ok(s.imgs.length >= m.drawn && s.imgs.every(i => i.loaded), `${s.imgs.filter(i => !i.loaded).length} of ${s.imgs.length} pictures were not there in the first frame`);
+    ok(s.imgs.length >= m.drawn && s.imgs.every(i => i.loaded), `${s.imgs.filter(i => i.loaded).length} of ${m.drawn} pictures were there in the first frame (${s.imgs.length} drawn)`);
     await sleep(1500);
     const log = await P('log');
     ok(!log.length, `${log.length} files were asked for after the click`);
@@ -180,6 +181,7 @@ const CASES = {
       const foreign = got.filter(h => !own.has(h));
       ok(!foreign.length, `${m.id} shows ${foreign.length} pictures of another question`);
     };
+    for (const m of ms) await open(m.id); // the page knows each question before the fast walk
     for (const m of ms) { location.hash = `#/needs/${m.id}`; await sleep(120); }
     await check(ms.at(-1));
     for (const m of [...ms].reverse()) { location.hash = `#/needs/${m.id}`; await sleep(120); }

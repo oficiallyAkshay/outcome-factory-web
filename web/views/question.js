@@ -104,14 +104,16 @@ function picsHtml(images) {
 // sit its build notes and, on an open question, its earlier versions.
 const verTag = f => (f.version ? `<span class="qver ${f.replaced ? 'old' : 'now'}">v${f.version} · ${f.replaced ? `Replaced${f.by ? ` by v${f.by}` : ''}` : 'Latest'}</span>` : '');
 const metaOf = (...xs) => xs.filter(Boolean).map(esc).join(' · ');
-function docPart(f, st = {}, head) {
+function docPart(f, st = {}, head, held = false) {
   const h = esc(f.hash);
   const text = !st.open ? '' : st.error ? `<p class="msg-err" role="status">${esc(st.error)}</p>`
     : st.text == null ? '<div class="skel" style="width:70%"></div>' : `<div class="md" tabindex="0" aria-label="${esc(f.title)}">${markdown(st.text)}</div>`;
   const said = st.said ? `<span class="f" role="status">${esc(st.said)}</span>` : '';
-  return `<div class="qdoc-h"><span class="qdoc-t">${head}</span>${said}
+  const bar = `<div class="qdoc-h"><span class="qdoc-t">${head}</span>${said}
       <button type="button" class="qsec" data-act="doc:${h}:${esc(f.name)}" aria-expanded="${!!st.open}">${st.open ? 'Close' : 'Read'}</button>
-      <a class="qsec" href="${esc(f.href)}" download="${esc(f.name)}" data-act="docsave:${h}:${esc(f.name)}">Download</a></div>${text}`;
+      <a class="qsec" href="${esc(f.href)}" download="${esc(f.name)}" data-act="docsave:${h}:${esc(f.name)}">Download</a></div>`;
+  // The question's own document holds its place like the other kinds: its name and kind from the first frame, then its Read and Download.
+  return `${held ? holdHtml({ kind: 'document', name: f.name, href: f.href, inner: bar }) : bar}${text}`;
 }
 const notesTitle = (n, own) => (own ? `Build notes${n.version ? ` for v${n.version}` : ''}` : `Build notes for ${n.plan}${n.version ? ` v${n.version}` : ''}`);
 function docHtml(g, state = {}) {
@@ -120,7 +122,7 @@ function docHtml(g, state = {}) {
   const sub = (f, cls, h) => `<div class="qsub ${cls}" data-key="doc-${esc(f.hash)}">${docPart(f, state[f.hash], h)}</div>`;
   const notes = g.notes.map(n => sub(n, 'note', `<b>${esc(notesTitle(n, true))}</b><small>${esc(n.name)}</small>`)).join('');
   const old = g.earlier.map(e => sub(e, 'old', `${verTag(e)}<small>${metaOf(e.date && dateWord(e.date), e.change)}</small>`)).join('');
-  return `<div class="qdoc${g.replaced ? ' replaced' : ''}" data-key="doc-${esc(g.hash)}">${docPart(g, state[g.hash], head)}${notes}${old}</div>`;
+  return `<div class="qdoc${g.replaced ? ' replaced' : ''}" data-key="doc-${esc(g.hash)}">${docPart(g, state[g.hash], head, true)}${notes}${old}</div>`;
 }
 // history: the ticket's other question bodies, so a plan knows when it was replaced; earlier: also list its earlier versions.
 export const docsHtml = (q, api = '', state = {}, { history = [], earlier = true } = {}) =>

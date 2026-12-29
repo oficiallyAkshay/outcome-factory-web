@@ -17,13 +17,14 @@ export const mediaWords = items => {
 export const mediaCountHtml = (items, cls = 'mh-count') => (items.length
   ? `<p class="${cls}" data-mh-count aria-label="${esc(`Holds ${mediaWords(items)}`)}">${mediaWords(items).split(', ').map(w => `<span class="mh-chip">${esc(w)}</span>`).join('')}</p>` : '');
 
+const loaded = new Set(); // hrefs that have arrived: a redraw of the question draws them as arrived, never as a held place again
 const shape = ({ w, h }) => (w > 0 && h > 0 ? `${w} / ${h}` : '3 / 2'); // an old engine sends no size: 3:2
 // One placeholder. i, n: its place among items of its kind ("Picture 2 of 4"). inner: the real element (an img, a video), drawn
 // inside the same box and shown when it has loaded.
 export function holdHtml({ kind, name = '', i = 1, n = 1, w, h, inner = '', href = '' }) {
   const word = WORD[kind]?.[2] ?? 'File', label = n > 1 ? `${word} ${i} of ${n}` : word;
-  const box = kind === 'document' || kind === 'file' || kind === 'page';
-  return `<span class="mh${box ? ' mh-row' : ''}" data-kind="${kind}" data-state="load"${href ? ` data-href="${esc(href)}"` : ''} style="--mh:${box ? 'auto' : shape({ w, h })}" role="group" aria-busy="true" aria-label="${esc(`${label}, ${name}`)}">`
+  const box = kind === 'document' || kind === 'file' || kind === 'page', st = href && loaded.has(href) ? 'done' : 'load';
+  return `<span class="mh${box ? ' mh-row' : ''}" data-kind="${kind}" data-state="${st}"${href ? ` data-href="${esc(href)}"` : ''} style="--mh:${box ? 'auto' : shape({ w, h })}" role="group" aria-busy="${st === 'load'}" aria-label="${esc(`${label}, ${name}`)}">`
     + `<span class="mh-bar skel" aria-hidden="true"></span>${inner}`
     + `<span class="mh-cap"><b>${esc(label)}</b><small>${esc(name)}</small></span>`
     + `<span class="mh-msg" role="status"><span class="mh-slow">Still loading…</span><span class="mh-fail">Could not load ${esc(name)}.</span>`
@@ -34,7 +35,7 @@ export function holdHtml({ kind, name = '', i = 1, n = 1, w, h, inner = '', href
 export function armHold(doc = globalThis.document) {
   if (!doc || doc.__mh) return; doc.__mh = true;
   const of = el => el.closest?.('.mh');
-  const set = (f, s) => { f.dataset.state = s; f.setAttribute('aria-busy', String(s === 'load' || s === 'slow')); clearTimeout(f.__t); };
+  const set = (f, s) => { f.dataset.state = s; if (s === 'done' && f.dataset.href) loaded.add(f.dataset.href); else if (s === 'fail' && f.dataset.href) loaded.delete(f.dataset.href); f.setAttribute('aria-busy', String(s === 'load' || s === 'slow')); clearTimeout(f.__t); };
   const watch = f => { if (f.__w) return; f.__w = 1; f.__t = setTimeout(() => f.dataset.state === 'load' && set(f, 'slow'), 3000);
     const m = f.querySelector('img, video'); if (m?.complete && m.naturalWidth) set(f, 'done');
     if (!m && f.dataset.href) fetch(f.dataset.href, { method: 'HEAD' }).then(r => set(f, r.ok ? 'done' : 'fail'), () => set(f, 'fail')); };

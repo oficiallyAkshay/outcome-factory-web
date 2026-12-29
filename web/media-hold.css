@@ -22,14 +22,14 @@
 .mh .mh-msg .mh-retry { width:auto; box-sizing:border-box; align-items:center; min-height:32px; padding:0 var(--s3); font:inherit; font-size:var(--t4); font-weight:var(--w-med); color:var(--text); background:var(--lift-50); border:1px solid var(--line2); border-radius:var(--r-sm); cursor:pointer }
 .mh .mh-retry:focus-visible { outline:2px solid var(--text); outline-offset:1px } .mh .mh-retry:hover { background:var(--hover) }
 /* The head's line: one chip for each kind, readable size, breaks between chips on a narrow screen. */
-.mh-count { display:flex; flex-wrap:wrap; gap:var(--s2); margin:var(--s2) 0 0; padding:0; font-size:var(--t3); color:var(--dim); font-variant-numeric:tabular-nums }
+.mh-count { display:flex; flex-wrap:wrap; gap:var(--s2); margin:var(--s2) 0 var(--s2); padding:0; font-size:var(--t3); color:var(--dim); font-variant-numeric:tabular-nums }
 .mh-chip { display:inline-flex; align-items:center; gap:var(--s2); min-height:24px; padding:0 var(--s2); border:1px solid var(--line); border-radius:var(--r-sm); background:var(--surf); white-space:nowrap }
 .mh-chip::before { content:""; width:14px; height:11px; border:1.5px solid currentColor; border-radius:2px; opacity:.7; flex:none }
 .mhs { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap:var(--s2); align-items:start }
 .mhs .mh-row, .mhs .mh[data-kind="pair"], .mhs .mh[data-kind="video"], .mhs .mh[data-kind="page"] { grid-column:1 / -1 }
 .ogrid .mh { max-width:none }
 @media (prefers-reduced-motion:reduce) { .mh > .mh-bar { animation:none } }
-.mh .mh-open { order:3; position:relative; z-index:1; margin-left:auto; opacity:0; pointer-events:none } .mh[data-state="done"] .mh-open { opacity:1; pointer-events:auto }
+.mh .mh-open { order:3; position:relative; z-index:var(--z-base); margin-left:auto; opacity:0; pointer-events:none } .mh[data-state="done"] .mh-open { opacity:1; pointer-events:auto }
 .mh.mh-row[data-state="done"] { border-color:var(--line); background:var(--surf) } .mh.mh-row[data-state="done"] .mh-cap { display:grid }
 .cmp.mh { aspect-ratio:var(--mh); max-width:420px; width:100% } .cmp.mh[data-state="load"] > img, .cmp.mh[data-state="fail"] > img { opacity:0 } .cmp.mh[data-state="done"] > .mh-bar, .cmp.mh[data-state="done"] > .mh-cap { display:none } .cmp.mh[data-state="done"] { box-shadow:0 0 0 1px var(--line2) }
 .cmp.mh[data-state="load"] > .hdl, .cmp.mh[data-state="load"] > .tag { display:none }
@@ -37,3 +37,13 @@
 .mh.mh[data-state="done"] > img { border-radius:var(--r-sm) }
 .ofig:has(.mh:not([data-state="done"])) .ocap { visibility:hidden }
 .mh.mh-row .mh-msg { order:2 }
+/* A question's own document: the box it already has (.qdoc) stays; its held place sits inside it, showing the kind and the file until the bar of Read and Download can show. */
+.mh[data-kind="document"] { border:0; background:none; padding:0; display:block; max-width:none; border-radius:0; overflow:visible }
+.mh[data-kind="document"] > .qdoc-h { visibility:hidden } .mh[data-kind="document"][data-state="done"] > .qdoc-h { visibility:visible }
+.mh[data-kind="document"] > .mh-bar { inset:0; opacity:.5; border-radius:var(--r-xs) }
+.mh.mh-row[data-kind="document"] .mh-cap { position:absolute; left:var(--s2); right:var(--s2); bottom:auto; top:50%; transform:translateY(-50%); display:grid }
+.mh[data-kind="document"][data-state="done"] .mh-cap, .mh[data-kind="document"][data-state="done"] > .mh-bar { display:none }
+.mh[data-kind="document"][data-state="fail"] > .qdoc-h { visibility:hidden }
+.mh.mh-row[data-kind="document"][data-state="fail"] .mh-msg { position:absolute; inset:0 var(--s2); }
+.mh.mh-row[data-kind="document"][data-state="fail"] .mh-cap { display:none }
+.mh .mh-msg .mh-retry { white-space:nowrap; flex:none }

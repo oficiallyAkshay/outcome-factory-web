@@ -11,7 +11,8 @@ import { makeHash } from '../model/route.js';
 import { esc, prose } from '../ui/html.js';
 import { unlink, isWebUrl } from '../model/text.js';
 import { rel, runDur } from '../ui/time.js';
-import { choiceCardsHtml, docsHtml, pageBtnHtml, previewHtml } from './question.js';
+import { choiceCardsHtml, docsHtml, mediaItems, pageBtnHtml, previewHtml, qMedia } from './question.js';
+import { mediaCountHtml } from './media-hold.js';
 import { storedNotes } from '../model/voice.js';
 import { storedNoteHtml } from './voice.js';
 import { button } from '../ui/parts.js';
@@ -115,8 +116,8 @@ function roundHtml(r, { d, now, redo, live, api, docs, rs = [], preview = {} }) 
   const pv = r.answer ? '' : previewHtml({ t: { id: d.id }, q: { body: r } }, { preview }); // the controls act on the open question
   const reply = !r.answer ? `${button('acc sm', `style="justify-self:start" href="${makeHash({ view: 'needs', ticket: d.id })}"`, `Answer`, { tag: 'a' })}`
     : redo.round === r.round ? changeForm(r, redo, said, live) : answerLine(r, said, now);
-  return `<div class="rnd ${r.answer ? 'ans' : 'open'}">${tag}${pg}${pv}<p class="rq">${prose(r.text)}</p>
-      ${docsHtml({ body: r }, api, docs, { history: rs, earlier: false })}
+  return `<div class="rnd ${r.answer ? 'ans' : 'open'}">${tag}${pg}${pv}<p class="rq">${prose(r.text)}</p>${mediaCountHtml(mediaItems({ body: r }, api))}
+      ${docsHtml({ body: r }, api, docs, { history: rs, earlier: false })}${qMedia({ body: r }, api)}
       ${opts.length ? choiceCardsHtml(r.choices, r.answer?.body, { q: { body: r }, api }) : ''}
       ${reply}</div>`;
 }

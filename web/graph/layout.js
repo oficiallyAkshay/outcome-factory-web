@@ -5,7 +5,7 @@ import { PAD as FRAME_PAD } from '../model/frames.js';
 
 // Card widths by kind, and the gaps the flow uses. `NEST_W` is a ticket inside an outcome frame.
 export const NEST_W = 172;
-export const CARD = { outcome: 420, ticket: 212, external: 212, start: 132, portal: 132 };
+export const CARD = { outcome: 630, ticket: 212, external: 212, start: 132, portal: 132 };
 export const GAP_X = 72, GAP_Y = 18, COL_ROWS = 9, WS_ROWS = 30;
 
 // Place nodes. One outcome: a column per stage, split when long. All outcomes: the ones linked by a wait first,

@@ -270,7 +270,7 @@ export function attachCards(getModel) {
     unfocus(p); p._kid = kid; kid.classList.add('focus'); kid.parentElement.classList.add('focusing');
     if (!d) { document.querySelectorAll('.oc-keep').forEach(n => n.classList.remove('oc-keep')); kid.closest('.gn')?.classList.add('oc-keep'); document.body.classList.add('oc-focus'); }
     p.innerHTML = localHtml(cardHtml(m)); fillTimes(p); const card = kid.closest(HOST).getBoundingClientRect(), r = kid.getBoundingClientRect();
-    const x = popSpot(card, p.offsetWidth || 420, innerWidth);
+    const x = popSpot(card, p.offsetWidth || 630, innerWidth);
     if (x == null) return keepTo(d - 1);
     p.style.left = `${x}px`; p.style.top = `${Math.max(12, Math.min(r.top - 10, innerHeight - p.offsetHeight - 12))}px`;
     p.classList.add('on'); drawLinks(); drawWires(p); wakeScribble(); syncTracesSoon(); ticker.wake(); };

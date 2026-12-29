@@ -47,13 +47,15 @@ export const changelog = (entries, api = '') => whatsNew({ last: BELOW_ALL, curr
 const said = v => typeof v === 'string' && v.trim() !== '';
 const PICTURE = /^(https:\/\/|fixtures\/)/;
 const pictureOf = e => [e.picture, e.media?.url].find(u => said(u) && PICTURE.test(u)) ?? null; // an older engine's media link too
+// The drawing itself, when the engine sends it with the notes (`svg`: the text of the file): it needs no second request.
+const svgOf = e => (said(e.svg) && /^\s*(<\?xml[^>]*>\s*)?<svg[\s>]/i.test(e.svg) ? e.svg : null);
 // A release file comes from GitHub as octet-stream, which no <img> draws: the engine at `api` serves it as an svg.
 const RELEASE_SVG = /^https:\/\/github\.com\/[^/]+\/[^/]+\/releases\/download\/([\w.-]+)\/([\w.-]+\.svg)$/;
 const drawn = (u, api) => { const m = RELEASE_SVG.exec(u ?? ''); return m ? `${api}/api/notes/pictures/${m[1]}/${m[2]}` : u; };
 function noteOf(e, id, api) {
   const text = String(e.sentence ?? e.line).trim();
   const title = said(e.title) ? e.title.trim() : text.split(/[:,.]/)[0].split(' ').slice(0, 6).join(' ');
-  return { id, version: e.version.replace(/^v/, ''), date: e.date ?? '', title, text, picture: drawn(pictureOf(e), api),
+  return { id, version: e.version.replace(/^v/, ''), date: e.date ?? '', title, text, picture: drawn(pictureOf(e), api), svg: svgOf(e),
     kind: KINDS[e.kind] ? e.kind : 'feature' };
 }
 

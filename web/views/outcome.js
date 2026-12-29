@@ -268,7 +268,7 @@ function ticketRow(t, c) {
   const nameCell = `<td class="tt">${title}<span class="id">${esc(t.id)}${t.lane ? ` · ${esc(t.lane)}` : ''}${why}${FY(forYou(t, ctx))}</span></td>`;
   const cols = [
     oneRepo ? '' : `<td class="nowrap m">${esc(t.repo ?? '–')}</td>`,
-    anyRuns ? `<td class="nowrap m">${runCell(byT[t.id] ?? [], now)}</td>` : '',
+    anyRuns ? `<td class="nowrap m rn">${runCell(byT[t.id] ?? [], now)}</td>` : '',
     anyWaits ? `<td class="nowrap m">${b.length ? esc(b.join(', ')) : '<span class="f">–</span>'}</td>` : '',
   ].join('');
   const mark = `<td>${stageCell(t, liveTk.has(t.id), ctx)}<span class="sr">${esc(stateWords(t, { reading: ctx?.reading }))}</span></td>`;

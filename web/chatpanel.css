@@ -14,37 +14,36 @@
 .cp-box .athead { padding:var(--s1) var(--s1) 0 }
 .cp-box .atmsg, .cp-box .listen { margin:0; font-size:var(--t4) }
 .cp-box .atdz { position:absolute; inset:0; border-radius:inherit }
-/* The chat box takes the answer box's own surface, not the vendored field's black. Its parts sit on a grid of three rows: the field;
-   the tools, the chips and Send on one line; then the notes. Adding a chip fills the empty middle of that line, so the box never gets
-   taller and the list above it does not jump. */
+/* The chat box takes the answer box's own surface, not the vendored field's black. Its parts sit on a grid: the field; the chips on their own wrapping line
+   (only when there are any); the tools and Send; then the voice note and the notes. Every chip keeps its name, size and remove button. */
 .cp-wrap .cp-box [data-slot="input-group"] { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; column-gap:var(--s2); padding:0 var(--s2) var(--s2); overflow:visible; border-color:var(--line2); border-radius:var(--r-lg); background:var(--surf) }
 .cp-wrap .cp-box [data-slot="input-group"]:focus-within { border-color:var(--edge-hi) }
 .cp-box [data-slot="input-group"] > .contents, .cp-box [data-slot="input-group-addon"] { display:contents !important }
 .cp-box [data-slot="input-group-control"] { grid-row:1; grid-column:1 / -1; margin:0 calc(var(--s2) * -1); width:calc(100% + var(--s4)); background:none }
-.cp-box [data-slot="input-group-addon"] > div { grid-row:2; grid-column:1; min-height:40px }
-.cp-box [data-slot="input-group-addon"] > button { grid-row:2; grid-column:3 }
-.cp-box .athead { grid-row:2; grid-column:2; flex-wrap:nowrap; justify-content:flex-start; min-width:0; overflow-x:auto; padding:0; scrollbar-width:none }
-.cp-box .athead:has(.vn) { grid-row:3; grid-column:1 / -1; flex-wrap:wrap; overflow:visible; padding:0 0 var(--s2) }
+.cp-box [data-slot="input-group-addon"] > div { grid-row:3; grid-column:1; min-height:40px }
+.cp-box [data-slot="input-group-addon"] > button { grid-row:3; grid-column:3 }
+.cp-box .athead { grid-row:2; grid-column:1 / -1; width:0; min-width:100%; flex-wrap:wrap; justify-content:flex-start; padding:0 0 var(--s2) }
+.cp-box .athead:has(.vn) { grid-row:4 }
 /* Every chip is one frame: 32px high, a thumbnail or icon, a name and size, then a remove button big enough to press, always in view. */
-.cp-box .atchip { flex:none; height:32px; padding:0 var(--s0) 0 var(--s1); gap:var(--s2); max-width:260px }
+.cp-box .atchip { flex:0 1 auto; min-width:0; height:32px; padding:0 var(--s0) 0 var(--s1); gap:var(--s2); max-width:260px }
 .cp-box .atic, .cp-box .atchip .atthumb { width:24px; height:24px }
 .cp-box .atchip .ico { width:14px; height:14px }
-.cp-box .atname { display:flex; align-items:baseline; gap:var(--s2); min-width:0 }
-.cp-box .atname span { flex:none }
+.cp-box .atname { display:flex; align-items:baseline; gap:var(--s2); min-width:0; flex:1 1 auto }
+.cp-box .atname span { flex:none; white-space:nowrap }
 .cp-box .atx { position:static; flex:none; width:28px; height:28px; margin-left:var(--s0); border:0; background:none; color:var(--muted); opacity:1 }
 .cp-box .atx:hover { background:var(--hover); color:var(--text) }
 .cp-box .atx .ico { width:12px; height:12px }
-.cp-box .atmsg { grid-row:3; grid-column:1 / -1; padding:0 var(--s1) var(--s1) }
+.cp-box .atmsg { grid-row:5; grid-column:1 / -1; padding:0 var(--s1) var(--s1) }
 /* The + menu floats above the box with a gap, on the floating surface, in full-strength text. */
 .cp-box .attool { position:static }
 .cp-box .atmenu { left:0; bottom:calc(100% + var(--s2)) }
 .cp-box .atmi { color:var(--text) }
 /* The microphone note is one line inside the box's padding; on a phone the link says Settings. */
-.cp-box .micnote { grid-row:4; grid-column:1 / -1; display:flex; flex-wrap:nowrap; align-items:center; gap:var(--s2); padding:0 var(--s1) var(--s1); font-size:var(--t4); white-space:nowrap }
+.cp-box .micnote { grid-row:6; grid-column:1 / -1; display:flex; flex-wrap:nowrap; align-items:center; gap:var(--s2); padding:0 var(--s1) var(--s1); font-size:var(--t4); white-space:nowrap }
 .cp-box .micnote > span { min-width:0; flex:0 1 auto; overflow:hidden; text-overflow:ellipsis }
 .cp-box .micnote .lnk { flex:none; white-space:nowrap }
 @media (max-width:480px) { .cp-box .micnote .lg { display:none } }
 .cp-wrap .cp-box { padding:0; border:0; background:none }
 .cp-box .atname b { flex:0 1 auto; min-width:0 }
 .cp-box .attb .ico { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round }
-@media (max-width:480px) { .cp-box .atchip { max-width:150px } .cp-box .atname span { display:none } }
+.cp-box .athead > .atchip { max-width:100% }

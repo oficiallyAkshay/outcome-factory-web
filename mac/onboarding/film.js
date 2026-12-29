@@ -274,7 +274,8 @@ export class Film {
     const depth = {}; const dep = st => depth[st.k] ??= st.deps.length ? 1 + Math.max(...st.deps.map(k => dep(s.stages.find(x => x.k === k)))) : 0;
     s.stages.forEach(dep);
     const levels = []; s.stages.forEach(st => (levels[depth[st.k]] ??= []).push(st));
-    const frame = lv => { const cards = lv.flatMap(st => [g.stages[st.k], ...(st.deps.length ? st.deps.map(k => g.stages[k]) : [g.hero])]); return w.fit(w.bounds(cards), 1.08, 28); };
+    // A level shows its own cards and the next level's too, whole, so nothing is cut at the window's edge while the camera pans.
+    const frame = lv => { const next = levels[depth[lv[0].k] + 1] ?? []; const cards = [...lv, ...next].flatMap(st => [g.stages[st.k], ...(st.deps.length ? st.deps.map(k => g.stages[k]) : [g.hero])]); return w.fit(w.bounds(cards), 1.08, 28); };
     await Promise.all([tray, w.move(c, frame(levels[0]), SPRING.gentle), this.cap.say(c, 'It runs on its own.')]);
     const outCells = g.hero.rows.flatMap(r => r.cells);
     let oi = 0;
@@ -434,7 +435,10 @@ export class Film {
     sub.classList.add('settled'); pop(sub);
     this.cap.announce(`Every turn ends with a verdict. ${sub.textContent}`); // read once, with the final numbers
     await c.wait(700);
-    // The end of the beat: the graph steps back a little and Continue is the one thing to press.
+    // The end of the beat: the camera settles on the second stream's plan, whose text reads at full size, and Continue is the one thing to press.
+    const keep = new Set([lane2, o2, ...st2]);
+    w.nodes.filter(n => !keep.has(n)).forEach(n => c.anim(n.el, [{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: 'forwards' }));
+    await w.move(c, w.fit(w.bounds([o2, ...st2]), 1.08, 28), SPRING.gentle);
     this.d.ob.classList.add('ending');
     this.hint('Continue', 'primary');
     await this.waitFor(e => e.key === 'Enter' || (e.type === 'click' && e.target.closest('#hint')));

@@ -199,6 +199,8 @@ export class Setup {
 
   connect() {
     const S = this.S, cards = this.cards(), rd = readiness(S.prep);
+    // One next step: only the first required tool still to do has the ember button; the others wait as plain buttons.
+    const next = TOOLS.find(k => cards[k].state === 'todo' && cards[k].action);
     const row = t => {
       // Busy: the card keeps the buttons it had, held (aria-disabled keeps focus on the one pressed; a second Return does nothing).
       const busy = cards[t].state === 'busy' && this.S.tools[t]?.busy, c = busy ? { ...toolCard(t, { ...this.S.tools[t], busy: null }), state: 'busy', line: cards[t].line } : cards[t], opt = OPTIONAL_TOOLS.includes(t);
@@ -208,7 +210,7 @@ export class Setup {
       // A waiting card keeps its own buttons too (open the sign-in page, try again): it must never be a wait with no end.
       const btn = (a, cls = '') => button(cls, `data-act="${a.act}" ${a.url ? `data-url="${esc(a.url)}"` : ''}${held}`, esc(a.label));
       const act = folded ? button('', 'data-act="linear-open"', 'Connect')
-        : c.state === 'todo' || busy || (c.state === 'busy' && c.action) ? `${c.action ? btn(c.action, opt ? '' : 'acc') : ''}${c.second ? btn(c.second) : ''}` : '';
+        : c.state === 'todo' || busy || (c.state === 'busy' && c.action) ? `${c.action ? btn(c.action, !opt && t === next ? 'acc' : '') : ''}${c.second ? btn(c.second) : ''}` : '';
       return `<div class="su-row ${c.state}${opt ? ' opt' : ''}" aria-label="${esc(c.name)}"><span class="su-logo" aria-hidden="true">${LOGOS[t] ?? ''}</span>
         <div class="su-t"><b>${esc(c.name)}${opt ? ' <em class="su-opt">Optional</em>' : ''}</b><span>${esc(folded ? c.why : c.line)}</span></div><div class="su-a">${act}</div>${folded || c.pick ? '<span class="su-mks"></span>' : mk(c.state)}
         ${c.teams?.length ? `<select class="inp su-team" id="team" aria-label="Linear team"><option value="">Pick a team</option>${c.teams.map(x => `<option value="${esc(x.key)}">${esc(x.name)}</option>`).join('')}</select>` : ''}

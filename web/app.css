@@ -529,3 +529,5 @@ html.rz-drag .gside { animation:none }
 /* The markdown card (views/filecard.js): changes under the file's head, old text struck, new text under it; words say which, not colour alone */
 .fc-list { margin:0; padding:0; list-style:none; display:grid; gap:var(--s3) } .fc-ch { display:grid; gap:var(--s1); min-width:0; overflow-wrap:anywhere; font-size:var(--t3) } .fc-ch > b { font-size:var(--t4); color:var(--muted); font-weight:var(--w-med) } .fc-ch > small { font-size:var(--t4); color:var(--muted) }
 .fc-old { color:var(--muted); text-decoration:line-through } .fc-new { color:var(--text); text-decoration:none; border-left:2px solid var(--acc); padding-left:var(--s2) }
+@media (max-width: 600px) { .tb-title { display:none } } /* the brand name gives way to the cells and the host before it is cut to a stub */
+@media (max-width:600px) { .tb-cells-g > .tb-cell.busy, .tb-cells-g > .tb-cell.held { display:none } } /* the busy cells came back after the rule above: a narrow window keeps only each count */

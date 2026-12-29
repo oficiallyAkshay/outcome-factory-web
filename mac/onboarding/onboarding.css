@@ -279,7 +279,7 @@ kbd { font:500 12px/1 var(--ui); color:inherit; opacity:.7; margin-left:6px }
 @keyframes keycap { 0%, 100% { box-shadow:0 0 0 0 color-mix(in srgb, var(--acc) 0%, transparent); border-color:var(--line3) } 50% { box-shadow:0 0 0 4px color-mix(in srgb, var(--acc) 22%, transparent); border-color:var(--acc) } }
 #turn { position:absolute; z-index:15; left:50%; bottom:clamp(40px, 7vh, 60px); translate:-50% 0; margin:0; white-space:nowrap; color:var(--text); font:560 17px/1.2 var(--ui); letter-spacing:-.01em; text-shadow:0 1px 10px rgba(0,0,0,.8) }
 #viewport .world { transition:opacity .6s }
-.ending #viewport .world { opacity:.55 }
+.ending #viewport .world { opacity:.8 }
 #hint.primary { left:clamp(28px, 5.2vw, 72px); bottom:clamp(40px, 9vh, 88px); translate:none; height:46px; padding:0 22px; border:0; background:#F2F3F4; color:#0B0C0D; font:600 15px/1 var(--ui); box-shadow:0 10px 30px rgba(0,0,0,.45) }
 #hint.primary kbd { opacity:.55 }
 #hint.primary::after { content:""; position:absolute; inset:-1px; border-radius:inherit; border:1px solid rgba(242,243,244,.9); pointer-events:none; animation:breathe 2.6s ease-in-out infinite }
@@ -314,3 +314,5 @@ kbd { font:500 12px/1 var(--ui); color:inherit; opacity:.7; margin-left:6px }
 #viewport .qnode .op:focus { outline:none }
 #viewport .qnode .op:focus-visible, #viewport .qnode.waiting .op:focus { outline:2px solid var(--acc); outline-offset:2px } /* the accent ring, not the browser's blue */
 .btn[aria-disabled="true"] { opacity:.5; cursor:default }
+/* A short window (the minimum is 640 px high): tighter rows so the whole step shows without a scroll. */
+@media (max-height:700px) { .su-panel { padding:24px 32px 16px } .su-body { margin-top:14px; gap:8px } .su-row { padding:10px 14px } .su-foot { margin-top:12px; padding-top:12px } }

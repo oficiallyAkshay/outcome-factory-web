@@ -170,3 +170,8 @@ small.hx-when { display:block; margin:0; text-align:left; white-space:normal; co
 .hx-hold:is(:hover, :focus-visible) { border-color:var(--acc) } .hx-hold:focus-visible { outline:2px solid var(--text); outline-offset:1px } .hx-hold:is(:hover, :focus-visible) + .hx-tip { display:grid; z-index:var(--z-tip) }
 
 .hx-none { margin:0; padding:var(--s4) var(--s2); font-size:var(--t3); color:var(--muted); border-top:1px solid var(--sep) }
+.hx-slot[data-state="running"] b { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; white-space:normal; line-height:1.25 }
+.hx-slot[data-state="refused"] em { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; white-space:normal; line-height:1.2 }
+.hx-slot[data-state="refused"] em { color:var(--dim) } .hx-none a { color:var(--text); text-decoration:underline } .hx-none .btn { margin-left:var(--s2) }
+.hx-slot { height:64px } .hx-slot b, .hx-slot em { line-height:1.3 } .hx-slot.ghost { background:none }
+.hx-none[data-state="paused"] { border-left:3px solid var(--acc); padding-left:var(--s3) } .hx-none[data-state="paused"] b { color:var(--text) }

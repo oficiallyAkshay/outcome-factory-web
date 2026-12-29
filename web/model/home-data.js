@@ -75,7 +75,7 @@ export function livePlaces({ cells, meters, tickets, now }) {
   const fill = (list, n) => { const on = (list ?? []).map(one).filter(Boolean); return [...on, ...Array.from({ length: Math.max(0, n - on.length) }, () => null)]; };
   // The engine's reason for each free slot of a machine, in slot order (cells.free: { kind, code, why }), as the header strip says it.
   // A held slot says its cause, never the word Paused: that is the whole factory's state.
-  const heldWords = t => { const w = t.replace(/^Paused until /, 'Until ').replace(/^Paused:\s*/, ''); return w.charAt(0).toUpperCase() + w.slice(1); };
+  const heldWords = t => { const w = t.replace(/^Paused until (.+?): the machine was full$/, 'Full until $1').replace(/^Until (.+?): the machine was full$/, 'Full until $1').replace(/^Paused until /, 'Until ').replace(/^Paused:\s*/, ''); return w.charAt(0).toUpperCase() + w.slice(1); };
   const reasons = id => (Array.isArray(cells.free) ? cells.free : []).filter(e => e && typeof e.why === 'string' && e.why && (e.kind ?? e.slot) === id).map(e => ({ code: e.code, line: heldWords(freeLine(e, cells)) }));
   const withWhy = p => ({ ...p, why: (r => p.slots.map(x => (x ? null : r.shift() ?? null)))(reasons(p.id)) });
   const L = cells.limits ?? {}, out = [{ id: 'local', name: 'This Mac', slots: fill(cells['local'], localSet(cells)) }];

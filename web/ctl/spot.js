@@ -66,7 +66,10 @@ export function spotNote(id, text) {
   return noteWithSpot(text, st.open);
 }
 // The note was sent: its spot stays on the picture, numbered, and a new one may be marked.
-export const spotSent = (id, text = '') => { if (S.spots[id]?.open) { S.spots[id] = keepSent(S.spots[id], text); syncZoom(doc(), id); } };
+export const spotSent = (id, text = '') => {
+  const o = S.spots[id]?.open;
+  if (o) { const im = pictureOf(id)?.querySelectorAll('img'); const el = o.side === 'before' ? im?.[0] : im?.[1]; if (el?.getAttribute('src')) o.pic = el.getAttribute('src'); }
+  if (o) { S.spots[id] = keepSent(S.spots[id], text); syncZoom(doc(), id); } };
 // The question's round closed with its answer: its spots go (a spot belongs to a picture of that round).
 export const spotEnd = id => { delete S.spots[id]; syncZoom(doc(), id); };
 export const spotsFor = id => (S.spots[id] ??= emptySpots());

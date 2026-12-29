@@ -38,6 +38,8 @@ export const resideSpot = (spot, split) => (spot ? { ...spot, side: sideAt(spot.
 
 // The words that name the place, and the note with them in front.
 export const spotWords = spot => `On the marked spot, ${SIDES[spot.side] ?? SIDES.after} picture`;
+// The chip: the number of the spot and the picture it is on, as "Spot 1 on Before".
+export const chipWords = (spot, n = 1) => `Spot ${n} on ${SIDES[spot.side] ?? SIDES.after}`;
 export const placeWords = spot => `${Math.round(spot.x)}% across, ${Math.round(spot.y)}% down`;
 export const noteWithSpot = (text, spot) => (spot ? `${spotWords(spot)} (${placeWords(spot)}): ${String(text ?? '').trim()}` : String(text ?? ''));
 

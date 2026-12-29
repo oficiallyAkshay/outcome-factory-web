@@ -61,6 +61,10 @@ test('a drag of the line never marks a spot; a press on the line itself does not
     ev(c, 'pointerdown', { clientX: 300, clientY: 70, pointerType }); // on the line (50% of 400 from 100)
     ev(dom.window, 'pointerup', { clientX: 300, clientY: 70, pointerType });
     assert.equal(S.spots['T-1']?.open ?? null, null, `${pointerType}: a press on the line marks nothing`);
+    ev(c, 'pointerdown', { clientX: 380, clientY: 70, pointerType }); ev(dom.window, 'pointerup', { clientX: 380, clientY: 70, pointerType });
+    assert.equal(S.spots['T-1']?.open?.side, 'after', `${pointerType}: a press right of the line marks a spot on the After picture`);
+    ev(c, 'pointerdown', { clientX: 120, clientY: 70, pointerType }); ev(dom.window, 'pointerup', { clientX: 120, clientY: 70, pointerType });
+    assert.equal(S.spots['T-1']?.open?.side, 'before', `${pointerType}: a second press on the other side moves the one spot there`);
   }
   assert.equal(isDrag(4), false); assert.equal(isDrag(5), true); assert.equal(isDrag(-9), true);
 });
@@ -144,11 +148,13 @@ test('the zoom view shows the same picture, line and spot, and the click, the li
   assert.ok(zbox, 'the zoom view opens from the page picture');
   const big = zbox.querySelector('.cmp');
   big.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 500 });
-  assert.match(zbox.textContent, /Zoom view\. The line and the spot work here too\./);
+  assert.match(zbox.textContent, /Arrow keys move the spot\. Escape removes it\./);
   ev(big, 'pointerdown', { clientX: 200, clientY: 100 }); ev(dom.window, 'pointerup', { clientX: 200, clientY: 100 });
   assert.deepEqual([S.spots['T-1'].open.x, S.spots['T-1'].open.y, S.spots['T-1'].open.side], [20, 20, 'before'], 'a click in the zoom view marks the same spot, in the picture\'s own percent');
   assert.equal(zbox.querySelectorAll('[data-spot="open"]').length, 1, 'and the zoom view draws it');
-  assert.match(zbox.querySelector('.zchip').textContent, /On the marked spot, Before picture/);
+  assert.match(zbox.querySelector('.zchip').textContent, /Spot 1 on Before/);
+  assert.equal(zbox.querySelector('.zstrip'), null, 'no scroll strip');
+  assert.doesNotMatch(zbox.textContent, /Drag sideways/);
   ev(big, 'pointerdown', { clientX: 700, clientY: 100 }); ev(dom.window, 'pointermove', { clientX: 900, clientY: 100 }); ev(dom.window, 'pointerup', { clientX: 900, clientY: 100 });
   assert.equal(Math.round(S.split), 90, 'the line moves in the zoom view');
   assert.equal(c.style.getPropertyValue('--split'), '90%', 'and on the page picture');
@@ -189,7 +195,7 @@ test('after Send the sent note shows as its chip and "Spot N: text"; a plain not
   ev(c, 'pointerdown', { clientX: 140, clientY: 70 }); ev(dom.window, 'pointerup', { clientX: 140, clientY: 70 });
   spot.spotSent('T-1', ' Too tight ');
   const html = pageCardHtml({ t: { id: 'T-1' }, q: card() }, { changes: changesOf(card()), st: initCard(), split: 50, note: false });
-  assert.match(html, /<ul class="spotsent"[^>]*><li><span class="spotchip"><b>1<\/b>On the marked spot, Before picture<\/span><span class="spottext"><b>Spot 1:<\/b> Too tight<\/span><\/li><\/ul>/);
+  assert.match(html, /<ul class="spotsent"[^>]*><li>(?:<span class="spotpic">[^]*?<\/span>)?<span class="spotchip"><b>1<\/b>Spot 1 on Before<\/span>(?:<span class="spotwhere">on the marked spot<\/span>)?<span class="spottext"><b>Spot 1:<\/b> Too tight<\/span><\/li><\/ul>/);
   const a = { t: { id: 'T-9' }, q: { round: 1, body: { text: 'Which?', options: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }] } } };
   const plain = answerFooterHtml(a, { draft: '', note: true });
   assert.match(plain, /class="spotcard notecard"[\s\S]*placeholder="Write a note for the build"[\s\S]*spot:cancel:T-9[^>]*>Cancel<[\s\S]*spot:send:T-9[^>]*>Send</);
@@ -200,7 +206,7 @@ test('the keyboard state: the line sits under the field, focus stays on Add note
   const { dom, S, spot, c, ev } = await setup();
   spot.offerSpot('T-1', 'pcard:note:T-1');
   const html = pageCardHtml({ t: { id: 'T-1' }, q: card() }, { changes: changesOf(card()), st: initCard(), split: 50, note: true });
-  assert.match(html, /<textarea[\s\S]*<\/textarea><p class="spotkeys">Arrow keys move the spot\.<\/p><div class="spotact">/);
+  assert.match(html, /<textarea[\s\S]*<\/textarea><p class="spotkeys">Arrow keys move the spot\. Escape removes it\.<\/p><div class="spotact">/);
   const add = dom.document.createElement('button'); add.dataset.act = 'pcard:note:T-1'; dom.document.querySelector('form').append(add);
   ev(add, 'keydown', { key: 'ArrowRight' });
   assert.equal(S.spots['T-1'].open.x, 52, 'from Add note the arrow key moves the spot');
@@ -249,7 +255,7 @@ test('the zoom view always opens with a spot and its chip, and the note field is
   const { dom, S, c } = await setup();
   const z = openCompareZoom(dom.document, c);
   assert.ok(S.spots['T-1'].open, 'a spot is offered at the middle when none is marked');
-  assert.match(z.querySelector('.zchip').textContent, /On the marked spot/);
+  assert.match(z.querySelector('.zchip').textContent, /Spot 1 on /);
   assert.equal(z.querySelector('textarea').getAttribute('rows'), '1');
   closeZoom(dom.document);
   const html = pageCardHtml({ t: { id: 'T-1' }, q: card() }, { changes: changesOf(card()), st: initCard(), split: 50, note: true });
@@ -267,4 +273,16 @@ test('a mouse click on Add note puts the cursor in the note field; a key keeps t
   flush();
   assert.equal(dom.document.activeElement, dom.document.querySelector('textarea'), 'a mouse click: typing lands in the note');
   assert.equal(S.spots['T-1'].open.kbd, undefined, 'a spot offered to the mouse has no keyboard line');
+});
+
+test('the hint under the picture changes once a spot is marked, and a sent note shows its picture side', async () => {
+  const { dom, S, spot, c, ev } = await setup();
+  const hint = () => dom.document.querySelector('.spothint span');
+  const redraw = () => pageCardHtml({ t: { id: 'T-1' }, q: card() }, { changes: changesOf(card()), st: initCard(), split: 50, note: false });
+  assert.match(redraw(), /<span>Click or tap the picture to mark a spot\.<\/span>/);
+  ev(c, 'pointerdown', { clientX: 380, clientY: 70 }); ev(dom.window, 'pointerup', { clientX: 380, clientY: 70 });
+  assert.match(redraw(), /<span>Drag the box to move it\. Escape removes it\.<\/span>/);
+  assert.doesNotMatch(redraw(), /Click or tap/);
+  spot.spotSent('T-1', 'x');
+  assert.match(redraw(), /Spot 1 on After/);
 });

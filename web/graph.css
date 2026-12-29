@@ -761,10 +761,8 @@ button.sn:hover { color:var(--text) } button.sn:focus-visible { outline:2px soli
 .zoom.zcmp > * { min-width:0; max-width:100% } .zcmp .zpic { overflow-x:auto }
 .zcmp .cmp.zbig { max-width:none; width:min(100%, calc((100vh - 260px) * 1.6)); margin-inline:auto; aspect-ratio:16/10 }
 .zcmp .cmp.zbig img { max-height:none; cursor:auto }
-.zcmp .zwrap { position:relative } .zcmp .zphone, .zcmp .zjump, .zcmp .zstrip { display:none } .zcmp.zscroll .zphone { display:block }
+.zcmp .zwrap { position:relative } .zcmp .zjump { display:none }
 .zcmp.zscroll .zjump { display:flex; justify-content:space-between; gap:var(--s2); position:absolute; top:var(--s2); left:var(--s2); right:var(--s2); pointer-events:none } .zcmp .zjump .qsec { pointer-events:auto; background:rgba(0,0,0,.72) }
-.zcmp.zscroll .zstrip { display:block; position:relative; height:12px; border-radius:6px; background:var(--surf2) }
-.zstrip .zview { position:absolute; top:0; bottom:0; left:var(--vl,0); width:var(--vw,100%); border-radius:6px; background:rgba(255,255,255,.18) } .zstrip .zln { position:absolute; top:-2px; bottom:-2px; left:var(--ln,50%); width:2px; background:#fff } .zstrip .zsp { position:absolute; top:1px; bottom:1px; left:var(--sp,-20%); width:12%; translate:-50% 0; box-sizing:border-box; border:1.5px solid var(--acc); border-radius:2px; background:rgba(224,164,88,.35) }
 .zcmp .zrail { width:100% }
 .zcmp .zchip:empty { display:none }
 /* The note card: the chip, the field and Remove / Send in one bordered card. */
@@ -828,3 +826,8 @@ button.sn:hover { color:var(--text) } button.sn:focus-visible { outline:2px soli
 .spotsent { gap:14px } .spotrail { gap:14px }
 /* A plain note inside the answer box is not a second card: the box is the card. */
 .qbox .spotcard.notecard { border:0; padding:0; background:none }
+
+.spotsent .spotpic { position:relative; width:96px; aspect-ratio:16/10; border:1px solid var(--line3); border-radius:4px; background:#0d0c0a; overflow:hidden } .spotsent .spotpic img { width:100%; height:100%; object-fit:cover; display:block }
+.spotsent .spotpic .sp { position:absolute; width:12%; height:17%; translate:-50% -50%; box-sizing:border-box; border:1.5px solid var(--acc); border-radius:2px }
+.spotsent .spotwhere { font-size:13px; color:#b9bec8 }
+@media (max-width:600px) { .zcmp.zscroll .cmp.zbig .tag { display:none } }

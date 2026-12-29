@@ -85,11 +85,11 @@ test('Not now is a footer button on ready and failed, and the failed step carrie
   assert.doesNotMatch(draw(SIX.cannot.n), /qstep/, 'a machine that cannot run it shows no steps');
 });
 
-test('the commands fold shut on ready and failed, and stay open where the setup cannot run', () => {
+test('the commands fold shut on ready, and stay open where the setup cannot run', () => {
   on();
-  for (const k of ['ready', 'failed']) assert.match(draw(SIX[k].n), /<details class="qd">/, k);
+  assert.match(draw(SIX.ready.n), /<details class="qd">/);
   assert.doesNotMatch(draw(SIX.cannot.n), /<details/);
-  for (const k of ['running', 'approve', 'done']) assert.doesNotMatch(draw(SIX[k].n), /Show the commands/, k);
+  for (const k of ['running', 'approve', 'done', 'failed']) assert.doesNotMatch(draw(SIX[k].n), /Show the commands/, k);
 });
 
 test('Add note is in every state, also on a phone and while the setup runs', () => {

@@ -535,7 +535,7 @@
 .qnode:has(.cmp, .qvid, .qpics) { width:600px }
 .qnode:has(.pgcard) { width:min(760px, 92vw) }
 /* The web page card: the app's own compare drawn as wide as the card; a keyboard focus ring shows on the line. */
-.qbody .cmp.pgcmp { max-width:none; width:100%; aspect-ratio:16/10 } .qbody .cmp.pgcmp:focus-visible { outline:2px solid var(--acc); outline-offset:2px }
+.qbody .cmp.pgcmp { max-width:none; width:100%; aspect-ratio:16/10 } .qbody .cmp.pgcmp:focus-visible { outline:2px solid #fff; outline-offset:2px }
 .pgcard .pghead { display:flex; justify-content:space-between; align-items:baseline; gap:var(--s3) } .pgcard .pgpos { font-size:var(--t4); color:var(--muted) }
 .pgcard .pgcap { display:flex; justify-content:space-between; align-items:center; gap:var(--s3); font-size:var(--t4); color:var(--muted) }
 .pgcard .qft { flex-wrap:wrap } .pgcard .pghint { font-size:var(--t4); color:var(--muted) } .pgcard a.qsec { text-decoration:none; display:inline-flex; align-items:center }
@@ -727,7 +727,7 @@ button.sn:hover { color:var(--text) } button.sn:focus-visible { outline:2px soli
 .qbody .cmp .spot:not(.open) { cursor:default; pointer-events:none; border-width:1.5px }
 .qbody .cmp .spot:focus-visible { outline:2px solid #fff; outline-offset:3px }
 .spothint { margin:0; font-size:14px; line-height:1.4; color:#b9bec8 }
-.spotchip { display:inline-flex; align-items:center; gap:var(--s2); align-self:flex-start; padding:var(--s0) var(--s3) var(--s0) var(--s0); font-size:13px; color:var(--text); background:var(--surf); border:1px solid var(--line3); border-radius:999px }
+.spotchip { display:inline-flex; width:fit-content; align-items:center; gap:var(--s2); align-self:flex-start; padding:var(--s0) var(--s3) var(--s0) var(--s0); font-size:13px; color:var(--text); background:var(--surf); border:1px solid var(--line3); border-radius:999px }
 .spotchip b { display:inline-grid; place-items:center; width:24px; height:24px; border-radius:50%; background:var(--acc); color:#1a1307; font-size:13px; font-weight:600 }
 
 /* The Zoom button is for a phone; on a wider window a double click on the picture opens the same view. */
@@ -741,16 +741,17 @@ button.sn:hover { color:var(--text) } button.sn:focus-visible { outline:2px soli
 .zcmp .zphone { display:none }
 .zcmp .zrail { display:flex; flex-direction:column; gap:var(--s2); max-width:640px }
 .zcmp .zchip:empty { display:none }
-/* The side rail: on a wide window the page card's note sits beside the picture once a spot is marked. */
+/* The note card: the chip, the field and Remove / Send in one bordered card. */
+.spotcard { display:flex; flex-direction:column; gap:var(--s3); padding:var(--s3); background:var(--surf); border:1px solid var(--line3); border-radius:var(--r) }
+.spotcard .qnote { margin:0 } .spotact { display:flex; justify-content:space-between; align-items:center; gap:var(--s2) }
+/* The side rail: on a wide window the page card's note card sits beside the picture once a spot is marked. */
 @media (min-width:900px) {
-  .qnode:has(.pgform .spotchip) { width:min(1100px, 94vw) }
-  .pgform:has(.spotchip) { display:grid; grid-template-columns:minmax(0, 1fr) 320px; column-gap:var(--s4); align-items:start }
-  .pgform:has(.spotchip) > * { grid-column:1 }
-  .pgform:has(.spotchip) > .pghead, .pgform:has(.spotchip) > .qtext, .pgform:has(.spotchip) > .qft { grid-column:1 / -1 }
-  .pgform:has(.spotchip) > .cmp { grid-row:3 / span 4 }
-  .pgform:has(.spotchip) > .spotchip, .pgform:has(.spotchip) > .qnote { grid-column:2 }
-  .pgform:has(.spotchip) > .spotchip { grid-row:3 }
-  .pgform:has(.spotchip) > .qnote { grid-row:4 }
+  .qnode:has(.pgform .spotcard) { width:min(1100px, 94vw) }
+  .pgform:has(.spotcard) { display:grid; grid-template-columns:minmax(0, 1fr) 320px; column-gap:var(--s4); align-items:start }
+  .pgform:has(.spotcard) > * { grid-column:1 }
+  .pgform:has(.spotcard) > .pghead, .pgform:has(.spotcard) > .qtext, .pgform:has(.spotcard) > .qft { grid-column:1 / -1 }
+  .pgform:has(.spotcard) > .cmp { grid-row:3 / span 4 }
+  .pgform:has(.spotcard) > .spotcard { grid-column:2; grid-row:3 }
 }
 @media (max-width:600px) {
   .spotzoom { display:inline-flex }

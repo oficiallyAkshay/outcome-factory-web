@@ -3,7 +3,7 @@
 import { changesOf, cardOn, CHOICES, stepsOf } from '../model/page-card.js';
 import { esc } from '../ui/html.js';
 import { settings } from '../model/owner-settings.js';
-import { spotBoxesHtml, spotChipHtml, spotOpen, hintHtml } from '../ui/spot.js';
+import { spotBoxesHtml, spotCardHtml, spotOpen, hintHtml } from '../ui/spot.js';
 
 const pct = n => Math.round(Number(n) || 0);
 const cmp = (before, after, split, { label = 'Before and after', left = 'Before', right = 'After', id = null } = {}) =>
@@ -21,7 +21,7 @@ export function pageCardHtml(a, { changes, st, split = 50, note = false, draft =
     + `${c.text ? `<p class="qtext">${esc(c.text)}</p>` : ''}`
     + cmp(p.before, p.after, split, { label: `${c.name}, before and after`, id: a.t.id }) + hintHtml(a.t.id)
     + `<div class="pgcap"><span>${esc([p.label, p.size].filter(Boolean).join(' · '))}</span><button type="button" class="lnk" data-act="pcard:zoom:${id}">Open large</button></div>`
-    + spotChipHtml(a.t.id) + field
+    + spotCardHtml(a.t.id, field)
     + `<div class="qft">${st.at > 0 ? `<button type="button" class="qsec" data-act="pcard:back:${id}">Back</button>` : ''}`
     + `<div class="qtools">${last ? `<span class="pghint">The last press sends your answer for all ${n} change${n === 1 ? '' : 's'}.</span>` : ''}${err}</div>`
     + `<button type="button" class="qsec" data-act="pcard:note:${id}">Add note</button>`

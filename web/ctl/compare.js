@@ -22,10 +22,10 @@ on('pointerdown', e => {
   const c = e.target.closest?.('.qbody .cmp'); if (!c) return;
   e.preventDefault(); e.stopPropagation();
   const id = idOf(c), box = e.target.closest?.('[data-spot="open"]');
-  if (box) box.focus?.({ preventScroll: true }); else c.focus?.({ preventScroll: true });
   const w = e.target.ownerDocument?.defaultView ?? globalThis;
   const rect = c.getBoundingClientRect(), lineX = rect.left + (rect.width * Number(S.split ?? 50)) / 100;
   const onLine = !!e.target.closest?.('.hdl') || Math.abs(e.clientX - lineX) <= LINE_GRAB_PX;
+  if (box) box.focus?.({ preventScroll: true }); else if (onLine) c.focus?.({ preventScroll: true }); // a press that marks a spot leaves the focus to the note
   let drag = onLine && !box, last = { x: e.clientX, y: e.clientY };
   const mv = ev => {
     last = { x: ev.clientX, y: ev.clientY };

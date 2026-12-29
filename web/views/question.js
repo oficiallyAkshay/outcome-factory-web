@@ -18,7 +18,7 @@ import { signInHtml } from './signin.js';
 import { pageBtnHtml } from './pagebtn.js';
 import { qChatButton, lockHtml } from './qchat.js';
 import { pageCardFor, pageRound } from './page-card.js';
-import { spotBoxesHtml, spotChipHtml, spotOpen, hintHtml } from '../ui/spot.js';
+import { spotBoxesHtml, spotCardHtml, spotOpen, hintHtml } from '../ui/spot.js';
 import { tryFileCard, fileCardButtons } from './filecard.js';
 import { npmCard, npmBodyHtml, isPhone } from './npm-card.js';
 export { pageBtnHtml }; const none = () => ({});
@@ -376,7 +376,7 @@ export function answerFooterHtml(a, { pick, draft = '', sent = null, note = fals
   const foot = rec ? `<div class="qft">${recordingHtml(key, attach.rec, attach.now)}</div>` // a voice note records: stop, its time and bars, and Cancel (views/voice.js)
     : `<div class="qft">${open && !card ? attachToolHtml(key, attach) : ''}${micHtml(fid, mic)}${voiceToolHtml(key, attach.voice)}${navHtml(id, pos)}<div class="qtools">${all}${fullBtn}${err}</div>${addNote}${send}</div>`;
   const field = `<textarea class="field qnote" id="${fid}" name="text" rows="3" ${open ? '' : 'hidden'} placeholder="${spotOpen(key) && !draft ? 'Write a note about this spot' : ph}" aria-label="Answer">${esc(draft)}</textarea>`;
-  const body = `${attachHeadHtml(key, attach)}${spotChipHtml(key)}${field}
+  const body = `${attachHeadHtml(key, attach)}${spotCardHtml(key, field)}
       ${foot}`;
   return open
     ? `<div class="qans"><div class="qbox${drag}">${body}${dropHtml(key, attach)}</div>${micNoteHtml(fid, mic)}</div>`

@@ -4,7 +4,7 @@
 // answer (a report's linked pictures, a round of the question history), and stop at the first and last,
 // and Esc or a click beside it closes.
 // A compare (.cmp) keeps its drag; double-click opens its picture.
-import { spotBoxesHtml, spotChipHtml } from './spot.js';
+import { spotBoxesHtml, spotChipHtml, spotActionsHtml } from './spot.js';
 import { spotsOf } from '../model/spot.js';
 const PICS = '.qpics img, .qpic img, img.oimg, .att img';
 const MAX = 10;
@@ -61,12 +61,18 @@ export function openCompareZoom(doc, c) {
   const draft = doc.querySelector(`[data-id="${id}"] .qnote`)?.value ?? '';
   box.innerHTML = `<div class="zhead"><span>${ZOOM_WORDS}</span><button type="button" class="qsec" data-act="spot:close">Close</button></div>`
     + `<div class="zpic"></div><p class="spothint zphone">Drag sideways for the rest.</p>`
-    + `<form class="zrail" data-act="pgform" data-id="${id}" autocomplete="off"><span class="zchip"></span>`
-    + `<textarea class="field qnote" name="text" rows="3" aria-label="Note" placeholder="Write a note about this spot"></textarea></form>`;
+    + `<form class="zrail spotcard" data-act="pgform" data-id="${id}" autocomplete="off"><span class="zchip"></span>`
+    + `<textarea class="field qnote" name="text" rows="3" aria-label="Note" placeholder="Write a note about this spot"></textarea>${spotActionsHtml(id)}</form>`;
   box.querySelector('.zpic').append(big);
   box.querySelector('textarea').value = draft;
   doc.body.append(box);
   syncZoom(doc, id);
+  const pic = box.querySelector('.zpic'), line = big.querySelector('.hdl');
+  if (pic.scrollWidth > pic.clientWidth && line) { // a narrow window: the line and the spot come into view together when they fit, else the line whole
+    const sp = box.querySelector('[data-spot="open"]'), w = pic.clientWidth;
+    const lo = Math.min(line.offsetLeft, sp ? sp.offsetLeft - 12 : Infinity), hi = Math.max(line.offsetLeft + 12, sp ? sp.offsetLeft + sp.offsetWidth : 0);
+    pic.scrollLeft = Math.max(0, hi - lo < w - 24 ? lo - (w - (hi - lo)) / 2 : line.offsetLeft - w / 2);
+  }
   return box;
 }
 export function syncZoom(doc, id) {

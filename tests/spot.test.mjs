@@ -167,3 +167,17 @@ test('Add note is on a question while its chat is open, and the page draws the Z
   const cardHtml = pageCardHtml({ t: { id: 'T-1' }, q: card() }, { changes: changesOf(card()), st: initCard(), split: 50 });
   assert.match(cardHtml, /data-act="spot:zoom:T-1"[^>]*>Zoom</);
 });
+
+test('the note about a spot is one bordered card with the chip, the field, Remove and Send; Remove drops the spot and the words', async () => {
+  const { dom, S, c, ev } = await setup();
+  dom.document.activeElement?.blur?.();
+  ev(c, 'pointerdown', { clientX: 140, clientY: 70 }); ev(dom.window, 'pointerup', { clientX: 140, clientY: 70 });
+  assert.notEqual(dom.document.activeElement, c, 'a press that marks leaves the focus off the picture (no outline round it)');
+  const html = pageCardHtml({ t: { id: 'T-1' }, q: card() }, { changes: changesOf(card()), st: initCard(), split: 50, note: true });
+  assert.match(html, /<div class="spotcard"><span class="spotchip">[\s\S]*<textarea[\s\S]*<div class="spotact"><button[^>]*spot:remove:T-1[^>]*>Remove<\/button><button[^>]*spot:send:T-1[^>]*>Send<\/button><\/div><\/div>/);
+  const b = dom.document.createElement('button'); b.dataset.act = 'spot:remove:T-1'; dom.document.body.append(b);
+  S.draft['T-1'] = 'words'; dom.document.querySelector('textarea').value = 'words';
+  ev(b, 'click', {});
+  assert.equal(S.spots['T-1'].open, null); assert.equal(S.draft['T-1'], ''); assert.equal(dom.document.querySelector('textarea').value, '');
+  b.remove();
+});

@@ -4,6 +4,8 @@
 import { S, invalidate } from '../core/store.js';
 import { on, register } from '../core/dispatch.js';
 import { openCompareZoom, syncZoom, closeZoom } from '../ui/zoom.js';
+import { sendNote } from './notes.js';
+import { writeErr } from '../core/api.js';
 import { focusAfterPaint } from '../core/mount.js';
 import { setSpotSource, spotAt, middleSpot, moveSpot, resideSpot, noteWithSpot, withOpen, keepSent, emptySpots } from '../model/spot.js';
 
@@ -86,8 +88,19 @@ on('input', e => {
 });
 
 // The Zoom button (a phone) and the Close button of the zoom view.
+const clearField = id => { for (const t of doc().querySelectorAll(`${sel(id)} .qnote`)) t.value = ''; S.draft[id] = ''; };
+// Remove: the spot and the words go. Send: the note, with its place in front, goes to the ticket as one note; its spot stays, numbered.
+async function sendSpotNote(id) {
+  const raw = String(S.draft[id] ?? '').trim(), text = spotNote(id, raw);
+  if (!raw) { closeZoom(doc()); changed(id); return; } // no words: no note, and the spot is dropped
+  try { await sendNote(id, text); spotSent(id); clearField(id); }
+  catch (err) { S.sent = { id, err: true, msg: writeErr(err) }; }
+  closeZoom(doc()); invalidate();
+}
 register('spot', ({ args: [kind, id], e }) => {
   e.preventDefault();
+  if (kind === 'remove') { dropSpot(id); clearField(id); closeZoom(doc()); invalidate(); return; }
+  if (kind === 'send') return sendSpotNote(id);
   if (kind === 'zoom') { const c = pictureOf(id); if (c) openCompareZoom(doc(), c); return; }
   if (kind === 'close') { closeZoom(doc()); invalidate(); return; }
   return false;

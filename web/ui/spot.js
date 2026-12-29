@@ -22,3 +22,7 @@ export const spotChipHtml = id => {
   return s ? `<span class="spotchip"><b>${(st.sent?.length ?? 0) + 1}</b>${esc(spotWords(s))}</span>` : '';
 };
 export const spotOpen = id => !!spotsOf(id)?.open;
+
+// The note about a spot, in one bordered card: the chip, the field and Remove (left) and Send (right). With no spot open it is the field alone.
+export const spotActionsHtml = id => `<div class="spotact"><button type="button" class="qsec" data-act="spot:remove:${esc(id)}">Remove</button><button type="button" class="qadd" data-act="spot:send:${esc(id)}">Send</button></div>`;
+export const spotCardHtml = (id, field) => (spotOpen(id) ? `<div class="spotcard">${spotChipHtml(id)}${field}${spotActionsHtml(id)}</div>` : field);

@@ -1379,6 +1379,24 @@ enum Grab {
   }
 }
 
+// ---- Test mode: a script run once in the app's own page (off unless OF_CHAT_PROBE is set) ----
+// OF_CHAT_PROBE names a JavaScript file (the body of an async function that returns a text) and OF_CHAT_PROBE_OUT the file the text goes to.
+// Once the page is up the app runs the script in it, writes what it returned (or the fault) to that file, and ends. The chat case run
+// (scripts/chat-mac/run.mjs) uses it to drive the chat panel in the built app. Unset or unreadable: nothing happens.
+enum ChatProbe {
+  static let scriptVariable = "OF_CHAT_PROBE", outVariable = "OF_CHAT_PROBE_OUT"
+  static func load(_ env: [String: String] = ProcessInfo.processInfo.environment) -> (script: String, out: String)? {
+    guard let path = env[scriptVariable], !path.isEmpty, let out = env[outVariable], !out.isEmpty,
+          let script = try? String(contentsOfFile: path, encoding: .utf8), !script.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+    return (script, out)
+  }
+  /// What the out file holds when the script threw or returned no text: a failed case, with the reason.
+  static func failure(_ why: String) -> String {
+    let m: [[String: String]] = [["attempt": "fail", "why": why]]
+    return (try? JSONSerialization.data(withJSONObject: m)).flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
+  }
+}
+
 // ---- Test mode: a fixed region of the app's own page, sent with no person (off unless OF_TEST_GRAB is set) ----
 // OF_TEST_GRAB="<ticket>,<x>,<y>,<width>,<height>" (points of the page). The app snapshots that region of its own web view (no
 // Screen Recording permission, no crosshair, no window of its own) and gives it to the page like a real grab; the page then sends it

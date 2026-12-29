@@ -175,7 +175,7 @@ export function attachInput(box) {
   });
   box.addEventListener('pointercancel', () => { const d = drag; drag = null; box.classList.remove('panning', 'grouping'); if (d?.moved && d.group) moveGroup(g(), d.group, 0, 0); });
   box.addEventListener('dblclick', e => {
-    const edge = e.target.closest?.('.gfr-e'), c0 = g();
+    const edge = (e.target.closest?.('.gfr-e') ?? document.elementsFromPoint?.(e.clientX, e.clientY).find(n => n.classList?.contains('gfr-e'))), c0 = g(); // a pointer captured on the press sends the dblclick to the canvas, so the edge is found by where the pointer is
     if (edge && c0?.arr?.on) { e.preventDefault(); return c0.cb.onFrame?.({ id: edge.closest('.gfr').dataset.frame, snap: true }); } // an edge or corner: the frame snaps to its cards
     const id = e.target.closest?.('.gn')?.dataset.id, c = g();
     if (!id || !c || e.target.closest('a, .tsz')) return; // a text size button is its own

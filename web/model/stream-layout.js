@@ -6,6 +6,15 @@ import { PAD as FRAME_PAD } from './frames.js';
 // The work stream of a graph level: the all-outcomes graph of one work stream (not nested). Every other level keeps its layout in
 // this browser (core/persist.js).
 export const streamOf = scope => /^all:([^:]+):[^:]+$/.exec(scope ?? '')?.[1] ?? null;
+// The engine keeps spots in the units of a card KEPT_W wide, the width cards had when layouts were first saved. The page draws a wider
+// card, so it stretches every x and width by the same ratio as it reads them, and shrinks them back as it writes: cards and frames that
+// stood clear of each other still do, and an older page reads the same layout. k: the page's card width / KEPT_W.
+export const KEPT_W = 420;
+const across = (item, to) => (item ? { ...item, ...(Number.isFinite(item.x) ? { x: to(item.x, 'x') } : {}), ...(Number.isFinite(item.w) ? { w: to(item.w, 'w') } : {}) } : item);
+// Kept to a millionth, finer than it is read, so a spot comes back exactly as it was put. x goes up and w goes down, so two frames that
+// touch never overlap by a rounding (the engine refuses frames that overlap).
+export const toKept = (item, cardW) => across(item, (v, d) => (d === 'x' ? Math.ceil : Math.floor)((v * KEPT_W * 1e6) / cardW) / 1e6);
+export const fromKept = (items, cardW) => Object.fromEntries(Object.entries(items ?? {}).map(([id, item]) => [id, across(item, v => Math.round((v * cardW * 100) / KEPT_W) / 100)]));
 export const cardId = oid => `o:${oid}`;
 // The engine keeps outcome cards only: a work stream graph keeps the spot of its other cards (the root, another work stream's stub) in
 // this browser, under a scope of its own that no old-layout move reads (streamOf answers null for it).

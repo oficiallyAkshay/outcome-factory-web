@@ -12,7 +12,7 @@ import { railHtml } from '../web/views/rail.js';
 import { sheetHtml, ticketPageHtml } from '../web/views/sheet.js';
 import { answerFooterHtml } from '../web/views/question.js';
 import { slotCells } from '../web/graph/lanes.js';
-import { popSpot } from '../web/card/hover.js';
+import { popSpot, popFit } from '../web/card/hover.js';
 import { cardHtml } from '../web/card/view.js';
 import { attachInput } from '../web/graph/input.js';
 import { attachZoom } from '../web/ui/zoom.js';
@@ -208,6 +208,9 @@ test('no draw happens between a press and its release, so a redraw cannot eat th
 test('a child card with no room beside its card is not opened over it, and its bridge is no wider than the gap', () => {
   assert.equal(popSpot({ left: 100, right: 520 }, 420, 1700), 534);
   assert.equal(popSpot({ left: 20, right: 440 }, 420, 600), null);
+  assert.deepEqual(popFit({ left: 100, right: 730 }, 630, 1700), { x: 744, w: null }, 'room at full width');
+  assert.deepEqual(popFit({ left: 100, right: 730 }, 630, 1200), { x: 744, w: 420 }, 'a tight window: narrower, still open');
+  assert.equal(popFit({ left: 20, right: 650 }, 630, 900).x, null, 'no room at either width');
   const width = +read('card.css').match(/\.oc-pop\.on::before, \.oc-pop\.on::after \{[^}]*width:(\d+)px/)[1];
   const gap = +read('card/hover.js').match(/function popLeft\(card, w, vw, gap = (\d+)/)[1];
   assert.ok(width <= gap, `the bridge (${width}px) must not reach onto the card (gap ${gap}px)`);

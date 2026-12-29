@@ -46,7 +46,7 @@ let off = null;
 export const head = (title, act = 'pchat:close') => `<div class="pc-hd"><b>Chat</b><span class="pc-t" title="${esc(title)}">${esc(title)}</span><button type="button" class="pc-x" data-act="${act}" aria-label="Close the chat" title="Close the chat">${shareIcon('x', 14)}</button></div>`;
 function place() {
   const el = root(), box = lineBox(); if (!el || !box) return;
-  const r = box.getBoundingClientRect(), p = placeAny(r, { width: innerWidth, height: innerHeight });
+  const r = box.getBoundingClientRect(), p = placeAny(r, { width: innerWidth, height: innerHeight, sheetFrac: 0.48 });
   el.dataset.mode = p.mode; box.classList.add('chatted'); box.classList.toggle('chat-over', p.mode === 'over'); box.inert = p.mode === 'over';
   if (p.mode === 'sheet' && p.top > 0 && r.bottom < p.top) { p.height += p.top - Math.round(r.bottom); p.top = Math.round(r.bottom); } // the sheet starts at the card's foot: no gap, no overlap
   Object.assign(el.style, { left: `${p.left}px`, top: `${p.top}px`, width: `${p.width}px`, height: p.mode === 'below' ? 'auto' : `${p.height}px`, maxHeight: `${p.height}px` });

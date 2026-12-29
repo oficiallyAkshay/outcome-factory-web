@@ -68,3 +68,18 @@
 /* The empty chat and the met chat, centred in every engine. */
 .cp[data-state="never"] .cp-list :is(h1,h2,h3,h4,p):not([data-msg] *) { text-align:center }
 .cp[data-state="closed"] .cp-closed { border:0; padding:var(--s3); margin-top:auto; border-top:1px solid var(--line2); background:none }
+/* One-line pair: every head is one line, as the design draws it: the mark, the title with an ellipsis, and the Chat button; the chat's head is the same height. */
+:root { --head-h:40px }
+.oc-tk-tip.oc-lt .lc-hc { align-items:center; min-height:40px; padding-top:0; padding-bottom:0; box-sizing:border-box }
+.oc-tk-tip.oc-lt .lc-hc .lc-n { display:none }
+.oc-tk-tip.oc-lt .lc-hc > span:nth-child(2) { min-width:0; display:block }
+.oc-tk-tip.oc-lt .lc-hc b { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; -webkit-line-clamp:unset }
+.oc-chatp .pc-t { white-space:nowrap !important; display:block; -webkit-line-clamp:unset; overflow:hidden; text-overflow:ellipsis }
+@media (min-width:760px) { #pchat .pc-hd, #qchat .pc-hd { height:auto !important; min-height:var(--pc-hh, var(--head-h)) !important } }
+.oc-tk-tip.oc-lt .lc-hc .lc-chatb { height:28px }
+.dq h1 { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; -webkit-line-clamp:unset; display:block }
+/* Phone: the sheet is a shorter lower part, and the quick actions are one row of compact chips. */
+@media (max-width:759px) {
+  .oc-chatp[data-mode="sheet"] .pc-quick { flex-wrap:nowrap !important; gap:var(--s1); padding-bottom:var(--s2) }
+  .oc-chatp[data-mode="sheet"] .pc-quick .pc-q { min-height:32px !important; font-size:12px !important; padding:0 6px !important; flex:1 1 auto !important; white-space:nowrap }
+}

@@ -56,7 +56,7 @@ test('the whole npm setup runs in a browser: set up, approve on npm\'s page, fir
   try {
     const pg = await b.tab(sim.url);
     await pg.until(cardIs('ready'), 'the card is ready (cards.npm is on)');
-    assert.equal(await pg.evalIn(stepsOf), 'not started,not started,not started,not started');
+    assert.equal(await pg.evalIn(stepsOf), '');
     await pg.until(press('Set up npm'), 'the Set up npm button');
     await pg.until(cardIs('approve'), 'the card asks to approve on npm');
     await approveOn(b, sim);

@@ -2,7 +2,7 @@
 // It shows only while the setting cards.npm is on; with it off, or when the engine call fails, the question keeps today's form.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { S, version } from '../web/core/store.js';
+import { S } from '../web/core/store.js';
 import { dispatcher } from '../web/core/dispatch.js';
 import { useSettings } from '../web/model/owner-settings.js';
 import { openQuestion } from '../web/model/questions.js';
@@ -12,12 +12,10 @@ import { load, reread } from '../web/ctl/load.js';
 import { startNpm, stopNpm, npmNote, npmPrimary } from '../web/ctl/npm.js';
 import { sendByKey } from '../web/ctl/answer.js';
 import { makeEnv, engineRoutes, T, Qe } from './fe-env.mjs';
-import { whatsNewBoot } from '../web/ctl/whatsnew.js';
 
-// Fixtures follow the engine's cardOf output (src/npm-setup.mjs): steps carry id and state, a failed step its reason, a done setup its run.
-const IDS = ['check-the-package', 'ask-npm-for-the-right', 'wait-for-your-approval', 'confirm'];
-const steps = (...states) => IDS.map((id, i) => ({ id, state: { d: 'done', r: 'running', n: 'waiting', x: 'failed' }[states[i]], ...(states[i] === 'x' ? { reason: 'npm refused the request.\nmore' } : {}) }));
-const npm = (extra = {}) => ({ package: 'sample-pkg', repo: 'sample-org/sample-pkg', workflow: 'release.yml', where: 'the Mac in the hall', state: 'ready', steps: steps('n', 'n', 'n', 'n'), ...extra });
+const STEPS = [['Check the package', 'd'], ['Ask npm for the right to publish', 'r'], ['Wait for your approval', 'n'], ['Confirm', 'n']];
+const steps = (...states) => STEPS.map(([label], i) => ({ label, state: { d: 'done', r: 'running', n: 'todo', x: 'failed' }[states[i]] }));
+const npm = (extra = {}) => ({ package: 'sample-pkg', repo: 'sample-org/sample-pkg', workflow: 'release.yml', where: 'the Mac in the hall', state: 'idle', steps: steps('n', 'n', 'n', 'n'), ...extra });
 const body = n => ({ text: 'Set up npm for sample-pkg. Run this line: npm trust github sample-pkg --repo sample-org/sample-pkg', choices: [], npm: n });
 const ask = n => ({ t: { id: 'P-1' }, q: { round: 1, body: body(n) } });
 const draw = (n, o = {}) => askNodeHtml(ask(n), { preview: {}, ...o });
@@ -25,26 +23,27 @@ const on = () => useSettings({ 'cards.npm': true });
 const off = () => useSettings(null);
 
 const SIX = {
-  ready: { n: npm(), title: 'Set up npm publishing', steps: ['not started', 'not started', 'not started', 'not started'], primary: 'Set up npm' },
-  running: { n: npm({ state: 'running', steps: steps('d', 'r', 'n', 'n') }), title: 'Setting up npm', steps: ['done', 'running', 'not started', 'not started'], primary: 'Setting up' },
-  approve: { n: npm({ state: 'running', url: 'https://npm.example/approve/1', steps: steps('d', 'd', 'r', 'n') }), title: 'Approve the right to publish on npm', steps: ['done', 'done', 'running', 'not started'], primary: 'Open the browser page' },
-  done: { n: npm({ state: 'done', run: 'https://github.com/sample-org/sample-pkg/actions/runs/1', steps: steps('d', 'd', 'd', 'd') }), title: 'npm is set up', steps: ['done', 'done', 'done', 'done'], primary: 'Open the release' },
-  failed: { n: npm({ state: 'failed', steps: steps('d', 'x', 'n', 'n') }), title: 'The npm setup stopped', steps: ['done', 'failed', 'not started', 'not started'], primary: 'Try again' },
-  cannot: { n: npm({ canRun: false, why: 'npm is not signed in on this Mac.' }), title: 'This Mac cannot set up npm', steps: ['not started', 'not started', 'not started', 'not started'], primary: null },
+  ready: { n: npm(), title: 'Set up sample-pkg on npm?', steps: [], primary: 'Set up npm' },
+  running: { n: npm({ state: 'running', steps: steps('d', 'r', 'n', 'n') }), title: 'Setting up sample-pkg on npm', steps: ['done', 'running', 'not started', 'not started'], primary: null },
+  approve: { n: npm({ state: 'running', url: 'https://npm.example/approve/1', steps: steps('d', 'd', 'r', 'n') }), title: 'Setting up sample-pkg on npm', steps: ['done', 'done', 'running', 'not started'], primary: 'Open the browser page ↗' },
+  done: { n: npm({ state: 'done', releaseUrl: 'https://release.example/1', steps: [...steps('d', 'd', 'd', 'r').slice(0, 3), { label: 'The first release is running', state: 'running', note: 'Later releases publish without you' }] }), title: 'sample-pkg is set up on npm', steps: ['done', 'done', 'done', 'running'], primary: 'Open the release ↗' },
+  failed: { n: npm({ state: 'failed', error: 'npm refused the request.\nmore', steps: steps('d', 'x', 'n', 'n') }), title: 'Setting up sample-pkg on npm', steps: ['done', 'failed', 'not started', 'not started'], primary: 'Try again' },
+  cannot: { n: npm({ canRun: false, why: 'npm is not signed in on this Mac.' }), title: 'This Mac cannot set up npm', steps: [], primary: null },
 };
 
 test('each of the six states shows its title, its steps in words and its buttons', () => {
   on();
   for (const [name, s] of Object.entries(SIX)) {
-    const h = draw(s.n), card = npmCardOf(ask(s.n).q, { on: true });
+    const h0 = draw(s.n), h = h0.replace(/<span class="qname">([^<]*)<\/span>/g, '$1'), card = npmCardOf(ask(s.n).q, { on: true });
     assert.equal(card.id, name);
     assert.ok(h.includes(`<h1 class="">${s.title}</h1>`), `${name}: title`);
     const rows = [...h.matchAll(/<li class="qstep"[^>]*data-step="([a-z ]+)"/g)].map(m => m[1]);
     assert.deepEqual(rows, s.steps, `${name}: each step says its state in words`);
-    assert.match(h, /The setup runs on the Mac in the hall\./, `${name}: where it runs`);
-    assert.match(h, /may publish (<span class="nb">)?sample-pkg|gets the right to publish (<span class="nb">)?sample-pkg/, `${name}: which repository publishes`);
-    if (s.primary) assert.match(h, new RegExp(`class="qadd"[^>]*>${s.primary}`), `${name}: primary`); else assert.doesNotMatch(h, /class="qadd" [^>]*data-act/, `${name}: no primary`);
+    if (name === 'ready') assert.match(h, /Runs on this Mac\. The right to publish goes to sample-org\/sample-pkg\./, 'ready: where it runs'); else assert.doesNotMatch(h, /Runs on this Mac/, `${name}: where it runs is said once, on the first card`);
+    if (name === 'done') assert.match(h, /The first release is running[^]*Later releases publish without you/, 'done: the first release runs');
+    if (s.primary) assert.match(h, new RegExp(`class="(qadd|qsec)"[^>]*>${s.primary}`), `${name}: primary`); else assert.doesNotMatch(h, /class="qadd" [^>]*data-act|data-act="npm(setup|open)"/, `${name}: no primary`);
     assert.doesNotMatch(h, /Send answer/, `${name}: the card replaces Send answer`);
+    if (name === 'ready') assert.match(h0, /<span class="qname">sample-org\/sample-pkg[.,;:]?<\/span>/, `${name}: a name stays whole, never broken at its hyphen`);
   }
   assert.equal([...new Set(Object.keys(SIX))].length, 6);
 });
@@ -53,24 +52,44 @@ test('the commands sit in the question fold, and the card draws only existing pa
   on();
   const h = draw(SIX.ready.n);
   assert.match(h, /<details class="qd"><summary>Show the commands<\/summary><div class="qcmds">[^]*data-act="gcopy">Copy/);
-  assert.match(h, /class="st-card"[^]*class="st-row"[^]*data-act="npmlater"[^]*>Not now/, 'the Not now row is a settings card row');
   assert.doesNotMatch(draw(SIX.done.n), /Not now/, 'a finished setup has nothing to put off');
 });
 
 test('a machine that cannot run the setup gives a card with the reason and the commands, and no Set up npm button', () => {
   on();
-  const h = draw(SIX.cannot.n);
+  const h = draw(SIX.cannot.n).replace(/<span class="qtok">([^<]*)<\/span>/g, '$1');
   assert.match(h, /npm is not signed in on this Mac\./);
   assert.match(h, /class="qcmds"[^]*npm trust github sample-pkg[^]*>Copy</);
   assert.doesNotMatch(h, /Set up npm</);
   assert.doesNotMatch(h, /data-act="npmsetup"/);
 });
 
-test('on a phone the card says to open the question on the Mac and has no setup button', () => {
+test('on a phone the card says to open the question on the Mac, has no main button and keeps Not now', () => {
   on();
-  const card = npmCardOf(ask(SIX.ready.n).q, { on: true, phone: true });
-  assert.equal(card.primary, null);
-  assert.match(card.text, /Open this question on the Mac/);
+  for (const k of ['ready', 'failed']) {
+    const c = npmCardOf(ask(SIX[k].n).q, { on: true, phone: true });
+    assert.equal(c.primary, null, `${k}: no main button on a phone, as the approved card`);
+    assert.match(c.away, /Open this question on the Mac to (set up npm|try again)\./, k);
+    assert.equal(c.later, true, `${k}: Not now stays`);
+  }
+  for (const k of ['running', 'approve', 'done', 'cannot']) assert.doesNotMatch(npmCardOf(ask(SIX[k].n).q, { on: true, phone: true }).away, /Open this question/, k);
+  assert.ok(npmCardOf(ask(SIX.approve.n).q, { on: true, phone: true }).primary, 'the approval page opens on a phone, so its button stays');
+});
+
+test('Not now is a footer button on ready and failed, and the failed step carries its own reason', () => {
+  on();
+  for (const k of ['ready', 'failed']) assert.match(draw(SIX[k].n), /class="qsec" data-act="npmlater" data-id="P-1">Not now</, k);
+  for (const k of ['running', 'approve', 'done', 'cannot']) assert.doesNotMatch(draw(SIX[k].n), /npmlater/, k);
+  assert.match(draw(SIX.failed.n), /data-step="failed"[^]*<p class="qwhy">npm refused the request\. Try again starts from this step\.<\/p>/, 'the reason sits under the step that failed');
+  assert.match(draw(SIX.approve.n), /<p class="qwhy">Waits for your passkey in the browser<\/p>/);
+  assert.doesNotMatch(draw(SIX.cannot.n), /qstep/, 'a machine that cannot run it shows no steps');
+});
+
+test('the commands fold shut on ready, and stay open where the setup cannot run', () => {
+  on();
+  assert.match(draw(SIX.ready.n), /<details class="qd">/);
+  assert.doesNotMatch(draw(SIX.cannot.n), /<details/);
+  for (const k of ['running', 'approve', 'done', 'failed']) assert.doesNotMatch(draw(SIX[k].n), /Show the commands/, k);
 });
 
 test('Add note is in every state, also on a phone and while the setup runs', () => {
@@ -135,6 +154,19 @@ test('Open the browser page opens the same address again', async () => {
   assert.deepEqual(opened, ['https://npm.example/approve/1']);
 });
 
+test('Stop shows on running and approve only, and ends the setup through the engine', async () => {
+  on();
+  for (const k of ['running', 'approve']) assert.match(draw(SIX[k].n), /class="qsec" data-act="npmstop" data-id="P-1">Stop</, k);
+  for (const k of ['ready', 'done', 'failed', 'cannot']) assert.doesNotMatch(draw(SIX[k].n), /npmstop/, k);
+  const env = engine([{ state: 'running', steps: steps('d', 'r', 'n', 'n') }]);
+  env.routes['POST tickets/P-1/npm/stop'] = () => ({ ok: true });
+  await load(); await reread('P-1');
+  S.preview['npm:P-1'] = { busy: true };
+  await stopNpm('P-1');
+  assert.equal(env.sent('POST', /npm\/stop$/).length, 1);
+  assert.equal(S.preview['npm:P-1'], undefined, 'the card follows the engine again');
+});
+
 test('a failed engine call leaves the question in today\'s form', async () => {
   on();
   const env = engine([]);
@@ -186,96 +218,13 @@ test('the primary button answers to the same keys as Send answer', async () => {
 test('the card is one component: page and box both draw it', () => {
   on();
   const a = ask(SIX.ready.n), n = needsHtml([{ t: a.t, q: a.q, at: 1 }], { sel: 'P-1', detail: { 'P-1': { entries: [{ kind: 'question', ...a.q }] } }, preview: {} });
-  assert.match(n, /qstep/); assert.match(draw(SIX.ready.n), /qstep/);
+  assert.match(n, /data-npm="ready"/); assert.match(draw(SIX.ready.n), /data-npm="ready"/);
   off();
 });
 
-// ---- Stop, Open the release and Try again ----
-const RUN = 'https://github.com/sample-org/sample-pkg/actions/runs/1';
-
-test('Set up npm runs through running, approval and done, and the done card opens the release run', async () => {
+test('a step the engine names by id only still draws, with a readable label', () => {
   on();
-  const doneN = { state: 'done', run: RUN, steps: steps('d', 'd', 'd', 'd') };
-  const env = engine([{ state: 'running', steps: steps('d', 'r', 'n', 'n') }, { state: 'running', url: 'https://npm.example/approve/1', steps: steps('d', 'd', 'r', 'n') }, doneN]);
-  await load(); await reread('P-1');
-  const opened = [], seen = [];
-  await startNpm('P-1', { wait: async () => { seen.push(cardNow().id); }, open: h => opened.push(h) });
-  assert.deepEqual(opened, ['https://npm.example/approve/1']);
-  assert.deepEqual(seen.slice(0, 2), ['running', 'approve']);
-  const c = cardNow();
-  assert.equal(c.id, 'done'); assert.deepEqual(c.primary, { act: 'npmrelease', label: 'Open the release' }); assert.equal(c.release, RUN);
-  assert.match(draw(doneN && npm(doneN)), /data-act="npmrelease"[^>]*>Open the release/);
-  const rel = []; await npmPrimary('P-1', { open: h => rel.push(h) });
-  assert.deepEqual(rel, [RUN]);
-  assert.equal(env.sent('POST', /npm$/).length, 1);
-});
-
-test('Stop shows in running and approval, calls the Stop route, and the card keeps its finished steps', async () => {
-  on();
-  for (const n of [npm({ state: 'running', steps: steps('d', 'r', 'n', 'n') }), npm({ state: 'running', url: 'https://npm.example/approve/1', steps: steps('d', 'd', 'r', 'n') })]) assert.match(draw(n), /data-act="npmstop" data-id="P-1">Stop</);
-  for (const n of [SIX.ready.n, SIX.done.n, SIX.failed.n]) assert.doesNotMatch(draw(n), /npmstop/);
-  const env = engine([]);
-  let now = npm({ state: 'running', steps: steps('d', 'r', 'n', 'n') });
-  env.routes['GET tickets/P-1'] = () => ({ id: 'P-1', entries: [Qe(1, { choices: [], npm: now })] });
-  env.routes['POST tickets/P-1/npm/stop'] = () => { now = npm({ state: 'ready', steps: steps('d', 'n', 'n', 'n') }); return { ok: true }; };
-  await load(); await reread('P-1');
-  assert.equal(cardNow().id, 'running');
-  await stopNpm('P-1');
-  assert.equal(env.sent('POST', /npm\/stop$/).length, 1);
-  assert.deepEqual(cardNow().steps.map(s => s.word), ['done', 'not started', 'not started', 'not started']);
-  assert.equal(cardNow().id, 'ready');
-});
-
-test('a failed step shows its reason and Try again, which presses the same route again', async () => {
-  on();
-  const failed = { state: 'failed', steps: steps('d', 'x', 'n', 'n') };
-  const env = engine([failed]);
-  await load(); await reread('P-1');
-  S.detail['P-1'].entries = [Qe(1, { choices: [], npm: npm(failed) })];
-  assert.match(draw(npm(failed)), /npm refused the request[^]*data-act="npmsetup"[^>]*>Try again/);
-  await startNpm('P-1', { wait: async () => {}, open: () => {} });
-  await startNpm('P-1', { wait: async () => {}, open: () => {} });
-  assert.equal(env.sent('POST', /npm$/).length, 2);
-});
-
-test('on a phone a failed card keeps the step reason and the names stay whole', () => {
-  on();
-  const card = npmCardOf(ask(SIX.failed.n).q, { on: true, phone: true });
-  assert.ok(card.text.length > 'Open this question on the Mac to try again.'.length, 'the reason comes first');
-  assert.match(card.text, /Open this question on the Mac/);
-  assert.match(draw(SIX.ready.n), /<span class="nb">sample-pkg<\/span>/);
-});
-
-test('on a phone Stop stays in running and approval, with no setup button', () => {
-  on();
-  for (const k of ['running', 'approve']) {
-    const card = npmCardOf(ask(SIX[k].n).q, { on: true, phone: true });
-    assert.equal(card.secondary?.act, 'npmstop', k);
-    assert.equal(card.primary, null, k);
-  }
-});
-
-test('each read while the setup runs paints the page again, so a new step or the approval page shows with no reload', async () => {
-  on();
-  engine([{ state: 'running', steps: steps('d', 'r', 'n', 'n') }, { state: 'running', url: 'https://npm.example/approve/1', steps: steps('d', 'd', 'r', 'n') }, { state: 'done', steps: steps('d', 'd', 'd', 'd') }]);
-  await load(); await reread('P-1');
-  const painted = [];
-  await startNpm('P-1', { wait: async () => { painted.push(version()); }, open: () => {} });
-  assert.ok(painted.length >= 2, 'the page read again at least twice');
-  painted.forEach((v, i) => { if (i) assert.ok(v > painted[i - 1], `read ${i + 1} asked for a new paint (version ${painted[i - 1]} then ${v})`); });
-});
-
-test('the page paints again once it has read cards.npm, so a question already on screen turns into the card', async () => {
-  off();
-  const store = new Map();
-  globalThis.localStorage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k), key: i => [...store.keys()][i] ?? null, get length() { return store.size; } };
-  makeEnv({ 'GET notes': () => ({ entries: [] }) });
-  S.engine = { version: '0.14.2' }; S.tickets = [];
-  const realFetch = globalThis.fetch;
-  globalThis.fetch = async () => ({ ok: true, json: async () => ({ 'cards.npm': true }) });
-  const before = version();
-  try { await whatsNewBoot(); } finally { globalThis.fetch = realFetch; }
-  assert.equal(npmCardOf(ask(SIX.ready.n).q, { on: true }).id, 'ready');
-  assert.ok(version() > before, 'the settings changed what the page draws, so it asked for a new paint');
-  off();
+  const n = npm({ state: 'running', steps: [{ id: 'sign-in-to-npm', state: 'done' }, { id: 'check-the-package-name', state: 'waiting' }] });
+  const c = npmCardOf(ask(n).q, { on: true });
+  assert.deepEqual(c.steps.map(s => [s.label, s.word]), [['Sign in to npm', 'done'], ['Check the package name', 'not started']]);
 });

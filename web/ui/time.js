@@ -16,6 +16,7 @@ export const MODES = {
   sago: (since, now) => `${duration(now - since, 'short')} ago`, // the step panel: 32m ago
   sfor: (since, now) => duration(now - since, 'short'), // the step panel: queued or checking for 41s
   soon: (since, now) => (since > now ? `Next in ${duration(since - now, 'short')}` : 'Due now'), // the step panel: its next check
+  left: (since, now) => (since > now ? duration(since - now, 'short') : 'due'), // the pill of a watched proof on the outcome card: 43m
   greet: (_since, now) => greeting(now),
   age: (since, now) => `Updated ${duration(Math.max(0, now - since))} ago`, // Home: how old the figures are, counting
   next: (since, now) => (since > now ? `next in about ${duration(since - now)}` : 'next is late'), // Home: the time to the next update; past it, the source is late

@@ -4,7 +4,7 @@ import { get, optional, allTickets, noteEngine, base, streamUrl, dataGen } from 
 import { S, invalidate, asleep, pressed, touch } from '../core/store.js';
 import { derive } from '../core/model.js';
 import { send as toApp, TYPES } from '../core/bridge.js';
-import { createLive } from '../core/live.js';
+import { createLive } from '../core/live.js'; import { watchAway } from '../core/awayflag.js';
 import { settleRoute } from '../core/router.js';
 import { KEYS, kept, set as keep, remove as unkeep } from '../core/persist.js';
 import { START_TIMEOUT_MS, RUNNING_DRAW_MS, METRICS_TTL_MS } from '../core/timing.js';
@@ -367,7 +367,7 @@ export function noteStep(st) {
   if (st?.state === 'waiting' && id) { S.waitWhy[id] = { step: String(st.id ?? '').split('/').pop(), error: st.output?.error ?? null, retryAt: st.output?.retryAt ?? null }; delete S.why[id]; }
 }
 export function startLive(params = new URLSearchParams(globalThis.location?.search ?? '')) {
-  live = createLive({
+  watchAway(() => invalidate('bar')); live = createLive({ // the bar names an engine that is away at once, and drops the line when it is back
     url: streamUrl, onRefresh: load, onStep: noteStep, onRow: applyHeld, onGap: heldGap,
     // A work stream's layout changed elsewhere, or the stream is back and may have missed that: the graph reads it again.
     onLayout: d => layoutChanged(typeof d.stream === 'string' ? d.stream : null), onBack: () => { heldGap(); layoutChanged(null); homeChanged(); }, onThroughput: homeChanged, // a stream that comes back reads Home once; a `throughput` message reads it at once

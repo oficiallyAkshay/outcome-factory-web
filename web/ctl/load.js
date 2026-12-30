@@ -392,7 +392,7 @@ export function syncClock() {
   if (need && clock === null) clock = setInterval(() => { if (S.r.view !== 'new' && S.runs.some(r => r.state === 'running')) invalidate(); else syncClock(); }, RUNNING_DRAW_MS);
   else if (!need && clock !== null) { clearInterval(clock); clock = null; }
 }
-export function startClocks() { syncClock(); armStartWait(); }
+export function startClocks() { syncClock(); armStartWait(setLive); }
 
 // The set of ticket ids that ask you: the same Set object when a read brought the same ids, so what is built from it (the cards) is kept.
 export const sameSet = (was, ids) => (!ids ? null : was && was.size === new Set(ids).size && ids.every(id => was.has(id)) ? was : new Set(ids));

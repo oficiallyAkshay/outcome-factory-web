@@ -3,16 +3,16 @@
 import { S, invalidate } from '../core/store.js';
 import { answered } from '../core/api.js';
 import { START_TIMEOUT_MS } from '../core/timing.js';
-import { setLive } from './load.js';
 
 let timer = null;
 export const stopStartWait = () => { clearTimeout(timer); timer = null; };
 
-export function armStartWait(seen = answered.n) {
+// `setLive` comes from ctl/load.js, which imports this file: passed in, so the two do not import each other.
+export function armStartWait(setLive, seen = answered.n) {
   timer = setTimeout(() => {
     timer = null;
     if (S.live !== 'loading') return;
-    if (answered.n > seen) return armStartWait(answered.n);
+    if (answered.n > seen) return armStartWait(setLive, answered.n);
     S.error = `Outcome Factory did not answer in ${START_TIMEOUT_MS / 1000} seconds.`; setLive('offline'); invalidate();
   }, START_TIMEOUT_MS);
 }

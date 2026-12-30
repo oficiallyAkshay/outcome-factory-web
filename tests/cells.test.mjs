@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ticketRow as T } from './helpers/rows.mjs';
 import { readFileSync } from 'node:fs';
-import { trace, cellHtml, syncTraces } from '../web/ui/cells.js';
+import { trace, cellHtml, syncTraces, syncTracesSoon } from '../web/ui/cells.js';
 import { graphCardHtml } from '../web/graph/render.js';
 import { planTabHtml } from '../web/views/plan.js';
 import { cardModel } from '../web/model/card.js';
@@ -67,4 +67,10 @@ test('the graph signature holds the markup as it is (a time is an empty span), a
   const g = readFileSync(new URL('../web/graph/render.js', import.meta.url), 'utf8'), c = readFileSync(new URL('../web/card/hover.js', import.meta.url), 'utf8');
   assert.match(g, /JSON\.stringify\(\[scope, inner,/);
   assert.match(c, /fillTimes\(\)/);
+});
+test('new lights get their phase before the page paints: the sync runs after the write, not on the next frame', async () => {
+  const a = { animationName: 'lap', startTime: 5000 }, doc = { getAnimations: () => [a] }, raf = globalThis.requestAnimationFrame;
+  globalThis.requestAnimationFrame = () => 0; // no frame comes
+  try { syncTracesSoon(doc); syncTracesSoon(doc); assert.equal(a.startTime, 5000, 'not in the middle of the write'); await null; assert.equal(a.startTime, 0); }
+  finally { globalThis.requestAnimationFrame = raf; }
 });

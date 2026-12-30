@@ -310,3 +310,20 @@ test('a click row and a first-card row name the page in a form the engine takes,
     assert.equal(m.what, now); assert.match(m.what, ENGINE_WHAT);
   }
 });
+
+test('a send keeps every save and thins the reads, so a burst of reads never pushes saves out of the engine file', async () => {
+  rig();
+  const rows = [];
+  for (let i = 0; i < 300; i++) rows.push({ at: 1000 + i, kind: i % 10 === 0 ? 'poll' : 'read', ms: 5 + (i % 7), jobs: 12, ok: true, what: 'GET tickets/{id}' });
+  rows.push({ at: 2000, kind: 'save', ms: 80, jobs: 12, ok: true, what: 'POST tickets/{id}/comments' }, { at: 2001, kind: 'draw', ms: 40, jobs: 12, ok: true, what: 'page/home' });
+  rows.push({ at: 2002, kind: 'read', ms: 9000, jobs: 12, ok: true, what: 'GET cells' });
+  const store = new Map([['of.window-times', JSON.stringify(rows)]]);
+  configureTimes({ store: () => ({ getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: k => store.delete(k) }) });
+  const sent = [];
+  assert.equal(await flushTimes(async b => { sent.push(...b); return true; }), true);
+  assert.equal(sent.filter(r => r.kind === 'save').length, 1);
+  assert.equal(sent.filter(r => r.kind === 'draw').length, 1);
+  assert.ok(sent.filter(r => r.kind === 'read' || r.kind === 'poll').length <= 30);
+  assert.ok(sent.some(r => r.ms === 9000), 'the slowest read goes');
+  assert.ok(sent.length < 40);
+});

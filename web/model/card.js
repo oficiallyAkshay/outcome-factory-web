@@ -260,20 +260,21 @@ export function cardModel(o, outById = {}, { place = {}, depth = 0, ctx = noCtx(
         rev: reviewsNow(c) || inReview(c, outById) ? 'Reviewing' : null };
       return { ...row, ...kidWord(c, row) };
     });
-    // Tickets right under it that are not outcomes sit on the Done-when lines that name them; only the rest share one row.
-    const loose = live(o.kids).filter(k => !outById[k.id]);
-    if (loose.length) {
-      const ids = new Set(loose.map(k => k.id)), used = new Set();
-      byN = o.lines.map((l, i) => {
-        const ts = live((namedTickets(`${l.text} ${l.detail ?? ''}`, o, outById) ?? []).filter(k => ids.has(k.id)));
-        ts.forEach(k => used.add(k.id));
-        return row(l, ts.map(cell), i + 1);
-      });
-      const rows = byN.map(l => [l, l.n]).filter(([l]) => l.cells.length);
-      lines = nestLines(rows.map(r => r[0]), rows.map(r => r[1]), o.lines);
-      const rest = loose.filter(k => !used.has(k.id));
-      if (rest.length) lines.push({ text: lines.length ? 'Not tied to a line' : 'Its own tickets', met: rest.every(k => k.stage === 'done'), cells: rest.map(cell), loose: !!lines.length });
-    }
+    // Every line shows, with the child outcomes that serve it (by the child's `line`, as a ticket does) and the tickets right under it
+    // that are not outcomes (the line that names them). A child that serves no line, and loose tickets, go in rows after the lines.
+    const loose = live(o.kids).filter(k => !outById[k.id]), ids = new Set(loose.map(k => k.id)), used = new Set(), usedKids = new Set();
+    const kidsOn = n => kids.filter(r => { const k = subs.find(s => s.id === r.id); return [].concat(k?.line ?? []).includes(n); });
+    byN = o.lines.map((l, i) => {
+      const ts = live((namedTickets(`${l.text} ${l.detail ?? ''}`, o, outById) ?? []).filter(k => ids.has(k.id)));
+      ts.forEach(k => used.add(k.id));
+      const ks = kidsOn(i + 1);
+      ks.forEach(r => usedKids.add(r.id));
+      return { ...row(l, ts.map(cell), i + 1), ...(ks.length ? { kidRows: ks.map(r => r.id) } : {}) };
+    });
+    lines = nestLines(byN, byN.map(l => l.n), o.lines);
+    const rest = loose.filter(k => !used.has(k.id)), free = kids.filter(r => !usedKids.has(r.id));
+    if (free.length && lines.length) lines.push({ text: 'Not tied to a line', met: free.every(r => r.done), cells: [], kidRows: free.map(r => r.id), loose: true });
+    if (rest.length) lines.push({ text: lines.length ? 'Not tied to a line' : 'Its own tickets', met: rest.every(k => k.stage === 'done'), cells: rest.map(cell), loose: !!lines.length });
   } else {
     // A ticket serves a line when the engine says so (ticket.line), else when the line names it.
     const byLine = new Map();

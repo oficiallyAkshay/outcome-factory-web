@@ -8,7 +8,7 @@
 // or unread reading is marked as what it is, never as a value, and one reading or none draws no line. Red only where it failed: a
 // reading of `kind` 'miss' (never 'wait': work was on the way), a failed cell or item. Styles: web/proof-chart.css.
 import { esc } from '../ui/html.js';
-import { etDay, etTime, amount, LINES, sorted, skipped, unread, valued, formOf, cellForm, failed, words, axis, noteHtml, TIP, notes, cellsOf, cellsHtml, shareHtml, changeHtml, listHtml } from './proof-chart-parts.js';
+import { etDay, etTime, amount, LINES, sorted, skipped, unread, valued, formOf, cellForm, failed, words, axis, noteHtml, TIP, notes, cellsOf, cellsHtml, shareHtml, changeHtml, listHtml, climbScale, risesFromZero } from './proof-chart-parts.js';
 
 export const pcSpec = el => { try { return JSON.parse(el.dataset.pc); } catch { return null; } };
 let plot = null;
@@ -47,14 +47,17 @@ function line(P, el, c, now, W) {
   const last = vals.at(-1), hold = form !== 'limit' && ps.at(-1) === last, end = Math.max(hold ? now : 0, ps.at(-1).t);
   const pts = vals.map(p => ({ x: p.t, y: +p.v, miss: failed(p, form) }));
   if (end > last.t && vals.length > 1 && hold) pts.push({ ...pts.at(-1), x: end });
+  // A climb far below its goal is lifted (climbScale), and a count that has not moved since its first reading rises from zero.
+  const rise = form === 'climb' && risesFromZero(c, vals);
+  if (rise) pts.unshift({ x: vals[0].t - (end - vals[0].t) * .2, y: 0, miss: false });
   const nums = [...vals.map(p => +p.v), ...(g == null ? [] : [g])], min = Math.min(...nums), max = Math.max(...nums);
   const pad = (max - min || Math.abs(max) || 1) * .2;
   const [lo, hi] = form === 'limit' ? [min - pad, max + pad] : [Math.min(0, min), (max || 1) * (form === 'fall' ? 1.05 : 1.02)];
-  const x0 = ps.length === 1 ? ps[0].t - 1 : ps[0].t, x1 = ps.length === 1 ? ps[0].t : Math.max(end, x0 + 1), right = label ? tw(label) + 12 : 6;
+  const x0 = ps.length === 1 ? ps[0].t - 1 : rise ? Math.min(pts[0].x, ps[0].t) : ps[0].t, x1 = ps.length === 1 ? ps[0].t : Math.max(end, x0 + 1), right = label ? tw(label) + 12 : 6;
   const curve = 'monotone-x', stroke = { x: 'x', y: 'y', curve, strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }, id = `pc${++uid}`;
   const dot = vals.length > 1 ? pts.at(-1) : { x: last.t, y: +last.v, miss: failed(last, form) };
   const svg = P.plot({ document: el.ownerDocument, width: W, height: 104, marginTop: 8, marginBottom: 8, marginLeft: 1, marginRight: right,
-    x: { axis: null, domain: [x0, x1], type: 'linear' }, y: { axis: null, domain: [lo, hi] },
+    x: { axis: null, domain: [x0, x1], type: 'linear' }, y: { axis: null, domain: [lo, hi], ...(form === 'climb' ? climbScale(vals, g) : {}) },
     marks: [
       ...(vals.length > 1 ? [P.areaY(pts, { x: 'x', y1: lo, y2: 'y', curve, fill: `url(#${id}-fade)` })] : []),
       ...(g == null ? [] : [P.ruleY([g], { stroke: 'var(--edge)', strokeWidth: 1, shapeRendering: 'crispEdges' }),
@@ -82,7 +85,7 @@ function line(P, el, c, now, W) {
   // One reading is dated by itself, never by today.
   const t = etDay(ps[0].t) === etDay(end) ? etTime : etDay, one = ps.length === 1;
   el.innerHTML = `<span class="pc-plot lx-ch">${svg.outerHTML.replace('</svg>', `<defs>${defs}</defs></svg>`)}<i class="lx-cx"></i><i class="lx-cd"></i>${TIP}</span>`
-    + axis(one ? '' : t(ps[0].t), one ? etDay(ps[0].t) : hold && end >= now - 6e4 ? 'Now' : t(end), ` style="padding-right:${right}px"`)
+    + axis(one ? '' : rise ? 'Start' : t(ps[0].t), one ? etDay(ps[0].t) : hold && end >= now - 6e4 ? 'Now' : t(end), ` style="padding-right:${right}px"`)
     + notes(c, ps, form).map(noteHtml).join('');
   return hits;
 }

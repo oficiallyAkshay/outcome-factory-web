@@ -105,7 +105,7 @@ test('a running cell names its worker and what it does now, only while the board
   const now = { step: 'build/land', holder: 'agent', agent: 'claude-code', act: 'reading the red check' };
   assert.deepEqual([cell(now).info, cell(now).act], ['Getting the change merged · 1 min · Claude', 'Reading the red check']);
   assert.equal(cell({ ...now, label: 'Landing it' }).info, 'Landing it · 1 min · Claude', "the engine's own label comes first");
-  for (const act of ['Bash: grep -n "x" a.js', 'Running git status --short', 'Running on the other machine (job 94191cf28e36)', null]) assert.equal(cell({ ...now, act }).act, undefined, String(act));
+  for (const [act, want] of [['Bash: grep -n "x" a.js', 'Searching the files'], ['Running git status --short', 'Reading the change history'], ['Running on the other machine (job 94191cf28e36)', undefined], [null, undefined]]) assert.equal(cell({ ...now, act }).act, want, String(act));
   const old = cell({ ...now, step: 'build/make' });
   assert.deepEqual([old.info, old.act], ['Getting the change merged · 1 min', undefined], 'an older copy names no worker');
 });

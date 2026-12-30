@@ -2,6 +2,7 @@
 // No module state. What the page knows and the outcome does not (the open questions, the answers being read, a paused factory)
 // comes in as `ctx` = { asking: Set|null, reading: Map, paused: bool }, the same shape model/cells.js cellOf takes.
 import { machineWait } from './machine-wait.js';
+import { plainAct } from './agent-act.js';
 import { prFacts } from './ci.js';
 import { waitIds } from './rules.js';
 import { FILED_SHOW_MS } from '../core/timing.js';
@@ -22,8 +23,8 @@ const STEPS = { 'build/make': 'Making the change', 'build/push': 'Pushing the br
   'design/land': 'Getting the change merged', 'design/landed': 'Checking the merge', 'design/deployed': 'Waiting for the deploy', 'design/report': 'Writing the report',
   'audit/read': 'Reading the repository', 'audit/report': 'Writing the report' };
 export const stepName = id => (id ? STEPS[id] ?? String(id).split('/').pop().replace(/^./, c => c.toUpperCase()) : null);
-// The agent's status line, never a raw command: a command with no description arrives as "Running <command>" or "Bash: <command>".
-export const plainAct = a => (!a || /^Bash: /.test(a) || /^Running (a command$|.*[$\/|<>=;&'"{}\\]|.* --?\w)/.test(a) ? null : a);
+// A step that says no more than "Running" does: once the agent says what it does this moment, that takes its place.
+const PLAIN_STEP = STEPS['build/make'];
 
 // A ticket cancelled on the tracker is not work: it shows nowhere. Only a stopped ticket that was not cancelled failed.
 const live = ks => ks.filter(k => !isCancelled(k));
@@ -216,11 +217,12 @@ export function cardModel(o, outById = {}, { place = {}, depth = 0, ctx = noCtx(
   // When each running ticket's run began: the outcomes' live runs carry it.
   const began = { get: id => (idx.live.has(id) ? idx.live.get(id) : me().live.get(id))?.run?.started };
   const cell = k => {
-    const c = cellOf(k, { ...ctx, live: { has: isLive } }), steps = [...new Set([k.now?.label || stepName(k.now?.step)].filter(Boolean))];
+    const c = cellOf(k, { ...ctx, live: { has: isLive } }), act = c === 'r' ? plainAct(k.now?.act) : null;
+    const steps = [k.now?.label || stepName(k.now?.step)].filter(x => x && !(act && x === PLAIN_STEP));
     const waits = c === 'n' || (c === 'p' && k.blockedBy?.length) ? waitsOf(k) : [], open = waits[0]?.id ?? null;
     // A ticket marked in progress with no job: why no slot is free for it (ctx.slotWait, from the factory's and its card's stream's slots), else null.
     const wait = c === 'p' && !open ? ctx.slotWait?.(head.lane ?? k.lane ?? null) ?? null : null;
-    return { id: k.id, holder: holderOf(k, c), wait, why: k.stage === 'held' && !open ? k.why ?? null : null, mach: k.stage === 'held' && !open ? machineWait(k.why, ctx.machines) : null, fy: c === 'd' ? null : forYou(k, ctx), asked: c === 'd' && !!forYou(k, ctx), title: cap(plain(k.title ?? k.id)), c, place: c === 'n' ? place[k.id] ?? null : null, now: steps[0] ?? null, steps, act: c === 'r' ? plainAct(k.now?.act) : null,
+    return { id: k.id, holder: holderOf(k, c), wait, why: k.stage === 'held' && !open ? k.why ?? null : null, mach: k.stage === 'held' && !open ? machineWait(k.why, ctx.machines) : null, fy: c === 'd' ? null : forYou(k, ctx), asked: c === 'd' && !!forYou(k, ctx), title: cap(plain(k.title ?? k.id)), c, place: c === 'n' ? place[k.id] ?? null : null, now: steps[0] ?? null, steps, act,
       since: c === 'r' ? began.get(k.id) ?? k.updated ?? null : c === 'a' ? ctx.reading.get(k.id)?.at ?? null : c === 'q' || c === 'g' || c === 'x' || (c === 'p' && k.stage === 'held') ? k.updated ?? null : null, at: c === 'd' ? k.updated ?? null : null, after: open, waits, ...('gpx'.includes(c) && !open ? prOf(k.id) : {}) };
   };
   // A child row's one word, for a child whose tickets are all idle (to do or done) or that has none: its cells alone do not say where it

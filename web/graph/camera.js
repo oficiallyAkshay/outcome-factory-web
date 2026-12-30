@@ -160,8 +160,19 @@ export function syncSize(box) {
   // A first view nothing has moved is placed again for the new size: keeping its middle would push the top cards under the floating tools
   // when the canvas gets shorter (the What's new card docks under it just after the graph opens).
   if (c.place && c.st.first && c.st.view === c.st.first) c.st.view = c.st.first = c.place(W, H);
-  else c.st.view = resizeView(c.st.view, c.W, c.H, W, H);
+  else {
+    const was = { W: c.W, H: c.H };
+    c.W = W; c.H = H;
+    if (!reaim(c)) c.st.view = resizeView(c.st.view, was.W, was.H, W, H);
+  }
   c.W = W; c.H = H;
+  apply(c);
+  return true;
+}
+// The floats over the canvas changed height with the canvas the same size: a view glided to is aimed again for the room it has.
+export function refit(box) {
+  const c = graphState.cam;
+  if (!c || c.box !== box || !reaim(c)) return false;
   apply(c);
   return true;
 }
@@ -181,9 +192,25 @@ export function glide(v, ms = FLY_MS) {
 }
 // Centre a node (by its node id) at a readable zoom. False when it is not on the canvas.
 export function flyTo(id, { k = null } = {}) {
-  const v = graphState.cam && flyView({ ...graphState.cam, Wv: seenW(graphState.cam.box), Ht: seenTop(graphState.cam.box) }, id, k);
+  return aimAt(c => flyView({ ...c, Wv: seenW(c.box), Ht: seenTop(c.box) }, id, k));
+}
+// Glide to the view `aim` gives for the camera as it is (a function of the camera, so it can be asked again at another canvas size). False when it gives none.
+export function aimAt(aim) {
+  const c = graphState.cam, v = c && aim(c);
   if (!v) return false;
   glide(v);
+  c.st.flown = { aim, view: v, W: c.W, H: c.H, T: seenTop(c.box) }; // the room it was aimed at: a canvas of another size, or floats of another height, aim it again (reaim)
+  return true;
+}
+// A view glided to and not moved since is aimed again for the canvas size now, where a glide at that size would put it, whichever came first, the resize or the glide. False when the view is not such a one.
+export function reaim(c) {
+  const f = c.st.flown;
+  const T = f && seenTop(c.box);
+  if (!f || c.st.view !== f.view || (f.W === c.W && f.H === c.H && f.T === T)) return false;
+  c.fitQ?.();
+  const v = f.aim(c);
+  if (!v) return false;
+  c.st.view = f.view = v; f.W = c.W; f.H = c.H; f.T = T;
   return true;
 }
 // Show the whole level: fit, never above 100% and never below 25%.

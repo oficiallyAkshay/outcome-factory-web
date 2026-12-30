@@ -795,23 +795,7 @@ enum Shell {
   }
 
   static func runTimed(_ tool: String, _ args: [String], in dir: String = NSHomeDirectory(), stdin: String? = nil, env: [String: String]? = nil, timeout: Double = 60) async -> (code: Int32, out: String, timedOut: Bool) {
-    await withCheckedContinuation { done in
-      let p = Process(), out = Pipe(), flag = TimedOut()
-      p.executableURL = URL(fileURLWithPath: tool); p.arguments = args
-      if let env { p.environment = env }
-      p.currentDirectoryURL = URL(fileURLWithPath: (dir as NSString).expandingTildeInPath)
-      p.standardOutput = out; p.standardError = out
-      let input = Pipe(); p.standardInput = stdin == nil ? FileHandle.nullDevice : input
-      do { try p.run() } catch { done.resume(returning: (127, error.localizedDescription, false)); return }
-      if let stdin { input.fileHandleForWriting.write(Data(stdin.utf8)); try? input.fileHandleForWriting.close() }
-      let kill = DispatchWorkItem { if p.isRunning { flag.on = true; p.terminate() } }
-      DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: kill)
-      DispatchQueue.global().async {
-        let data = out.fileHandleForReading.readDataToEndOfFile()
-        p.waitUntilExit(); kill.cancel()
-        done.resume(returning: (p.terminationStatus, String(decoding: data, as: UTF8.self), flag.on))
-      }
-    }
+    await Command.run(tool, args, in: dir, stdin: stdin, env: env, timeout: timeout)
   }
 }
 

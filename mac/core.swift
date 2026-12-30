@@ -1758,10 +1758,12 @@ enum Health {
     }
   }
 
-  /// A start (the check for a missing runtime, then the launch) that has run this long is taken as hung: the next try goes on.
-  static let startLimit: TimeInterval = 90
-  static func startBlocked(starting: Bool, since: Date?, now: Date = Date()) -> Bool {
-    starting && since.map { now.timeIntervalSince($0) < startLimit } ?? false
+  /// A start (the check for a missing runtime, then the launch) that has run this long is taken as hung: the next try goes on. The check
+  /// takes under a second, so it gets 20 seconds; a start that fetches the engine or Node gets 90.
+  static let startLimit: TimeInterval = 20, fetchLimit: TimeInterval = 90
+  static func startLimit(fetching: Bool) -> TimeInterval { fetching ? fetchLimit : startLimit }
+  static func startBlocked(starting: Bool, since: Date?, fetching: Bool = false, now: Date = Date()) -> Bool {
+    starting && since.map { now.timeIntervalSince($0) < startLimit(fetching: fetching) } ?? false
   }
 
   /// The exit code an engine ends with when another engine already runs or starts (its engine.lock is held by a live process).
@@ -2044,7 +2046,7 @@ enum PageDist {
       p.executableURL = URL(fileURLWithPath: "/usr/bin/git"); p.arguments = ["-C", src] + args
       p.standardOutput = out; p.standardError = FileHandle.nullDevice
       guard (try? p.run()) != nil else { return (-1, "") }
-      let data = out.fileHandleForReading.readDataToEndOfFile(); p.waitUntilExit()
+      let data = out.fileHandleForReading.readDataToEndOfFile(); p.waitForEnd()
       return (p.terminationStatus, String(decoding: data, as: UTF8.self))
     }
     for ref in ["origin/main", "main"] where git(["rev-parse", "-q", "--verify", ref]).0 == 0 {
@@ -2346,3 +2348,51 @@ struct SSEParser {
   }
 }
 
+
+// ---- Commands -----------------------------------------------------------------------------------------------
+
+extension Process {
+  /// Waits until the program has ended. Foundation's own wait can miss the end and then never return, also when the program is long gone
+  /// (once in a few hundred short commands, two at a time): a start of the engine waited behind it for up to 4.5 minutes (2026-12-30).
+  func waitForEnd() {
+    var nap: UInt32 = 1_000
+    while isRunning { usleep(nap); nap = min(nap * 2, 50_000) }
+  }
+}
+
+/// One command, run to its end, with its output. It always answers: a command past `timeout` is ended, and `grace` seconds later it is
+/// killed and the answer is given, even when a program it left behind still holds its output open.
+enum Command {
+  private final class State: @unchecked Sendable {
+    private let lock = NSLock(); private var answered = false, late = false
+    var timedOut: Bool { get { lock.lock(); defer { lock.unlock() }; return late } set { lock.lock(); late = newValue; lock.unlock() } }
+    func first() -> Bool { lock.lock(); defer { lock.unlock() }; if answered { return false }; answered = true; return true }
+  }
+  static func run(_ tool: String, _ args: [String], in dir: String, stdin: String? = nil, env: [String: String]? = nil, timeout: Double, grace: Double = 3) async -> (code: Int32, out: String, timedOut: Bool) {
+    await withCheckedContinuation { done in
+      let p = Process(), out = Pipe(), state = State()
+      p.executableURL = URL(fileURLWithPath: tool); p.arguments = args
+      if let env { p.environment = env }
+      p.currentDirectoryURL = URL(fileURLWithPath: (dir as NSString).expandingTildeInPath)
+      p.standardOutput = out; p.standardError = out
+      let input = Pipe(); p.standardInput = stdin == nil ? FileHandle.nullDevice : input
+      do { try p.run() } catch { done.resume(returning: (127, error.localizedDescription, false)); return }
+      if let stdin { input.fileHandleForWriting.write(Data(stdin.utf8)); try? input.fileHandleForWriting.close() }
+      let force = DispatchWorkItem {
+        if p.isRunning { kill(p.processIdentifier, SIGKILL) }
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.5) { if state.first() { done.resume(returning: (124, "", true)) } }
+      }
+      let end = DispatchWorkItem {
+        state.timedOut = true
+        if p.isRunning { p.terminate() }
+        DispatchQueue.global().asyncAfter(deadline: .now() + grace, execute: force)
+      }
+      DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: end)
+      DispatchQueue.global().async {
+        let data = out.fileHandleForReading.readDataToEndOfFile()
+        p.waitForEnd(); end.cancel(); force.cancel()
+        if state.first() { done.resume(returning: (p.terminationStatus, String(decoding: data, as: UTF8.self), state.timedOut)) }
+      }
+    }
+  }
+}

@@ -7,8 +7,8 @@ import { send as toApp, TYPES } from '../core/bridge.js';
 import { createLive } from '../core/live.js'; import { watchAway } from '../core/awayflag.js';
 import { settleRoute } from '../core/router.js';
 import { KEYS, kept, set as keep, remove as unkeep } from '../core/persist.js';
-import { START_TIMEOUT_MS, RUNNING_DRAW_MS, METRICS_TTL_MS } from '../core/timing.js';
-import { slimDetail } from './slim.js';
+import { RUNNING_DRAW_MS, METRICS_TTL_MS } from '../core/timing.js';
+import { slimDetail } from './slim.js'; import { armStartWait, stopStartWait } from './start-wait.js';
 import { asCancelled, withLineReads } from '../model/tickets.js';
 import { finished } from '../model/report.js';
 import { splitWaits, withOpenQuestions, openQuestion } from '../model/questions.js';
@@ -36,7 +36,7 @@ export function begin(key) { const n = (seqs.get(key) ?? 0) + 1; seqs.set(key, n
 // ---- The connection state ---------------------------------------------------------------------------------------------
 export function setLive(state) {
   const was = S.live; S.live = state;
-  if (state !== 'loading' && startWait) { clearTimeout(startWait); startWait = null; }
+  if (state !== 'loading') stopStartWait();
   invalidate('bar');
   if (was !== state && (S.r.view === 'setup' || was === 'offline' || state === 'offline')) invalidate();
 }
@@ -366,8 +366,11 @@ export function noteStep(st) {
   const id = String(st?.run ?? '').split('#')[0];
   if (st?.state === 'waiting' && id) { S.waitWhy[id] = { step: String(st.id ?? '').split('/').pop(), error: st.output?.error ?? null, retryAt: st.output?.retryAt ?? null }; delete S.why[id]; }
 }
+// The bar names an engine that is away at once, and drops the line when it is back. It is wired when this file loads, not in startLive: the
+// page starts live only after its first full read, and on a big board that read is long (an engine that left in that time was named late).
+watchAway(() => invalidate('bar'));
 export function startLive(params = new URLSearchParams(globalThis.location?.search ?? '')) {
-  watchAway(() => invalidate('bar')); live = createLive({ // the bar names an engine that is away at once, and drops the line when it is back
+  live = createLive({
     url: streamUrl, onRefresh: load, onStep: noteStep, onRow: applyHeld, onGap: heldGap,
     // A work stream's layout changed elsewhere, or the stream is back and may have missed that: the graph reads it again.
     onLayout: d => layoutChanged(typeof d.stream === 'string' ? d.stream : null), onBack: () => { heldGap(); layoutChanged(null); homeChanged(); }, onThroughput: homeChanged, // a stream that comes back reads Home once; a `throughput` message reads it at once
@@ -389,12 +392,7 @@ export function syncClock() {
   if (need && clock === null) clock = setInterval(() => { if (S.r.view !== 'new' && S.runs.some(r => r.state === 'running')) invalidate(); else syncClock(); }, RUNNING_DRAW_MS);
   else if (!need && clock !== null) { clearInterval(clock); clock = null; }
 }
-let startWait = null;
-export function startClocks() {
-  syncClock();
-  // A read that never answers: after 10 seconds the page says so instead of showing a skeleton forever. The wait ends with the first answer.
-  startWait = setTimeout(() => { startWait = null; if (S.live === 'loading') { S.error = `Outcome Factory did not answer in ${START_TIMEOUT_MS / 1000} seconds.`; setLive('offline'); invalidate(); } }, START_TIMEOUT_MS);
-}
+export function startClocks() { syncClock(); armStartWait(setLive); }
 
 // The set of ticket ids that ask you: the same Set object when a read brought the same ids, so what is built from it (the cards) is kept.
 export const sameSet = (was, ids) => (!ids ? null : was && was.size === new Set(ids).size && ids.every(id => was.has(id)) ? was : new Set(ids));

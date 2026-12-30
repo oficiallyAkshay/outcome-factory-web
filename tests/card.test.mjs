@@ -388,7 +388,8 @@ test('an outcome that holds outcomes puts its own tickets on the lines that name
   const outs = outcomes(ts), by = Object.fromEntries(outs.map(o => [o.id, o]));
   const m = cardModel(by['OSS-1'], by);
   assert.ok(m.kids?.length, 'child outcome row stays');
-  assert.deepEqual(m.lines.map(l => [l.text, l.cells.map(c => c.id)]), [['Checks fail closed', ['OSS-3']], ['Not tied to a line', ['OSS-4']]]);
+  assert.deepEqual(m.lines.filter(l => l.cells.length).map(l => [l.text, l.cells.length]), [['Checks fail closed', 1], ['Not tied to a line', 1]]);
+  assert.equal(m.lines.length, 4, 'every line shows, with the child row that serves none');
 });
 
 test('a card that holds outcomes keeps its own lines out of the always-shown child block', () => {

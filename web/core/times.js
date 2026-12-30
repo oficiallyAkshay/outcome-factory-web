@@ -67,6 +67,7 @@ const load = () => {
   return r;
 };
 const save = rows => { // storage full or off: the rows stay in the window's memory until sent, the page is never hurt
+  pendingRows = null; // what is written is the whole list: an older copy waiting to be written must never come back over it, or a row sent once is sent again
   const kept_ = trim(rows), raw = JSON.stringify(kept_);
   if (set(KEYS.windowTimes, raw, env.store())) { last = { raw, rows: kept_ }; memoryRows = null; } else memoryRows = kept_.length ? kept_ : null;
 };
@@ -175,34 +176,57 @@ export const sendFaults = () => ({ ...seen });
 const answer = a => (a && typeof a === 'object' ? a : { ok: !!a });
 // `send(rows)` answers true, or false, or { ok, status, reason }. A refused batch (400, 413, 422) is split in halves until the refused row stands
 // alone; that row is dropped and counted, the others go. Any other failure (the engine away, a token, a route not there yet) keeps every unsent row.
-async function deliver(batch, send, drop) {
-  const res = answer(await send(batch));
-  if (res.ok) { drop(batch.length); return true; }
+const SEND_LIMIT_MS = 20000; // an engine that has not answered a batch by now is slow or hung: the rows stay, and the next send is free to go
+async function ask(send, batch, limitMs) {
+  let timer;
+  try { return answer(await Promise.race([send(batch), new Promise(r => { timer = realTimeout(() => r({ ok: false }), limitMs); timer?.unref?.(); })])); } finally { clearTimeout(timer); }
+}
+async function deliver(batch, send, drop, limitMs) {
+  const res = await ask(send, batch, limitMs);
+  if (res.ok) { drop(batch); return true; }
   if (!REFUSED.has(res.status)) return false;
   if (batch.length === 1) {
     seen.refused++; seen.last = { status: res.status, reason: res.reason ?? null, what: batch[0].what, kind: batch[0].kind };
     globalThis.console?.warn?.(`window times: the engine refused one row (HTTP ${res.status}${res.reason ? `: ${res.reason}` : ''}); it was dropped: ${batch[0].kind} ${batch[0].what}`);
-    drop(1); return true;
+    drop(batch); return true;
   }
   const mid = batch.length >> 1;
-  return (await deliver(batch.slice(0, mid), send, drop)) && (await deliver(batch.slice(mid), send, drop));
+  return (await deliver(batch.slice(0, mid), send, drop, limitMs)) && (await deliver(batch.slice(mid), send, drop, limitMs));
 }
-export async function flushTimes(send) {
+// A page change makes hundreds of read rows in a minute, and the engine's file keeps only its last 1000 rows: at 12 jobs they pushed every save
+// out in about 90 seconds, so a reader of the file saw reads and polls and no save. A send keeps every save, restart and draw row, and of the
+// reads and polls at most READ_ROWS_SENT: the slowest half, and the rest spread evenly over the time they were made.
+export const READ_ROWS_SENT = 30;
+export function thin(rows, max = READ_ROWS_SENT) {
+  const reads = rows.filter(r => r.kind === 'read' || r.kind === 'poll');
+  if (reads.length <= max) return rows;
+  const keep = new Set(reads.slice().sort((a, b) => b.ms - a.ms).slice(0, max >> 1));
+  const rest = reads.filter(r => !keep.has(r)), take = max - keep.size;
+  for (let i = 0; i < take; i++) keep.add(rest[Math.floor(((i + 0.5) * rest.length) / take)]);
+  return rows.filter(r => (r.kind !== 'read' && r.kind !== 'poll') || keep.has(r));
+}
+export async function flushTimes(send, { limitMs = SEND_LIMIT_MS } = {}) {
   if (sending) return false;
   flushRows();
   if (!load().length) return true;
   sending = true;
   try {
     const seenRestart = new Set(); // a restart row sent twice (an answer lost, a retry) is one row
-    const all = load(), mended = all.map(cleanRow).filter(Boolean).filter(r => { if (r.kind !== 'restart') return true; const k = `${r.at}|${r.ms}|${r.what}`; if (seenRestart.has(k)) return false; seenRestart.add(k); return true; });
+    const all = load(), mended = thin(all.map(cleanRow).filter(Boolean)).filter(r => { if (r.kind !== 'restart') return true; const k = `${r.at}|${r.ms}|${r.what}`; if (seenRestart.has(k)) return false; seenRestart.add(k); return true; });
     if (mended.length !== all.length || all.some((r, i) => JSON.stringify(r) !== JSON.stringify(mended[i]))) {
       seen.malformed += all.length - mended.length;
       if (all.length !== mended.length) globalThis.console?.warn?.(`window times: ${all.length - mended.length} malformed row(s) dropped before sending`);
       save(mended);
     }
-    const drop = n => save(load().slice(n));
+    // The rows that went are taken out by what they say, never by their count: rows written while the batch was on its way can push the
+    // oldest reads out of the list, and a count would then cut the unsent rows behind them, saves among them.
+    const drop = batch => {
+      const gone = new Map();
+      for (const r of batch) { const k = JSON.stringify(r); gone.set(k, (gone.get(k) ?? 0) + 1); }
+      save(load().filter(r => { const k = JSON.stringify(r), n = gone.get(k); if (!n) return true; gone.set(k, n - 1); return false; }));
+    };
     while (load().length) {
-      if (!(await deliver(load().slice(0, BATCH_ROWS), send, drop))) return false;
+      if (!(await deliver(load().slice(0, BATCH_ROWS), send, drop, limitMs))) return false;
     }
     return true;
   } catch { return false; } finally { sending = false; }

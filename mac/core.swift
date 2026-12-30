@@ -4,6 +4,25 @@
 import Foundation
 import CryptoKit
 
+// ---- When the window page is reloaded to free its memory ---------------------------------------------------------
+
+enum PageMemory {
+  /// A page open for an hour that nobody uses is reloaded; so is a page whose web process holds this much, once nobody uses it.
+  static let recycleAfter: TimeInterval = 3600, ceiling: UInt64 = 150 << 20
+  /// Past this the web process is reloaded even while the person uses the window (the same keep call saves the drafts and the route first),
+  /// so a window left open on a busy board all day stays bounded.
+  static let hardCeiling: UInt64 = 600 << 20
+  /// "Unused": the window is not the key window, or the person has sent no key or click for `quiet` seconds.
+  static let quiet: TimeInterval = 300, minAge: TimeInterval = 300
+  static func due(age: TimeInterval, footprint: UInt64?, keyWindow: Bool, idle: TimeInterval) -> Bool {
+    let unused = !keyWindow || idle >= quiet
+    if age >= recycleAfter && !keyWindow { return true }
+    guard age >= minAge, let f = footprint else { return false }
+    if f >= hardCeiling { return true }
+    return unused && f >= ceiling
+  }
+}
+
 // ---- What the engine says ------------------------------------------------------------------------------------
 
 struct Ticket: Equatable {
@@ -52,6 +71,7 @@ struct Snapshot: Equatable {
   var errorCode: Int? = nil // the engine answered with this HTTP error code (not up), and its `error` text
   var errorReason: String? = nil
   var totals: NSDictionary? = nil // the engine's lifetime counts (`GET /api/stats`); nil from an engine too old to give them
+  var pullRequests: NSDictionary? = nil // the engine's pull request counts (`GET /api/stats`); nil from an engine that gives none
 }
 
 /// Reads a list the engine serves in pages: it takes one page after another while the last page was full and `wantsMore`
@@ -366,6 +386,17 @@ enum Metrics {
     return n % 2 == 1 ? s[n / 2] : (s[n / 2 - 1] + s[n / 2]) / 2
   }
 
+  /// The engine's pull request counts, each only when it is a whole number zero or above: a count the engine does not give
+  /// is unknown, never 0.
+  static func pullRequests(_ v: NSDictionary?) -> [String: Int] {
+    var out: [String: Int] = [:]
+    for k in ["opened", "merged", "open"] {
+      guard let n = v?[k] as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID(), let i = Int(exactly: n.doubleValue), i >= 0 else { continue }
+      out[k] = i
+    }
+    return out
+  }
+
   /// The tools an install is set up with, read from the engine's config. Only the words listed here can leave; any
   /// other tracker or agent reads "other", so a private tool's name stays on the machine.
   static func setup(_ config: Data?, memoryBytes: UInt64) -> [String: Any] {
@@ -432,6 +463,8 @@ enum Metrics {
     if let a = installAgeDays { out["install_age_days"] = a }
     if let setup { out["setup"] = setup }
     if let t = s.totals as? [String: Any] { out["totals"] = t }
+    let pulls = pullRequests(s.pullRequests)
+    if !pulls.isEmpty { out["pull_requests"] = pulls }
     return out
   }
 

@@ -15,8 +15,8 @@ import { rel } from '../ui/time.js';
 import { fillTimes } from '../core/mount.js';
 import { localHtml, localTimes } from '../model/local-time.js';
 import { CARD, NEST_W, layout, laneFlow, stablePositions, separate, curveD, placeSaved, stubSpots, outStubSpots, makeRoom, fitFrames, NOTE_SLOT } from './layout.js';
-import { graphState, apply, boundsOf, firstView, focusOf, syncSize, flyView, seenW, seenTop, glide } from './camera.js';
-import { attachInput, lightWire, markSel } from './input.js';
+import { graphState, apply, boundsOf, firstView, focusOf, syncSize, flyView, seenW, seenTop, glide, aimAt, reaim, refit } from './camera.js';
+import { attachInput, lightWire, markSel, openRoom } from './input.js';
 import { plural } from '../model/words.js';
 import { signZones, withPost, SIGN_ROOM, ZONE } from '../model/signs.js';
 import { NOTE_MAX, TEXT_SIZES, textSize } from '../model/stream-layout.js';
@@ -109,14 +109,14 @@ function faceHtml(n, f) {
 
 const FSTATE = { waiting: 'waiting', running: '', done: '', open: '' };
 // A frame: the outcome id, its title, and the same cells as the rail, one per ticket inside.
-const frameHtml = f => `<div class="gframe ${FSTATE[f.stage] ?? ''}" style="left:${f.x}px;top:${f.y}px;width:${f.w}px;height:${f.h}px">
+const frameHtml = f => `<div class="gframe ${FSTATE[f.stage] ?? ''}" data-key="gframe:${esc(f.id)}" style="left:${f.x}px;top:${f.y}px;width:${f.w}px;height:${f.h}px">
   <div class="fh"><span class="ni">${esc(f.id)}</span><a href="${makeHash({ view: 'graph', ticket: f.id })}">${esc(f.title)}</a>${cells(f.seg, 10)}</div></div>`;
 
 // A frame you made on a work stream's graph (look B): a grey area with no line, its name a grey label above it
 // that you type in, and Remove frame beside the name (its cards stay where they are). In the Move cards mode its edges size it.
 const EDGES = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'];
 // The name wraps to the frame's width and grows taller, never cut: its box sits on a hidden copy of the text (data-v) that sizes it.
-export const userFrameHtml = (f, on) => `<div class="gfr" data-frame="${esc(f.id)}" style="left:${f.x}px;top:${f.y}px;width:${f.w}px;height:${f.h}px">
+export const userFrameHtml = (f, on) => `<div class="gfr" data-key="gfr:${esc(f.id)}" data-frame="${esc(f.id)}" style="left:${f.x}px;top:${f.y}px;width:${f.w}px;height:${f.h}px">
   <div class="gfr-head"><div class="gfr-tw ts-${textSize(f.size)}" data-v="${esc(f.title ?? '')}"><textarea class="gfr-t" data-act="gframe:title" data-id="${esc(f.id)}" rows="1" placeholder="Name this frame" aria-label="Frame name" autocomplete="off" spellcheck="false">${esc(f.title ?? '')}</textarea></div>${sizePickHtml(textSize(f.size), `gframe:size:${esc(f.id)}:`)}<button type="button" class="gfr-x" data-act="gframe:del:${esc(f.id)}">Remove frame</button></div>${on ? EDGES.map(d => `<i class="gfr-e ${d}" data-edge="${d}" aria-hidden="true"></i>`).join('') : ''}</div>`;
 
 const NO_MOTION = '(prefers-reduced-motion:reduce)';
@@ -185,7 +185,7 @@ export function drawGraph(root, data, { scope = 'all', sel = null, onPick, onOpe
   const body = localHtml(`${inner}${ovKey ? `<div data-own data-key="${esc(ovKey)}" class="qnode on${overlay.cls ? ` ${overlay.cls}` : ''}"></div>` : ''}`);
   if (patch) {
     // the classes the page set on a card (picked, in focus, lit, kept by an open card beside it) go back before anything is measured, so no filter eases from dimmed again
-    const held = [...patch.querySelectorAll('.gn, .pt-row')].map(e => [e, ['sel', 'focus', 'lit', 'oc-keep'].filter(k => e.classList.contains(k))]);
+    const held = [...patch.querySelectorAll('.gn, .pt-row')].map(e => [e, ['sel', 'focus', 'lit', 'oc-keep', 'roomopen'].filter(k => e.classList.contains(k))]);
     morph(patch, body);
     for (const [e, ks] of held) for (const k of ks) e.classList.add(k);
     for (const e of patch.querySelectorAll('.gn.focus')) if (e.dataset.id !== overlay?.node) e.classList.remove('focus');
@@ -270,8 +270,8 @@ export function drawGraph(root, data, { scope = 'all', sel = null, onPick, onOpe
   for (const f of frames) { const ns = data.nodes.filter(n => n.frame === f.id); f.seg = segOfStages(ns.map(n => n.stage), ns.map(n => n.why), ns.map(n => n.reading)); }
   // Each stop sign's held zone: a striped area behind the signed card and the cards it holds after it (design C).
   const zones = signZones(signNodes, ownLinks, pos, size);
-  const zoneHtml = zones.flatMap(z => z.rects.map((r, i) => `<div class="gsignz${z.tight ? ' tight' : ''}" data-sign="${esc(z.id)}" style="left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px">${i ? '' : `<b${z.tight ? '' : ` style="margin:${z.corner.y - r.y}px 0 0 ${z.corner.x - r.x}px"`}>${z.holds ? 'Held: holds work now' : 'Held by your sign'}</b>`}</div>`)).join('');
-  world.insertAdjacentHTML('afterbegin', zoneHtml + frames.map(frameHtml).join('') + heads.map(h => `<div class="ghead" style="left:${h.x}px;width:${h.w}px">${esc(h.text)}</div>`).join(''));
+  const zoneHtml = zones.flatMap(z => z.rects.map((r, i) => `<div class="gsignz${z.tight ? ' tight' : ''}" data-key="sign:${esc(z.id)}:${i}" data-sign="${esc(z.id)}" style="left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px">${i ? '' : `<b${z.tight ? '' : ` style="margin:${z.corner.y - r.y}px 0 0 ${z.corner.x - r.x}px"`}>${z.holds ? 'Held: holds work now' : 'Held by your sign'}</b>`}</div>`)).join('');
+  world.insertAdjacentHTML('afterbegin', zoneHtml + frames.map(frameHtml).join('') + heads.map((h, i) => `<div class="ghead" data-key="head:${i}" style="left:${h.x}px;width:${h.w}px">${esc(h.text)}</div>`).join(''));
 
   // Wires: out port (right of the header) to in port (left of the next), a cubic curve.
   // Into a ticket that needs you: the accent wire. Every other wire is neutral; running work's wire moves.
@@ -302,6 +302,7 @@ export function drawGraph(root, data, { scope = 'all', sel = null, onPick, onOpe
   // A question opens as its own node to the right of the node that asks, joined by an amber wire; the rest dims.
   // It lives in the world, so it pans and zooms with it.
   let fresh = false; // a question box drawn for the first time
+  let fitQ = null; // sets the question box to the room the canvas has now (below)
   if (overlay && pos.has(overlay.node)) {
     const p = pos.get(overlay.node), s0 = size.get(overlay.node);
     const ov = world.querySelector('.qnode');
@@ -322,35 +323,44 @@ export function drawGraph(root, data, { scope = 'all', sel = null, onPick, onOpe
     // its choices scroll inside it (graph.css .qopts).
     const Wv = seenW(box); ov.style.maxHeight = Wv < W ? `${Math.max(320, H - seenTop(box) - 80)}px` : '';
     pos.set('__q', { x: qx, y: qy }); size.set('__q', { w: ov.offsetWidth, h: ov.offsetHeight });
+    // The box's height limit is the room under the tools: a canvas or tools of another height give it again (camera.reaim), so the card rests the same whichever came first.
+    fitQ = () => { ov.style.maxHeight = seenW(box) < box.clientWidth ? `${Math.max(320, box.clientHeight - seenTop(box) - 80)}px` : ''; size.set('__q', { w: ov.offsetWidth, h: ov.offsetHeight }); };
   } else box.classList.remove('dim');
 
   // Bounds, first view (fit, never above 100%) and the minimap.
   const bb = boundsOf([...pos].map(([id, p]) => [p.x, p.y, p.x + size.get(id).w, p.y + size.get(id).h]), frames.map(f => [f.x, f.y, f.x + f.w, f.y + f.h]).concat(stored.frames.map(f => [f.x, f.y - 32, f.x + f.w, f.y + f.h]), zones.flatMap(z => z.rects.map(r => [r.x, r.y, r.x + r.w, r.y + r.h])), plan ? [plan.box] : [])); // a frame's name sits above it; a held zone holds its sign's post
-  if (!st.view) {
+  // The level's first view at a canvas size; camera.syncSize places it again on a resize while nothing has moved it.
+  const place = (W, H) => {
     // A big graph opens where the work is: on a card that runs, else on one that waits for you.
     let focus = null;
-    if (!String(scope).startsWith('plan:')) {
+    const inPlan = String(scope).startsWith('plan:');
+    if (!inPlan) {
       const hot = [...pos].filter(([id]) => byId.get(id)?.stage && STATE[byId.get(id).stage] === 'working');
       const at = hot.length ? hot : [...pos].filter(([id]) => STATE[byId.get(id)?.stage] === 'waiting');
       focus = focusOf(at.map(([id, p]) => ({ x: p.x, y: p.y, ...size.get(id) })));
     }
-    st.view = firstView(bb, W, H, st.fit, focus, String(scope).startsWith('plan:') ? undefined : seenTop(box), [...pos].map(([id, p]) => ({ x: p.x, y: p.y, h: size.get(id).h }))).view; st.fit = false; st.touched = false; st.edge = edge; // first view keeps card text at its real size; Fit shows it all
-  }
+    return firstView(bb, W, H, st.openFit, focus, inPlan ? undefined : seenTop(box), [...pos].map(([id, p]) => ({ x: p.x, y: p.y, h: size.get(id).h }))).view;
+  };
+  if (!st.view) { st.openFit = st.fit; st.view = st.first = place(W, H); st.fit = false; st.touched = false; st.edge = edge; } // first view keeps card text at its real size; Fit shows it all
   const mm = document.createElement('div');
   mm.className = 'gmini';
   const ms = Math.min(150 / (bb.x1 - bb.x0 || 1), 90 / (bb.y1 - bb.y0 || 1));
   mm.innerHTML = [...pos].filter(([id]) => byId.has(id)).map(([id, p]) => `<i class="${STATE[byId.get(id).stage] ?? ''}" style="left:${6 + (p.x - bb.x0) * ms}px;top:${6 + (p.y - bb.y0) * ms}px;width:${Math.max(3, size.get(id).w * ms)}px;height:${Math.max(2, size.get(id).h * ms)}px"></i>`).join('') + '<b class="vw"></b>';
   mm.style.width = `${(bb.x1 - bb.x0) * ms + 12}px`; mm.style.height = `${(bb.y1 - bb.y0) * ms + 12}px`;
   box.append(mm);
-  const cam = { st, pos, size, bb, W, H, world, box, ms, vw: mm.querySelector('.vw'), zoom: root.querySelector('[data-zoom]'), pinH: [...world.querySelectorAll('.lhead')], t: graphState.cam?.box === box ? graphState.cam.t : 0, overlayNode: overlay?.kind === 'ask' ? overlay.node : null, frames: shownFrames }; // frames: as drawn, which the frame rules judge (ctl/graph.js)
+  const cam = { fitQ, st, place, pos, size, bb, W, H, world, box, ms, vw: mm.querySelector('.vw'), zoom: root.querySelector('[data-zoom]'), pinH: [...world.querySelectorAll('.lhead')], t: graphState.cam?.box === box ? graphState.cam.t : 0, overlayNode: overlay?.kind === 'ask' ? overlay.node : null, frames: shownFrames }; // frames: as drawn, which the frame rules judge (ctl/graph.js)
   graphState.cam = cam;
+  // The canvas can change height with no redraw and no window resize (a card docks under the header just after the graph opens), and the floats over it can change height too: both are watched, so a view nothing has moved is placed for the room it really has.
+  if (!box._sized && globalThis.ResizeObserver) { box._sized = new ResizeObserver(() => { syncSize(box) || refit(box); }); box._sized.observe(box); }
+  for (const f of box.closest?.('.graph')?.querySelectorAll('.gfloat, .gmtrs') ?? []) if (!f._sized && box._sized) { f._sized = true; box._sized.observe(f); }
+  reaim(cam); // the canvas changed size while this draw was built: a card flown to is centred for the size it has now
   apply(cam);
   // A question box the outcome pane covers (a new box, or the pane just opened beside it) glides left of the pane with its card,
   // so the box shows whole and the pane sits beside it, never over it. A box the eye already sees whole stays where it is.
   const Wv = cam.overlayNode && pos.has('__q') ? seenW(box) : null, was = box._seenW; box._seenW = Wv ?? undefined;
   if (Wv != null && (fresh || Wv < (was ?? W))) {
     const v = st.view, q = pos.get('__q'), p = pos.get(overlay.node), Ht = seenTop(box);
-    if (Math.min(p.x, q.x) * v.k + v.x < 0 || (q.x + size.get('__q').w) * v.k + v.x > Wv || Math.min(p.y, q.y) * v.k + v.y < Ht) glide(flyView({ ...cam, Wv, Ht, st: { view: { ...v, k: Math.max(v.k, 1) } } }, overlay.node)); // at its real size when the room holds it
+    if (Math.min(p.x, q.x) * v.k + v.x < 0 || (q.x + size.get('__q').w) * v.k + v.x > Wv || Math.min(p.y, q.y) * v.k + v.y < Ht) aimAt(c => flyView({ ...c, Wv: seenW(box), Ht: seenTop(box), st: { view: { ...v, k: Math.max(v.k, 1) } } }, overlay.node)); // at its real size when the room holds it
   }
 
   // The context the canvas listeners (input.js) act on: replaced on every draw, the listeners stay.
@@ -368,6 +378,11 @@ export function drawGraph(root, data, { scope = 'all', sel = null, onPick, onOpe
   const rewireFrame = f => { const w = startNode && [...svg.querySelectorAll('path[data-f]')].find(p => p.dataset.f === f.id); if (w) w.setAttribute('d', frameD(f)); };
   const ctx = { cam, pos, size, byId, els, svg, world, arr, frames: shownFrames, cb: { onPick, onOpen, onLink, onUnlink, onReorder, onArrange, onGroup, onNote, onFrame }, light, rewire, rewireFrame, portAt, sel: null, picked: () => world.querySelector('.gn.sel')?.dataset.id ?? null };
   box._g = ctx;
+  // Every card was laid at its resting place: the card the pointer holds open (roomopen, kept above) opens its room again, so its lines,
+  // the cards below it and the grid under the pointer stay where they were before this draw.
+  box._room = null;
+  const open = world.querySelector('.gn.roomopen');
+  if (open) openRoom(box, ctx, open);
   if (onUnlink) lightWire(box); // the lines were drawn again: the one under a still pointer stays lit
   select(ctx, sel);
   markSel(box);

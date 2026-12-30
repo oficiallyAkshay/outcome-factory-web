@@ -334,6 +334,22 @@ do {
   eq(Set(tw.keys), ["done_when_lines", "graph", "workstreams", "errors"], "the engine's counts are sent, free text is not")
   check(Metrics.payload(Snapshot(up: true), installId: "i", appVersion: "0.3.0", osVersion: "15.1")["totals"] == nil, "an older engine gives no totals")
 
+  func pulls(_ j: String) -> Snapshot {
+    var s = Snapshot(up: true)
+    s.pullRequests = ((try? JSONSerialization.jsonObject(with: Data(j.utf8))) as? [String: Any])?["pull_requests"] as? NSDictionary
+    return s
+  }
+  func sentPulls(_ j: String) -> [String: Int]? {
+    let p = Metrics.payload(pulls(j), installId: "i", appVersion: "0.3.0", osVersion: "15.1")
+    var sent = p; for k in ["install_id", "app_version", "os_version"] { sent[k] = nil }
+    return (Telemetry.event("daily_usage", L.trim("daily_usage", sent), installId: ID, appVersion: "0.3.0", osVersion: "15.1", list: L)?["properties"] as? [String: Any])?["pull_requests"] as? [String: Int]
+  }
+  eq(sentPulls(#"{"pull_requests":{"opened":12,"merged":1,"open":0}}"#), ["opened": 12, "merged": 1, "open": 0], "the pull request counts are sent, a real 0 and 1 too")
+  eq(sentPulls(#"{"pull_requests":{"opened":12,"merged":10}}"#), ["opened": 12, "merged": 10], "an unknown open count is left out, never sent as 0")
+  eq(sentPulls(#"{"pull_requests":{"opened":1.5,"merged":true,"open":"2"}}"#), nil, "what is not a whole number is not sent")
+  eq(sentPulls(#"{"pull_requests":{"opened":-1,"title":"Private words"}}"#), nil, "no negative count and no other key")
+  eq(sentPulls("{}"), nil, "an older engine gives no pull request counts")
+
   eq(Metrics.median([3, 1, 2]), 2, "odd median"); eq(Metrics.median([1, 2, 3, 4]), 2.5, "even median")
 
   let imp = SetupImport.parse("cloned\nPASS link \(UD)/x/.zshrc: linked\nFAIL tool gh (fix: install it: brew install gh)\nFAIL port: in use (fix: stop the other app)\nnoise")
@@ -1264,6 +1280,7 @@ do {
                       runs: [Run(id: "r1", state: "done", started: ms - 1000, ended: ms), Run(id: "r2", state: "failed", started: ms - 3000, ended: ms)],
                       slotsUsed: 1, slotsTotal: 2, avgClaimToDoneMs: 1234)
   var fullT = full
+  fullT.pullRequests = ["opened": 3, "merged": 2, "open": 1]
   fullT.totals = ["tickets": ["filed": 3, "done": 1, "stopped": 0], "outcomes": ["filed": 1, "completed": 1], "workstreams": 2, "alarms": 0]
   var daily = Metrics.payload(fullT, installId: ID, appVersion: "0.3.0", osVersion: "15.1", now: now, installAgeDays: 4,
                               setup: Metrics.setup(Data(#"{"adapters":{"tracker":{"kind":"linear"},"repos":{"a/b":{}}}}"#.utf8), memoryBytes: 8 * 1_073_741_824))
@@ -1723,6 +1740,15 @@ do {
   check(ChatProbe.failure("it threw").contains("\"attempt\":\"fail\""), "a thrown script is a failed case with its reason")
   try? FileManager.default.removeItem(at: script)
 }
+
+// ---- Page memory recycle ----
+check(PageMemory.due(age: 4000, footprint: nil, keyWindow: false, idle: 0), "an hour-old page nobody has focused is reloaded")
+check(!PageMemory.due(age: 4000, footprint: 10 << 20, keyWindow: true, idle: 10), "a small page in use is left")
+check(PageMemory.due(age: 600, footprint: 400 << 20, keyWindow: true, idle: 400), "a big page the person left alone is reloaded")
+check(!PageMemory.due(age: 600, footprint: 400 << 20, keyWindow: true, idle: 5), "a big page in use is left")
+check(PageMemory.due(age: 600, footprint: 700 << 20, keyWindow: true, idle: 5), "a page past the hard ceiling is reloaded in use")
+check(!PageMemory.due(age: 60, footprint: 400 << 20, keyWindow: false, idle: 0), "a page just loaded is left")
+check(!PageMemory.due(age: 600, footprint: nil, keyWindow: false, idle: 0), "no reading, no reload before the hour")
 
 print("\(passed) passed, \(failed) failed")
 exit(failed == 0 ? 0 : 1)

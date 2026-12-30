@@ -327,7 +327,7 @@ test('a ticket that waits on a ticket of another outcome is blocked until that o
 test('the tickets right under a compound outcome carry their queue place, not a count among themselves', () => {
   const ts = [T('P', null, 'ready', { body: 'Done when\n- a\n' }), T('C1', 'P', 'ready', { body: 'Done when\n- x\n' }), T('k1', 'C1', 'ready'), T('C2', 'P', 'ready', { body: 'Done when\n- y\n' }), T('k2', 'C2', 'ready'), T('loose', 'P', 'ready')];
   const by = byOf(ts), m = cardModel(by.P, by, { place: { loose: 6, k1: 2, k2: 3 } });
-  assert.deepEqual(m.lines[0].cells.map(c => [c.id, c.place]), [['loose', 6]]);
+  assert.deepEqual(m.lines.find(l => l.cells.length).cells.map(c => [c.id, c.place]), [['loose', 6]]);
 });
 
 test('a child card opens on the left when the chain would leave the window, and on the right otherwise', async () => {
@@ -388,7 +388,8 @@ test('an outcome that holds outcomes puts its own tickets on the lines that name
   const outs = outcomes(ts), by = Object.fromEntries(outs.map(o => [o.id, o]));
   const m = cardModel(by['OSS-1'], by);
   assert.ok(m.kids?.length, 'child outcome row stays');
-  assert.deepEqual(m.lines.map(l => [l.text, l.cells.map(c => c.id)]), [['Checks fail closed', ['OSS-3']], ['Not tied to a line', ['OSS-4']]]);
+  assert.deepEqual(m.lines.filter(l => l.cells.length).map(l => [l.text, l.cells.length]), [['Checks fail closed', 1], ['Not tied to a line', 1]]);
+  assert.equal(m.lines.length, 4, 'every line shows, with the child row that serves none');
 });
 
 test('a card that holds outcomes keeps its own lines out of the always-shown child block', () => {

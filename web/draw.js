@@ -42,6 +42,7 @@ import { store as chatStore } from './chatpanel.js';
 export const chatOf = id => ({ open: S.qchat?.id === id, has: (chatStore.get('question', id).messages?.length ?? 0) > 0 });
 import { syncTracesSoon } from './ui/cells.js';
 import { drawGraph } from './graph/render.js';
+import { releaseGraph } from './graph/camera.js';
 import { planTabHtml } from './views/plan.js';
 import { homeData } from './model/home.js';
 import { selfFiled } from './model/self-filed.js';
@@ -211,6 +212,7 @@ function drawPage() {
   requestAnimationFrame(() => {
     drawn({ view: S.r.view, placeholder: !!main.querySelector('[aria-busy="true"]') }); // a click's page is drawn: its time stops (core/times.js)
     drawCharts(main);
+    releaseGraph(); // a page that is not the graph lets go of the graph it drew
     document.dispatchEvent(new Event('qchatplace')); // the question's chat panel follows its box
     mountChats(main); // the Chat tab's island: a fresh session in a new box, and one whose box left the page ends
     if (S.r.view === 'outcomes' && S.r.tab === 'plan' && outs && S.r.id) // the Plan tab draws the same graph component as home

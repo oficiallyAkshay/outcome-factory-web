@@ -23,6 +23,13 @@ export const graphState = {
   lastClick: { id: null, t: 0, el: null },
 };
 
+// A page that is not the graph holds no card of it: the camera and the last click keep the world they drew, and with it every node of it,
+// until the next graph replaces them. On a 6,400-ticket board that is about 50,000 nodes kept for a page that shows 100.
+export function releaseGraph() {
+  if (graphState.cam && !graphState.cam.box?.isConnected) graphState.cam = null;
+  if (graphState.lastClick.el && !graphState.lastClick.el.isConnected) graphState.lastClick = { id: null, t: 0, el: null };
+}
+
 const still = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 // ---- pure maths -----------------------------------------------------------------------------------------------------

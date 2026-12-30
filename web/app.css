@@ -318,8 +318,9 @@ td.sel, th.sel { background:var(--hover) }
 
 /* Short cells never wrap; the title cell takes the rest and ends in an ellipsis. */
 td.nowrap, th { white-space:nowrap }
-/* In the side panel the table fits the panel: tighter cells, wrapping heads and short cells, and a run (td.rn) that stays on one line. */
-.gside .split > .body { padding-left:var(--s4); padding-right:var(--s4) } .gside table.tk :is(th, td) { padding-left:var(--s2); padding-right:var(--s2) } .gside table.tk :is(th, td):first-child { padding-left:0 } .gside table.tk :is(th, td):last-child { padding-right:0 } .gside table.tk th, .gside table.tk td.nowrap:not(.rn) { white-space:normal } .gside table.tk td.tt { min-width:96px }
+/* In the side panel the table fits the panel: tighter cells, wrapping short cells (the heads stay on one line), and a run (td.rn) that stays on one line. */
+.gside .split > .body { padding-left:var(--s4); padding-right:var(--s4) } .gside table.tk :is(th, td) { padding-left:var(--s2); padding-right:var(--s2) } .gside table.tk :is(th, td):first-child { padding-left:0 } .gside table.tk :is(th, td):last-child { padding-right:0 } .gside table.tk td.nowrap:not(.rn) { white-space:normal } .gside table.tk td.tt { min-width:88px }
+@media (max-width:480px) { .gside .split > .body { padding-left:var(--s3); padding-right:var(--s3) } }
 table.tk td.tt { max-width:0; width:100%; min-width:180px } /* beside the ticket view in a narrow window the title keeps a readable column instead of one word a line */
 .split > .body:has(> table.tk) { overflow-x:auto } /* and the table scrolls in its own column, never under the ticket view */ table.tk .tkt { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; line-height:1.35 } table.tk .id { display:block; margin-top:var(--s0) }
 .facts { display:grid; grid-template-columns:auto 1fr; gap:var(--s2) var(--s4); margin:0; font-size:var(--t4) } .facts dt { color:var(--faint) } .facts dd { margin:0; color:var(--dim) }

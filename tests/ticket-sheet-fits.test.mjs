@@ -45,14 +45,16 @@ test('the ticket side panel shows every tab and every run on one line', { skip: 
         const tabs = [...nav.querySelectorAll('a')].map(a => { const b = a.getBoundingClientRect(); return { t: a.textContent.trim(), cut: b.left < nr.left - 0.5 || b.right > nr.right + 0.5, sw: a.scrollWidth > a.clientWidth + 1 }; });
         const cut = [...g.querySelectorAll('table.tk th, table.tk td, .filters .chip')].filter(e => { const b = e.getBoundingClientRect(); return b.width && b.right > gr.right + 0.5; }).map(e => e.textContent.trim());
         const body = g.querySelector('.split > .body');
+        const heads = [...g.querySelectorAll('table.tk th')].map(th => { const rg = document.createRange(); rg.selectNodeContents(th); return { t: th.textContent.trim(), one: rg.getBoundingClientRect().height < (parseFloat(getComputedStyle(th).lineHeight) || 20) * 1.5 }; });
         const runs = [...g.querySelectorAll('td.rn')].map(td => { const rg = document.createRange(); rg.selectNodeContents(td); return rg.getBoundingClientRect().height < (parseFloat(getComputedStyle(td).lineHeight) || 20) * 1.5; });
-        return { tabs, cut, hscroll: body.scrollWidth > body.clientWidth, runs, stripScroll: nav.scrollWidth > nav.clientWidth };
+        return { heads, tabs, cut, hscroll: body.scrollWidth > body.clientWidth, runs, stripScroll: nav.scrollWidth > nav.clientWidth };
       })()`);
       assert.ok(r.tabs.some(x => x.t.startsWith('Chat')), `${w}: the Chat tab is drawn`);
       for (const t of r.tabs) assert.ok(!t.cut && !t.sw, `${w}: tab "${t.t}" is fully inside the strip`);
       assert.ok(!r.stripScroll, `${w}: the strip does not scroll`);
       assert.deepEqual(r.cut, [], `${w}: nothing of the table or chips runs past the panel`);
       assert.ok(!r.hscroll, `${w}: the Tickets tab has no sideways scroll`);
+      for (const h of r.heads) assert.ok(h.one, `${w}: the "${h.t}" column head is on one line`);
       assert.ok(r.runs.length && r.runs.every(Boolean), `${w}: every Runs cell is on one line`);
     }
   } finally { proc.kill(); srv.close(); try { rmSync(prof, { recursive: true, force: true, maxRetries: 5 }); } catch { /* temp */ } }

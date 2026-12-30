@@ -19,7 +19,7 @@ const READ = `(() => {
   const c = [...document.querySelectorAll('.gn.outcome')].map(e => e.getBoundingClientRect()).sort((x, y) => x.top - y.top)[0];
   const ct = c && document.querySelector('.gn.outcome .ocn-t, .gn.outcome .t, .gn.outcome')?.getBoundingClientRect();
   return { vw: document.documentElement.clientWidth, name: t.textContent, nameW: Math.round(tr.width), nameFull: t.scrollWidth, nameRight: Math.round(tr.right),
-    first: c ? [Math.round(c.left), Math.round(c.right)] : null, wide: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+    first: c ? [Math.round(c.left), Math.round(c.right)] : null, titleH: Math.round(ct?.height ?? 0), titleLeft: Math.round(ct?.left ?? -1), wide: document.documentElement.scrollWidth - document.documentElement.clientWidth };
 })()`;
 
 async function read(hash) {
@@ -62,5 +62,6 @@ test('at 390 px Graph shows the name and opens with its first card whole inside 
   const r = await read('#/graph/@games');
   assert.ok(r.nameW >= r.nameFull && r.nameW > 0, `the name shows on Graph (${r.nameW} of ${r.nameFull} px)`);
   assert.ok(r.first, 'the graph draws its cards');
-  assert.ok(r.first[0] >= 0 && r.first[1] <= r.vw, `the first card (${r.first}) is inside 0..${r.vw}, so its title is not cut at the left edge`);
+  assert.ok(r.first[0] >= 0 && r.first[0] < r.vw / 2, `the first card starts inside the screen (${r.first}), so its title is not cut at the left edge`);
+  assert.ok(r.first[1] - r.first[0] >= 300 && r.first[1] <= r.vw + 1, `the first card is wide enough to read (${r.first[1] - r.first[0]} px) and fits the width`);
 });

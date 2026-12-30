@@ -5,7 +5,7 @@ import { FLY_MS, FLY_SETTLE_MS, ZOOM_ROOM_MS } from '../core/timing.js';
 import { syncSoon } from './pics.js';
 
 export const TOP = 60; // the floating tools cover the top of the canvas: the graph starts below them
-export const PHONE_W = 600, PHONE_SIDE = 16;
+export const PHONE_W = 600, PHONE_SIDE = 16, PHONE_MIN = 0.5;
 export const FIT_MIN = 0.25, ZOOM_MAX = 1.6, MIN_SEEN = 160;
 
 // The one place the graph keeps state outside the page's store. It is per canvas, never persisted
@@ -46,12 +46,13 @@ export function fitView(bb, W, H, floor = FIT_MIN, top = TOP) {
 // run or wait for you: a big graph opens there. `top`: where the canvas the eye sees starts (seenTop), so no card opens under a float.
 // `cards`: the placed cards ({x, y, h}); a tall graph opened on a card slides to the nearest height where no card lies across the band above `top`, and opens at its top when no height does (cards in rows fill that band at any height).
 export function firstView(bb, W, H, fit = false, focus = null, top = TOP, cards = []) {
-  // On a phone the cards fit the width, so no title is cut at the left edge, and the graph runs down from the top.
+  // On a phone the view fits the width of the first outcome card (the top left one) at a readable zoom, never below PHONE_MIN, and anchors
+  // that card at the left edge: its title is whole and legible, and the rest of the graph pans in from the right and below.
   const wc = cards.filter(c => c.w), phone = W <= PHONE_W && wc.length > 0;
-  const cx0 = phone ? Math.min(...wc.map(c => c.x)) : bb.x0, cx1 = phone ? Math.max(...wc.map(c => c.x + c.w)) : bb.x1;
-  const kw = phone ? (W - 2 * PHONE_SIDE) / (cx1 - cx0) : (W - 80) / (bb.x1 - bb.x0), kh = (H - 80) / (bb.y1 - bb.y0);
-  const k = phone ? Math.min(1, Math.max(kw, FIT_MIN)) : Math.min(1, Math.max(Math.min(kw, kh), fit === true ? FIT_MIN : fit || 1));
-  if (phone) return { view: { k, x: PHONE_SIDE - cx0 * k, y: top - bb.y0 * k }, wide: false };
+  const first = phone ? wc.reduce((a, b) => (b.y < a.y - 1 || (Math.abs(b.y - a.y) <= 1 && b.x < a.x) ? b : a)) : null;
+  const kw = phone ? (W - 2 * PHONE_SIDE) / first.w : (W - 80) / (bb.x1 - bb.x0), kh = (H - 80) / (bb.y1 - bb.y0);
+  const k = phone ? Math.min(1, Math.max(kw, PHONE_MIN)) : Math.min(1, Math.max(Math.min(kw, kh), fit === true ? FIT_MIN : fit || 1));
+  if (phone) return { view: { k, x: PHONE_SIDE - first.x * k, y: top - first.y * k }, wide: false };
   const wide = (bb.x1 - bb.x0) * k > W - 80;
   let view = { k, x: wide ? 40 - bb.x0 * k : (W - (bb.x1 - bb.x0) * k) / 2 - bb.x0 * k, y: (wide ? top : Math.max(top, (H - (bb.y1 - bb.y0) * k) / 2 * (kh >= k ? 1 : 0))) - bb.y0 * k };
   // A card to open on moves the view only along a side where the cards do not fit: a graph that is only wide keeps its top under

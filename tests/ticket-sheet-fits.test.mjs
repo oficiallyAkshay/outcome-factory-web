@@ -28,7 +28,7 @@ test('the ticket side panel shows every tab and every run on one line', { skip: 
     const sock = new WebSocket(wsUrl);
     await new Promise((ok, no) => { sock.onopen = ok; sock.onerror = no; });
     let n = 0; const wait = new Map();
-    sock.onmessage = e => { const m = JSON.parse(e.data); wait.get(m.id)?.(m); wait.delete(m.id); };
+    sock.onmessage = e => { const m = JSON.parse(e.data); const f = wait.get(m.id); wait.delete(m.id); if (typeof f === "function") f(m); };
     const send = (method, params = {}, sessionId) => new Promise(r => { const id = ++n; wait.set(id, r); sock.send(JSON.stringify({ id, method, params, sessionId })); });
     const { result: { targetId } } = await send('Target.createTarget', { url: 'about:blank' });
     const { result: { sessionId } } = await send('Target.attachToTarget', { targetId, flatten: true });

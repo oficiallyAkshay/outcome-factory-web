@@ -193,6 +193,18 @@ async function deliver(batch, send, drop, limitMs) {
   const mid = batch.length >> 1;
   return (await deliver(batch.slice(0, mid), send, drop, limitMs)) && (await deliver(batch.slice(mid), send, drop, limitMs));
 }
+// A page change makes hundreds of read rows in a minute, and the engine's file keeps only its last 1000 rows: at 12 jobs they pushed every save
+// out in about 90 seconds, so a reader of the file saw reads and polls and no save. A send keeps every save, restart and draw row, and of the
+// reads and polls at most READ_ROWS_SENT: the slowest half, and the rest spread evenly over the time they were made.
+export const READ_ROWS_SENT = 30;
+export function thin(rows, max = READ_ROWS_SENT) {
+  const reads = rows.filter(r => r.kind === 'read' || r.kind === 'poll');
+  if (reads.length <= max) return rows;
+  const keep = new Set(reads.slice().sort((a, b) => b.ms - a.ms).slice(0, max >> 1));
+  const rest = reads.filter(r => !keep.has(r)), take = max - keep.size;
+  for (let i = 0; i < take; i++) keep.add(rest[Math.floor(((i + 0.5) * rest.length) / take)]);
+  return rows.filter(r => (r.kind !== 'read' && r.kind !== 'poll') || keep.has(r));
+}
 export async function flushTimes(send, { limitMs = SEND_LIMIT_MS } = {}) {
   if (sending) return false;
   flushRows();
@@ -200,7 +212,7 @@ export async function flushTimes(send, { limitMs = SEND_LIMIT_MS } = {}) {
   sending = true;
   try {
     const seenRestart = new Set(); // a restart row sent twice (an answer lost, a retry) is one row
-    const all = load(), mended = all.map(cleanRow).filter(Boolean).filter(r => { if (r.kind !== 'restart') return true; const k = `${r.at}|${r.ms}|${r.what}`; if (seenRestart.has(k)) return false; seenRestart.add(k); return true; });
+    const all = load(), mended = thin(all.map(cleanRow).filter(Boolean)).filter(r => { if (r.kind !== 'restart') return true; const k = `${r.at}|${r.ms}|${r.what}`; if (seenRestart.has(k)) return false; seenRestart.add(k); return true; });
     if (mended.length !== all.length || all.some((r, i) => JSON.stringify(r) !== JSON.stringify(mended[i]))) {
       seen.malformed += all.length - mended.length;
       if (all.length !== mended.length) globalThis.console?.warn?.(`window times: ${all.length - mended.length} malformed row(s) dropped before sending`);

@@ -269,7 +269,7 @@ export function attachCards(getModel) {
   const tips = cellTips(), fillTip = tips.fill; tipsNow = tips;
   close = () => { tips.hide(); keepTo(-1); };
   let t = null;
-  const open = (kid, d) => { clearTimeout(t); keepTo(d); const p = popAt(d); if (p._kid === kid && p.classList.contains('on')) return;
+  const open = (kid, d) => { clearTimeout(t); keepTo(d); const p = popAt(d); if (p._kid === kid && p.classList.contains('on')) { if (kid.closest('.oc-keep')) document.body.classList.add('oc-focus'); return; }
     const m = models().get(kid.dataset.kidId); if (!m) return;
     { const c0 = kid.closest(HOST)?.getBoundingClientRect(); if (!kid.isConnected || !c0 || !c0.width || !c0.height) return; } // a card with no box (hidden or just redrawn) has nowhere to open beside
     unfocus(p); p._kid = kid; kid.classList.add('focus'); kid.parentElement.classList.add('focusing');
@@ -296,6 +296,9 @@ export function attachCards(getModel) {
     if (kid && !e.target.closest('.oc-tk')) return open(kid, d); // a row's cell shows its own tip, not the child's card
     clearTimeout(t); t = setTimeout(() => keepTo(inPop ? d - 1 : -1), POP_CLOSE_MS); });
   on('wheel', () => { if (!document.querySelector('.oc-pop:hover')) keepTo(-1); });
+  // The pointer or the focus went to another window: no mouseover comes to close the card, so the graph behind it is no longer muted.
+  const unmute = () => document.body.classList.remove('oc-focus');
+  globalThis.window?.addEventListener?.('blur', unmute); document.documentElement.addEventListener('mouseleave', unmute);
   // A card shows its lines only while it runs or on hover: the hover draws their wires, once the lines have a box.
   const wireCard = e => { const c = e.target.closest?.('.oc'); if (c) drawWires(c); };
   on('mouseover', wireCard); on('focusin', wireCard);

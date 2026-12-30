@@ -1,6 +1,7 @@
 // Reading the engine: the full read (load), the per-ticket reads (details, checks, why), the live stream's wiring and the
 // saved snapshot. The only place that reads the engine for the page, and it changes S and asks for a redraw; it never draws.
 import { get, optional, allTickets, noteEngine, base, streamUrl, dataGen } from '../core/api.js';
+import { trimReports } from './reports.js';
 import { S, invalidate, asleep, pressed, touch } from '../core/store.js';
 import { derive } from '../core/model.js';
 import { send as toApp, TYPES } from '../core/bridge.js';
@@ -347,13 +348,6 @@ export async function loadDetails() {
 }
 // The done report of outcome `id` (GET /api/reports/:id). A 404 is a report not written yet, never a missing route; a failed read keeps
 // the last report it had. The last report stays on screen while a new read runs.
-// A report is the size of a done outcome's text, and one is read each time a finished outcome opens: a window open for days kept every one.
-// Only the newest few stay (and the one on screen); a closed pane reads its report again.
-export const REPORT_KEEP = 6;
-export function trimReports(id) {
-  const all = Object.keys(S.reports);
-  for (const k of all.slice(0, Math.max(0, all.length - REPORT_KEEP))) if (k !== id && k !== S.reportOpen) delete S.reports[k];
-}
 export async function readReport(id) {
   const current = begin(`report:${id}`), had = S.reports[id]?.data ?? null;
   delete S.reports[id]; S.reports[id] = { state: 'loading', data: had }; trimReports(id); invalidate(); // the newest read goes last, so the oldest go first

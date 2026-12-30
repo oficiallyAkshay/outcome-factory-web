@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { S } from '../web/core/store.js';
-import { trimReports, REPORT_KEEP } from '../web/ctl/load.js';
+import { trimReports, REPORT_KEEP } from '../web/ctl/reports.js';
 
 test('only the newest reports stay, and the one on screen is never dropped', () => {
   S.reports = {}; S.reportOpen = 'o0';

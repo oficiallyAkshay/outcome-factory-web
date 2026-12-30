@@ -47,10 +47,12 @@ async function timed(method, path, run, opts) {
 // An engine that does not answer (no answer, 502, 503, 504) is away or restarting: the read is asked again, the waits doubling, and its time
 // runs from the first ask. Only the app's own page turns this on (`retryReads`); the span goes to core/away.js.
 const gone = e => e?.name !== 'AbortError' && (e?.status == null || e.status === 502 || e.status === 503 || e.status === 504);
+// `answered.n` counts the reads the engine has answered: a first read that is long because the board is big is still an engine that answers.
+export const answered = { n: 0 };
 async function asking(path) {
   const t0 = now();
   for (let n = 0; ; n++) {
-    try { const r = await read(path); away.settled(true, now() - t0); return r; } catch (e) {
+    try { const r = await read(path); answered.n++; away.settled(true, now() - t0); return r; } catch (e) {
       if (!gone(e)) throw e;
       away.refused();
       if (!cfg.retryReads || now() - t0 >= READ_RETRY_LIMIT_MS) { away.settled(false, now() - t0); throw e; }

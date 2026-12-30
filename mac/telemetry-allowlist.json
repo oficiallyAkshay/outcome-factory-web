@@ -49,6 +49,7 @@
           "total": { "type": "number", "summary": "How many runs started." },
           "by_state": { "type": "counts", "keys": ["running", "waiting", "interrupted", "cancelling", "done", "failed", "cancelled", "superseded", "paused", "other"], "summary": "How many of those runs are in each state." }
         } },
+        "pull_requests": { "type": "counts", "keys": ["opened", "merged", "open"], "summary": "Pull requests the engine opened and merged since the install began, and how many are open now." },
         "failures_24h": { "type": "counts", "keys": ["failed", "cancelled", "paused", "other"], "summary": "How many runs of the last 24 hours did not finish well, by state." },
         "timings_24h": { "type": "group", "summary": "How long work took in the last 24 hours.", "fields": {
           "runs_measured": { "type": "number", "summary": "How many ended runs the timings come from." },

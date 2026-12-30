@@ -17,3 +17,10 @@ test('Home follows the lane modes the page holds: Pause all shows Resume all bef
   assert.match(draw(['live', 'off']), /data-act="ws:all:pause"/);
   assert.match(draw(['live', 'off']), /aria-label="Pause A"/);
 });
+
+test('Home draws the slot count the page holds, so a click on + shows its new count before the throughput read answers', () => {
+  const h = homeHtml(throughputData({ tp, laneCfg: { cap: 4, lanes: [{ id: 'a', slots: 3, mode: 'live' }, { id: 'b', slots: 1, mode: 'live' }] }, cells: { local: [null], limits: {} }, meters: null,
+    tally: [{ id: 'a', signs: [], ideas: 0 }, { id: 'b', signs: [], ideas: 0 }], asking: new Set(), tickets: [], now: T0 }), { now: T0 });
+  assert.match(h, /data-act="lslot:a:2"/, 'the engine still says 1 slot, the page holds 3: − goes to 2');
+  assert.match(h, /data-act="lslot:a:4"/);
+});

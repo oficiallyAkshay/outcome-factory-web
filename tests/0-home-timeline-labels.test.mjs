@@ -1,6 +1,6 @@
 // The labels on the Home timeline's time axis keep apart and whole at 700 and 1440 px: no two overlap and none is cut by the track.
 // Each window draws the timeline for a run of end times and 48 clock times a day (the end label and the Now label land near a tick for some), in headless Chrome. Skips with no Chrome.
-import test from 'node:test';
+import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
@@ -46,8 +46,10 @@ const drawn = async (page, width) => {
   } finally { srv.close(); rmSync(prof, { recursive: true, force: true }); }
 };
 
-for (const width of [700, 1440]) {
-  test(`Home timeline labels keep apart and whole at ${width} px`, { skip: !chrome && 'no Chrome' }, async () => {
-    assert.deepEqual(await drawn(html(STATES()['tracker wait'], width), width), []);
-  });
-}
+describe('Home timeline labels', { concurrency: 2 }, () => {
+  for (const width of [700, 1440]) {
+    test(`Home timeline labels keep apart and whole at ${width} px`, { skip: !chrome && 'no Chrome' }, async () => {
+      assert.deepEqual(await drawn(html(STATES()['tracker wait'], width), width), []);
+    });
+  }
+});

@@ -84,10 +84,10 @@ async function measureAll(views, widths) {
     try { rmSync(prof, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch {} }
 }
 
-test('the New version available card covers no button, row name or card on Home, Graph and the questions page at 1440, 1000 and 700 px', { skip: !chrome && 'no Chrome here', timeout: 180000 }, async () => {
+test('the New version available card covers no button, row name or card on Home, Graph, Learning and the questions page at 390, 768 and 1500 px', { skip: !chrome && 'no Chrome here', timeout: 180000 }, async () => {
   // The live board has more work streams than the demo: Home is also measured with ten rows, so its list runs past the card.
   const moreRows = `{ const r = document.querySelector('#main .hx-row[data-ws]'); for (let i = 0; i < 7; i++) r.parentElement.append(r.cloneNode(true)); }`;
-  const all = await measureAll([['Home', '#/home'], ['Home with ten rows', '#/home', moreRows], ['Graph', '#/graph/@games'], ['Questions', '#/needs']], [1440, 1000, 700]);
+  const all = await measureAll([['Home', '#/home'], ['Home with ten rows', '#/home', moreRows], ['Graph', '#/graph/@games'], ['Questions', '#/needs'], ['Learning', '#/learning']], [390, 768, 1500]);
   for (const [at, d] of Object.entries(all)) {
     assert.ok(d?.card, `${at}: the corner card shows (${JSON.stringify(d)})`);
     assert.deepEqual(d.parts, { pic: true, see: 'See them', close: true }, `${at}: the card keeps its picture, See them and close`);

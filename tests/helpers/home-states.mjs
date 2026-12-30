@@ -1,5 +1,5 @@
 // Home drawn from every real state, with made-up names: the states, the page that holds one of them, and the checks the browser runs on
-// it. Shared by tests/home-states-fit.test.mjs (which fails on a fault) and the pictures of the pull request.
+// it. Shared by tests/0-home-states-fit.test.mjs (which fails on a fault) and the pictures of the pull request.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';

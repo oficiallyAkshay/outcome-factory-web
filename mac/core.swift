@@ -9,13 +9,17 @@ import CryptoKit
 enum PageMemory {
   /// A page open for an hour that nobody uses is reloaded; so is a page whose web process holds this much, once nobody uses it.
   static let recycleAfter: TimeInterval = 3600, ceiling: UInt64 = 150 << 20
+  /// Past this the web process is reloaded even while the person uses the window (the same keep call saves the drafts and the route first),
+  /// so a window left open on a busy board all day stays bounded.
+  static let hardCeiling: UInt64 = 600 << 20
   /// "Unused": the window is not the key window, or the person has sent no key or click for `quiet` seconds.
   static let quiet: TimeInterval = 300, minAge: TimeInterval = 300
   static func due(age: TimeInterval, footprint: UInt64?, keyWindow: Bool, idle: TimeInterval) -> Bool {
     let unused = !keyWindow || idle >= quiet
     if age >= recycleAfter && !keyWindow { return true }
-    guard unused, age >= minAge, let f = footprint else { return false }
-    return f >= ceiling
+    guard age >= minAge, let f = footprint else { return false }
+    if f >= hardCeiling { return true }
+    return unused && f >= ceiling
   }
 }
 

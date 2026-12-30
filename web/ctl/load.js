@@ -366,8 +366,11 @@ export function noteStep(st) {
   const id = String(st?.run ?? '').split('#')[0];
   if (st?.state === 'waiting' && id) { S.waitWhy[id] = { step: String(st.id ?? '').split('/').pop(), error: st.output?.error ?? null, retryAt: st.output?.retryAt ?? null }; delete S.why[id]; }
 }
+// The bar names an engine that is away at once, and drops the line when it is back. It is wired when this file loads, not in startLive: the
+// page starts live only after its first full read, and on a big board that read is long (an engine that left in that time was named late).
+watchAway(() => invalidate('bar'));
 export function startLive(params = new URLSearchParams(globalThis.location?.search ?? '')) {
-  watchAway(() => invalidate('bar')); live = createLive({ // the bar names an engine that is away at once, and drops the line when it is back
+  live = createLive({
     url: streamUrl, onRefresh: load, onStep: noteStep, onRow: applyHeld, onGap: heldGap,
     // A work stream's layout changed elsewhere, or the stream is back and may have missed that: the graph reads it again.
     onLayout: d => layoutChanged(typeof d.stream === 'string' ? d.stream : null), onBack: () => { heldGap(); layoutChanged(null); homeChanged(); }, onThroughput: homeChanged, // a stream that comes back reads Home once; a `throughput` message reads it at once

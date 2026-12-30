@@ -326,23 +326,26 @@ export function drawGraph(root, data, { scope = 'all', sel = null, onPick, onOpe
 
   // Bounds, first view (fit, never above 100%) and the minimap.
   const bb = boundsOf([...pos].map(([id, p]) => [p.x, p.y, p.x + size.get(id).w, p.y + size.get(id).h]), frames.map(f => [f.x, f.y, f.x + f.w, f.y + f.h]).concat(stored.frames.map(f => [f.x, f.y - 32, f.x + f.w, f.y + f.h]), zones.flatMap(z => z.rects.map(r => [r.x, r.y, r.x + r.w, r.y + r.h])), plan ? [plan.box] : [])); // a frame's name sits above it; a held zone holds its sign's post
-  if (!st.view) {
+  // The level's first view at a canvas size; camera.syncSize places it again on a resize while nothing has moved it.
+  const place = (W, H) => {
     // A big graph opens where the work is: on a card that runs, else on one that waits for you.
     let focus = null;
-    if (!String(scope).startsWith('plan:')) {
+    const inPlan = String(scope).startsWith('plan:');
+    if (!inPlan) {
       const hot = [...pos].filter(([id]) => byId.get(id)?.stage && STATE[byId.get(id).stage] === 'working');
       const at = hot.length ? hot : [...pos].filter(([id]) => STATE[byId.get(id)?.stage] === 'waiting');
       focus = focusOf(at.map(([id, p]) => ({ x: p.x, y: p.y, ...size.get(id) })));
     }
-    st.view = firstView(bb, W, H, st.fit, focus, String(scope).startsWith('plan:') ? undefined : seenTop(box), [...pos].map(([id, p]) => ({ x: p.x, y: p.y, h: size.get(id).h }))).view; st.fit = false; st.touched = false; st.edge = edge; // first view keeps card text at its real size; Fit shows it all
-  }
+    return firstView(bb, W, H, st.openFit, focus, inPlan ? undefined : seenTop(box), [...pos].map(([id, p]) => ({ x: p.x, y: p.y, h: size.get(id).h }))).view;
+  };
+  if (!st.view) { st.openFit = st.fit; st.view = st.first = place(W, H); st.fit = false; st.touched = false; st.edge = edge; } // first view keeps card text at its real size; Fit shows it all
   const mm = document.createElement('div');
   mm.className = 'gmini';
   const ms = Math.min(150 / (bb.x1 - bb.x0 || 1), 90 / (bb.y1 - bb.y0 || 1));
   mm.innerHTML = [...pos].filter(([id]) => byId.has(id)).map(([id, p]) => `<i class="${STATE[byId.get(id).stage] ?? ''}" style="left:${6 + (p.x - bb.x0) * ms}px;top:${6 + (p.y - bb.y0) * ms}px;width:${Math.max(3, size.get(id).w * ms)}px;height:${Math.max(2, size.get(id).h * ms)}px"></i>`).join('') + '<b class="vw"></b>';
   mm.style.width = `${(bb.x1 - bb.x0) * ms + 12}px`; mm.style.height = `${(bb.y1 - bb.y0) * ms + 12}px`;
   box.append(mm);
-  const cam = { st, pos, size, bb, W, H, world, box, ms, vw: mm.querySelector('.vw'), zoom: root.querySelector('[data-zoom]'), pinH: [...world.querySelectorAll('.lhead')], t: graphState.cam?.box === box ? graphState.cam.t : 0, overlayNode: overlay?.kind === 'ask' ? overlay.node : null, frames: shownFrames }; // frames: as drawn, which the frame rules judge (ctl/graph.js)
+  const cam = { st, place, pos, size, bb, W, H, world, box, ms, vw: mm.querySelector('.vw'), zoom: root.querySelector('[data-zoom]'), pinH: [...world.querySelectorAll('.lhead')], t: graphState.cam?.box === box ? graphState.cam.t : 0, overlayNode: overlay?.kind === 'ask' ? overlay.node : null, frames: shownFrames }; // frames: as drawn, which the frame rules judge (ctl/graph.js)
   graphState.cam = cam;
   apply(cam);
   // A question box the outcome pane covers (a new box, or the pane just opened beside it) glides left of the pane with its card,

@@ -132,8 +132,7 @@
 .oc-kid.all .kt { color:var(--muted) }
 :is(.oc-kid, .wssw) .kq { flex:none; font-size:12px; font-weight:560 }
 :is(.oc-kid, .wssw) .kq.qn { height:18px; padding:0 6px; border-radius:4px; background:var(--acc); color:var(--acc-ink); display:inline-flex; align-items:center; font-size:12px; font-weight:700 }
-.oc-kid .kdone { flex:none; width:22px; height:22px; border-radius:50%; background:var(--done); color:var(--done-ink); display:grid; place-items:center }
-.oc-kid .kdone svg { width:14px; height:14px; stroke:currentColor; fill:none; stroke-width:3; stroke-linecap:round; stroke-linejoin:round }
+.oc-kid .kl > :is(.oc-ring, .oc-met) { flex:none } /* the status mark before the title, as on a line */
 .oc .chk svg { width:11px; height:11px; stroke:currentColor; fill:none; stroke-width:3; stroke-linecap:round; stroke-linejoin:round }
 .oc-rows.kids.focusing .oc-kid:not(.focus) { color:var(--faint); background:var(--win) }
 .oc-kid.focus { background:color-mix(in srgb, var(--ask-ink) 5%, var(--surf)); border-color:color-mix(in srgb, var(--acc) 55%, transparent) }
@@ -279,6 +278,6 @@ body.no-nums .oc-tk.n { font-size:0 } body.no-nums .oc-tk.n .oc-tip { font-size:
 
 
 /* A click area of at least 24 x 24 px for the small marks of a child row, the look unchanged: a transparent ::after reaches past the mark, and the review canvas takes padding its negative margin gives back. */
-:is(.oc-kid, .wssw) .kq:is(.qn, .mg), .oc-kid .kdone { position:relative }
-:is(.oc-kid, .wssw) .kq:is(.qn, .mg)::after, .oc-kid .kdone::after { content:''; position:absolute; inset:-4px }
+:is(.oc-kid, .wssw) .kq:is(.qn, .mg) { position:relative }
+:is(.oc-kid, .wssw) .kq:is(.qn, .mg)::after { content:''; position:absolute; inset:-4px }
 .oc-kid canvas.kq.rv { box-sizing:content-box; padding:3px; margin:-3px }

@@ -487,9 +487,9 @@ test('a card is never made transparent, and no card or cell takes a focus ring',
 
 test('one quiet grey done look on the rail cell, child tick, chip and circle', () => {
   const css = readFileSync(new URL('../web/card.css', import.meta.url), 'utf8'), app = readFileSync(new URL('../web/app.css', import.meta.url), 'utf8');
-  for (const re of [/\.oc-kid \.kdone \{[^}]*background:var\(--done\); color:var\(--done-ink\)/, /\.oc \.chk \{[^}]*background:var\(--done\); color:var\(--done-ink\)/, /\.oc-tk\.more\.done \{[^}]*background-color:var\(--done\); color:var\(--done-ink\)/]) assert.match(css, re);
+  for (const re of [/\.oc-met \{[^}]*background:var\(--done\); color:var\(--done-ink\)/, /\.oc \.chk \{[^}]*background:var\(--done\); color:var\(--done-ink\)/, /\.oc-tk\.more\.done \{[^}]*background-color:var\(--done\); color:var\(--done-ink\)/]) assert.match(css, re);
   assert.match(readFileSync(new URL('../web/cells.css', import.meta.url), 'utf8'), /\.c\.d \{ --cell-bg:var\(--done\);[^}]*--cell-mark:var\(--done-ink\)/);
-  assert.doesNotMatch(css, /\.c\.d[^{]*\{[^}]*var\(--ok\)|\.mk\.d \{[^}]*var\(--ok\)|\.kdone \{[^}]*var\(--ok\)|\.chk \{[^}]*var\(--ok\)/, 'no bright green done mark');
+  assert.doesNotMatch(css, /\.c\.d[^{]*\{[^}]*var\(--ok\)|\.mk\.d \{[^}]*var\(--ok\)|\.oc-met \{[^}]*var\(--ok\)|\.chk \{[^}]*var\(--ok\)/, 'no bright green done mark');
 });
 
 test('the Merging mark rolls up from a ticket two outcomes down and from a nested outcome head', () => {
@@ -547,11 +547,11 @@ test('every child outcome row shows its tickets as cells, or a word that says it
   const html = cardHtml(cardModel(by.P, by, { place: { n: 3 } }));
   const rows = html.split('<div class="oc-kid').slice(1).map(r => r.split('<div class="oc-rows')[0]);
   assert.equal(rows.length, 7);
-  for (const r of rows) assert.ok(/class="c [a-z][^"]*oc-tk/.test(r) || /class="kw[^"]*">[^<]+</.test(r) || /class="kdone"/.test(r), `a row with neither cells nor a state word: ${r.slice(0, 120)}`);
+  for (const r of rows) assert.ok(/class="c [a-z][^"]*oc-tk/.test(r) || /class="kw[^"]*">[^<]+</.test(r) || /class="oc-met"/.test(r), `a row with neither cells nor a state word: ${r.slice(0, 120)}`);
   const row = id => rows.find(r => r.includes(`data-kid-id="${id}"`));
   const word = id => row(id).match(/class="kw[^"]*">([^<]+)</)?.[1] ?? null;
   assert.deepEqual(['Run', 'Queued', 'Held', 'Free', 'Done', 'Gone', 'Fail'].map(word), [null, '#3 in line', 'Waits on r', 'Ready', null, 'Not filed', null]);
-  assert.match(row('Done'), /class="kdone"/);
+  assert.match(row('Done'), /class="oc-met"/);
   for (const r of rows) assert.doesNotMatch(r.match(/<a class="kl"[\s\S]*?<\/a>/)[0].slice(2), /<a /, 'no link inside the row link');
   assert.match(row('Run'), /<\/a><span class="tks"><a class="c r oc-tk"[^>]*href="[^"]*r"[^>]*data-tk="r" data-oc-go/);
 });

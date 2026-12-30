@@ -148,11 +148,12 @@ const rowHtml = (l, now, i = null) => `<div class="oc-row${l.tree ? ' tree' : ''
 const KIDC = 3;
 function kidHtml(k, i, parent, now) {
   const say = `${k.rev ? '<canvas class="oc-anim kq rv" role="img" aria-label="Review running"></canvas>' : ''}${k.mg ? '<span class="kq mg" role="img" title="Merging on GitHub" aria-label="Merging on GitHub"></span>' : ''}${k.q ? `<span class="kq qn" data-ask-node="${esc(k.id)}">${k.q} Q</span>` : ''}`;
-  // A done child is one large check and nothing else: no word, no cells.
-  const word = k.done ? `<span class="kdone" role="img" aria-label="Done">${CHECK}</span>` : k.word ? `<span class="kw${k.word === STAGE_WORD.stopped ? ' x' : k.word === STAGE_WORD.waiting ? ' q' : ''}">${esc(k.word)}</span>` : '';
+  // Its status is the mark before its title, the same as a line's (ui/marks.js): the check once done, else the ring. A done child has nothing else: no word, no cells.
+  const mark = k.done ? `<span class="oc-met" role="img" aria-label="Done">${CHECK}</span>` : '<span class="oc-ring" role="img" aria-label="Not done yet"></span>';
+  const word = !k.done && k.word ? `<span class="kw${k.word === STAGE_WORD.stopped ? ' x' : k.word === STAGE_WORD.waiting ? ' q' : ''}">${esc(k.word)}</span>` : '';
   // A child with no tickets that waits is muted like a waiting line, and its hover says why.
   const wait = !k.done && k.after;
-  return `<div class="oc-kid${k.done ? ' all' : ''}${k.holds ? ' holds' : ''}${wait ? ' wait' : ''}" data-kid="${esc(parent)}" data-kid-id="${esc(k.id)}"${wait ? ' data-why' : ''}><a class="kl" href="${makeHash({ view: 'outcomes', id: k.id })}" data-oc-go><span class="kt">${esc(k.title)}</span>${say}${word}</a>${!k.done && k.cells?.length ? `<span class="tks">${cellsHtml(k.cells, now, KIDC, i)}</span>` : ''}${wait ? whyTip(k) : ''}</div>`;
+  return `<div class="oc-kid${k.done ? ' all' : ''}${k.holds ? ' holds' : ''}${wait ? ' wait' : ''}" data-kid="${esc(parent)}" data-kid-id="${esc(k.id)}"${wait ? ' data-why' : ''}><a class="kl" href="${makeHash({ view: 'outcomes', id: k.id })}" data-oc-go>${mark}<span class="kt">${esc(k.title)}</span>${say}${word}</a>${!k.done && k.cells?.length ? `<span class="tks">${cellsHtml(k.cells, now, KIDC, i)}</span>` : ''}${wait ? whyTip(k) : ''}</div>`;
 }
 
 // The line under a title while lines wait for proof: the count, the ones not met in red when there are any, the next check in the reader's own time zone.

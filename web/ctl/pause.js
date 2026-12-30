@@ -88,7 +88,8 @@ export async function pauseLane(how, id) {
   setMode(mode); S.pending[key] = true; S.hmsg = null; invalidate(); // the new state shows on the click, before the engine answers
   try { await send(`lanes/${enc(id)}`, { mode }, 'POST'); }
   catch (err) { if (S.laneCfg?.lanes?.find(l => l.id === id)?.mode === mode) setMode(was); S.hmsg = `Could not ${how} ${id}: ${reason(err)}`; }
-  delete S.pending[`ws:${id}`]; await load(); invalidate();
+  delete S.pending[`ws:${id}`]; invalidate(); // free the button before the full read, as Pause all does
+  await load(); invalidate();
 }
 
 register('opause', ({ e, args: [id, how] }) => { e.preventDefault(); e.stopPropagation(); return outcomePause(id, how); });

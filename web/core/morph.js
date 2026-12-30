@@ -29,6 +29,9 @@ function node(a, b, doc) {
 // Put x before ref. moveBefore (where the browser has it) keeps focus and state across the move; insertBefore is the fallback.
 const place = (a, x, ref) => (a.moveBefore && x.parentNode === a ? a.moveBefore(x, ref) : a.insertBefore(x, ref));
 function kids(a, b, doc) {
+  // A keyed child the markup no longer has goes first: a node that stays then never moves past it (a move past a node can drop the focus).
+  const want = new Set([...b.childNodes].map(keyOf).filter(k => k != null));
+  for (const x of [...a.childNodes]) { const k = keyOf(x); if (k != null && !want.has(k)) x.remove(); }
   const old = [...a.childNodes], keyed = new Map(), used = new Set();
   for (const x of old) { const k = keyOf(x); if (k != null && !keyed.has(k)) keyed.set(k, x); }
   let j = 0, ref = a.firstChild; // j: the next unkeyed old child; ref: the node the next child goes before

@@ -28,3 +28,14 @@ test('an outcome with child outcomes and no lines still lists the children', () 
   assert.deepEqual(m.kids.map(k => k.id), ['C']);
   assert.deepEqual(m.lines, []);
 });
+
+test('a ticket tied by its line sits on that line beside a child outcome, and an untied one stays in the last row', () => {
+  const by = Object.fromEntries(outcomes([
+    T('P', null, 'running', { body: 'Done when\n- one\n- two, by TK-3\n' }), T('C', 'P', 'running', { line: 2, body: 'Done when\n- sub\n' }), T('c1', 'C', 'ready'),
+    T('TK-1', 'P', 'done', { line: 1 }), T('TK-2', 'P', 'done', { line: 1 }), T('TK-3', 'P', 'done'), T('TK-4', 'P', 'done'),
+  ], { now: 5 }).map(o => [o.id, o]));
+  const m = cardModel(by.P, by), ids = l => l.cells.map(c => c.id);
+  assert.deepEqual(m.lines.map(ids), [['TK-1', 'TK-2'], ['TK-3'], ['TK-4']], 'a line served by a child outcome still takes the ticket it names');
+  assert.deepEqual(m.lines[1].kidRows, ['C']);
+  assert.equal(m.lines[2].text, 'Not tied to a line');
+});

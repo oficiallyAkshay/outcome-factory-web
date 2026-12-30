@@ -251,6 +251,14 @@ export function cardModel(o, outById = {}, { place = {}, depth = 0, ctx = noCtx(
   // the verdict) reopens it, so the check goes.
   const row = (l, cells, n) => { const proof = proofNow(l), card = lineCard(o.lines, n);
     return { n, text: cap(l.label ?? plain(l.text)), met: l.met, ok: !!l.met && cells.every(c => c.c === 'd'), proof, cells, card, ...(cells.length ? {} : why(l)) }; };
+  // A ticket serves a line when the engine says so (ticket.line), else when the line names it.
+  const byLine = new Map();
+  for (const k of live(o.kids)) for (const n of [].concat(k.line ?? [])) if (Number.isInteger(n)) (byLine.get(n) ?? byLine.set(n, []).get(n)).push(k);
+  // The ids can sit in the line's indented detail row, not only its title.
+  const serving = (l, n, keep = () => true) => {
+    const on = (byLine.get(n) ?? []).filter(keep);
+    return on.length ? on : live(namedTickets(`${l.text} ${l.detail ?? ''}`, o, outById) ?? []).filter(keep);
+  };
   let lines = null, kids = null, byN = null; // byN: every line's row by its number, when the card shows only some (the panel's hover reads it)
   if (subs.length && depth < 8) {
     kids = subs.map(k => {
@@ -261,11 +269,11 @@ export function cardModel(o, outById = {}, { place = {}, depth = 0, ctx = noCtx(
       return { ...row, ...kidWord(c, row) };
     });
     // Every line shows, with the child outcomes that serve it (by the child's `line`, as a ticket does) and the tickets right under it
-    // that are not outcomes (the line that names them). A child that serves no line, and loose tickets, go in rows after the lines.
+    // that are not outcomes (by their `line`, else the line that names them). A child that serves no line, and loose tickets, go in rows after the lines.
     const loose = live(o.kids).filter(k => !outById[k.id]), ids = new Set(loose.map(k => k.id)), used = new Set(), usedKids = new Set();
     const kidsOn = n => kids.filter(r => { const k = subs.find(s => s.id === r.id); return [].concat(k?.line ?? []).includes(n); });
     byN = o.lines.map((l, i) => {
-      const ts = live((namedTickets(`${l.text} ${l.detail ?? ''}`, o, outById) ?? []).filter(k => ids.has(k.id)));
+      const ts = serving(l, i + 1, k => ids.has(k.id));
       ts.forEach(k => used.add(k.id));
       const ks = kidsOn(i + 1);
       ks.forEach(r => usedKids.add(r.id));
@@ -276,13 +284,9 @@ export function cardModel(o, outById = {}, { place = {}, depth = 0, ctx = noCtx(
     if (free.length && lines.length) lines.push({ text: 'Not tied to a line', met: free.every(r => r.done), cells: [], kidRows: free.map(r => r.id), loose: true });
     if (rest.length) lines.push({ text: lines.length ? 'Not tied to a line' : 'Its own tickets', met: rest.every(k => k.stage === 'done'), cells: rest.map(cell), loose: !!lines.length });
   } else {
-    // A ticket serves a line when the engine says so (ticket.line), else when the line names it.
-    const byLine = new Map();
-    for (const k of live(o.kids)) for (const n of [].concat(k.line ?? [])) if (Number.isInteger(n)) (byLine.get(n) ?? byLine.set(n, []).get(n)).push(k);
     const used = new Set();
     lines = o.lines.map((l, i) => {
-      // The ids can sit in the line's indented detail row, not only its title.
-      const ts = live(byLine.get(i + 1) ?? namedTickets(`${l.text} ${l.detail ?? ''}`, o, outById) ?? []);
+      const ts = serving(l, i + 1);
       ts.forEach(k => used.add(k.id));
       return row(l, ts.map(cell), i + 1);
     });

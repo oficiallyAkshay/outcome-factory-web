@@ -1,6 +1,6 @@
 // Reading the engine: the full read (load), the per-ticket reads (details, checks, why), the live stream's wiring and the
 // saved snapshot. The only place that reads the engine for the page, and it changes S and asks for a redraw; it never draws.
-import { get, optional, allTickets, noteEngine, base, streamUrl, dataGen } from '../core/api.js';
+import { get, optional, allTickets, noteEngine, base, streamUrl, dataGen, answered } from '../core/api.js';
 import { S, invalidate, asleep, pressed, touch } from '../core/store.js';
 import { derive } from '../core/model.js';
 import { send as toApp, TYPES } from '../core/bridge.js';
@@ -390,10 +390,19 @@ export function syncClock() {
   else if (!need && clock !== null) { clearInterval(clock); clock = null; }
 }
 let startWait = null;
+// A read that never answers: after 10 seconds the page says so instead of showing a skeleton forever. The wait ends with the first answer,
+// and it starts again while the engine answers parts of the read (a big board is read in pages): only a silent engine is "not answering".
+function armStartWait(seen) {
+  startWait = setTimeout(() => {
+    startWait = null;
+    if (S.live !== 'loading') return;
+    if (answered.n > seen) return armStartWait(answered.n);
+    S.error = `Outcome Factory did not answer in ${START_TIMEOUT_MS / 1000} seconds.`; setLive('offline'); invalidate();
+  }, START_TIMEOUT_MS);
+}
 export function startClocks() {
   syncClock();
-  // A read that never answers: after 10 seconds the page says so instead of showing a skeleton forever. The wait ends with the first answer.
-  startWait = setTimeout(() => { startWait = null; if (S.live === 'loading') { S.error = `Outcome Factory did not answer in ${START_TIMEOUT_MS / 1000} seconds.`; setLive('offline'); invalidate(); } }, START_TIMEOUT_MS);
+  armStartWait(answered.n);
 }
 
 // The set of ticket ids that ask you: the same Set object when a read brought the same ids, so what is built from it (the cards) is kept.

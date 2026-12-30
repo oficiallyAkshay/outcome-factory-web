@@ -71,6 +71,7 @@ struct Snapshot: Equatable {
   var errorCode: Int? = nil // the engine answered with this HTTP error code (not up), and its `error` text
   var errorReason: String? = nil
   var totals: NSDictionary? = nil // the engine's lifetime counts (`GET /api/stats`); nil from an engine too old to give them
+  var pullRequests: NSDictionary? = nil // the engine's pull request counts (`GET /api/stats`); nil from an engine that gives none
 }
 
 /// Reads a list the engine serves in pages: it takes one page after another while the last page was full and `wantsMore`
@@ -385,6 +386,17 @@ enum Metrics {
     return n % 2 == 1 ? s[n / 2] : (s[n / 2 - 1] + s[n / 2]) / 2
   }
 
+  /// The engine's pull request counts, each only when it is a whole number zero or above: a count the engine does not give
+  /// is unknown, never 0.
+  static func pullRequests(_ v: NSDictionary?) -> [String: Int] {
+    var out: [String: Int] = [:]
+    for k in ["opened", "merged", "open"] {
+      guard let n = v?[k] as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID(), let i = Int(exactly: n.doubleValue), i >= 0 else { continue }
+      out[k] = i
+    }
+    return out
+  }
+
   /// The tools an install is set up with, read from the engine's config. Only the words listed here can leave; any
   /// other tracker or agent reads "other", so a private tool's name stays on the machine.
   static func setup(_ config: Data?, memoryBytes: UInt64) -> [String: Any] {
@@ -451,6 +463,8 @@ enum Metrics {
     if let a = installAgeDays { out["install_age_days"] = a }
     if let setup { out["setup"] = setup }
     if let t = s.totals as? [String: Any] { out["totals"] = t }
+    let pulls = pullRequests(s.pullRequests)
+    if !pulls.isEmpty { out["pull_requests"] = pulls }
     return out
   }
 

@@ -14,7 +14,7 @@ import { productLabel } from '../model/update.js';
 export function machineMenuHtml({ name, open = false, app = false, version = '' }) {
   const row = (act, ico, label, key = '') => `<button type="button" role="menuitem" data-mm="${act}">${icon(ico)}<span>${esc(label)}</span>${key ? `<kbd>${esc(key)}</kbd>` : ''}</button>`;
   const attrs = `id="mm-btn" aria-haspopup="menu" aria-expanded="${open}" aria-controls="mm-menu"`;
-  const btn = `<button type="button" class="mm-btn" ${attrs}>${icon('laptop')}<span>${esc(name)}</span>${icon('chevron-down', 14)}</button>`;
+  const btn = `<button type="button" class="mm-btn" aria-label="${esc(name)}" ${attrs}>${icon('laptop')}<span>${esc(name)}</span>${icon('chevron-down', 14)}</button>`;
   return `${btn}
     <div class="mm-menu" id="mm-menu" role="menu" aria-label="${esc(name)}"${open ? '' : ' hidden'}>
       ${version ? `<p class="mm-ver" role="presentation">${esc(productLabel(version))}</p><hr>` : ''}

@@ -18,7 +18,9 @@ const READ = `(() => {
   const t = document.querySelector('.tb-title'), tr = t.getBoundingClientRect();
   const c = [...document.querySelectorAll('.gn.outcome')].map(e => e.getBoundingClientRect()).sort((x, y) => x.top - y.top)[0];
   const ct = c && document.querySelector('.gn.outcome .ocn-t, .gn.outcome .t, .gn.outcome')?.getBoundingClientRect();
-  return { vw: document.documentElement.clientWidth, name: t.textContent, nameW: Math.round(tr.width), nameFull: t.scrollWidth, nameRight: Math.round(tr.right),
+  const tte = [...document.querySelectorAll('.gn.outcome')].sort((x, y) => x.getBoundingClientRect().top - y.getBoundingClientRect().top)[0]?.querySelector('.oc-tt'), rg = tte && document.createRange(); rg?.selectNodeContents(tte); const tt = rg?.getBoundingClientRect();
+  const kids = [...document.querySelectorAll('#bar > *')].filter(e => e.getBoundingClientRect().width > 0 && !e.hidden), last = kids[kids.length - 1]?.getBoundingClientRect();
+  return { barW: kids.map(e => e.id + ':' + Math.round(e.getBoundingClientRect().left) + '-' + Math.round(e.getBoundingClientRect().right)).join(' '), barRight: last ? Math.round(last.right) : 0, barLeftOf: kids.every(e => e.getBoundingClientRect().left >= 0), titleBox: tt ? [Math.round(tt.left), Math.round(tt.right), Math.round(tt.height)] : null, vw: document.documentElement.clientWidth, name: t.textContent, nameW: Math.round(tr.width), nameFull: t.scrollWidth, nameRight: Math.round(tr.right),
     first: c ? [Math.round(c.left), Math.round(c.right)] : null, titleH: Math.round(ct?.height ?? 0), titleLeft: Math.round(ct?.left ?? -1), wide: document.documentElement.scrollWidth - document.documentElement.clientWidth };
 })()`;
 
@@ -56,6 +58,7 @@ test('at 390 px Home shows the whole name in the top bar', { skip: !chrome && 'n
   assert.equal(r.name, 'Outcome Factory');
   assert.ok(r.nameW >= r.nameFull, `the name is not cut (${r.nameW} of ${r.nameFull} px)`);
   assert.ok(r.nameRight <= r.vw, 'the name is inside the screen');
+  assert.ok(r.barRight <= r.vw, `the control at the right of the top bar is inside the screen (${r.barRight} of ${r.vw}: ${r.barW})`);
 });
 
 test('at 390 px Graph shows the name and opens with its first card whole inside the screen', { skip: !chrome && 'no Chrome here', timeout: 120000 }, async () => {
@@ -63,5 +66,6 @@ test('at 390 px Graph shows the name and opens with its first card whole inside 
   assert.ok(r.nameW >= r.nameFull && r.nameW > 0, `the name shows on Graph (${r.nameW} of ${r.nameFull} px)`);
   assert.ok(r.first, 'the graph draws its cards');
   assert.ok(r.first[0] >= 0 && r.first[0] < r.vw / 2, `the first card starts inside the screen (${r.first}), so its title is not cut at the left edge`);
-  assert.ok(r.first[1] - r.first[0] >= 300 && r.first[1] <= r.vw + 1, `the first card is wide enough to read (${r.first[1] - r.first[0]} px) and fits the width`);
+  assert.ok(r.titleBox && r.titleBox[0] >= 0 && r.titleBox[1] <= r.vw + 1, `the first card's title is whole inside the screen (${r.titleBox})`);
+  assert.ok(r.barRight <= r.vw, `the control at the right of the top bar is inside the screen (${r.barRight} of ${r.vw}: ${r.barW})`);
 });

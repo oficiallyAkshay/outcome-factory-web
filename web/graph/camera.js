@@ -5,7 +5,7 @@ import { FLY_MS, FLY_SETTLE_MS, ZOOM_ROOM_MS } from '../core/timing.js';
 import { syncSoon } from './pics.js';
 
 export const TOP = 60; // the floating tools cover the top of the canvas: the graph starts below them
-export const PHONE_W = 600, PHONE_SIDE = 16, PHONE_MIN = 0.5;
+export const PHONE_W = 600, PHONE_SIDE = 16, PHONE_MIN = 0.9;
 export const FIT_MIN = 0.25, ZOOM_MAX = 1.6, MIN_SEEN = 160;
 
 // The one place the graph keeps state outside the page's store. It is per canvas, never persisted

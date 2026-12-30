@@ -11,7 +11,7 @@ import { submitNote, submitRedo, sendNote } from '../web/ctl/notes.js';
 import { viewModel } from '../web/core/vm.js';
 import { load } from '../web/ctl/load.js';
 import { normalizeLanes } from '../web/model/lanes.js';
-import { makeEnv, engineRoutes, T, Qe } from './fe-env.mjs';
+import { makeEnv, engineRoutes, T, Qe, later } from './fe-env.mjs';
 import * as bridge from '../web/core/bridge.js';
 
 const realSetTimeout = globalThis.setTimeout;
@@ -36,6 +36,17 @@ test('Pause all sets every lane off; the factory pause is lifted on Resume all',
   await pauseAll('pause');
   assert.deepEqual(env.sent('POST', /^lanes/).slice(-3).map(c => c.body.mode), ['off', 'off', 'off']);
   assert.equal(S.pending.pause, undefined);
+});
+
+test('Pause all shows every lane off at once and frees its button before the full read ends', async () => {
+  const held = later();
+  const env = await lanesPage({ 'POST lanes/web': {}, 'POST lanes/api': {}, 'POST lanes/ops': {} });
+  const p = pauseAll('pause');
+  assert.deepEqual(S.laneCfg.lanes.map(l => l.mode), ['off', 'off', 'off'], 'the new state shows on the click');
+  for (const k of ['GET tickets?limit=500&offset=0', 'GET tickets?limit=500&offset=0&closed=short']) env.routes[k] = async () => { await held.p; return []; };
+  await wait(30);
+  assert.equal(S.pending.pause, undefined, 'the button is free once the engine has answered, not once the board is read again');
+  held.resolve(); await p;
 });
 
 test('Resume all brings back only what Pause all stopped; a workstream paused on its own stays paused', async () => {
@@ -225,4 +236,23 @@ test('a note goes to the notes route, or as an event on an engine without it; em
   click('tmodal:open'); assert.equal(S.tmodal, true);
   click('tmodal:close'); assert.equal(S.tmodal, false);
   void Qe;
+});
+
+test('a slot count and a lane pause draw their free button before the full read ends', async () => {
+  const { slotsWrite } = await import('../web/ctl/lanes.js');
+  const { onDraw } = await import('../web/core/store.js');
+  const held = later();
+  const env = await lanesPage({ 'GET lanes': { lanes: [{ id: 'web', mode: 'live', slots: 1 }, { id: 'api', mode: 'live', slots: 1 }] }, 'POST lanes/web': {}, 'POST lanes/api': {} });
+  await load();
+  for (const k of ['GET tickets?limit=500&offset=0', 'GET tickets?limit=500&offset=0&closed=short']) env.routes[k] = async () => { await held.p; return []; };
+  for (const [name, run, key] of [['slots', () => slotsWrite('web', 2), 'slot:web'], ['pause', () => pauseLane('pause', 'api'), 'ws:api']]) {
+    let drawn = 0; onDraw(() => { if (S.pending[key] === undefined) drawn++; });
+    const p = run();
+    env.frame(); drawn = 0; // the click's own draw (button busy) is not the one asked about
+    await wait(40); env.frame();
+    assert.equal(S.pending[key], undefined, `${name}: free once the engine answered`);
+    assert.ok(drawn > 0, `${name}: the free button is drawn while the read still runs`);
+    held.resolve(); await p;
+    env.routes['GET tickets?limit=500&offset=0&closed=short'] = env.routes['GET tickets?limit=500&offset=0'] = async () => [];
+  }
 });

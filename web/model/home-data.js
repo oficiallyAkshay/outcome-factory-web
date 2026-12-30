@@ -127,8 +127,8 @@ export function throughputData(i) {
   first.set ??= set; first.units ??= tp.factory.units ?? null;
   const was = first.set === set ? null : first.units;
   const by = new Map(lanes.map(l => [l.id, l])), tally = new Map((i.tally ?? []).map(s => [s.id, s])), f = tp.factory, meters = i.meters;
-  const streams = marked(tp.streams.filter(s => by.has(s.id)).map(s => ({ id: s.id, n: s.n, peak: s.peak, name: wsName(s.id), desc: by.get(s.id).description ?? '', slots: s.slots, max: Math.max(s.slots, i.laneCfg.cap ?? 40), used: s.used,
-    run: s.run, waits: s.waits, held: (s.holds ?? []).map(h => ({ from: h.from, hours: h.hours })), hours: s.hours, work: s.work, asks: tally.get(s.id)?.asks ?? 0, paused: !!s.off,
+  const streams = marked(tp.streams.filter(s => by.has(s.id)).map(s => ({ id: s.id, n: s.n, peak: s.peak, name: wsName(s.id), desc: by.get(s.id).description ?? '', slots: by.get(s.id).slots ?? s.slots, max: Math.max(by.get(s.id).slots ?? s.slots, i.laneCfg.cap ?? 40), used: s.used,
+    run: s.run, waits: s.waits, held: (s.holds ?? []).map(h => ({ from: h.from, hours: h.hours })), hours: s.hours, work: s.work, asks: tally.get(s.id)?.asks ?? 0, paused: by.get(s.id).mode ? by.get(s.id).mode === 'off' : !!s.off, // the page's own lane mode, so a click shows before the engine's figures are read again
     signs: tally.get(s.id)?.signs ?? [], ideas: tally.get(s.id)?.ideas ?? 0 })), f.dry ?? f.hours);
   return { demo: false, streams, holds: dropDrawn(ownHolds(i, lanes), streams), by: f.parked ? split(f.work, f.freed, f.parked.paused, f.parked.stopped) : null, places, hours: f.hours, dry: f.dry, add: f.add, freed: f.freed, work: f.work, asks: i.asking?.size ?? 0,
     paused: !!tp.paused || !!i.paused, empty: !i.tally?.length, units: meters?.units?.accounts ? meters.units : null, credit: Number.isFinite(meters?.credit?.usd) ? meters.credit : null,

@@ -201,3 +201,29 @@ test("a free slot shows the engine's sentence, a waiting ticket is listed with i
     assert.equal(cellRows({ ...base, free: [], waiting: [] }, NOW).waiting, undefined, 'empty lists show nothing extra');
   } finally { undo(); }
 });
+
+test('a redraw keeps each cell node, so its light turns on: a minute passing, a mark that changes and a third group replace no cell', () => {
+  const dom = makeDom('<span id="cells"></span>'), undo = dom.install();
+  try {
+    const host = dom.document.getElementById('cells'), lights = () => [...host.querySelectorAll('.tb-cells-g .trace')], cells = () => [...host.querySelectorAll('.tb-cells-g .tb-cell')];
+    const at = (now, extra = {}) => cellRows({ local: [{ ticket: 'A-1', step: 'build', since: NOW }, null], remote: [{ ticket: 'B-2', step: 'build', since: NOW }], ...extra }, now);
+    drawCells(host, at(NOW));
+    const was = lights(), wasCells = cells(), list = host.querySelector('.tb-cells-pop'), title = wasCells[0].title;
+    assert.equal(was.length, 2);
+    drawCells(host, at(NOW + 120000));
+    assert.notEqual(cells()[0].title, title, 'the hover has the new time');
+    assert.ok(lights().every((n, i) => n === was[i]) && lights().length === 2, 'the lights are the same nodes');
+    drawCells(host, at(NOW + 180000, { burstCells: [{ state: 'up', run: { ticket: 'C-3', step: 'build', since: NOW } }], limits: { burst: 1 }, burst: {} }));
+    assert.equal(host.querySelectorAll('.tb-cells-g').length, 3);
+    assert.ok(wasCells.every((n, i) => n === cells()[i]), 'a Railway group leaves the other cells alone');
+    assert.equal(host.querySelector('.tb-cells-pop'), list, 'the open list stays');
+    drawCells(host, null);
+    assert.equal(host.hidden, true); assert.equal(host.children.length, 0);
+  } finally { undo(); }
+});
+
+test('what comes and goes in the top bar sits left of the cell strip, so the strip holds still', () => {
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8'), at = id => html.indexOf(`id="${id}"`);
+  for (const id of ['miss', 'live', 'slots']) assert.ok(at(id) > 0 && at(id) < at('cells'), id);
+  assert.ok(html.indexOf('class="sp"') < at('miss'), 'the bar\'s space takes up the change');
+});

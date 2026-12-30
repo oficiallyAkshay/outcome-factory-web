@@ -277,3 +277,8 @@ body.no-nums .oc-tk.n { font-size:0 } body.no-nums .oc-tk.n .oc-tip { font-size:
 .oc-tip .wts, .ptip .wts { display:grid; gap:var(--s0) }
 .oc-tip .wt, .ptip .wt { font-size:12px; color:var(--muted); line-height:1.4 } :is(.oc-tip, .ptip) .wt b { color:var(--text); font-weight:500 } :is(.oc-tip, .ptip) .wt i { font-style:normal; color:var(--faint) }
 
+
+/* A click area of at least 24 x 24 px for the small marks of a child row, the look unchanged: a transparent ::after reaches past the mark, and the review canvas takes padding its negative margin gives back. */
+:is(.oc-kid, .wssw) .kq:is(.qn, .mg), .oc-kid .kdone { position:relative }
+:is(.oc-kid, .wssw) .kq:is(.qn, .mg)::after, .oc-kid .kdone::after { content:''; position:absolute; inset:-4px }
+.oc-kid canvas.kq.rv { box-sizing:content-box; padding:3px; margin:-3px }

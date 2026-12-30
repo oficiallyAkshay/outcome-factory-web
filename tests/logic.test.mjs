@@ -6,7 +6,8 @@ import { splitWaits, openQuestion, rounds, options, tests as testsOf, asks, hist
 import { nestData, graphData } from '../web/model/graph-data.js';
 import { doneWhen, isOngoing, outcomes, planColumns, planOrder } from '../web/model/outcomes.js';
 import { activity } from '../web/model/activity.js';
-import { liveLine, factoryName, NAME_MAX } from '../web/model/status.js';
+import { liveLine, shownState, factoryName, NAME_MAX } from '../web/model/status.js';
+import { setAway, isAway, watchAway } from '../web/core/awayflag.js';
 import { step } from '../web/model/lists.js';
 import { parseHash, makeHash } from '../web/model/route.js';
 import { ticketRow } from './helpers/rows.mjs';
@@ -629,6 +630,17 @@ test('liveLine', () => {
   // The word for an engine that does not answer is Paused.
   assert.deepEqual(liveLine('offline', null), { tone: 'bad', word: 'Not answering', text: 'Outcome Factory does not answer.' });
   assert.equal(liveLine('anything').word, 'Not answering');
+});
+
+test('an engine that is away is named in the bar even while the stream still says it is connecting', () => {
+  assert.equal(shownState('polling', true), 'offline');
+  assert.equal(shownState('live', true), 'offline');
+  assert.equal(shownState('polling', false), 'polling');
+  assert.equal(shownState('offline', true), 'offline');
+  const seen = []; watchAway(() => seen.push(isAway()));
+  setAway(true); setAway(true); setAway(false);
+  assert.deepEqual(seen, [true, false], 'the bar is asked to draw once for each change, not for each refused read');
+  watchAway(null);
 });
 
 test('step moves through ids and clamps at the ends', () => {

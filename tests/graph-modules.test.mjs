@@ -142,6 +142,21 @@ test('a resize re-applies the camera without a rebuild', () => {
   graphState.cam = null;
 });
 
+test('a first view nothing has moved is placed again on a resize, so no card slides under the tools; a moved one stays centred', () => {
+  const box = { clientWidth: 1440, clientHeight: 816, style: {}, classList: { toggle() {} } }, bb = { x0: 0, y0: 0, x1: 1525, y1: 495 };
+  const place = (W, H) => firstView(bb, W, H, false, { cx: 1210, cy: 141 }, 118).view, first = place(1440, 816);
+  const st = { view: first, first }, cam = { box, place, W: 1440, H: 816, st, world: { style: {} }, vw: { style: {} }, zoom: { textContent: '' }, pinH: [], ms: 0.1, bb };
+  graphState.cam = cam; const root = { querySelector: () => box };
+  try {
+    assert.equal(st.view.y, 118, 'it opens under the tools');
+    box.clientHeight = 696; assert.equal(onResize(root), true); // the What's new card docks under the canvas
+    assert.equal(st.view.y, 118, 'and stays under them');
+    box.clientHeight = 816; onResize(root); assert.equal(st.view.y, 118);
+    st.view = { ...st.view, y: 200 }; box.clientHeight = 716; onResize(root);
+    assert.equal(st.view.y, 150, 'a view the person moved keeps its middle');
+  } finally { graphState.cam = null; }
+});
+
 // A canvas with only what input.js uses.
 function canvas() {
   const L = {}, box = { _g: null, classList: { add() {}, remove() {}, toggle() {} }, addEventListener: (t, f) => (L[t] ??= []).push(f), getBoundingClientRect: () => ({ left: 0, top: 0 }), setPointerCapture() {}, L };

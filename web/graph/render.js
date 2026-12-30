@@ -15,7 +15,7 @@ import { rel } from '../ui/time.js';
 import { fillTimes } from '../core/mount.js';
 import { localHtml, localTimes } from '../model/local-time.js';
 import { CARD, NEST_W, layout, laneFlow, stablePositions, separate, curveD, placeSaved, stubSpots, outStubSpots, makeRoom, fitFrames, NOTE_SLOT } from './layout.js';
-import { graphState, apply, boundsOf, firstView, focusOf, syncSize, flyView, seenW, seenTop, glide } from './camera.js';
+import { graphState, apply, boundsOf, firstView, focusOf, syncSize, flyView, seenW, seenTop, glide, aimAt, reaim, refit } from './camera.js';
 import { attachInput, lightWire, markSel, openRoom } from './input.js';
 import { plural } from '../model/words.js';
 import { signZones, withPost, SIGN_ROOM, ZONE } from '../model/signs.js';
@@ -302,6 +302,7 @@ export function drawGraph(root, data, { scope = 'all', sel = null, onPick, onOpe
   // A question opens as its own node to the right of the node that asks, joined by an amber wire; the rest dims.
   // It lives in the world, so it pans and zooms with it.
   let fresh = false; // a question box drawn for the first time
+  let fitQ = null; // sets the question box to the room the canvas has now (below)
   if (overlay && pos.has(overlay.node)) {
     const p = pos.get(overlay.node), s0 = size.get(overlay.node);
     const ov = world.querySelector('.qnode');
@@ -322,6 +323,8 @@ export function drawGraph(root, data, { scope = 'all', sel = null, onPick, onOpe
     // its choices scroll inside it (graph.css .qopts).
     const Wv = seenW(box); ov.style.maxHeight = Wv < W ? `${Math.max(320, H - seenTop(box) - 80)}px` : '';
     pos.set('__q', { x: qx, y: qy }); size.set('__q', { w: ov.offsetWidth, h: ov.offsetHeight });
+    // The box's height limit is the room under the tools: a canvas or tools of another height give it again (camera.reaim), so the card rests the same whichever came first.
+    fitQ = () => { ov.style.maxHeight = seenW(box) < box.clientWidth ? `${Math.max(320, box.clientHeight - seenTop(box) - 80)}px` : ''; size.set('__q', { w: ov.offsetWidth, h: ov.offsetHeight }); };
   } else box.classList.remove('dim');
 
   // Bounds, first view (fit, never above 100%) and the minimap.
@@ -345,15 +348,19 @@ export function drawGraph(root, data, { scope = 'all', sel = null, onPick, onOpe
   mm.innerHTML = [...pos].filter(([id]) => byId.has(id)).map(([id, p]) => `<i class="${STATE[byId.get(id).stage] ?? ''}" style="left:${6 + (p.x - bb.x0) * ms}px;top:${6 + (p.y - bb.y0) * ms}px;width:${Math.max(3, size.get(id).w * ms)}px;height:${Math.max(2, size.get(id).h * ms)}px"></i>`).join('') + '<b class="vw"></b>';
   mm.style.width = `${(bb.x1 - bb.x0) * ms + 12}px`; mm.style.height = `${(bb.y1 - bb.y0) * ms + 12}px`;
   box.append(mm);
-  const cam = { st, place, pos, size, bb, W, H, world, box, ms, vw: mm.querySelector('.vw'), zoom: root.querySelector('[data-zoom]'), pinH: [...world.querySelectorAll('.lhead')], t: graphState.cam?.box === box ? graphState.cam.t : 0, overlayNode: overlay?.kind === 'ask' ? overlay.node : null, frames: shownFrames }; // frames: as drawn, which the frame rules judge (ctl/graph.js)
+  const cam = { fitQ, st, place, pos, size, bb, W, H, world, box, ms, vw: mm.querySelector('.vw'), zoom: root.querySelector('[data-zoom]'), pinH: [...world.querySelectorAll('.lhead')], t: graphState.cam?.box === box ? graphState.cam.t : 0, overlayNode: overlay?.kind === 'ask' ? overlay.node : null, frames: shownFrames }; // frames: as drawn, which the frame rules judge (ctl/graph.js)
   graphState.cam = cam;
+  // The canvas can change height with no redraw and no window resize (a card docks under the header just after the graph opens), and the floats over it can change height too: both are watched, so a view nothing has moved is placed for the room it really has.
+  if (!box._sized && globalThis.ResizeObserver) { box._sized = new ResizeObserver(() => { syncSize(box) || refit(box); }); box._sized.observe(box); }
+  for (const f of box.closest?.('.graph')?.querySelectorAll('.gfloat, .gmtrs') ?? []) if (!f._sized && box._sized) { f._sized = true; box._sized.observe(f); }
+  reaim(cam); // the canvas changed size while this draw was built: a card flown to is centred for the size it has now
   apply(cam);
   // A question box the outcome pane covers (a new box, or the pane just opened beside it) glides left of the pane with its card,
   // so the box shows whole and the pane sits beside it, never over it. A box the eye already sees whole stays where it is.
   const Wv = cam.overlayNode && pos.has('__q') ? seenW(box) : null, was = box._seenW; box._seenW = Wv ?? undefined;
   if (Wv != null && (fresh || Wv < (was ?? W))) {
     const v = st.view, q = pos.get('__q'), p = pos.get(overlay.node), Ht = seenTop(box);
-    if (Math.min(p.x, q.x) * v.k + v.x < 0 || (q.x + size.get('__q').w) * v.k + v.x > Wv || Math.min(p.y, q.y) * v.k + v.y < Ht) glide(flyView({ ...cam, Wv, Ht, st: { view: { ...v, k: Math.max(v.k, 1) } } }, overlay.node)); // at its real size when the room holds it
+    if (Math.min(p.x, q.x) * v.k + v.x < 0 || (q.x + size.get('__q').w) * v.k + v.x > Wv || Math.min(p.y, q.y) * v.k + v.y < Ht) aimAt(c => flyView({ ...c, Wv: seenW(box), Ht: seenTop(box), st: { view: { ...v, k: Math.max(v.k, 1) } } }, overlay.node)); // at its real size when the room holds it
   }
 
   // The context the canvas listeners (input.js) act on: replaced on every draw, the listeners stay.

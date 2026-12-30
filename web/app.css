@@ -307,7 +307,7 @@ td.sel, th.sel { background:var(--hover) }
   .main > .pane, .dec > .pane { order:-1 } .main > .rail, .dec > .rail { border-bottom:0; border-top:1px solid var(--line) }
   .dec { display:flex; flex-direction:column } .dec > * { flex:none } .dec > .pane { overflow:visible } .full > .dec > .pane .qans { margin-left:calc(-1 * var(--s4)); margin-right:calc(-1 * var(--s4)); padding-left:var(--s4); padding-right:var(--s4) } /* one scroller, and the answer bar spans it */
 }
-@media (max-width: 600px) { .tb { gap:var(--s2); padding-left:var(--s2); padding-right:var(--s2) } .tb .btn kbd { display:none } .tabs a { padding:var(--s1) var(--s2) } .three, .two { grid-template-columns:1fr } }
+@media (max-width: 600px) { #live .live-age { display:none } #live { min-width:0; overflow:hidden; text-overflow:ellipsis } .tb { gap:var(--s2); padding-left:var(--s2); padding-right:var(--s2) } .tb .btn kbd { display:none } .tabs a { padding:var(--s1) var(--s2) } .three, .two { grid-template-columns:1fr } }
 /* Narrow windows: the tab bar scrolls sideways instead of clipping. */
 @media (max-width: 900px) { .app { grid-template-rows:var(--bar) auto minmax(0,1fr) } }
 .cd .tag { font-size:var(--t4); color:var(--muted); border:1px solid var(--line2); padding:0 var(--s2); border-radius:var(--r-sm); margin-left:var(--s0) }

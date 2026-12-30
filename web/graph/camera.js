@@ -23,6 +23,13 @@ export const graphState = {
   lastClick: { id: null, t: 0, el: null },
 };
 
+// A page that is not the graph holds no card of it: the camera and the last click keep the world they drew, and with it every node of it,
+// until the next graph replaces them. On a 6,400-ticket board that is about 50,000 nodes kept for a page that shows 100.
+export function releaseGraph() {
+  if (graphState.cam && !graphState.cam.box?.isConnected) graphState.cam = null;
+  if (graphState.lastClick.el && !graphState.lastClick.el.isConnected) graphState.lastClick = { id: null, t: 0, el: null };
+}
+
 const still = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 // ---- pure maths -----------------------------------------------------------------------------------------------------
@@ -143,14 +150,17 @@ export function apply(cam) {
   if (box._roomK !== undefined && Math.abs(box._roomK - k) > 0.01) { clearTimeout(box._zt); box._zt = setTimeout(() => { if (Math.abs(box._roomK - cam.st.view.k) > 0.01) box.dispatchEvent?.(new CustomEvent('gzoom', { bubbles: true })); }, ZOOM_ROOM_MS); }
 }
 
-// The canvas changed size (a window resize): nothing is rebuilt. The view stays centred and the minimap's frame follows.
+// The canvas changed size (a window resize): nothing is rebuilt. A view that was moved stays centred, and the minimap's frame follows.
 // Returns whether anything changed. Call it from a resize listener; drawGraph also calls it when a draw is skipped.
 export function syncSize(box) {
   const c = graphState.cam;
   if (!c || c.box !== box) return false;
   const W = box.clientWidth, H = box.clientHeight;
   if (!W || !H || (W === c.W && H === c.H)) return false;
-  c.st.view = resizeView(c.st.view, c.W, c.H, W, H);
+  // A first view nothing has moved is placed again for the new size: keeping its middle would push the top cards under the floating tools
+  // when the canvas gets shorter (the What's new card docks under it just after the graph opens).
+  if (c.place && c.st.first && c.st.view === c.st.first) c.st.view = c.st.first = c.place(W, H);
+  else c.st.view = resizeView(c.st.view, c.W, c.H, W, H);
   c.W = W; c.H = H;
   apply(c);
   return true;

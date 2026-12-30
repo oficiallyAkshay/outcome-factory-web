@@ -17,7 +17,8 @@ import { installDictate } from './dictate.js';
 import { installVoice } from './voice.js';
 import { installWhisper } from './whisper.js';
 import { grabbed, testGrab, testVoice } from './attach.js';
-import { setHidden } from './sleep.js';
+import { setHidden, busy } from './sleep.js';
+import { keepPlace } from './recycle.js';
 
 export function installWindow() {
   installNative(); // window.ofApp
@@ -34,6 +35,7 @@ export function installWindow() {
     grabbed: m => grabbed(m), // the screen region the app grabbed for a box's + menu: { key, name, type, data }, or { key } on Esc
     testGrab: m => testGrab(m), // test mode only (app launched with OF_TEST_GRAB): a fixed region of the page, sent to the ticket at once
     testVoice: m => testVoice(m), // test mode only (app launched with OF_VOICE_TEST_AUDIO and OF_VOICE_TEST_TICKET): the sound file, sent as a voice note at once
+    keep: () => { if (busy()) return false; keepPlace(); return true; }, // the app is about to reload the page to free its memory: keep the drafts, unless work must not stop (a recording, an upload, a send) (ctl/recycle.js)
     hidden: h => { setHidden(h); }, // the window is minimized, covered or on another Space (true), or seen again (false): ctl/sleep.js
   };
   // The bar is reported again on a resize (the bar's draw reports it when it changed); the graph lays out to the new size.

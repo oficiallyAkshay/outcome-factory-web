@@ -31,6 +31,7 @@ import { send, TYPES, inApp, canGrab, canDictate, canVoice } from './core/bridge
 import { attachKey } from './views/attach.js';
 import { call } from './core/dispatch.js';
 import { S } from './core/store.js';
+import { isAway } from './core/awayflag.js';
 import { base } from './core/api.js';
 import { drawn } from './core/times.js';
 import { $, setHtml, setCls, setText, keepUi, restoreUi, fillTimes } from './core/mount.js';
@@ -41,10 +42,11 @@ import { store as chatStore } from './chatpanel.js';
 export const chatOf = id => ({ open: S.qchat?.id === id, has: (chatStore.get('question', id).messages?.length ?? 0) > 0 });
 import { syncTracesSoon } from './ui/cells.js';
 import { drawGraph } from './graph/render.js';
+import { releaseGraph } from './graph/camera.js';
 import { planTabHtml } from './views/plan.js';
 import { homeData } from './model/home.js';
 import { selfFiled } from './model/self-filed.js';
-import { expectedExtra, withExtra } from './model/expected-extra.js';
+import { expectedExtra, fromEngine, withExtra } from './model/expected-extra.js';
 import { HOURS, homePlan } from './model/home-plan.js';
 import { unitsAhead, UNITS_PER_HOUR } from './model/usage-plan.js';
 import { demoData, liveData, throughputData, isWhatIf, whenOf } from './model/home-data.js';
@@ -52,7 +54,7 @@ import { homeHtml, homeLoadingHtml } from './views/home.js';
 import { outcomeActivityHtml } from './views/runs.js';
 import { setupHtml } from './views/setup.js';
 import { makeHash } from './model/route.js';
-import { fullPageError } from './model/status.js';
+import { fullPageError, shownState } from './model/status.js';
 import { ownedIds } from './model/tree.js';
 import { askState, pickOf, gscope, nameShown, savedName, savedAccent, runOf, hasLayout, savedLayout } from './core/model.js';
 import { viewModel } from './core/vm.js';
@@ -117,9 +119,10 @@ export function drawBar() {
   drawMeters(vm);
   refreshCells(); // the header's cells: a busy cell's mark is its ticket's card cell, so it follows the board
   document.body.classList.toggle('no-nums', !S.nums); // the order-numbers switch (S.nums) as the page class the card styles read
-  setHtml($('live'), liveHtml(S.live, S.lastOk || null, S.error, S.runsOld, S.cut));
-  $('live').className = `pill ${(S.runsOld || S.cut) && S.live !== 'offline' ? 'warn' : { live: '', polling: 'warn', offline: 'bad', loading: 'neutral' }[S.live]}`;
-  $('live').hidden = S.live !== 'offline' && !S.runsOld && !S.cut; // the bar names the read state only when Outcome Factory is paused
+  const shown = shownState(S.live, isAway());
+  setHtml($('live'), liveHtml(shown, S.lastOk || null, S.error, S.runsOld, S.cut));
+  $('live').className = `pill ${(S.runsOld || S.cut) && shown !== 'offline' ? 'warn' : { live: '', polling: 'warn', offline: 'bad', loading: 'neutral' }[shown]}`;
+  $('live').hidden = shown !== 'offline' && !S.runsOld && !S.cut; // the bar names the read state only when Outcome Factory is paused
   document.querySelector('.vbar').hidden = fullPageError(S.live, vm.loaded) || S.r.view === 'new'; // New outcome is a focus mode: the view tabs step aside until it closes
   const name = vm.stats?.machine || (native ? 'This Mac' : location.hostname || 'This Mac');
   setHtml($('mm'), machineMenuHtml({ name, open: S.mm, app: !!native, version: newestVersion(S.app?.version, S.engine?.version) }));
@@ -149,7 +152,7 @@ const slotsInAll = vm => (vm.laneCfg?.total == null ? Infinity : vm.laneCfg.tota
 function withExpectedWork(d, vm, H) {
   const hours = H.tp?.rates?.hours ?? HOURS, lanes = vm.laneCfg?.lanes ?? [], key = [S.tickets, S.asking, H.finished, H.tp, JSON.stringify([slotsInAll(vm), lanes.map(l => [l.id, l.slots, l.mode])])];
   if (key.some((k, i) => k !== soonMemo.key[i])) {
-    const x = expectedExtra(S.tickets, H.finished, vm.now, { ticketHours: hours.build });
+    const x = H.tp?.expected !== undefined ? fromEngine(H.tp.expected) : expectedExtra(S.tickets, H.finished, vm.now, { ticketHours: hours.build });
     const plan = H.tp ? homePlan(S.tickets, { asking: S.asking ?? new Set(), lanes: lanes.map(l => ({ id: l.id, slots: l.slots, off: l.mode ? l.mode === 'off' : l.slots === 0 })), total: slotsInAll(vm), hours, each: x ? x.perLine * hours.build : 0, /* the rate comes a moment after the page; the slots count from the first draw */ now: vm.now }) : null;
     soonMemo = { key, x, plan };
   }
@@ -163,7 +166,7 @@ function homePage(vm) {
   const input = { tickets: S.tickets, asking: S.asking, laneCfg: vm.laneCfg, cells: H.cells, meters: H.meters, now: vm.now, paused: !!vm.config?.paused, tally, first: (H.first ??= {}) };
   // The figures come from the engine's one read; the page plays its own plan only for the what-ifs, and for an engine that has no such read.
   let d = demo ? demoData() : isWhatIf(q) || H.tp === null ? liveData({ ...input, slots: q.get('slots'), block: q.get('block'), pace: H.tp?.factory?.pace }) : throughputData({ ...input, tp: H.tp });
-  if (d && !demo && H.runs) { d.self = selfFiled(S.tickets, H.runs, vm.now); d = withExpectedWork(d, vm, H); }
+  if (d && !demo && (H.tp?.selfFiled || H.runs)) { d.self = H.tp?.selfFiled ?? selfFiled(S.tickets, H.runs, vm.now); d = withExpectedWork(d, vm, H); }
   return d ? homeHtml(d, { now: vm.now, tab: H.tab, pending: S.pending, msg: S.hmsg, moving: S.hdrag?.id ?? null, busy: H.busy, slotErr: H.slotErr, urgent: vm.urgent, when: demo || isWhatIf(q) ? null : whenOf(H.tp), live: S.live, tryN: H.try, width: globalThis.innerWidth }) : homeLoadingHtml();
 }
 
@@ -209,6 +212,7 @@ function drawPage() {
   requestAnimationFrame(() => {
     drawn({ view: S.r.view, placeholder: !!main.querySelector('[aria-busy="true"]') }); // a click's page is drawn: its time stops (core/times.js)
     drawCharts(main);
+    releaseGraph(); // a page that is not the graph lets go of the graph it drew
     document.dispatchEvent(new Event('qchatplace')); // the question's chat panel follows its box
     mountChats(main); // the Chat tab's island: a fresh session in a new box, and one whose box left the page ends
     if (S.r.view === 'outcomes' && S.r.tab === 'plan' && outs && S.r.id) // the Plan tab draws the same graph component as home

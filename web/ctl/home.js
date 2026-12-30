@@ -40,10 +40,16 @@ const readFinished = async () => {
   await Promise.all(Array.from({ length: 6 }, one));
   if (next.size > had.size) { H.finished = next; invalidate(); }
 };
+// A new engine sends both figures in the throughput (`selfFiled`, `expected`): Home then reads no run and no ticket. An older engine does not: Home
+// reads the runs and the finished outcomes for them, at most once in 10 minutes.
+const OLD_EVERY = 10 * 60 * 1000;
+let oldAt = 0;
 const readOnce = async () => {
-  const [tp, c, m, runs] = await Promise.all([optional('throughput').catch(() => H.tp), optional('cells').catch(() => H.cells), optional('meters').catch(() => H.meters), readRuns()]);
-  H.runs = runs; H.tp = tp; H.meters = m; if (!H.busy) H.cells = c; // a slot change on its way keeps its count on the page until it is answered
-  invalidate(); await readFinished();
+  const [tp, c, m] = await Promise.all([optional('throughput').catch(() => H.tp), optional('cells').catch(() => H.cells), optional('meters').catch(() => H.meters)]);
+  H.tp = tp; H.meters = m; if (!H.busy) H.cells = c; // a slot change on its way keeps its count on the page until it is answered
+  if (tp?.selfFiled && tp?.expected !== undefined) { H.runs = null; invalidate(); return; }
+  invalidate();
+  if (tp && Date.now() - oldAt >= OLD_EVERY) { oldAt = Date.now(); H.runs = await readRuns(); invalidate(); await readFinished(); }
 };
 let inflight = null, again = false;
 // Read once. A hidden or sleeping page reads nothing: it marks itself stale and reads on its return. A change that comes while a read runs asks for one more.

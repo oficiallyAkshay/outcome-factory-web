@@ -64,7 +64,7 @@ export function setupAct(act, el, view = {}) {
   const write = (body, id, cli) => ({ method: 'POST', path: '/api/config', body, id, cli });
   if (what === 'pause') {
     const paused = !pausedOf(view);
-    return write({ paused, by: 'Outcome Factory app', why: String(el?.why ?? '').trim() }, 'pause', cliFor.pause(paused));
+    return write({ paused, by: `Outcome Factory app on ${String(el?.device ?? '').trim() || 'this device'}`, why: String(el?.why ?? '').trim() }, 'pause', cliFor.pause(paused));
   }
   if (what === 'slots') {
     const total = totalOf(view) ?? 1;

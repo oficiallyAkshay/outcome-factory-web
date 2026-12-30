@@ -53,6 +53,7 @@ function factoryHtml(view) {
   return section('Factory', card('st-factory', `
     <div class="st-run">${sw('set:pause', !paused, 'Factory running', 'pause', view.pending, 'lg')}
       <div class="st-t"><b class="st-word">${paused ? 'Paused' : 'Running'}</b><span>${paused ? 'Starts no new tickets. Runs already going finish.' : 'Starts tickets as slots come free.'}</span></div>${busyMark('pause', view.pending)}</div>
+    ${paused ? '' : `<label class="st-why"><span>Why (optional)</span><input class="inp" id="st-pause-why" type="text" maxlength="200" placeholder="For example, a release freeze" autocomplete="off" spellcheck="false"></label>`}
     ${paused ? pauseListHtml(view.config?.pauses ?? view.stats?.pauses ?? [{}], Date.now(), esc) : ''}${result('pause', view.msg)}`));
 }
 

@@ -25,13 +25,17 @@ test('helpers', () => {
 });
 test('pause flips the current state', () => {
   const s = S(), w = setupAct('set:pause', null, s);
-  assert.deepEqual([w.method, w.path, w.body, w.id, w.cli], ['POST', '/api/config', { paused: true }, 'pause', 'of pause']);
-  s.config.paused = true; assert.deepEqual(setupAct('set:pause', null, s).body, { paused: false });
+  assert.deepEqual([w.method, w.path, w.body, w.id, w.cli], ['POST', '/api/config', { paused: true, by: 'Outcome Factory app on this device', why: '' }, 'pause', 'of pause']);
+  s.config.paused = true; assert.deepEqual(setupAct('set:pause', null, s).body, { paused: false, by: 'Outcome Factory app on this device', why: '' });
   assert.equal(setupAct('set:pause', null, s).cli, 'of resume');
+});
+test('a pause from the app posts the app and this device as by, and the typed why', () => {
+  const s = S();
+  assert.deepEqual(setupAct('set:pause', { device: 'this Mac', why: '  Release freeze ' }, s).body, { paused: true, by: 'Outcome Factory app on this Mac', why: 'Release freeze' });
 });
 test('pause reads stats when the engine has no config route', () => {
   const s = { ...S(), config: null }; s.stats.paused = true;
-  assert.deepEqual(setupAct('set:pause', null, s).body, { paused: false });
+  assert.deepEqual(setupAct('set:pause', null, s).body, { paused: false, by: 'Outcome Factory app on this device', why: '' });
 });
 test('slots step and stay in range', () => {
   const s = S();

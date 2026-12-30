@@ -9,7 +9,7 @@ import { cellOf, stateWords } from '../model/cells.js';
 import { cellHtml } from '../ui/cells.js';
 import { esc } from '../ui/html.js';
 import { pauseIconBtn } from '../ui/pause.js';
-import { pauseTitle } from '../model/pauses.js';
+import { pauseTitle, pauseDetailsHtml } from '../model/pauses.js';
 import { outHref } from './shared.js';
 import { slotBtnsHtml, slotCellsHtml, slotStepHtml } from './slots.js';
 import { button, toolButton } from '../ui/parts.js';
@@ -89,8 +89,10 @@ function workstreamMenu(streams, ws, { slotsOf, pause, pending, notes }) {
   const ss = slotsOf(ws);
   return `<div class="wssw${pause?.off || pause?.factory ? ' off' : ''}"><details class="wsdd" data-keep-open><summary class="wsn" title="Pick a workstream">${esc(wsName(ws))}</summary>
       <div class="wslist">${streams.filter(x => x.id !== ws).map(row).join('')}</div></details>${asksHtml(streams.find(x => x.id === ws)?.questions)}${icon('chevron-down', 14)}</div>
-    <div class="wset">${pauseButton(pause)}<span class="wscells">${cellsHtml(ss)}</span>${slotBtnsHtml(ss, pending)}</div>${streamNotesHtml(notes)}${addNoteBtn(notes)}`;
+    <div class="wset">${pauseButton(pause)}<span class="wscells">${cellsHtml(ss)}</span>${slotBtnsHtml(ss, pending)}</div>${pauseDetails(pause)}${streamNotesHtml(notes)}${addNoteBtn(notes)}`;
 }
+// The factory pause lists who, when and why of every pause under the title: a line to tap or focus, never a hover-only tip.
+const pauseDetails = p => (p?.factory ? pauseDetailsHtml(p.pauses?.length ? p.pauses : [{}], Date.now(), esc) : '');
 // One pause for the whole workstream graph (every outcome in it); "all" when no single workstream is open. Home's pause icon,
 // on the title card; the factory pause shows it paused and held, with where to lift it in its tooltip.
 function pauseButton(p) {
@@ -183,7 +185,7 @@ export function graphHtml(data, { sel, msg = null, sign = false, search = null, 
   const bare = !ws && empty && read; // nothing to find, fit or pause: the tools wait for the first outcome
   return `<div class="graph home"><h1 class="vh">Graph</h1>
     <div class="gbody"><div class="gcanvas" id="graph-canvas" data-own aria-label="${label}"></div>
-      ${bare ? '' : `<div class="gleft"><div class="gfloat gtools gtitle${wsMenu ? ' ws' : ''}">${wsMenu ? `${wsMenu}${gmsg}` : `<div class="gt-row">${titleHtml}${pauseButton(wsPause)}${slots}${gmsg}</div>${ws ? streamNotesHtml(streamNotes) + addNoteBtn(streamNotes) : ''}`}${handles}</div></div>
+      ${bare ? '' : `<div class="gleft"><div class="gfloat gtools gtitle${wsMenu ? ' ws' : ''}">${wsMenu ? `${wsMenu}${gmsg}` : `<div class="gt-row">${titleHtml}${pauseButton(wsPause)}${slots}${gmsg}</div>${pauseDetails(wsPause)}${ws ? streamNotesHtml(streamNotes) + addNoteBtn(streamNotes) : ''}`}${handles}</div></div>
       <div class="gfloat gcam gbar" role="toolbar" aria-label="Graph tools">${bar}${hint}${strip}${findBox(search, hits, findAt)}</div>`}
       ${empty && read ? zeroHtml({ ws, hideDone: !!hideDone, anyDone, ownDone }) : graphSkeletonHtml()}
       ${bare ? findBox(search, hits, findAt) : ''}

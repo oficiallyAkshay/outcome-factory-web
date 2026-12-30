@@ -18,7 +18,8 @@ export function setAccent(c) { if (!accentOk(c)) return; c.toUpperCase() === ACC
 // ---- Writes ---------------------------------------------------------------------------------------------------------------
 // Mark the control busy, post, show the result in place, then read the engine again.
 export async function setupWrite(act, el) {
-  const w = setupAct(act, el, S);
+  const pausing = act === 'set:pause'; // the why the owner typed beside the switch, and which device this is
+  const w = setupAct(act, pausing ? { device: inApp() ? 'this Mac' : 'this browser', why: document.getElementById('st-pause-why')?.value } : el, S);
   if (!w) return invalidate();
   if (S.pending[w.id]) return; // one write of a control at a time: a key held on a count waits for the save before it
   S.pending[w.id] = true; if (w.want) S.cellsWant = w.want; invalidate();

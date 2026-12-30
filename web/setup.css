@@ -182,7 +182,7 @@
 /* Voice: Whisper's switch and its setup (views/voice.js). */
 .st-voice { display:grid; gap:var(--s3) }
 .st-vsteps { display:flex; gap:var(--s2); margin:0; padding:0; list-style:none; color:var(--muted); font-size:var(--t4) }
-.st-vsteps li + li::before { content:"\00B7"; margin-right:var(--s2) }
+.st-vsteps li:not(.pcol) ~ li::before { content:"\00B7"; margin-right:var(--s2) }
 .st-vsteps li[aria-current] { color:var(--text); font-weight:var(--w-med) }
 .st-models { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:var(--s3) }
 .st-mdl { display:grid; gap:var(--s3); text-align:left; font:inherit; color:var(--text); border:1px solid var(--line2); border-radius:var(--r); background:var(--surf); padding:var(--s4); cursor:pointer }
@@ -205,14 +205,19 @@
 .st-okmark { width:28px; height:28px; border-radius:50%; background:var(--done); color:var(--done-ink); display:grid; place-items:center; flex:none }
 @media (prefers-reduced-motion:reduce) { .st-bar i { transition:none } }
 
-/* The pause list: one row for each pause, four cells (way, who, when, why); the way is a bordered word so a manual pause reads apart from a guard or capacity one. */
+/* The pause list: one card for each pause. The way is a tinted tag (Manual grey, Guard ember, Capacity blue) with a mark, so no cue rests on the border alone. */
 .pause-box { margin:var(--s3) 0 0; padding-top:var(--s3); border-top:1px solid var(--line) }
 .pause-head { display:block; margin:0 0 var(--s2); font-size:var(--t3); font-weight:var(--w-med); color:var(--text) }
-.pause-by { list-style:none; margin:0; padding:0; display:grid; gap:var(--s2); font-size:var(--t3); color:var(--dim) }
-.pause-by li { display:grid; grid-template-columns:84px minmax(0,220px) 76px minmax(0,1fr); gap:var(--s1) var(--s3); align-items:baseline; overflow-wrap:anywhere }
-.pause-by .pw { justify-self:start; padding:0 var(--s2); border:1px solid var(--line3); border-radius:var(--r-pill); color:var(--text); font-size:var(--t4); font-weight:var(--w-med) }
-.pause-by li[data-way="guard"] .pw, .pause-by li[data-way="capacity"] .pw { border-style:dashed }
+.pause-by { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:var(--s2); font-size:var(--t3); color:var(--dim) }
+.pause-by.stack { grid-template-columns:minmax(0,1fr) }
+.pause-by li { display:grid; gap:var(--s1); align-content:start; min-width:0; padding:var(--s3); border:1px solid var(--line2); border-radius:var(--r); background:var(--surf2); overflow-wrap:anywhere }
+.pc-top { display:flex; align-items:center; justify-content:space-between; gap:var(--s2); margin-bottom:var(--s1) }
+.pause-by .pw { display:inline-flex; align-items:center; gap:var(--s1); padding:1px var(--s2); border-radius:var(--r-pill); background:var(--lift-90); color:var(--text); font-size:var(--t4); font-weight:var(--w-med) }
+.pause-by .pw::before { content:'●'; font-size:8px }
+.pause-by li[data-way="guard"] .pw { background:rgba(224,164,88,.18); color:var(--acc) } .pause-by li[data-way="guard"] .pw::before { content:'▲' }
+.pause-by li[data-way="capacity"] .pw { background:var(--portal-chip); color:var(--info-pale) } .pause-by li[data-way="capacity"] .pw::before { content:'■' }
+.pause-by .pat { white-space:nowrap; color:var(--muted) }
+.pause-by [data-k]::before { content:attr(data-k) ': '; color:var(--faint) }
 .pause-by .pwho { color:var(--text) } .pause-by .none { color:var(--faint); font-style:italic }
-.pause-by .pat { white-space:nowrap; color:var(--faint) }
-.pause-by .phead { color:var(--faint); font-size:var(--t4) }
-@media (max-width:760px) { .pause-by .phead { display:none } .pause-by [data-k]::before { content:attr(data-k) ': '; color:var(--faint) } .pause-by li { grid-template-columns:auto minmax(0,1fr); } .pause-by .pwho { grid-column:2 } .pause-by .pat { grid-column:2 } .pause-by .pwhy { grid-column:1 / -1 } }
+
+.st-why { display:grid; gap:var(--s1); margin:var(--s3) 0 0; font-size:var(--t4); color:var(--muted) } .st-why .inp { width:100%; box-sizing:border-box }

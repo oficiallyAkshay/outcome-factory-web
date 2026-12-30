@@ -174,7 +174,11 @@ small.hx-when { display:block; margin:0; text-align:left; white-space:normal; co
 .hx .pause-head { font-size:var(--t2); color:var(--text) }
 .hx .pause-by { font-size:var(--t3) }
 
-/* The held pause control: its title, drawn on hover so the who, when and why of every pause can be read (a disabled button gets no native tip on every platform). */
-.hstate.held { position:relative; opacity:1 } .hstate.held svg { opacity:.55 }
-.hstate.held:hover::after { content:attr(data-tip); position:absolute; top:calc(100% + var(--s2)); left:0; z-index:var(--z-tip); width:max-content; max-width:min(420px,80vw); padding:var(--s2) var(--s3); white-space:pre-line; text-align:left; font-size:var(--t4); line-height:1.5; color:var(--text); background:var(--surf2); border:1px solid var(--line2); border-radius:var(--r-sm); box-shadow:0 6px 20px rgba(0,0,0,.4) }
-.wset > .hstate.held, .wsr > .hstate.held { z-index:var(--z-menu) }
+/* The graph's pause line: a full-width row with a chevron; open, the list grows the card in place (no floating panel). */
+.gpause { display:block } .gpause > summary { display:flex; align-items:center; justify-content:space-between; gap:var(--s2); min-height:28px; padding:0 var(--s2); cursor:pointer; list-style:none; font-size:var(--t4); color:var(--text); border-radius:var(--r-sm); background:var(--lift-90) } .gpause > summary::-webkit-details-marker { display:none }
+.gpause > summary:hover { background:var(--lift-160) } .gpause > summary:focus-visible { outline:2px solid var(--text); outline-offset:1px }
+.gp-chev { flex:none; color:var(--muted); transition:transform .15s } .gpause[open] .gp-chev { transform:rotate(180deg) }
+@media (prefers-reduced-motion:reduce) { .gp-chev { transition:none } }
+.gpause > .pause-box { margin:var(--s2) 0 0; padding:var(--s2) 0 0; box-sizing:border-box; width:100%; max-width:none; border:0; border-top:1px solid var(--line); border-radius:0; background:none }
+.gtitle:has(.gpause[open]) { background:var(--surf2); border-color:var(--line2) } /* an opened list never shows the cards behind the title card */
+.gtitle:has(.gpause[open]) > .sn-add { background:var(--surf2); border-color:var(--line2); z-index:var(--z-raised) } /* the Add note strip under an opened list is part of the same solid panel */

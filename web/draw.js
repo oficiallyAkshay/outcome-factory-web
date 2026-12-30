@@ -6,6 +6,8 @@ import { metersHtml } from './views/meters.js';
 import { meters, metersReading, machineNames } from './model/meters.js';
 import { slotsText, heatNote } from './model/tickets.js';
 import { streamSlots } from './model/lanes.js';
+import { laneHolders } from './model/cells.js';
+const withHolders = ss => (ss ? { ...ss, holders: laneHolders(S.tickets, ss.id) } : ss); // a slot cell in use is its holder's logo
 import { settingsBarHtml, tabsHtml, missingHtml, liveHtml, machineMenuHtml, pausedHtml, loadingHtml, paneLoadingHtml, tooOldHtml, noOutcomesHtml } from './views/status.js';
 import { helpHtml } from './views/help.js';
 import { meterHtml, popHtml } from './views/urgent.js';
@@ -273,7 +275,7 @@ function streamNotesView() {
 }
 function graphOpts(vm) {
   const { selO } = vm.graphView;
-  return { sel: S.r.ticket, msg: S.gmsg, msgWhy: S.gmsgWhy, sign: S.gsign, search: S.gfind ?? null, hits: vm.hits, findAt: S.gfindAt, ws: S.r.ws ?? null, wsPause: vm.pause, wsSlots: S.r.ws ? streamSlots(S.laneCfg, S.r.ws, S.stats) : null, slotsOf: id => streamSlots(S.laneCfg, id, S.stats), pending: S.pending, tap: S.ghTap, nums: S.nums, hideDone: !!S.hideDone[S.r.ws ?? ''], read: S.readDone, anyDone: vm.outs.some(o => o.reached), ownDone: S.r.ws && S.laneCfg?.lanes ? vm.outs.some(o => o.reached && rowOf(S.laneCfg, { lane: o.head?.lane ?? null }) === S.r.ws) : vm.outs.some(o => o.reached), meters: S.missing.has('meters') ? null : S.meterOn, arrange: arrangeOf(gscope()), undo: S.gundo?.text ?? null,
+  return { sel: S.r.ticket, msg: S.gmsg, msgWhy: S.gmsgWhy, sign: S.gsign, search: S.gfind ?? null, hits: vm.hits, findAt: S.gfindAt, ws: S.r.ws ?? null, wsPause: vm.pause, wsSlots: S.r.ws ? withHolders(streamSlots(S.laneCfg, S.r.ws, S.stats)) : null, slotsOf: id => withHolders(streamSlots(S.laneCfg, id, S.stats)), pending: S.pending, tap: S.ghTap, nums: S.nums, hideDone: !!S.hideDone[S.r.ws ?? ''], read: S.readDone, anyDone: vm.outs.some(o => o.reached), ownDone: S.r.ws && S.laneCfg?.lanes ? vm.outs.some(o => o.reached && rowOf(S.laneCfg, { lane: o.head?.lane ?? null }) === S.r.ws) : vm.outs.some(o => o.reached), meters: S.missing.has('meters') ? null : S.meterOn, arrange: arrangeOf(gscope()), undo: S.gundo?.text ?? null,
     streamNotes: S.r.ws ? streamNotesView() : null,
     sheet: S.r.ticket && !selO && !vm.outById[S.r.ticket] ? sheetFor(S.r.ticket, false, vm) : '' };
 }

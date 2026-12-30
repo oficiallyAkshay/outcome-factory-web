@@ -198,7 +198,7 @@ export function drawGraph(root, data, { scope = 'all', sel = null, onPick, onOpe
   fillTimes(box);
   if (entering && !matchMedia(NO_MOTION).matches) { box.classList.remove('enter'); void box.offsetWidth; box.classList.add('enter'); setTimeout(() => box.classList.remove('enter'), ENTER_MS); }
   const els = new Map([...world.querySelectorAll('.gn')].map(e => [e.dataset.id, e]));
-  for (const [id, e] of els) e.style.width = `${data.frames ? NEST_W : CARD[byId.get(id).kind]}px`;
+  for (const [id, e] of els) e.style.width = `${data.frames ? NEST_W : Math.min(CARD[byId.get(id).kind], Math.max(CARD.ticket, W - 32))}px`; // a card never wider than the view (a phone), so its text is not cut at the edge
   // A start or stream label grows to its whole name on one line, so no work stream name draws outside its pill.
   for (const e of els.values()) if (e.classList.contains('start')) { const w = parseFloat(e.style.width); e.style.width = 'max-content'; e.style.width = `${Math.max(w, Math.ceil(e.offsetWidth))}px`; }
   // Measured at rest: a card under the pointer hides its cell row while its rows pop out, so it would measure short (graph.css .gmeasure).
@@ -331,7 +331,10 @@ export function drawGraph(root, data, { scope = 'all', sel = null, onPick, onOpe
     if (!String(scope).startsWith('plan:')) {
       const hot = [...pos].filter(([id]) => byId.get(id)?.stage && STATE[byId.get(id).stage] === 'working');
       const at = hot.length ? hot : [...pos].filter(([id]) => STATE[byId.get(id)?.stage] === 'waiting');
-      focus = focusOf(at.map(([id, p]) => ({ x: p.x, y: p.y, ...size.get(id) })));
+      const boxes = at.map(([id, p]) => ({ x: p.x, y: p.y, ...size.get(id) }));
+      focus = focusOf(boxes);
+      const card = focus && boxes.find(b => b.x + b.w / 2 === focus.cx && b.y + b.h / 2 === focus.cy);
+      if (card) focus = { ...focus, x0: card.x, w: card.w }; // the card's left edge and width: a card wider than the view opens at its left edge, not cut on both sides
     }
     st.view = firstView(bb, W, H, st.fit, focus, String(scope).startsWith('plan:') ? undefined : seenTop(box), [...pos].map(([id, p]) => ({ x: p.x, y: p.y, h: size.get(id).h }))).view; st.fit = false; st.touched = false; st.edge = edge; // first view keeps card text at its real size; Fit shows it all
   }

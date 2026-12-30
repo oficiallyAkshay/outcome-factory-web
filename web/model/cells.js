@@ -72,6 +72,8 @@ export function holderOf(t, c, at = Date.now()) {
   else if (t.id && !key) shown.delete(t.id);
   return key ? { key, word: HOLDER_WORD[key] } : null;
 }
+// The holders of a lane's running tickets, one per running ticket (null where none is known), so a slot cell in use can be its holder's logo.
+export const laneHolders = (tickets, lane) => (tickets ?? []).filter(t => t.stage === 'running' && (t.lane ?? null) === (lane ?? null)).map(t => holderOf(t, 'r'));
 // The head word of a cell's hover: a still waiting cell that has the engine's reason says only Waiting; the reason follows it.
 export const headWord = (c, why = null) => (c === 'p' && why ? 'Waiting' : cellWord(c));
 

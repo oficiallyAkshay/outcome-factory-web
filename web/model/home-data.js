@@ -2,6 +2,7 @@
 // D = { streams, places, hours, add, work, asks, paused, empty, units, credit, unitsPlan, creditPlan, pace }.
 // Hours come from home-plan.js, the usage lines from usage-plan.js, the pace from pace.js. Every number is derived from the
 // streams and the places, so parts always sum to the whole.
+import { laneHolders } from './cells.js';
 import { homePlan } from './home-plan.js';
 import { unitsAhead, creditAhead } from './usage-plan.js';
 import { wsName } from './words.js';
@@ -103,7 +104,7 @@ export function liveData(i) {
   const p = memo.plan, hoursAhead = Math.max(168, p.hours * 1.1);
   const asked = new Map(), meters = i.meters, tally = new Map((i.tally ?? []).map(s => [s.id, s]));
   for (const t of i.tickets) if (asking.has(t.id)) asked.set(t.lane, (asked.get(t.lane) ?? 0) + 1);
-  const streams = marked(p.streams.map((s, n) => ({ id: s.id, n: s.n, peak: s.peak, name: wsName(s.id), desc: lanes[n].description ?? '', slots: lanes[n].slots, max: Math.max(lanes[n].slots, i.laneCfg.cap ?? 40), used: lanes[n].used, run: s.run, waits: s.waits, held: s.asks, hours: s.hours, work: s.work,
+  const streams = marked(p.streams.map((s, n) => ({ id: s.id, n: s.n, peak: s.peak, name: wsName(s.id), desc: lanes[n].description ?? '', slots: lanes[n].slots, max: Math.max(lanes[n].slots, i.laneCfg.cap ?? 40), used: lanes[n].used, holders: laneHolders(i.tickets, s.id), run: s.run, waits: s.waits, held: s.asks, hours: s.hours, work: s.work,
     asks: asked.get(s.id) ?? 0, paused: s.off, signs: tally.get(s.id)?.signs ?? [], ideas: tally.get(s.id)?.ideas ?? 0 })), p.dry ?? p.hours);
   return { demo: false, streams, holds: dropDrawn(p.holdLines, streams), by: { ...split(p.work, p.freed, p.parked.paused, p.parked.stopped), problems: p.problems ?? [] }, places, hours: p.hours, dry: p.dry, add: p.add, freed: p.freed, work: p.work, asks: asking.size, paused: !!i.paused, empty: !i.tally?.length, units: meters?.units?.accounts ? meters.units : null,
     credit: Number.isFinite(meters?.credit?.usd) ? meters.credit : null, unitsPlan: unitsAhead(meters?.units, p.spans, now, hoursAhead), unitsWas: memo.was ? unitsAhead(meters?.units, memo.was, now, hoursAhead) : null, creditPlan: creditAhead(meters?.credit, now),

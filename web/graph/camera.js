@@ -52,7 +52,8 @@ export function firstView(bb, W, H, fit = false, focus = null, top = TOP, cards 
   // A card to open on moves the view only along a side where the cards do not fit: a graph that is only wide keeps its top under
   // the floats, and a tall one centres the card in the canvas under them (the tools and meters can be ~200 px high at 1000 px).
   const tall = (bb.y1 - bb.y0) * k > H - top;
-  if (wide && focus) view = { k, x: Math.min(40 - bb.x0 * k, W / 2 - focus.cx * k), y: tall ? Math.min(top - bb.y0 * k, (top + H) / 2 - focus.cy * k) : view.y };
+  const fat = focus?.w != null && focus.w * k > W - 32; // a card wider than the view (a phone) opens at its left edge so its text is read from the start
+  if (wide && focus) view = { k, x: fat ? 16 - focus.x0 * k : Math.min(40 - bb.x0 * k, W / 2 - focus.cx * k), y: tall ? Math.min(top - bb.y0 * k, (top + H) / 2 - focus.cy * k) : view.y };
   if (wide && focus && tall && cards.length) view.y = clearBand(view.y, k, top, H, focus, cards) ?? top - bb.y0 * k;
   return { view, wide };
 }

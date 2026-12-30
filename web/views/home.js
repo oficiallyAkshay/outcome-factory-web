@@ -33,7 +33,7 @@ const wsStep = s => { const b = (n, sign, label, ok) => `<button type="button" c
   return `<span class="hx-wsteps">${b(s.slots - 1, '−', 'One fewer slot', s.slots > 0)}${b(s.slots + 1, '+', 'One more slot', s.slots < (s.max ?? 40))}</span>`; };
 // Ghost cells fill a short row to the longest one, so the column reads as a block. They are fainter than a free slot and say nothing.
 // A workstream whose own tickets wait on each other draws the slots it cannot fill as the dashed wells of a held slot, and says why.
-const slotCells = (s, longest) => `<span class="hx-cells${s.chain ? ' chain' : ''}">${slotCellsHtml({ slots: s.slots, used: s.used, can: s.chain ? s.peak : s.slots }, 'lcells', `${s.used} of ${s.slots} slots in use${s.chain ? `; its own tickets wait on each other, so it fills ${s.peak} at once` : ''}`)}${ghosts(longest - s.slots, '<i class="hx-ghost" aria-hidden="true"></i>')}</span>`;
+const slotCells = (s, longest) => `<span class="hx-cells${s.chain ? ' chain' : ''}">${slotCellsHtml({ slots: s.slots, used: s.used, holders: s.holders, can: s.chain ? s.peak : s.slots }, 'lcells', `${s.used} of ${s.slots} slots in use${s.chain ? `; its own tickets wait on each other, so it fills ${s.peak} at once` : ''}`)}${ghosts(longest - s.slots, '<i class="hx-ghost" aria-hidden="true"></i>')}</span>`;
 const href = s => (ctx.demo ? '#/graph' : makeHash({ view: 'graph', ws: s.id }));
 const name = s => `<a class="hname" href="${esc(href(s))}"${s.desc ? ` title="${esc(s.desc)}"` : ''}>${esc(s.name)}</a>`;
 // Beside a name: each stop sign that holds work (one press removes it) and the ideas that have no tickets yet.

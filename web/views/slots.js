@@ -8,7 +8,7 @@ import { toolButton } from '../ui/parts.js';
 
 const MAXC = 10;
 // A cell in use is the running cell, a free one an empty well, and one the factory holds back a dashed well (the words by the count say why).
-const cell = (ss, i) => cellHtml(i < Math.min(ss.used, ss.slots) ? 'r' : 'n', { cls: i < ss.can ? '' : 'held' });
+const cell = (ss, i) => cellHtml(i < Math.min(ss.used, ss.slots) ? 'r' : 'n', { cls: i < ss.can ? '' : 'held', holder: i < ss.used ? ss.holders?.[i] ?? null : null });
 // The cells alone: the work stream dropdown shows them on each row; with a label they are one named image.
 export const slotCellsHtml = (ss, cls = 'lcells', label = null, max = MAXC) => (ss?.slots > 0
   ? `<span class="cells ${cls}"${label ? ` role="img" aria-label="${esc(label)}" title="${esc(label)}"` : ' aria-hidden="true"'}>${Array.from({ length: Math.min(ss.slots, max) }, (_, i) => cell(ss, i)).join('')}${ss.slots > max ? `<em>+${ss.slots - max}</em>` : ''}</span>` : '');

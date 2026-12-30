@@ -157,3 +157,13 @@ test('a proof read on another machine starts again: readings from the machine be
   const p = changed('fall', tp => { tp.edits = [{ by: 'owner', at: T + 3 * D, changes: [{ field: 'readOn', from: null, to: 'another machine' }] }]; });
   assert.deepEqual(p.chart.points.map(x => x.v), [4]);
 });
+
+test('a goal that only repeats the line title has no Goal row; one that adds a unit or a window keeps it', () => {
+  const base = row('fall');
+  const goal = (text, target, measure) => panelModel({ ...base, text, card: { ...base.card, spec: { ...base.card.spec, target, measure } } }).goal;
+  const ge4 = { comparison: '>=', number: 4, unit: 'count' };
+  assert.equal(goal('4 Sundays in a row match the old message', ge4, 'Sundays in a row matching the old message'), '');
+  assert.equal(goal('Sundays match the old message', ge4, 'Sundays in a row matching the old message'), 'Goal: at least 4 Sundays in a row matching the old message.');
+  assert.equal(goal('4 pages load', { comparison: '<=', number: 4, unit: 'seconds' }, 'pages load'), 'Goal: at most 4 s pages load.');
+  assert.equal(panel('fall').goal, 'Goal: no files left.', 'a title that lacks the words keeps its goal');
+});

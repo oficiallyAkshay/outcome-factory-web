@@ -164,6 +164,14 @@ function goalSentence(sp) {
   const least = (t.comparison === '>=' && !all) || t.comparison === '>' ? 'at least ' : t.comparison === '<=' ? 'at most ' : t.comparison === '<' ? 'under ' : t.comparison === '!=' ? 'not ' : '';
   return stop(`Goal: ${least}${inUnit(t.number, t.unit)}${words ? ` ${words}` : ''}`);
 }
+// A goal whose every word (the number, the noun, a unit, a window) the line's title already says is not shown again. "at least" is implied.
+const stem = w => w.replace(/(ing|ed|es|s)$/, '');
+const wordsOf = s => (s.toLowerCase().match(/[\p{L}\p{N}%$]+(?:\.\d+)?/gu) ?? []).map(stem);
+export function goalRepeatsTitle(goal, title) {
+  const have = new Set(wordsOf(title ?? ''));
+  const need = wordsOf(String(goal).replace(/^Goal:\s*/i, '').replace(/\bat least\b/i, ''));
+  return need.length > 1 && need.every(w => have.has(w));
+}
 // Why it waits, one note: the engine's waitsOn, else what an older engine's facts show. A value not at its target says so itself: no note.
 const WAITS = {
   'first-check': () => 'Waits for its first check',
@@ -277,7 +285,7 @@ export function panelModel(l, { check = null } = {}) {
     answer, act,
     meta: type === 'proof' ? metaOf(sp, card, checkedAt) : { checkedAt: pick?.at ?? null, every: null, event: null },
     chart: type === 'proof' && mark !== 'locked' ? chartOf({ sp, card, form, checks, cells, items, itemsCut, baseline, answer }) : null,
-    goal: what ? stop(what) : sp ? goalSentence(sp) : type === 'plain' ? 'Needs no proof: met when its tickets merge.' : '',
+    goal: what ? stop(what) : sp ? (g => (goalRepeatsTitle(g, l.text) ? '' : g))(goalSentence(sp)) : type === 'plain' ? 'Needs no proof: met when its tickets merge.' : '',
     // The planner's question; with none, the target, when the step's own sentence stands above it.
     detail: stop(question) || (what && sp ? goalSentence(sp) : ''),
     notes: type === 'proof' ? notesOf({ mark, sp, card, l, checks, last, waitsFor, openCount }) : [],

@@ -43,7 +43,7 @@ export function liveHtml(state, lastOk, error = null, runsOld = null, cut = fals
   if (state !== 'offline' && !runsOld && cut) return '<i></i>Showing the first 20,000 tickets · the list is cut'; // the read stopped at its cap
   if (state !== 'offline' && runsOld) return `<i></i>Running work is old · data from ${rel(runsOld, 'ago')}`; // the read of the runs failed: the last runs stay drawn
   const word = esc(liveLine(state, null, state === 'offline' ? errorCode(error) : null).word);
-  return `<i></i>${word}${state === 'offline' && lastOk ? ` · data from ${rel(lastOk, 'ago')}` : ''}`;
+  return `<i></i>${word}${state === 'offline' && lastOk ? `<span> · data from ${rel(lastOk, 'ago')}</span>` : ''}`; // the age steps aside on a phone: the name of the state must fit the bar
 }
 
 // The routes this engine lacks, named in the bar so a missing route never reads as empty data.

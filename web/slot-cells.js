@@ -18,6 +18,7 @@ import { cap, clock, duration } from './model/words.js';
 import { S, asleep } from './core/store.js';
 import { localSet } from './model/home-data.js';
 import { cellHtml, syncTracesSoon } from './ui/cells.js';
+import { morph } from './core/morph.js';
 
 const ago = (since, now) => {
   const t = typeof since === 'number' ? since : Date.parse(since ?? '');
@@ -112,17 +113,19 @@ export function lightSlot(host, ticket = lit) {
 // The ticket of the card cell under the pointer or the focus: a cell on a card, or a ticket's row on the card's step panel.
 export const slotTicket = t => { const c = t?.closest?.('.oc-tk[data-tk], [data-tk-link]'); return c?.dataset.tk ?? c?.dataset.tkLink ?? null; };
 
+// The strip is patched in place: a cell that stays keeps its node, so its light turns on through a redraw (a running time in the list changes
+// the strip's data every minute for each run). The groups and the list have keys, so a third group leaves the others and the open list alone.
 export function drawCells(host, rows) {
   host.hidden = !rows;
-  host.replaceChildren();
-  if (!rows) return;
-  const list = el('div', 'tb-cells-pop');
+  if (!rows) return host.replaceChildren();
+  const box = el('span');
+  const list = el('div', 'tb-cells-pop'); list.dataset.key = 'cells-list';
   for (const g of rows.groups) {
-    const part = el('span', `tb-cells-g${g.held ? ' held' : ''}`);
+    const part = el('span', `tb-cells-g${g.held ? ' held' : ''}`); part.dataset.key = `cells-${g.id}`;
     part.append(el('span', 'tb-cells-n', g.name));
     for (const c of g.cells) { const sq = square(c); sq.title = localTimes(`${c.label}: ${c.mark ? `${cellWord(c.mark)} · ` : ''}${c.line}`); if (c.ticket) sq.dataset.slotOf = c.ticket; part.append(sq); }
     part.append(el('span', 'tb-cells-c', `${g.used}/${g.total}`));
-    host.append(part);
+    box.append(part);
     list.append(el('div', 'tb-cells-h', `${g.name}: ${g.used} of ${g.total} in use`));
     if (g.meter) list.append(el('div', 'tb-cells-m', g.meter));
     for (const c of g.cells) { const row = el('div', `tb-cells-r ${c.state}`); row.append(square(c), el('b', '', c.label), c.what ? words(c.what, c.info, c.act) : words('', c.line)); list.append(row); }
@@ -134,7 +137,8 @@ export function drawCells(host, rows) {
       row.append(el('b', '', w.ticket), words(w.title, w.why)); list.append(row);
     }
   }
-  host.append(list);
+  box.append(list);
+  morph(host, box.innerHTML);
   lightSlot(host);
   syncTracesSoon(host.ownerDocument);
 }

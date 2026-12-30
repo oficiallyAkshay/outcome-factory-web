@@ -37,10 +37,10 @@ export function syncTraces(doc = globalThis.document) {
   for (const a of doc.getAnimations?.() ?? []) if (NAMES.has(a.animationName) && a.startTime !== 0) { a.startTime = 0; n++; }
   return n;
 }
-// After a write that may have added running cells (a draw, the graph's cards, a card pop): their phase is set one frame later,
-// once for any number of calls in that frame. Nothing watches the document.
+// After a write that may have added running cells (a draw, the graph's cards, a card pop): their phase is set once
+// that write is done and before the page paints (a draw runs inside a frame, so waiting for the next frame would show one frame of every new light at its start). Nothing watches the document.
 let queued = false;
 export function syncTracesSoon(doc = globalThis.document) {
   if (queued || !doc?.getAnimations) return;
-  queued = true; (globalThis.requestAnimationFrame ?? (f => setTimeout(f, 16)))(() => { queued = false; syncTraces(doc); });
+  queued = true; queueMicrotask(() => { queued = false; syncTraces(doc); });
 }

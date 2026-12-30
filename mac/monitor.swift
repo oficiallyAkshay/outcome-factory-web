@@ -142,6 +142,7 @@ final class Monitor {
     s.slotsUsed = Int(Parse.num(slots?["used"]) ?? 0); s.slotsTotal = Int(Parse.num(slots?["total"]) ?? 0)
     s.avgClaimToDoneMs = Parse.num(((st["claim_to_done"] as? [String: Any])?["last5"] as? [String: Any])?["avg_ms"])
     s.totals = st["totals"] as? NSDictionary
+    s.pullRequests = st["pull_requests"] as? NSDictionary
     s.alarms = Parse.alarms(st["alarms"])
     s.retryable = Parse.retryable(st["alarms"])
     let (cfg, cfgCode) = r.config

@@ -189,9 +189,9 @@ export const onDraw = fn => { drawer = fn; };
 // The next frame, or 100 ms, whichever comes first: a covered or hidden window gets no frames, and the page (and the tour on it) still
 // draws on real time.
 const frame = fn => {
-  let done = false; const go = () => { if (!done) { done = true; fn(); } };
+  let done = false, t = null; const go = () => { if (!done) { done = true; clearTimeout(t); fn(); } }; // the frame that comes first takes the 100 ms timer away: one timer for each draw is not left to wait
   (globalThis.requestAnimationFrame ?? (f => setTimeout(f, 16)))(go);
-  const t = setTimeout(go, 100); t.unref?.();
+  t = setTimeout(go, 100); t.unref?.();
 };
 // A draw never happens while the pointer is down: a redraw that swaps or moves the pressed element between the press and the release
 // loses the click, and the control looks dead. The waiting draw runs after the release (or after HOLD_MAX_MS, if no release arrives).

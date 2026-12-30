@@ -1729,6 +1729,7 @@ check(PageMemory.due(age: 4000, footprint: nil, keyWindow: false, idle: 0), "an 
 check(!PageMemory.due(age: 4000, footprint: 10 << 20, keyWindow: true, idle: 10), "a small page in use is left")
 check(PageMemory.due(age: 600, footprint: 400 << 20, keyWindow: true, idle: 400), "a big page the person left alone is reloaded")
 check(!PageMemory.due(age: 600, footprint: 400 << 20, keyWindow: true, idle: 5), "a big page in use is left")
+check(PageMemory.due(age: 600, footprint: 700 << 20, keyWindow: true, idle: 5), "a page past the hard ceiling is reloaded in use")
 check(!PageMemory.due(age: 60, footprint: 400 << 20, keyWindow: false, idle: 0), "a page just loaded is left")
 check(!PageMemory.due(age: 600, footprint: nil, keyWindow: false, idle: 0), "no reading, no reload before the hour")
 

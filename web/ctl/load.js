@@ -1,6 +1,7 @@
 // Reading the engine: the full read (load), the per-ticket reads (details, checks, why), the live stream's wiring and the
 // saved snapshot. The only place that reads the engine for the page, and it changes S and asks for a redraw; it never draws.
 import { get, optional, allTickets, noteEngine, base, streamUrl, dataGen } from '../core/api.js';
+import { trimReports } from './reports.js';
 import { S, invalidate, asleep, pressed, touch } from '../core/store.js';
 import { derive } from '../core/model.js';
 import { send as toApp, TYPES } from '../core/bridge.js';
@@ -349,7 +350,7 @@ export async function loadDetails() {
 // the last report it had. The last report stays on screen while a new read runs.
 export async function readReport(id) {
   const current = begin(`report:${id}`), had = S.reports[id]?.data ?? null;
-  S.reports[id] = { state: 'loading', data: had }; invalidate();
+  delete S.reports[id]; S.reports[id] = { state: 'loading', data: had }; trimReports(id); invalidate(); // the newest read goes last, so the oldest go first
   let next;
   try { next = { state: 'ok', data: await get(`reports/${encodeURIComponent(id)}`) }; } catch (e) {
     next = e.status === 404 ? { state: 'none', data: null } : { state: 'error', data: had, error: e.message };

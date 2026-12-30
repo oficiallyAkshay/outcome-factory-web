@@ -428,7 +428,7 @@ b, strong, th { font-weight:var(--w-med) }
 /* the pane tab row: tighter gaps so all five tabs fit a 400 px pane; the left edge stays on the pane's own padding. A row that still overflows fades its right edge until it is scrolled to the end. */
 @property --ptabs-fade { syntax:"<length>"; inherits:false; initial-value:0px }
 @keyframes ptabs-fade { from, 92% { --ptabs-fade:var(--s5) } to { --ptabs-fade:0px } }
-.gside .ptabs { gap:var(--s3); padding-right:var(--s4); -webkit-mask-image:linear-gradient(to right, #000 calc(100% - var(--ptabs-fade)), transparent); mask-image:linear-gradient(to right, #000 calc(100% - var(--ptabs-fade)), transparent); animation:ptabs-fade linear both; animation-timeline:scroll(self inline) } .gside .ogoal { max-width:none }
+.gside .ptabs { gap:var(--s3); padding-right:var(--s4); -webkit-mask-image:linear-gradient(to right, var(--text) calc(100% - var(--ptabs-fade)), transparent); mask-image:linear-gradient(to right, var(--text) calc(100% - var(--ptabs-fade)), transparent); animation:ptabs-fade linear both; animation-timeline:scroll(self inline) } .gside .ogoal { max-width:none }
 .gside-tools { position:absolute; top:var(--s3); right:var(--s3); display:flex; gap:var(--s1) }
 @keyframes gs-in { from { transform:translateX(16px); opacity:0 } }
 @media (prefers-reduced-motion:reduce) { .gside { animation:none } }

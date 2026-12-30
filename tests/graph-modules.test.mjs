@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { flow, nest, laneFlow, CARD } from '../web/graph/layout.js';
-import { graphState, fitView, firstView, focusOf, flyView, seenW, seenTop, zoomView, resizeView, boundsOf, onResize, apply } from '../web/graph/camera.js';
+import { graphState, fitView, firstView, focusOf, flyView, seenW, seenTop, zoomView, resizeView, boundsOf, onResize, apply, aimAt, reaim } from '../web/graph/camera.js';
 import { attachInput } from '../web/graph/input.js';
 
 const node = (id, stage = 'ready') => ({ id, key: id, kind: 'ticket', stage });
@@ -155,6 +155,25 @@ test('a first view nothing has moved is placed again on a resize, so no card sli
     st.view = { ...st.view, y: 200 }; box.clientHeight = 716; onResize(root);
     assert.equal(st.view.y, 150, 'a view the person moved keeps its middle');
   } finally { graphState.cam = null; }
+});
+
+test('a card flown to rests where a fly at the canvas size now puts it, whether the resize came before or after the fly', () => {
+  const pos = new Map([['n', { x: 100, y: 100 }]]), size = new Map([['n', { w: 200, h: 80 }]]);
+  const mk = H => { const box = { clientWidth: 1000, clientHeight: H, style: {}, classList: { toggle() {}, add() {}, remove() {} }, closest: () => null }; return { box, pos, size, W: 1000, H, st: { view: { x: 0, y: 0, k: 1 } }, world: { style: {} }, vw: { style: {} }, zoom: { textContent: '' }, pinH: [], ms: 0.1, bb: { x0: 0, y0: 0, x1: 400, y1: 400 } }; };
+  const aim = c => flyView({ ...c, Wv: c.W, Ht: 70 }, 'n', 1);
+  const cam = mk(816); graphState.cam = cam; globalThis.matchMedia = () => ({ matches: true });
+  try {
+    assert.ok(aimAt(aim));
+    const tall = cam.st.view.y;
+    cam.H = 696; cam.box.clientHeight = 696; // the canvas shrank after the fly
+    assert.equal(reaim(cam), true);
+    const after = cam.st.view.y;
+    const other = mk(696); graphState.cam = other; aimAt(aim); // the same fly made at the small size
+    assert.equal(after, other.st.view.y, 'the same place either way');
+    assert.notEqual(after, tall);
+    other.st.view = { ...other.st.view, y: 5 }; other.H = 600;
+    assert.equal(reaim(other), false, 'a view the person moved is left alone');
+  } finally { graphState.cam = null; delete globalThis.matchMedia; }
 });
 
 // A canvas with only what input.js uses.

@@ -237,3 +237,21 @@ test('a note goes to the notes route, or as an event on an engine without it; em
   click('tmodal:close'); assert.equal(S.tmodal, false);
   void Qe;
 });
+
+test('a slot count and a lane pause draw their free button before the full read ends', async () => {
+  const { slotsWrite } = await import('../web/ctl/lanes.js');
+  const { onDraw } = await import('../web/core/store.js');
+  const held = later();
+  const env = await lanesPage({ 'GET lanes': { lanes: [{ id: 'web', mode: 'live', slots: 1 }, { id: 'api', mode: 'live', slots: 1 }] }, 'POST lanes/web': {}, 'POST lanes/api': {} });
+  await load();
+  for (const k of ['GET tickets?limit=500&offset=0', 'GET tickets?limit=500&offset=0&closed=short']) env.routes[k] = async () => { await held.p; return []; };
+  for (const [name, run, key] of [['slots', () => slotsWrite('web', 2), 'slot:web'], ['pause', () => pauseLane('pause', 'api'), 'ws:api']]) {
+    let drawn = 0; onDraw(() => { drawn++; });
+    const p = run();
+    await wait(40); env.frame();
+    assert.equal(S.pending[key], undefined, `${name}: free once the engine answered`);
+    assert.ok(drawn > 0, `${name}: the free button is drawn while the read still runs`);
+    held.resolve(); await p;
+    env.routes['GET tickets?limit=500&offset=0&closed=short'] = env.routes['GET tickets?limit=500&offset=0'] = async () => [];
+  }
+});

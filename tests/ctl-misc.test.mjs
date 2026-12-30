@@ -246,8 +246,9 @@ test('a slot count and a lane pause draw their free button before the full read 
   await load();
   for (const k of ['GET tickets?limit=500&offset=0', 'GET tickets?limit=500&offset=0&closed=short']) env.routes[k] = async () => { await held.p; return []; };
   for (const [name, run, key] of [['slots', () => slotsWrite('web', 2), 'slot:web'], ['pause', () => pauseLane('pause', 'api'), 'ws:api']]) {
-    let drawn = 0; onDraw(() => { drawn++; });
+    let drawn = 0; onDraw(() => { if (S.pending[key] === undefined) drawn++; });
     const p = run();
+    env.frame(); drawn = 0; // the click's own draw (button busy) is not the one asked about
     await wait(40); env.frame();
     assert.equal(S.pending[key], undefined, `${name}: free once the engine answered`);
     assert.ok(drawn > 0, `${name}: the free button is drawn while the read still runs`);

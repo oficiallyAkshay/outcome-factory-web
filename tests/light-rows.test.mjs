@@ -151,3 +151,23 @@ test('a line the list sends with its typed proof takes its reason from the ticke
   assert.equal(withLineReads([row], { 'O-1': read })[0].lines[0].reason.code, 'not-filed');
   assert.equal(withLineReads([row], {})[0].lines[0].reason, undefined);
 });
+
+// The window keeps the newest 300 ticket reads. A closed outcome filled from its own read is no longer short, so it was not among the wanted ones
+// and its read was dropped past 300: the next load found it short and read it again (live 2026-12-30: 1,256 reads of 785 tickets in 55 seconds).
+test('a board of more closed outcomes than the window keeps reads reads each of them once', async () => {
+  const heads = Array.from({ length: 420 }, (_, i) => ({ ...T(`O-${i}`, null, 'done', { intent: 'outcome' }), body: 'Done when\n- [x] It holds\n', lane: 'main', rank: i }));
+  const env = makeEnv(engineRoutes({ details: Object.fromEntries(heads.map(t => [t.id, { ...t, entries: [] }])) }));
+  const rows = heads.map(shortOf);
+  env.routes['GET tickets?limit=500&offset=0'] = rows; env.routes['GET tickets?limit=500&offset=0&closed=short'] = rows;
+  Object.assign(S, { tickets: null, detail: {}, detailAt: {}, lightRows: true });
+  const reads = () => env.calls.filter(c => /^tickets\/[^/?]+$/.test(c.path)).length;
+  await load();
+  assert.equal(reads(), 420, 'each closed outcome is read once');
+  await loadDetails(); await load(); await loadDetails(); await load();
+  assert.equal(reads(), 420, 'and none again');
+  assert.ok(!S.tickets.some(t => t.short), 'every card keeps its lines');
+  env.routes['GET tickets?limit=500&offset=0&closed=short'] = rows.map(t => (t.id === 'O-1' ? { ...t, updated: (t.updated ?? 0) + 1 } : t));
+  await load();
+  assert.equal(reads(), 421, 'a row that changed is read again');
+  S.lightRows = false;
+});

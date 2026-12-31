@@ -104,3 +104,12 @@ function stepsHtml(c) {
 // The named items: a list's whole picture, or the rows under a line's chart and its time axis.
 export const listHtml = c => plotBox(stepsHtml(c));
 export const rowsHtml = c => (c.items?.length ? `<span class="pc-rows">${stepsHtml(c)}</span>` : '');
+
+// How many readings fill the plot at the fixed gap, less one: the gap is plot width / SPAN until more readings come, then plot width / (count - 1).
+export const SPAN = 29;
+// Where each of `count` readings stands across a plot `width` wide: the first at the left edge, one fixed gap apart, the gap shrinking
+// evenly (and the last at the right edge) only once they no longer fit.
+export function place(count, width) {
+  const gap = width / Math.max(count - 1, SPAN);
+  return Array.from({ length: count }, (_, i) => i * gap);
+}

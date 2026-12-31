@@ -23,13 +23,15 @@ const reading = (more = {}) => ({
 });
 const by = list => Object.fromEntries(list.map(x => [x.key, x]));
 
-test('the bar figures: processor, load, memory used, disk free, hot or cool, units and credit', () => {
+test('the footer figures: load, memory used, disk free, units and credit; heat only while it is hot', () => {
   const m = by(meters(reading(), { slots: { used: 2, total: 6 } }));
-  assert.deepEqual(['cpu', 'load', 'ram', 'disk', 'thermal', 'units', 'credit'].map(k => m[k].value), ['21%', '12.0', '75%', '8.7%', 'Cool', '135/400', '$603']);
+  assert.deepEqual(['load', 'ram', 'disk', 'units', 'credit'].map(k => m[k].value), ['12.0', '75%', '8.7%', '135/400', '$603']);
+  assert.ok(!m.cpu && !m.thermal, 'no processor figure, and a cool machine shows no heat');
   assert.equal(m.load.card.head, '1.20 per core');
   assert.match(m.load.card.sub, /work waits for a core · rising/);
-  assert.equal(m.thermal.card.head, 'Cool: new runs can start');
-  assert.deepEqual(m.thermal.card.tables[0].rows.at(-1), ['Slots now', '2 of 6']);
+  const hot = by(meters(reading({ thermal: { state: 'hot', since: NOW - 60_000, exact: true, from: 'engine' } }), { slots: { used: 2, total: 6 } })).thermal;
+  assert.deepEqual([hot.value, hot.flame, hot.tone, hot.card.head], ['Hot', true, 'warn', 'Hot: no new run starts']);
+  assert.deepEqual(hot.card.tables[0].rows.at(-1), ['Slots now', '2 of 6']);
 });
 
 test('the hot or cool card names heat as why the slots are lower, from the engine\'s heat cap', () => {
@@ -40,7 +42,7 @@ test('the hot or cool card names heat as why the slots are lower, from the engin
 test('disk is amber under 15% free and red at 7.5% or less; no other machine figure takes a colour by value', () => {
   const at = free => by(meters(reading({ disk: { total: 1000, free } }))).disk.tone;
   assert.deepEqual([at(200), at(149), at(75)], ['', 'warn', 'bad']);
-  assert.ok(!by(meters(reading({ cpu: { busy: 99 } }))).cpu.tone);
+  assert.ok(!by(meters(reading({ load: { one: 99, five: 99, fifteen: 99 } }))).load.tone);
 });
 
 test('a figure the engine does not send is left out; one it could not read says why and shows no number', () => {
@@ -61,8 +63,8 @@ test('before the first reading the strip holds every figure as Reading…, in it
 });
 
 test('the markup holds no clock: a held time is a span the page fills, and every value is escaped', () => {
-  const html = metersHtml(meters(reading({ procs: { cpu: [{ name: '<img>', n: 1, pct: 3 }], memory: [] } })));
-  assert.match(html, new RegExp(`data-since="${NOW - 60_000}" data-mode="dur"></span>\\+`));
+  const html = metersHtml(meters(reading({ thermal: { state: 'hot', since: NOW - 60_000, exact: false, from: 'engine' }, procs: { cpu: [], memory: [{ name: '<img>', n: 1, bytes: GB }] } })));
+  assert.match(html, new RegExp(`data-since="${NOW - 60_000}" data-mode="for"></span>`));
   assert.match(html, /&lt;img&gt;/);
   assert.doesNotMatch(html, /<img>/);
 });
@@ -71,7 +73,7 @@ test('the charts keep the last two minutes of reads', () => {
   let h = [];
   for (let i = 0; i <= 30; i++) h = history(h, reading({ at: NOW + i * 5000 }));
   assert.ok(h.length > 20 && h.at(-1).at - h[0].at < HISTORY_MS);
-  assert.ok(by(meters(reading(), { hist: h })).cpu.card.chart.values.length > 20);
+  assert.ok(by(meters(reading(), { hist: h })).load.card.chart.values.length > 20);
 });
 
 test('an engine without the route: no meters, no missing-route pill, and it is asked once', async () => {
@@ -96,39 +98,20 @@ test('a read fills the state, a failed read keeps it, and a hidden page reads no
   assert.equal(env.sent('GET', /^meters/).length, 2);
 });
 
-test('the meters sit in the graph tools and nowhere in the app header', () => {
+test('the meters sit in the footer: not in the graph tools, not in the app header, and the Meters switch is gone', () => {
   const html = graphHtml({ nodes: [], streams: [] }, { meters: true, ws: 'W' });
-  assert.match(html, /role="toolbar"[^]*data-act="gmeters"[^]*data-garr[^]*id="meters"[^>]*data-own/);
-  assert.doesNotMatch(readFileSync(new URL('../web/index.html', import.meta.url), 'utf8'), /id="meters"/);
-});
-
-test('the Meters switch: off removes the strip and stops the reads, is kept, and on reads again', async () => {
-  const kept = new Map(), had = globalThis.localStorage;
-  globalThis.localStorage = { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: k => kept.delete(k) };
-  const press = () => dispatcher.dispatch('click', clickOn({ '[data-act]': { dataset: { act: 'gmeters' } } }));
-  try {
-    const env = makeEnv({ 'GET meters': reading() });
-    env.setRoute({ view: 'graph' });
-    press();
-    await readMeters(null);
-    assert.deepEqual([S.meterOn, kept.get(KEYS.meters), env.sent('GET', /^meters/).length], [false, '0', 0]);
-    const off = graphHtml({ nodes: [], streams: [] }, { meters: S.meterOn, ws: 'W' });
-    assert.match(off, /aria-checked="false" data-act="gmeters"/);
-    assert.doesNotMatch(off, /id="meters"/);
-    press();
-    assert.deepEqual([S.meterOn, kept.get(KEYS.meters), env.sent('GET', /^meters/).length], [true, '1', 1]);
-    env.setRoute({ view: 'home' });
-    await readMeters(null);
-    assert.equal(env.sent('GET', /^meters/).length, 1);
-  } finally { globalThis.localStorage = had; }
+  assert.doesNotMatch(html, /id="meters"|data-act="gmeters"/);
+  const page = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(page, /id="meters"/);
+  assert.match(page, /<footer class="foot" id="foot"[^>]*>[^]*id="cells"/);
 });
 
 const FAR = { name: 'Build Mac', host: { cores: 8 }, cpu: { busy: 53 }, load: { one: 4 }, memory: { total: 16 * GB, free: 8 * GB }, disk: { total: 460 * GB, free: 150 * GB }, thermal: { state: 'hot' }, asOf: NOW };
 
-test('two machines: each has its own named row of the same five figures, and the limits are in neither', () => {
+test('two machines: each has its own named row of the same figures, and the limits are in neither', () => {
   const m = reading({ remote: FAR }), list = meters(m), of = g => list.filter(x => x.group === g);
-  assert.deepEqual(of('remote').map(x => [x.label, x.value]), [['CPU', '53%'], ['Load', '4.0'], ['RAM', '50%'], ['Disk free', '33%'], ['Heat', 'Hot']]);
-  assert.deepEqual(of('machine').map(x => x.label), of('remote').map(x => x.label));
+  assert.deepEqual(of('remote').map(x => [x.label, x.value]), [['Load', '4.0'], ['RAM', '50%'], ['Disk free', '33%'], ['Heat', 'Hot']]);
+  assert.deepEqual(of('machine').map(x => x.label), of('remote').map(x => x.label).filter(l => l !== 'Heat'), 'the same figures; Heat only while a machine is hot');
   assert.equal(new Set(list.map(x => x.key)).size, list.length, 'no key twice');
   assert.doesNotMatch(JSON.stringify(of('remote')), /NaN|undefined|Slots now/);
   const html = metersHtml(list, machineNames(m));
@@ -140,10 +123,10 @@ test('two machines: each has its own named row of the same five figures, and the
 
 test('the other machine not read keeps its row and says why; its charts use its own reads', () => {
   const off = meters(reading({ remote: { error: 'the command failed' } })).filter(x => x.group === 'remote');
-  assert.equal(off.length, 5);
+  assert.equal(off.length, 4);
   assert.ok(off.every(x => x.value === '–' && x.card.note === 'Could not read: the command failed.'));
-  assert.deepEqual(metersReading(true).map(x => x.key), meters(reading({ remote: FAR })).map(x => x.key));
+  assert.deepEqual(metersReading(true).map(x => x.key), meters(reading({ remote: FAR })).map(x => x.key).filter(k => !/thermal$/.test(k)));
   let h = [];
   for (let i = 0; i < 3; i++) h = history(h, reading({ at: NOW + i * 5000, remote: FAR }));
-  assert.deepEqual(by(meters(reading({ remote: FAR }), { hist: h }))['remote-cpu'].card.chart.values, [53, 53, 53]);
+  assert.deepEqual(by(meters(reading({ remote: FAR }), { hist: h }))['remote-load'].card.chart.values, [0.5, 0.5, 0.5]);
 });

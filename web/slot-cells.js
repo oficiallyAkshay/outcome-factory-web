@@ -130,7 +130,8 @@ export function drawCells(host, rows) {
     const top = el('span', 'tb-cells-sq');
     for (const c of g.cells) { const sq = square(c); sq.title = localTimes(`${c.label}: ${c.urgent ? 'Urgent fix · ' : ''}${c.mark ? `${cellWord(c.mark)} · ` : ''}${c.line}`); if (c.ticket) sq.dataset.slotOf = c.ticket; top.append(sq); }
     const low = el('span', 'tb-cells-lo'); low.append(el('span', 'tb-cells-n', `${g.name}${g.id === 'burst' ? '' : ':'}`));
-    const mine = g.id === 'local' ? figs.machine : g.id === 'remote' ? figs.remote : [];
+    const raw = g.id === 'local' ? figs.machine : g.id === 'remote' ? figs.remote : null;
+    const mine = raw && !raw.length ? ['<span class="fm faint"><b>Not read</b></span>'] : raw ?? [];
     if (mine.length) { const m = el('span', 'tb-cells-fig'); m.innerHTML = mine.join(''); low.append(m); }
     part.append(top, low);
     list.append(el('div', 'tb-cells-h', `${g.name}: ${g.used} of ${g.total} in use`));

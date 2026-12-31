@@ -21,10 +21,13 @@ function inUnit(n, u) {
 }
 const spanWords = w => plural(w.count, w.unit.replace(/s$/, ''));
 // The measure's words after the number; a unit it repeats ("5 minutes minutes for…") is left out.
-const measureWords = sp => {
+const measureWords = (sp, comma) => {
   const t = sp.target, m = sp.measure ?? '';
-  if (t === 'yes' || !t.unit || t.unit === 'count') return m;
-  return m.replace(t.unit === 'percent' ? /^(%|percent)\s+/i : t.unit === 'dollars' ? /^(\$|dollars?)\s+/i : new RegExp(`^${t.unit.replace(/s$/, '')}s?\\s+`, 'i'), '');
+  if (t === 'yes' || !t.unit || t.unit === 'count') return comma ? null : m;
+  const open = t.unit === 'percent' ? '(?:%|percent)' : t.unit === 'dollars' ? '(?:\\$|dollars?)' : `${t.unit.replace(/s$/, '')}s?`;
+  // With `comma`: the words after a unit and a comma that open the measure ("minutes, the slowest of…"), else null.
+  if (comma) return m.match(new RegExp(`^${open},\\s*(\\S.*)$`, 'is'))?.[1] ?? null;
+  return m.replace(new RegExp(`^${open}\\s+`, 'i'), '');
 };
 // A daily or weekly time is the engine's UTC HH:MM, said in the reader's own time zone. `ref` (a time the engine sent) picks summer or winter time.
 function clockWords(trigger, ref) {
@@ -162,6 +165,8 @@ function goalSentence(sp) {
   // All of something is only "100%": no "at least".
   const all = t.unit === 'percent' && t.number >= 100;
   const least = (t.comparison === '>=' && !all) || t.comparison === '>' ? 'at least ' : t.comparison === '<=' ? 'at most ' : t.comparison === '<' ? 'under ' : t.comparison === '!=' ? 'not ' : '';
+  const rest = measureWords(sp, true);
+  if (rest) return stop(`Goal: ${least}${inUnit(t.number, t.unit)}, ${rest}`);
   return stop(`Goal: ${least}${inUnit(t.number, t.unit)}${words ? ` ${words}` : ''}`);
 }
 // A goal whose every word (the number, the noun, a unit, a window) the line's title already says is not shown again. "at least" is implied.

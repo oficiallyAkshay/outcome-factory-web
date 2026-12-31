@@ -64,6 +64,11 @@ test('freshen reads the ticket, its parents and the open questions at once, merg
   assert.equal(await freshen(['k'], { force: true }), false, 'nothing changed'); assert.equal(drawWaiting(), null, 'nothing changed: nothing is drawn');
 });
 
+test('a fresh read with no place in line takes the old place away', () => {
+  const [t] = mergeFresh([{ id: 'k', stage: 'ready', hereLine: { job: 'review', place: 3 }, blockedBy: ['x'] }], { k: { id: 'k', stage: 'ready', entries: [] } });
+  assert.deepEqual(t, { id: 'k', stage: 'ready' });
+});
+
 test('a question stays on screen when the full read held an older row of its ticket and other rows arrive', async () => {
   const old = base.map(t => (t.id === 'k' ? { ...t, stage: 'running', updated: 5 } : t)), stage = () => S.tickets.find(t => t.id === 'k').stage;
   await page({ 'GET version': { version: '1.0.0', api: '99.0.0' }, 'GET tickets/k': { id: 'k', parent: 'C', stage: 'waiting', updated: 9, entries: [Qe(1)] } }, '#/', old);

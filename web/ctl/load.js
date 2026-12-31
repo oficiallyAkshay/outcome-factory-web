@@ -10,12 +10,11 @@ import { settleRoute } from '../core/router.js';
 import { KEYS, kept, set as keep, remove as unkeep } from '../core/persist.js';
 import { RUNNING_DRAW_MS, METRICS_TTL_MS } from '../core/timing.js';
 import { slimDetail } from './slim.js'; import { armStartWait, stopStartWait } from './start-wait.js';
-import { asCancelled, withLineReads, mergeFresh } from '../model/tickets.js';
+import { asCancelled, withLineReads } from '../model/tickets.js';
 import { finished } from '../model/report.js';
 import { splitWaits, withOpenQuestions, openQuestion } from '../model/questions.js';
 import { snapPack, snapUnpack, snapFits, snapSmall, madeUp } from '../model/status.js';
-import { normalizeLanes, inOrder } from '../model/lanes.js';
-import { nameStreams } from '../model/words.js';
+import { normalizeLanes, inOrder } from '../model/lanes.js'; import { nameStreams } from '../model/words.js';
 import { lanesDirty } from '../model/setup.js';
 import { viewModel } from '../core/vm.js';
 import { deepKids } from '../model/tree.js';
@@ -184,7 +183,7 @@ function placeRows(raw) {
 // row that differs from its database) puts a missed row right, so the window checks nothing itself. The tickets are read in full again
 // at the start, when the engine starts again, when the window wakes, and after a gap (a `board` or `reset` event, a stream that drops or
 // opens again): the held board is then not whole. Runs, stats, questions and lanes are read as before. An older engine uses the full read alone.
-const board = heldBoard();
+const board = heldBoard(); export const holdReads = board.newer;
 const holding = () => canHold(S.engine);
 const holdsWhole = () => holding() && board.whole() && (!live || live.connected()) && S.tickets !== null;
 export function applyHeld(row) {
@@ -195,14 +194,6 @@ export function applyHeld(row) {
   if (rowsTimer || pressed() || burst() >= BURST_ROWS || Date.now() - rebuiltAt < rowsGap() - ROWS_MIN_MS) { rowsTimer ??= startRowsTimer(); return true; }
   rebuildRows();
   return true;
-}
-// A ticket's own read is newer than its held row when the full read was cut from an older list: the engine sends that row no more, so each
-// rebuild would put the old stage back (a question that comes and goes, 2026-12-31). The newer read is applied to the held board too.
-export function holdReads(details) {
-  if (!board.whole()) return false;
-  const newer = board.rows.filter(t => details[t.id]?.updated > t.updated);
-  for (const t of mergeFresh(newer, details)) board.apply(t);
-  return newer.length > 0;
 }
 // Rebuilds of a big board allocate tens of megabytes: space them by board size (250 ms small, 1.5 s at 6,400 tickets).
 const ROWS_MIN_MS = 250, ROWS_MAX_MS = 1500, BURST_ROWS = 5; let recent = [], rowsTimer = null, rebuiltAt = 0;

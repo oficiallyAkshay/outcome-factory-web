@@ -60,7 +60,7 @@ export const slotsText = s => `Slots ${s.used} of ${s.total}${s.why === 'hot' ? 
 export function mergeFresh(tickets = [], details = {}) {
   return tickets.map(t => {
     const d = details[t.id]; if (!d || d.error) return t;
-    const { entries, ...rest } = d, { blockedBy, ...was } = t; // the engine leaves blockedBy out once nothing holds the ticket
+    const { entries, ...rest } = d, { blockedBy, hereLine, ...was } = t; // the engine leaves these out once nothing holds the ticket and it is in no line
     return { ...was, ...rest };
   });
 }

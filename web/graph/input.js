@@ -66,7 +66,7 @@ export function attachInput(box) {
     // drop sets the order. Further to the side, above the top card or below the bottom one, it is a free move, snapped to 8px,
     // kept where it lands. A card with no column of outcomes to reorder in only moves freely. Near an edge of the canvas the
     // view pans under the card, so one drag can take it farther than one screen.
-    if (c.cb.onGroup && (e.metaKey || e.ctrlKey) && !e.target.closest('.gn .port, .qnode, .gmini, a, .oc-sign')) { e.preventDefault(); e.stopPropagation(); return boxSelect(box, c, e); }
+    if (c.cb.onGroup && (e.metaKey || e.ctrlKey) && !e.target.closest('.gn .port, .qnode, .gmini, a, .oc-sign, .oc-ghost')) { e.preventDefault(); e.stopPropagation(); return boxSelect(box, c, e); }
     // A frame (Move cards mode): a drag on it moves it with its cards; a drag on an edge sizes it. Its name and Remove stay clickable.
     const fr = c.arr?.on && c.cb.onFrame ? e.target.closest('.gfr') : null;
     if (fr && !e.target.closest('.gfr-x')) { e.preventDefault(); e.stopPropagation(); shutRoom(box); return frameDrag(box, c, e, fr, e.target.closest('.gfr-e')?.dataset.edge ?? ''); }
@@ -294,6 +294,7 @@ export function markSel(box) {
   if (s && c) for (const k of [...s]) if (!c.els.has(k)) s.delete(k);
   if (!s?.size) box._sel = null;
   for (const [k, e] of c?.els ?? []) e.classList.toggle('msel', !!box._sel?.has(k));
+  box.closest?.('.gbody')?.classList.toggle('multi', (box._sel?.size ?? 0) >= 2); // the floating Frame button shows with two cards or more
 }
 export function clearSel(box) { if (!box?._sel) return false; box._sel = null; markSel(box); return true; }
 // Esc clears the selection of the graph on the page; says whether there was one, so the key goes on to the next thing when not.

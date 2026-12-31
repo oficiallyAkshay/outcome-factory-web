@@ -10,6 +10,8 @@
 // shown only while there is one. Its squares run busy first, then free, then starting (a starting square looks like a free one, and
 // its hover says Starting); its total is the Railway limit (limits.burst) while a burst is open, so the strip adds up to the header.
 import { optional } from './core/api.js';
+import { meters } from './model/meters.js';
+import { footMeter, footLimit } from './views/meters.js';
 import { viewModel } from './core/vm.js';
 import { localTimes } from './model/local-time.js';
 import { ticketCell, ticketNow, stepName } from './model/card.js';
@@ -43,7 +45,7 @@ const busyMark = (c, cellFor) => { const l = c.ticket ? cellFor?.(c.ticket) : nu
 // A remote cell is 'held' when it is free and the engine places no run there now (its last job was not taken).
 // cellFor(ticket id) is the cell letter of that ticket on its card (model/cells.js); a busy cell takes it as its mark, or 'r' (a run) when the
 // board does not hold the ticket. A Railway cell that is not up yet is 'starting'.
-export function cellRows(data, now = Date.now(), meters = null, cellFor = null, nowFor = null) {
+export function cellRows(data, now = Date.now(), meters = null, cellFor = null, nowFor = null, urgentIds = null) {
   const each = Number.isInteger(data?.limits?.['local']); // one count for each machine, no total
   if (!data || !Array.isArray(data.remote) || (!data.remote.length && !each)) return null;
   const held = Number(data.remoteDownUntil ?? 0) > now;
@@ -56,7 +58,8 @@ export function cellRows(data, now = Date.now(), meters = null, cellFor = null, 
       const n = c.ticket ? nowFor?.(c.ticket) : null, same = n && c.step && n.step === c.step ? n : null;
       const info = [c.step ? same?.label || stepName(c.step) : 'Between steps', ago(c.since, now), same?.who].filter(Boolean).join(' · ');
       const act = same?.act && !/^Running on the other machine\b/.test(same.act) ? cap(same.act) : null;
-      return { label, state: 'busy', ...(c.ticket ? { ticket: c.ticket } : {}), mark: busyMark(c, cellFor), what: [c.ticket, title].filter(Boolean).join(' ') || 'A run', info, ...(act ? { act } : {}), line: [[c.ticket, cut].filter(Boolean).join(' ') || 'A run', info].join(' · ') };
+      const urgent = !!(c.ticket && urgentIds?.has(c.ticket));
+      return { label, state: 'busy', ...(urgent ? { urgent } : {}), ...(c.ticket ? { ticket: c.ticket } : {}), mark: busyMark(c, cellFor), what: [c.ticket, title].filter(Boolean).join(' ') || 'A run', info, ...(act ? { act } : {}), line: [[c.ticket, cut].filter(Boolean).join(' ') || 'A run', info].join(' · ') };
     });
     return { id, name, used: cells.filter(c => c.state === 'busy').length, total: cells.length, held: !!mark, meter: meterLine(meter), cells };
   };
@@ -67,7 +70,7 @@ export function cellRows(data, now = Date.now(), meters = null, cellFor = null, 
   const slots = [...rail].sort((a, b) => rank(a) - rank(b));
   const free = slots.findIndex(c => rank(c) > 0), pad = Math.max(0, limit - slots.length);
   slots.splice(free < 0 ? slots.length : free, 0, ...Array.from({ length: pad }, () => ({ state: 'up', run: null })));
-  const groups = [group('local', each ? 'This Mac' : 'Local', data['local'], false, meters), group('remote', each ? 'Production Mac' : 'Remote', data.remote, held, meters?.remote),
+  const groups = [group('local', 'Dev Mac', data['local'], false, meters), group('remote', 'Prod Mac', data.remote, held, meters?.remote),
     ...(slots.length ? [group('burst', 'Railway', slots.map(c => c.run ?? null), false, null, i => (slots[i].state === 'up' ? null : 'Starting'))] : [])];
   // The engine's own sentence for each free slot (data.free: { kind, code, why }, in slot order for each kind) replaces the plain "Free"; an engine
   // that sends none leaves the strip as it was. freeLine says the known ones in short words.
@@ -97,7 +100,7 @@ const words = (what, info, act) => { const box = el('span', 'tb-cells-t'); if (w
 // One square: a busy cell is the page's one cell with its ticket's letter; a free or held cell is the strip's own well.
 const square = c => {
   if (c.state !== 'busy') return el('i', `tb-cell ${c.state}`);
-  const box = document.createElement('span'); box.innerHTML = cellHtml(c.mark, { label: cellWord(c.mark), cls: 'tb-cell busy' });
+  const box = document.createElement('span'); box.innerHTML = cellHtml(c.mark, { label: cellWord(c.mark), cls: `tb-cell busy${c.urgent ? ' urgent' : ''}` });
   return box.firstChild;
 };
 
@@ -105,7 +108,7 @@ const square = c => {
 let lit = null;
 export function lightSlot(host, ticket = lit) {
   lit = ticket;
-  const all = [...host.querySelectorAll('.tb-cells-g > .tb-cell')], mine = all.filter(c => ticket && c.dataset.slotOf === ticket);
+  const all = [...host.querySelectorAll('.tb-cells-g .tb-cell')], mine = all.filter(c => ticket && c.dataset.slotOf === ticket);
   for (const c of all) c.classList.toggle('lit', mine.includes(c));
   host.classList.toggle('finding', mine.length > 0);
   return mine.length;
@@ -119,25 +122,30 @@ export function drawCells(host, rows) {
   host.hidden = !rows;
   if (!rows) return host.replaceChildren();
   const box = el('span');
-  const list = el('div', 'tb-cells-pop'); list.dataset.key = 'cells-list';
-  for (const g of rows.groups) {
+  const figs = rows.figs ?? { machine: [], remote: [], limits: [] };
+  rows.groups.forEach((g, gi) => {
     const part = el('span', `tb-cells-g${g.held ? ' held' : ''}`); part.dataset.key = `cells-${g.id}`;
-    part.append(el('span', 'tb-cells-n', g.name));
-    for (const c of g.cells) { const sq = square(c); sq.title = localTimes(`${c.label}: ${c.mark ? `${cellWord(c.mark)} · ` : ''}${c.line}`); if (c.ticket) sq.dataset.slotOf = c.ticket; part.append(sq); }
-    part.append(el('span', 'tb-cells-c', `${g.used}/${g.total}`));
-    box.append(part);
+    const list = el('div', 'tb-cells-pop'); list.dataset.key = `cells-list-${g.id}`; // each machine's list shows only its own cells
+    const top = el('span', 'tb-cells-sq');
+    for (const c of g.cells) { const sq = square(c); sq.title = localTimes(`${c.label}: ${c.urgent ? 'Urgent fix · ' : ''}${c.mark ? `${cellWord(c.mark)} · ` : ''}${c.line}`); if (c.ticket) sq.dataset.slotOf = c.ticket; top.append(sq); }
+    const low = el('span', 'tb-cells-lo'); low.append(el('span', 'tb-cells-n', `${g.name}${g.id === 'burst' ? '' : ':'}`));
+    const mine = g.id === 'local' ? figs.machine : g.id === 'remote' ? figs.remote : [];
+    if (mine.length) { const m = el('span', 'tb-cells-fig'); m.innerHTML = mine.join(''); low.append(m); }
+    part.append(top, low);
     list.append(el('div', 'tb-cells-h', `${g.name}: ${g.used} of ${g.total} in use`));
     if (g.meter) list.append(el('div', 'tb-cells-m', g.meter));
-    for (const c of g.cells) { const row = el('div', `tb-cells-r ${c.state}`); row.append(square(c), el('b', '', c.label), c.what ? words(c.what, c.info, c.act) : words('', c.line)); list.append(row); }
-  }
-  if (rows.waiting?.length) {
-    list.append(el('div', 'tb-cells-h', `Waiting: ${rows.waiting.length}`));
-    for (const w of rows.waiting) {
-      const row = el('a', 'tb-cells-r tb-cells-w'); row.href = `#/ticket/${encodeURIComponent(w.ticket)}`;
-      row.append(el('b', '', w.ticket), words(w.title, w.why)); list.append(row);
+    for (const c of g.cells) { const row = el('div', `tb-cells-r ${c.state}`); row.append(square(c), el('b', '', c.label), c.what ? words(c.what, [c.urgent ? 'Urgent fix' : '', c.info].filter(Boolean).join(' · '), c.act) : words('', c.line)); list.append(row); }
+    if (gi === 0 && rows.waiting?.length) {
+      list.append(el('div', 'tb-cells-h', `Waiting: ${rows.waiting.length}`));
+      for (const w of rows.waiting) {
+        const row = el('a', 'tb-cells-r tb-cells-w'); row.href = `#/ticket/${encodeURIComponent(w.ticket)}`;
+        row.append(el('b', '', w.ticket), words(w.title, w.why)); list.append(row);
+      }
     }
-  }
-  box.append(list);
+    part.append(list);
+    box.append(part);
+  });
+  if (figs.limits.length) { const lim = el('span', 'tb-cells-lim'); lim.innerHTML = figs.limits.join(''); box.append(lim); }
   morph(host, box.innerHTML);
   lightSlot(host);
   syncTracesSoon(host.ownerDocument);
@@ -147,11 +155,37 @@ export function drawCells(host, rows) {
 let last = null, shown = null, strip = null, onRead = null;
 // The other place that shows the cells (Settings > Capacity, ctl/setup.js) is told of each read, so its row follows the strip.
 export const watchCells = fn => { onRead = fn; };
-const cardCell = () => { const vm = viewModel(); return [id => ticketCell(id, vm.outById, vm.ctx), id => ticketNow(id, vm.outById)]; };
+// Which ticket the urgent fixes are: a cell that runs one is marked in the strip (there is no separate urgent meter).
+const cardCell = () => { const vm = viewModel(), ug = vm.urgent; return [id => ticketCell(id, vm.outById, vm.ctx), id => ticketNow(id, vm.outById), ug ? new Set(ug.fixes.map(f => f.id)) : null]; };
+// The figures of the footer. A hot machine has no flame: the figures that drive its heat (load over one per core, memory 85% used or more; the
+// load when neither stands out) turn into red pills, and their hover card adds the heat (how long, the slots, what waits).
+const figsOf = m => {
+  const l = meters(m), out = { machine: [], remote: [], limits: [] };
+  for (const [g, raw] of [['machine', m], ['remote', m?.remote]]) {
+    const items = l.filter(x => x.group === g), heat = items.find(x => /thermal$/.test(x.key));
+    const key = k => items.find(x => x.key.replace(/^remote-/, '') === k);
+    let drivers = [];
+    if (heat && raw?.memory) {
+      const cores = raw.host?.cores || 1;
+      if ((raw.load?.one ?? 0) / cores >= 1) drivers.push('load');
+      if ((raw.memory.total - raw.memory.free) / raw.memory.total >= 0.85) drivers.push('ram');
+      if (!drivers.length) drivers = ['load'];
+    }
+    out[g] = items.filter(x => !/thermal$/.test(x.key)).map(x => {
+      const k = x.key.replace(/^remote-/, '');
+      if (!heat || !drivers.includes(k)) return footMeter(x);
+      return footMeter({ ...x, hot: true, card: { ...x.card, head: `${x.card?.head ?? ''}`, note: [heat.card?.head, x.card?.note].filter(Boolean).join(' · '), tables: [...(heat.card?.tables ?? []), ...(x.card?.tables ?? [])] } });
+    });
+  }
+  out.limits = l.filter(x => x.group === 'limits').map(footLimit);
+  return out;
+};
 // Draw the strip from the last read with the board as it is now; the top bar's draw calls it, so a busy cell's mark follows its card.
 export function refreshCells() {
   if (!strip || !last) return;
-  const rows = cellRows(last.cells, Date.now(), last.meters, ...cardCell()), key = JSON.stringify(rows);
+  const rows = cellRows(last.cells, Date.now(), last.meters, ...cardCell());
+  if (rows) rows.figs = figsOf(last.meters);
+  const key = JSON.stringify(rows);
   if (key !== shown) { shown = key; drawCells(strip, rows); }
 }
 

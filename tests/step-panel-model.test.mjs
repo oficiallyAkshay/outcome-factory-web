@@ -167,3 +167,11 @@ test('a goal that only repeats the line title has no Goal row; one that adds a u
   assert.equal(goal('4 pages load', { comparison: '<=', number: 4, unit: 'seconds' }, 'pages load'), 'Goal: at most 4 s pages load.');
   assert.equal(panel('fall').goal, 'Goal: no files left.', 'a title that lacks the words keeps its goal');
 });
+
+test('an unread source that says its number is not there yet is a note, not the alert', () => {
+  cases.pending = JSON.parse(JSON.stringify(cases.unread).replace('the page answered 503', 'the source could not be read: /bin/sh exited 1: error: only 0 of 1 numbers for this line are in the status file yet'));
+  const p = panel('pending');
+  assert.equal(p.alert, null);
+  assert.ok(notes(p).includes('Waiting for its number: only 0 of 1 numbers for this line are in the status file yet'));
+  assert.equal(panel('unread').alert, 'Could not read the source: the page answered 503');
+});

@@ -11,7 +11,8 @@
 // or unread reading is marked as what it is, never as a value, and one reading or none draws no line. Red only where it failed: a
 // reading of `kind` 'miss', a reading past a limit, a failed cell or item. Styles: web/proof-chart.css.
 import { esc } from '../ui/html.js';
-import { etDay, etTime, amount, LINES, sorted, skipped, unread, valued, formOf, cellForm, failed, words, axis, noteHtml, TIP, notes, cellsOf, cellsHtml, shareHtml, changeHtml, listHtml, rowsHtml, climbScale, risesFromZero } from './proof-chart-parts.js';
+import { SPAN, etDay, etTime, amount, LINES, sorted, skipped, unread, valued, formOf, cellForm, failed, words, axis, noteHtml, TIP, notes, cellsOf, cellsHtml, shareHtml, changeHtml, listHtml, rowsHtml } from './proof-chart-parts.js';
+import { climbScale, risesFromZero } from './proof-chart-climb.js';
 
 export const pcSpec = el => { try { return JSON.parse(el.dataset.pc); } catch { return null; } };
 let plot = null;
@@ -67,18 +68,19 @@ function line(P, el, c, now, W) {
   const label = g == null ? '' : `${form !== 'limit' ? 'Goal' : over ? 'Floor' : 'Limit'} ${amount(g, unit)}`;
   // The line holds its value up to now, but not over a newer reading that was skipped or unread; a limit ends at its last reading.
   const last = vals.at(-1), hold = form !== 'limit' && ps.at(-1) === last, end = Math.max(hold ? now : 0, ps.at(-1).t);
-  const pts = vals.map(p => ({ x: p.t, y: +p.v, miss: failed(p, form) }));
-  if (end > last.t && vals.length > 1 && hold) pts.push({ ...pts.at(-1), x: end });
-  // A climb far below its goal is lifted (climbScale), and a count that has not moved since its first reading rises from zero.
+  // Readings sit by their place in the list, from the left edge at one fixed gap; the gap shrinks only when they no longer fit.
+  const at = new Map(ps.map((p, i) => [p, i]));
+  const pts = vals.map(p => ({ x: at.get(p), y: +p.v, miss: failed(p, form) }));
+  // A climb far below its goal is lifted (climbScale), and a count that has not moved since its first reading rises from zero, one gap before it.
   const rise = form === 'climb' && risesFromZero(c, vals), bend = form === 'climb' ? climbScale(vals, g) : {};
-  if (rise) pts.unshift({ x: vals[0].t - (end - vals[0].t) * .2, y: 0, miss: false });
+  if (rise) pts.unshift({ x: -1, y: 0, miss: false });
   // The scale always starts at 0 (or lower, for a reading under 0), with room over the highest value for its label.
-  const real = vals.map(p => ({ x: p.t, y: +p.v })), peak = Math.max(...real.map(p => p.y));
+  const real = vals.map(p => ({ x: at.get(p), y: +p.v })), peak = Math.max(...real.map(p => p.y));
   const nums = [...real.map(p => p.y), ...(g == null ? [] : [g])], lo = Math.min(0, ...nums), top = Math.max(0, ...nums), hi = top > 0 ? top * 1.12 : lo < 0 ? -lo * .12 : 1;
   const py = y => TOP + (1 - ((y - lo) / (hi - lo)) ** (bend.exponent ?? 1)) * (H - TOP - BOTTOM);
   // The highest reading is named at the left unless it would lie on the 0 there.
   const ticks = Math.abs(py(peak) - py(0)) < 16 ? [0] : [0, peak], left = Math.max(...ticks.map(v => tw(amount(v, unit)))) + 8;
-  const x0 = ps.length === 1 ? ps[0].t - 1 : rise ? Math.min(pts[0].x, ps[0].t) : ps[0].t, x1 = ps.length === 1 ? ps[0].t : Math.max(end, x0 + 1);
+  const x0 = rise ? -1 : 0, x1 = Math.max(ps.length - 1, x0 + SPAN);
   const px = x => left + ((x - x0) / (x1 - x0)) * (W - left - RIGHT);
   // The goal is named on its own rule, at the side where the line is farther from it, and on the side of the rule the line leaves free.
   const atStart = g != null && Math.abs(real[0].y - g) > Math.abs(+last.v - g), sideY = atStart ? real[0].y : +last.v, above = g == null || g === 0 || sideY <= g || g <= lo;
@@ -91,7 +93,7 @@ function line(P, el, c, now, W) {
     const a = anchor === 'start' ? x + dx : anchor === 'end' ? x + dx - w : x - w / 2;
     return { x0: a - 3, x1: a + w + 3, y0: y - 8, y1: y + 8, at: { text, anchor, dx } };
   };
-  const dot = vals.length > 1 ? pts.at(-1) : { x: last.t, y: +last.v, miss: failed(last, form) };
+  const dot = vals.length > 1 ? pts.at(-1) : { x: at.get(last), y: +last.v, miss: failed(last, form) };
   if (vals.length > 1) taken.push({ x0: px(dot.x) - 8, x1: px(dot.x) + 8, y0: py(dot.y) - 8, y1: py(dot.y) + 8 });
   const marks = movesOf(real, m => ticks.some(v => Math.abs(py(v) - py(m.y)) < 24), box, taken);
   const curve = 'monotone-x', stroke = { x: 'x', y: 'y', curve, strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }, id = `pc${++uid}`;
@@ -106,8 +108,8 @@ function line(P, el, c, now, W) {
       ...(g == null ? [] : [P.text([g], { y: d => d, frameAnchor: atStart ? 'left' : 'right', dx: atStart ? 4 : -10, dy: above ? -9 : 10, text: () => label, textAnchor: atStart ? 'start' : 'end', fill: 'var(--muted)', ...halo, className: 'lx-goal' })]),
       ...(vals.length > 1 ? [P.lineY(pts, { ...stroke, stroke: 'var(--dim)', className: 'lx-line' })] : []),
       ...(vals.length > 1 && pts.some(p => p.miss) ? [P.lineY(pts, { ...stroke, stroke: 'var(--bad)', className: 'lx-red' })] : []),
-      P.dot(ps.filter(skipped), { x: 't', y: () => lo, r: 3.5, symbol: 'diamond2', stroke: 'var(--muted)', fill: 'none', strokeWidth: 1.5 }),
-      P.text(ps.filter(unread), { x: 't', y: () => lo, text: () => '?', fill: 'var(--muted)', fontSize: 12, fontWeight: 700 }),
+      P.dot(ps.filter(skipped).map(p => ({ ...p, i: at.get(p) })), { x: 'i', y: () => lo, r: 3.5, symbol: 'diamond2', stroke: 'var(--muted)', fill: 'none', strokeWidth: 1.5 }),
+      P.text(ps.filter(unread).map(p => ({ ...p, i: at.get(p) })), { x: 'i', y: () => lo, text: () => '?', fill: 'var(--muted)', fontSize: 12, fontWeight: 700 }),
       P.dot(marks, { x: 'x', y: 'y', r: 2.5, fill: 'var(--dim)', stroke: 'var(--surf2)', strokeWidth: 1.5, className: 'lx-move' }),
       P.dot([dot], { x: 'x', y: 'y', r: 4, fill: dot.miss ? 'var(--bad)' : 'var(--text)', stroke: 'var(--surf2)', strokeWidth: 2.5, className: 'lx-end' }),
       // Every value is drawn after every dot, so none lies under one.
@@ -115,7 +117,7 @@ function line(P, el, c, now, W) {
         .map(([a, down, ms]) => P.text(ms, { x: 'x', y: 'y', dx: ms[0].dx, dy: down ? DOWN : UP, text: 'text', textAnchor: a, fill: 'var(--text)', ...halo, className: 'lx-val' })),
     ] });
   const X = svg.scale('x'), Y = svg.scale('y');
-  const hits = ps.map(p => ({ x: +X.apply(p.t).toFixed(1), y: +Y.apply(valued(p) ? +p.v : lo).toFixed(1), say: words(c, p), miss: failed(p, form), gap: !valued(p) }));
+  const hits = ps.map((p, i) => ({ x: +X.apply(i).toFixed(1), y: +Y.apply(valued(p) ? +p.v : lo).toFixed(1), say: words(c, p), miss: failed(p, form), gap: !valued(p) }));
   let defs = `<linearGradient id="${id}-fade" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--dim)" stop-opacity=".16"/><stop offset="1" stop-color="var(--dim)" stop-opacity="0"/></linearGradient>`;
   // The failed part is the same line in red, cut to where it failed: past a limit, or while a failed reading was the newest.
   const red = svg.querySelector('.lx-red');
@@ -132,7 +134,7 @@ function line(P, el, c, now, W) {
   // One reading is dated by itself, never by today.
   const t = etDay(ps[0].t) === etDay(end) ? etTime : etDay, one = ps.length === 1;
   el.innerHTML = `<span class="pc-plot lx-ch">${svg.outerHTML.replace('</svg>', `<defs>${defs}</defs></svg>`)}<i class="lx-cx"></i><i class="lx-cd"></i>${TIP}</span>`
-    + axis(one ? '' : rise ? 'Start' : t(ps[0].t), one ? etDay(ps[0].t) : hold && end >= now - 6e4 ? 'Now' : t(end), ` style="padding-left:${left}px;padding-right:${RIGHT}px"`)
+    + axis(one ? '' : rise ? 'Start' : t(ps[0].t), one ? etDay(ps[0].t) : hold && end >= now - 6e4 ? 'Now' : t(ps.at(-1).t), ` style="padding-left:${left}px;padding-right:${W - px(ps.length - 1)}px"`)
     + rowsHtml(c) + notes(c, ps, form).map(noteHtml).join('');
   return hits;
 }

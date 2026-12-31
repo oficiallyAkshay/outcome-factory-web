@@ -479,6 +479,8 @@ do {
   check(!Health.shouldRevive(up: false, downFor: 3, running: false, lastExit: 1, startError: nil, startEngine: true), "a crash wait owns it")
   check(!Health.shouldStartOnConnect(processAlive: true, handingOver: false, lastExit: nil, startError: nil, startEngine: true), "connect starts no engine while a taken-over engine is alive but slow to answer")
   check(Health.shouldStartOnConnect(processAlive: false, handingOver: false, lastExit: nil, startError: nil, startEngine: true), "connect starts an engine when no engine process is alive")
+  check(Health.leavesEngineOnQuit(startEngine: true), "a quit with Keep running on leaves the engine for the next app")
+  check(!Health.leavesEngineOnQuit(startEngine: false), "a quit with Keep running off stops the engine")
   check(!Health.shouldStartOnConnect(processAlive: false, handingOver: true, lastExit: nil, startError: nil, startEngine: true), "connect waits while a hand-over owns it")
   check(!Health.shouldRevive(up: false, downFor: 3, running: false, lastExit: nil, startError: "x", startEngine: true), "a problem screen owns it")
   check(!Health.shouldRevive(up: false, downFor: 3, running: false, lastExit: nil, startError: nil, startEngine: false), "the person runs the engine themselves")

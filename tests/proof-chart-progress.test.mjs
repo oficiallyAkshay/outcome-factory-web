@@ -4,7 +4,7 @@ process.env.TZ = 'America/New_York'; // the reader's own zone in these tests
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chartHtml } from '../web/card/proof-chart.js';
-import { climbScale, risesFromZero } from '../web/card/proof-chart-parts.js';
+import { climbScale, risesFromZero } from '../web/card/proof-chart-climb.js';
 import { chrome, inChrome, panel } from './helpers/chart-page.mjs';
 import { chart, pt } from './helpers/charts.mjs';
 

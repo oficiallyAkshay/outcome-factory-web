@@ -8,7 +8,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chartHtml } from '../web/card/proof-chart.js';
 import { chrome, inChrome, panel } from './helpers/chart-page.mjs';
-import { FORMS, chart, pt, d } from './helpers/charts.mjs';
+import { FORMS, chart, pt, unread, d } from './helpers/charts.mjs';
 
 const hours = { goal: { comparison: '<=', number: 24, unit: 'hours' }, unit: 'hours' };
 const areas = ['Sign-in', 'Billing', 'Search', 'Exports', 'Settings', 'Backups'].map((name, i) => ({ name, ok: i !== 1 && i !== 4, url: i ? null : 'https://example.com/area/1' }));
@@ -31,9 +31,13 @@ const CASES = {
   cut: series([15, 11, 2], { items: areas.slice(0, 3), itemsCut: 3 }),
   flat: series([0, 0, 0]),
   low: chart('climb', [pt(12, 0), pt(15, 1), pt(19, 2)], { goal: { comparison: '>=', number: 100, unit: 'count' } }),
+  // the same readings under a limit far above them: this scale is even, so they lie on the 0
+  floorHug: series([0, 1, 2], { goal: { comparison: '<=', number: 100, unit: 'count' } }, 'limit'),
   share: series([40, 95, 60, 20], { goal: { comparison: '<=', number: 50, unit: 'percent' }, unit: 'percent' }, 'limit'),
   dip: series([5, 0, 3, 2]),
   both: series([-4, 3], { goal: { comparison: '<=', number: 0, unit: 'count' } }),
+  // The first checks were not read, then a value far over the limit that hardly moves, then a fall: long raw numbers all along
+  stale: chart('limit', [...Array.from({ length: 13 }, (_, i) => unread(1 + i)), ...[158.21, 158.3012345, 158.49721027777778, 158.75498944444445, 158.7012345, 7.8, 7.89].map((v, i) => pt(14 + i, v, v <= 24))], hours),
   under: series([-4, -9, -2], { goal: { comparison: '>=', number: null, unit: 'count' } }, 'climb')
 };
 const script = `
@@ -60,7 +64,7 @@ for (const b of document.querySelectorAll('.oc-lt')) {
     endRed: [...(svg?.querySelectorAll('.lx-end circle') ?? [])].filter(e => getComputedStyle(e).fill === bad).length,
     cut: all.filter(e => e.tagName === 'text').filter(t => { const r = box(t); return r.x0 < -0.5 || r.x1 > s.width + 0.5 || r.y0 < -0.5 || r.y1 > s.height + 0.5; }).map(t => t.textContent),
     out: [...b.querySelectorAll('*')].filter(e => !e.matches('.lx-cx, .lx-cd')).filter(e => { const x = e.getBoundingClientRect(); return x.width && (x.left < pr.left - 0.5 || x.right > pr.right + 0.5); }).map(e => e.tagName + '.' + (e.getAttribute('class') ?? '') + ' ' + e.textContent.slice(0, 20) + ' ' + Math.round(e.getBoundingClientRect().left - pr.left) + ' ' + Math.round(e.getBoundingClientRect().right - pr.left)),
-    text: pc.innerText
+    gaps: texts('').filter(t => t.text === '?'), text: pc.innerText
   };
 }
 `;
@@ -130,7 +134,7 @@ test('the end of a large move has a dot and its value: at most five, never the n
   assert.ok(low && low.y0 > zigzag.path.y0 + 20, 'a bottom is named under the line');
   for (const [k, r] of Object.entries(all)) {
     if (!r.width) continue;
-    const labels = [...r.vals, ...r.goal];
+    const labels = [...r.vals, ...r.goal, ...r.gaps, ...r.ticks];
     labels.forEach((a, i) => labels.slice(i + 1).forEach(b => assert.ok(!hit(a, b), `${k}: ${a.text} and ${b.text} do not overlap`)));
     assert.ok(r.vals.length <= 5, k);
     assert.ok(r.over, `${k}: every value is drawn after every dot`);
@@ -139,7 +143,8 @@ test('the end of a large move has a dot and its value: at most five, never the n
   }
   assert.deepEqual([all.flat.lines, all.flat.vals.length, all.flat.ticks.map(t => t.text)], [1, 0, ['0']], 'a flat line at 0 draws with nothing to name');
   assert.ok(all.under.path.y0 >= all.under.zero.y0 - 1 && all.under.path.y1 <= all.under.height, 'readings under 0 draw whole, under the baseline');
-  assert.deepEqual(all.low.ticks.map(t => t.text), ['0'], 'a highest reading that would lie on the 0 at the left is not named there');
+  assert.deepEqual(all.low.ticks.map(t => t.text).sort(), ['0', '2'], 'a climb far below its goal is lifted off the 0, so its highest reading is named');
+  assert.deepEqual(all.floorHug.ticks.map(t => t.text), ['0'], 'a highest reading that would lie on the 0 at the left is not named there');
   assert.deepEqual(all.share.ticks.map(t => t.text).sort(), ['0%', '95%']);
   assert.ok(all.both.goal[0].y1 <= all.both.zero.y0 + 1, 'a goal of 0 is named over its rule, also with a reading under 0');
   assert.ok(all.narrow.width < 240 && all.narrow.vals.length > 0 && all.narrow.items === 6, 'a narrow panel keeps its values and its rows');
@@ -152,4 +157,14 @@ test('a reading past a limit is red on a line that is not met', { skip }, async 
   assert.equal(limit.endRed, 1, 'its newest reading, 30 h, is over 24 h');
   assert.deepEqual([floor.red, floor.endRed], [1, 0], 'under a floor is red; the newest, over it, is not');
   assert.deepEqual([peak.red, peak.endRed], [0, 0], 'a falling count that only waits is not red');
+});
+
+test('checks that were not read share one sign, long numbers are cut, and the limit is named clear of both', { skip }, async () => {
+  const { stale } = await drawn();
+  assert.equal(stale.gaps.length, 1, 'thirteen unread checks in a row are one question mark');
+  assert.deepEqual(stale.ticks.map(t => t.text).sort(), ['0 h', '159 h']);
+  assert.deepEqual(stale.vals.filter(v => v.text.startsWith('15')), [], 'a move too small to see is not named again beside the scale');
+  assert.equal(stale.goal[0].text, 'Limit 24 h');
+  assert.ok(stale.goal[0].y1 <= stale.zero.y0 + 1, 'the limit is not named across the baseline');
+  assert.doesNotMatch(stale.text + stale.img, /\d\.\d{3}/, 'no raw number');
 });

@@ -2,6 +2,7 @@
 import { segOf, STAGE_WORD } from './cells.js';
 import { unlink, natural } from './text.js';
 import { isDoneHeading } from './rules.js';
+import { briefText } from './words.js';
 
 // An outcome is a parent ticket; its children are the work. An engine with no parents groups by the `outcome` field.
 // An outcome is ongoing (never done, kept true) when its job is `ongoing` or its body says `Ongoing: yes`.
@@ -82,7 +83,7 @@ const proofData = r => (r?.proof ? { spec: r.typedProof?.proof ?? r.proof, check
 export const REASON_WORDS = { 'not-filed': 'Not fully filed', 'stream-off': 'Work stream is off: nothing starts until it is on' };
 function fromRecord(l, r = {}) {
   const wait = r?.state === 'wait';
-  return { ...l, ...(r?.key ? { key: r.key } : {}), met: r?.state === 'met', watch: wait, state: r?.state ?? null, proof: proofOf(r), ...proofData(r), ...extraOf(r), check: num(r?.nextCheck ?? (wait ? r?.next : null)), waits: r?.waits ?? null, reasonSay: REASON_WORDS[r?.reason?.code] ?? null, now: shown(r?.value) ?? l.now, detail: shown(r?.detail) ?? l.detail ?? null,
+  return { ...l, ...(r?.key ? { key: r.key } : {}), met: r?.state === 'met', watch: wait, state: r?.state ?? null, proof: proofOf(r), ...proofData(r), ...extraOf(r), check: num(r?.nextCheck ?? (wait ? r?.next : null)), waits: r?.waits ?? null, reasonSay: REASON_WORDS[r?.reason?.code] ?? null, now: briefText(shown(r?.value)) ?? l.now, detail: shown(r?.detail) ?? l.detail ?? null,
     date: num(r?.due), ...(wait ? { next: num(r?.next), method: shown(r?.method) } : {}) };
 }
 // The fields a newer engine adds to a line, each passed through as sent and only when sent (an older engine sends none): why the

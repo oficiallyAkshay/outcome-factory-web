@@ -6,7 +6,8 @@ import { esc } from '../ui/html.js';
 import { attachHeadHtml, attachToolHtml, dropHtml } from './attach.js';
 import { micHtml, micNoteHtml } from './dictate.js';
 import { voiceToolHtml } from './voice.js';
-import { stateOf } from '../model/chatpanel.js';
+import { stateOf, PANEL_VERSION } from '../model/chatpanel.js';
+import { markPanelHtml } from '../model/chat-markers.js';
 
 export const PANEL_WORDS = {
   never: 'Nothing asked yet',
@@ -27,5 +28,5 @@ export function chatPanelHtml(lib, kind, id, chat, { words = {}, attach = {}, mi
     state, messages: chat.messages, error: chat.error, draft: chat.draft, words: w,
     slots: { above, head: attachHeadHtml(key, attach), tools: `${attachToolHtml(key, attach)}${micHtml(key, mic)}${voiceToolHtml(key, attach.voice)}`, note: micNoteHtml(key, mic), drop: dropHtml(key, attach) },
   });
-  return `<div class="cp-wrap" data-cp-kind="${esc(kind)}" data-cp-id="${esc(id)}">${inner}</div>`;
+  return markPanelHtml(`<div class="cp-wrap" data-cp-kind="${esc(kind)}" data-cp-id="${esc(id)}">${inner}</div>`, PANEL_VERSION);
 }

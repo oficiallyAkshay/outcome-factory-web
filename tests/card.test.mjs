@@ -590,27 +590,27 @@ test('each Done-when line draws one mark from the line state the engine returns,
   assert.match(css, /\.oc-fp\.fp-bad \{ border-radius:50%; background:var\(--bad\)/, 'not met sits on a red disc');
 });
 
-test('under its title a card says how many lines wait for proof, how many are not met, and the next check in Eastern', () => {
+test('under its title an open card says how long until the next outcome review', () => {
   const proof = { target: 'yes' }, at = Date.UTC(2026, 11, 18, 10, 35), tp = state => ({ proof, state, lock: { locked: false, waitsFor: 0 }, checkIns: [] });
-  const card = recs => {
+  const line = (head, recs) => {
     const body = `Done when\n${recs.map((_, i) => `- Line ${i + 1}`).join('\n')}\n`;
-    const by = byOf([T('P', null, 'ready', { body, lines: recs.map((r, i) => ({ line: i + 1, text: `Line ${i + 1}`, ...r })) })]);
-    return cardHtml(cardModel(by.P, by)).match(/<div class="oc-tt">P<\/div>(<div class="oc-pw">[\s\S]*?<\/div>)?/)[1] ?? null;
+    const by = byOf([T('P', null, 'ready', { body, ...head, lines: recs.map((r, i) => ({ line: i + 1, text: `Line ${i + 1}`, ...r })) })]);
+    return cardHtml(cardModel(by.P, by)).match(/<div class="oc-pw">([\s\S]*?)<\/div>/)?.[1] ?? null;
   };
-  const plain = { state: 'not met' }, waiting = { proof, typedProof: tp('waiting'), nextCheck: at }, met = { state: 'met', proof, typedProof: tp('met'), nextCheck: null };
-  assert.equal(card([plain, waiting, { proof, mark: null, nextCheck: at + 3600e3 }, met]),
-    '<div class="oc-pw">2 of 4 lines wait for proof · next check Dec 18, 5:35 AM</div>', 'waiting only: no failed count, the soonest check');
-  assert.equal(card([plain, waiting, { proof, typedProof: tp('not met'), nextCheck: null }, met]),
-    '<div class="oc-pw">2 of 4 lines wait for proof · <b>1 not met</b> · next check Dec 18, 5:35 AM</div>', 'one not met: its count in red');
-  assert.equal(card([{ proof, typedProof: tp('waiting') }, plain]), '<div class="oc-pw">1 of 2 lines waits for proof</div>', 'no check due: no time');
-  const placed = (hereLine, recs) => { const body = 'Done when\n- Line 1\n'; const by = byOf([T('P', null, 'ready', { body, hereLine, lines: recs })]); return cardHtml(cardModel(by.P, by)).match(/<div class="oc-pw">[\s\S]*?<\/div>/)?.[0] ?? null; };
-  const wl = [{ line: 1, text: 'Line 1', proof, typedProof: tp('waiting') }];
-  assert.equal(placed({ job: 'proof-check', place: 3 }, wl), '<div class="oc-pw">1 of 1 lines waits for proof · Proof check is #3 in line</div>', 'a proof check in line says its place');
-  assert.equal(placed({ job: 'review', place: 3 }, wl), '<div class="oc-pw">1 of 1 lines waits for proof</div>', 'a review place is not a proof check place');
-  assert.equal(placed(undefined, wl), '<div class="oc-pw">1 of 1 lines waits for proof</div>', 'no field: as before');
-  assert.equal(card([plain, met, met]), null, 'all proof lines met: no line');
-  assert.equal(card([plain, { state: 'met' }]), null, 'no line needs proof: no line');
-  assert.match(readFileSync(new URL('../web/card.css', import.meta.url), 'utf8'), /\.oc-pw b \{ color:var\(--bad-text\)/, 'the not met count is red');
+  const waiting = { proof, typedProof: tp('waiting'), nextCheck: at }, bad = { proof, typedProof: tp('not met') }, met = { state: 'met', proof, typedProof: tp('met') };
+  const nextReview = { at, why: 'watch' }, here = { job: 'review', place: 3 }, set = `Next Outcome Review: <span class="tm" data-since="${at}" data-mode="left"></span>`;
+  assert.equal(line({ nextReview }, [waiting]), set);
+  assert.equal(line({ nextReview }, [bad, waiting]), set, 'no count of the lines not met');
+  assert.equal(line({ nextReview, hereLine: here }, [waiting]), 'Outcome Review: #3 in line');
+  assert.equal(line({ nextReview: null, hereLine: here }, [waiting]), 'Outcome Review: #3 in line');
+  assert.equal(line({ nextReview, hereLine: here, explain: 'Watching until 2026-12-29 20:00 UTC' }, [waiting]), 'Outcome Review: #3 in line', 'a place comes before a time');
+  assert.equal(line({ nextReview, hereLine: here, explain: 'running now' }, [waiting]), 'Outcome Review: running');
+  assert.equal(line({ nextReview, hereLine: { job: 'proof-check', place: 3 } }, [waiting]), set, 'no proof-check place');
+  assert.equal(line({ nextReview: null }, [bad]), null, 'none planned: no line');
+  assert.equal(line({ hereLine: here, explain: 'running now' }, [bad]), null, 'an engine that sends no field: no line');
+  assert.equal(line({ stage: 'done', nextReview }, [met]), null, 'closed: no line');
+  assert.equal(timeText(at, 'left', at - 600e3), '10m');
+  assert.equal(timeText(at, 'left', at + 1), 'due', 'its time is past');
 });
 
 test('a card with a line that waits for proof shows its lines without a hover, whatever its tickets do', () => {

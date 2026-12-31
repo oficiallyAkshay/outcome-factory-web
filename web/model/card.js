@@ -177,13 +177,11 @@ export function cardModel(o, outById = {}, { place = {}, depth = 0, ctx = noCtx(
   const running = all.filter(k => k.stage === 'running' && isLive(k.id)).length;
   // Work with CI or GitHub (a merge or a check) keeps the card open like a run does.
   const ci = [...all, ...headsBelow(o, outById)].some(k => merges(k, ctx));
-  // The line under the title: how many lines wait for proof, how many of them are not met, and the soonest next
-  // check. null when no line needs proof or every proof line is met.
-  const pw = (o.lines ?? []).filter(l => l.proof && l.proof !== 'met'), checks = pw.map(l => l.check).filter(Number.isFinite);
-  const proofWait = pw.length && !(o.reached && !o.ongoing) && !o.finalWait ? { n: pw.length, of: o.lines.length, bad: pw.filter(l => l.proof === 'not met').length, next: checks.length ? Math.min(...checks) : null, ...(head.hereLine?.job === 'proof-check' && Number.isInteger(head.hereLine.place) && head.hereLine.place > 0 ? { place: head.hereLine.place } : {}) } : null;
+  const open = !(o.reached && !o.ongoing) && !o.finalWait;
+  const unmet = (o.lines ?? []).filter(l => l.proof && l.proof !== 'met');
   // Waits for proof: a line's proof is not met yet, whatever its tickets do, or every ticket is done and a Done-when line is not met.
   // Its lines show without a click, like CI work.
-  const proof = !!proofWait || (!(o.reached && !o.ongoing) && !o.finalWait && all.length > 0 && all.every(k => k.stage === 'done') && (o.lines ?? []).some(l => !l.met));
+  const proof = open && (unmet.length > 0 || (all.length > 0 && all.every(k => k.stage === 'done') && (o.lines ?? []).some(l => !l.met)));
   // The review runs on the head once its tickets settle: its step names what it does now.
   const inReviewBelow = inReview(o, outById);
   // The badge says the review's live line itself, never a count "in review"; one below this outcome says its own line.
@@ -194,6 +192,17 @@ export function cardModel(o, outById = {}, { place = {}, depth = 0, ctx = noCtx(
   const reads = [...ctx.reading].filter(([id]) => mine.has(id));
   const readings = reads.map(([id, r]) => ({ id, title: `Your answer to ${id}`, c: 'r', steps: READING_STEPS, since: r.at }));
   const lineNow = reviews.find(r => r.steps.length)?.steps[0] ?? review ?? (reads.length ? READING_LINE : null);
+  // The line under an open card's title, the outcome review: running, its place in line, else its next time.
+  // null (an engine that sends no nextReview, or none planned): no line.
+  const finalNow = () => finalReview(head.explain, reviews.find(r => r.id === head.id)?.since, head.hereLine);
+  const nextReview = () => {
+    if (head.nextReview === undefined) return null;
+    const run = finalNow(); if (run.state === 'running') return run;
+    const here = finalReview(null, null, head.hereLine); if (here.state === 'line') return here;
+    const at = head.nextReview?.at;
+    return Number.isFinite(at) ? { state: 'set', at } : null;
+  };
+  const next = open ? nextReview() : null;
   // The new outcomes this outcome's tickets filed (the engine lists them on the ticket that filed them).
   const filers = [head, ...all, ...below(o, outById).map(x => x.head).filter(Boolean)];
   const filed = [...new Map(filers.flatMap(t => t.filed ?? []).map(f => [f.id, f])).values()].sort((a, b) => a.at - b.at);
@@ -300,6 +309,6 @@ export function cardModel(o, outById = {}, { place = {}, depth = 0, ctx = noCtx(
     const rest = live(o.kids).filter(k => !used.has(k.id));
     if (rest.length) lines.push({ text: o.lines.length ? 'Not tied to a line' : 'Tickets', met: false, cells: rest.map(cell), loose: true });
   }
-  return { id: o.id, ...(urgent ? { urgent } : {}), title: cap(bareTitle(o.title)), done: o.reached && !o.ongoing, finalWait: !!o.finalWait && !o.ongoing, finalReview: o.finalWait && !o.ongoing ? finalReview(head.explain, reviews.find(r => r.id === head.id)?.since, head.hereLine) : null, doneAt: o.reached ? (o.updated || null) : null,
-    fy: forYou(head.synthetic ? null : head, ctx), asks, askId: all.find(k => asks_(k, ctx))?.id ?? heads[0]?.id ?? null, stopped, running, ci, proof, proofWait, review: lineNow, lines, ...(byN ? { byN } : {}), kids, reviews: [...reviews, ...readings], held: !!o.held, signed: !!head.signed, holdsWork: !!head.holdsWork, filed: filed.length, justFiled };
+  return { id: o.id, ...(urgent ? { urgent } : {}), title: cap(bareTitle(o.title)), done: o.reached && !o.ongoing, finalWait: !!o.finalWait && !o.ongoing, finalReview: o.finalWait && !o.ongoing ? finalNow() : null, doneAt: o.reached ? (o.updated || null) : null,
+    fy: forYou(head.synthetic ? null : head, ctx), asks, askId: all.find(k => asks_(k, ctx))?.id ?? heads[0]?.id ?? null, stopped, running, ci, proof, nextReview: next, review: lineNow, lines, ...(byN ? { byN } : {}), kids, reviews: [...reviews, ...readings], held: !!o.held, signed: !!head.signed, holdsWork: !!head.holdsWork, filed: filed.length, justFiled };
 }

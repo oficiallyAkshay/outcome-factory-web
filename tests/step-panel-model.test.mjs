@@ -175,3 +175,11 @@ test('an unread source that says its number is not there yet is a note, not the 
   assert.ok(notes(p).includes('Waiting for its number: only 0 of 1 numbers for this line are in the status file yet'));
   assert.equal(panel('unread').alert, 'Could not read the source: the page answered 503');
 });
+
+test('a measure that opens with the goal\'s unit and a comma says the unit once', () => {
+  const base = row('fall');
+  const goal = (target, measure) => panelModel({ ...base, text: 'Alerts reach the team fast', card: { ...base.card, spec: { ...base.card.spec, target, measure } } }).goal;
+  const le = { comparison: '<=', number: 11, unit: 'minutes' };
+  assert.equal(goal(le, 'minutes, the slowest of the last 3 drills to alert Slack'), 'Goal: at most 11 min, the slowest of the last 3 drills to alert Slack.');
+  assert.equal(goal(le, 'the slowest of the last 3 drills, in minutes, to alert Slack'), 'Goal: at most 11 min the slowest of the last 3 drills, in minutes, to alert Slack.');
+});

@@ -181,6 +181,7 @@ const WAITS = {
   date: () => 'Runs until the date in its words',
 };
 const SIGNIFICANT = new Set(['target', 'window', 'trigger', 'source', 'readOn']);
+const PENDING = /\bonly \d+ of \d+\b[^\n]*\byet\b|\bnot landed yet\b[^\n]*/i;
 function notesOf({ mark, sp, card, l, checks, last, waitsFor, openCount }) {
   const out = [], add = (text, at) => out.push(at == null ? { text } : { text, at });
   // Locked: the answer already says what it waits for, so only what it then has to keep is added.
@@ -278,6 +279,9 @@ export function panelModel(l, { check = null } = {}) {
 
   const what = card.what ?? '', question = sp?.source?.question ?? '';
   const unread = checks.at(-1)?.kind === 'unread' ? checks.at(-1) : null;
+  // A source that says its number is not there yet ("only 2 of 6 ... yet", or the engine's "not landed yet") is a wait, not a fault:
+  // the same wording the engine reads as pending (its src/option-refused.mjs SOURCE_PENDING). It is a note, never the red alert.
+  const pending = unread ? PENDING.exec(unread.reason ?? '')?.[0] : null;
   return {
     type, mark, ring: RING[act.mode] ?? null, title: l.text ?? '', n: l.n ?? null,
     tabs: tabsOf(tabs),
@@ -288,8 +292,8 @@ export function panelModel(l, { check = null } = {}) {
     goal: what ? stop(what) : sp ? (g => (goalRepeatsTitle(g, l.text) ? '' : g))(goalSentence(sp)) : type === 'plain' ? 'Needs no proof: met when its tickets merge.' : '',
     // The planner's question; with none, the target, when the step's own sentence stands above it.
     detail: stop(question) || (what && sp ? goalSentence(sp) : ''),
-    notes: type === 'proof' ? notesOf({ mark, sp, card, l, checks, last, waitsFor, openCount }) : [],
-    alert: check?.msg ?? (unread ? `Could not read the source: ${unread.reason || 'no reason given'}` : null),
+    notes: type === 'proof' ? [...notesOf({ mark, sp, card, l, checks, last, waitsFor, openCount }), ...(pending ? [{ text: `Waiting for its number: ${pending}`, at: unread.made }] : [])] : [],
+    alert: check?.msg ?? (unread && !pending ? `Could not read the source: ${unread.reason || 'no reason given'}` : null),
     can: { edit: !!sp, check: type === 'proof' && mark === 'waiting' },
     timeline,
     edits: card.edits ?? [], needs: card.needs ?? [], unlocks: card.unlocks ?? [],

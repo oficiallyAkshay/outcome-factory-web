@@ -1725,6 +1725,11 @@ enum Health {
     startEngine && !processAlive && !handingOver && lastExit == nil && startError == nil
   }
 
+  /// Quitting the app with "Keep Outcome Factory running" on leaves the engine running, as an update's restart does: its
+  /// jobs go on, and the app opened next takes the engine over at once instead of waiting for a slow stop (about 30 seconds).
+  /// With the switch off, the quit stops the engine as before.
+  static func leavesEngineOnQuit(startEngine: Bool) -> Bool { startEngine }
+
   /// The engine is gone: nothing answers and no engine process runs (the app's own, or the one engine.json names).
   /// Checked on every read, but acts at most once per gap: 15 seconds after the outage began, then 30, 60, 120 and up to 300
   /// while starts keep failing. Never when the owner stopped it (the "Keep running" switch off) or paused it, or while a

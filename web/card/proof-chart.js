@@ -1,14 +1,17 @@
 // The step panel's charts. chartHtml(chart, label) is the markup, with the chart itself in data-pc and no clock in it, so it stays the
 // same from second to second; drawProofCharts(root) draws it, and the time axis ends at the moment it is drawn.
-//   fall, climb, limit   one line over time against its goal, drawn by Observable Plot (web/vendor/plot.js), loaded on first need
+//   fall, climb, limit   one line over time against its goal, drawn by Observable Plot (web/vendor/plot.js), loaded on first need. It
+//                        reads without a pointer: the scale starts at 0, 0 and the highest reading are named at the left, the goal
+//                        is named on its own rule, and the end of each large move has a dot and its value. The newest check-in's
+//                        named items, when it has them, are rows under the chart
 //   streak, yesno        a cell an item (in the order the source names them, then one for each still needed) or a cell a reading
 //   share, change        bars, one amount or before and now
 //   list                 the named items; with none it is a line like the others, never invented names
 // Pointing at a chart, or the left and right arrow keys, marks a reading; its words show under the chart and never cover it. A skipped
 // or unread reading is marked as what it is, never as a value, and one reading or none draws no line. Red only where it failed: a
-// reading of `kind` 'miss' (never 'wait': work was on the way), a failed cell or item. Styles: web/proof-chart.css.
+// reading of `kind` 'miss', a reading past a limit, a failed cell or item. Styles: web/proof-chart.css.
 import { esc } from '../ui/html.js';
-import { etDay, etTime, amount, LINES, sorted, skipped, unread, valued, formOf, cellForm, failed, words, axis, noteHtml, TIP, notes, cellsOf, cellsHtml, shareHtml, changeHtml, listHtml } from './proof-chart-parts.js';
+import { etDay, etTime, amount, LINES, sorted, skipped, unread, valued, formOf, cellForm, failed, words, axis, noteHtml, TIP, notes, cellsOf, cellsHtml, shareHtml, changeHtml, listHtml, rowsHtml } from './proof-chart-parts.js';
 
 export const pcSpec = el => { try { return JSON.parse(el.dataset.pc); } catch { return null; } };
 let plot = null;
@@ -22,7 +25,7 @@ function inner(c) {
   const said = notes(c, ps, form);
   // Readings and nothing to draw (all skipped or unread): the newest says why.
   if (!body && form !== 'list' && ps.length && !said.some(s => s.startsWith('Newest'))) said.unshift(`Newest reading: ${words(c, ps.at(-1))}`);
-  return `${body || (ps.length ? '' : '<span class="lx-none-yet">No reading yet</span>')}${said.map(noteHtml).join('')}`;
+  return `${body || (ps.length ? '' : '<span class="lx-none-yet">No reading yet</span>')}${LINES.includes(form) ? rowsHtml(c) : ''}${said.map(noteHtml).join('')}`;
 }
 export function chartHtml(chart, label = '') {
   if (!chart) return '';
@@ -31,39 +34,80 @@ export function chartHtml(chart, label = '') {
   const form = formOf(chart), count = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
   const n = form === 'streak' ? chart.items.length : chart.points?.length ?? 0;
   // A list is read as it stands (its names are its links); every other chart is read reading by reading.
-  const keys = form !== 'list' && n > 0;
-  const name = [label, form === 'list' ? count(chart.items.length, 'item') : count(n, 'reading'), keys ? 'Use the left and right arrow keys to read each' : ''].filter(Boolean).join('. ');
+  const keys = form !== 'list' && n > 0, rows = LINES.includes(form) && chart.items?.length;
+  const name = [label, form === 'list' ? count(chart.items.length, 'item') : count(n, 'reading'), rows ? count(rows, 'item') : '', keys ? 'Use the left and right arrow keys to read each' : ''].filter(Boolean).join('. ');
   return `<span class="pc-host" data-own data-pc="${esc(JSON.stringify(chart))}" role="group" aria-label="${esc(name)}"${keys ? ' tabindex="0"' : ''}>${inner(chart)}</span>`;
 }
 
 // ---- the line ---------------------------------------------------------------------------------------------------------------
-const tw = s => Math.ceil(String(s).length * 6.6);
+// The width of a label at 12 px, a little wide: digits are tabular, letters narrower.
+const tw = s => Math.ceil([...String(s)].reduce((w, ch) => w + (/\d/.test(ch) ? 7.8 : ch === ' ' ? 3.5 : 6.2), 0));
+const H = 132, TOP = 18, BOTTOM = 18, RIGHT = 8, MOVES = 5, UP = -11, DOWN = 12; // UP and DOWN: a value's place over a peak and under a bottom
+// The ends of the moves worth a value: where the line turns or comes to rest (a peak or a bottom), largest move first, at most MOVES,
+// never the newest reading (the big number says it). The first reading is named too, unless it stands beside a value of the scale at
+// the left (`near`), which says it already or would crowd it.
+// `box` gives a label's rectangle; a label that would lie on one already taken is left out, so no two overlap.
+function movesOf(real, near, box, taken) {
+  const sg = Math.sign, ends = [], out = [];
+  real.forEach((p, i) => {
+    if (!i) return;
+    const a = real[i - 1], b = real[i + 1];
+    if (p.y !== a.y && (!b || b.y === p.y || sg(b.y - p.y) !== sg(p.y - a.y))) ends.push({ ...p, down: p.y < a.y, size: Math.abs(p.y - (ends.at(-1)?.y ?? real[0].y)) });
+  });
+  const clear = r => taken.every(q => r.x0 >= q.x1 || r.x1 <= q.x0 || r.y0 >= q.y1 || r.y1 <= q.y0);
+  const add = m => { const r = box(m); if (r && clear(r)) { taken.push(r); out.push({ ...m, ...r.at }); } };
+  for (const e of [...ends].sort((a, b) => b.size - a.size)) if (out.length < MOVES && e.x !== real.at(-1).x) add(e);
+  if (real.length > 1 && out.length < MOVES && !near(real[0])) add({ ...real[0], down: real[0].y < real[1].y });
+  return out;
+}
 let uid = 0;
 function line(P, el, c, now, W) {
-  const form = formOf(c), ps = sorted(c), vals = ps.filter(valued);
+  const form = formOf(c), ps = sorted(c), vals = ps.filter(valued), unit = c.goal?.unit;
   const g = c.goal?.number ?? (form === 'fall' ? 0 : null), over = /^>/.test(c.goal?.comparison ?? '');
-  const label = g == null ? '' : `${form !== 'limit' ? 'Goal' : over ? 'Floor' : 'Limit'} ${amount(g, c.goal?.unit)}`;
+  const label = g == null ? '' : `${form !== 'limit' ? 'Goal' : over ? 'Floor' : 'Limit'} ${amount(g, unit)}`;
   // The line holds its value up to now, but not over a newer reading that was skipped or unread; a limit ends at its last reading.
   const last = vals.at(-1), hold = form !== 'limit' && ps.at(-1) === last, end = Math.max(hold ? now : 0, ps.at(-1).t);
   const pts = vals.map(p => ({ x: p.t, y: +p.v, miss: failed(p, form) }));
   if (end > last.t && vals.length > 1 && hold) pts.push({ ...pts.at(-1), x: end });
-  const nums = [...vals.map(p => +p.v), ...(g == null ? [] : [g])], min = Math.min(...nums), max = Math.max(...nums);
-  const pad = (max - min || Math.abs(max) || 1) * .2;
-  const [lo, hi] = form === 'limit' ? [min - pad, max + pad] : [Math.min(0, min), (max || 1) * (form === 'fall' ? 1.05 : 1.02)];
-  const x0 = ps.length === 1 ? ps[0].t - 1 : ps[0].t, x1 = ps.length === 1 ? ps[0].t : Math.max(end, x0 + 1), right = label ? tw(label) + 12 : 6;
-  const curve = 'monotone-x', stroke = { x: 'x', y: 'y', curve, strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }, id = `pc${++uid}`;
+  // The scale always starts at 0 (or lower, for a reading under 0), with room over the highest value for its label.
+  const real = vals.map(p => ({ x: p.t, y: +p.v })), peak = Math.max(...real.map(p => p.y));
+  const nums = [...real.map(p => p.y), ...(g == null ? [] : [g])], lo = Math.min(0, ...nums), hi = (Math.max(...nums) || 1) * 1.12;
+  const ticks = [...new Set([0, peak])], left = Math.max(...ticks.map(v => tw(amount(v, unit)))) + 8;
+  const x0 = ps.length === 1 ? ps[0].t - 1 : ps[0].t, x1 = ps.length === 1 ? ps[0].t : Math.max(end, x0 + 1);
+  const px = x => left + ((x - x0) / (x1 - x0)) * (W - left - RIGHT), py = y => TOP + ((hi - y) / (hi - lo)) * (H - TOP - BOTTOM);
+  // The goal is named on its own rule, at the side where the line is farther from it, and on the side of the rule the line leaves free.
+  const atStart = g != null && Math.abs(real[0].y - g) > Math.abs(+last.v - g), sideY = atStart ? real[0].y : +last.v, above = g == null || sideY <= g || g <= lo;
+  const taken = [];
+  if (label) { const w = tw(label), x = atStart ? left + 4 : W - RIGHT - 10 - w, y = py(g) + (above ? -9 : 10); taken.push({ x0: x - 4, x1: x + w + 4, y0: y - 8, y1: y + 8 }); }
+  // A value stands over a peak and under a bottom, and turns inward at an edge of the plot so it is never cut.
+  const box = m => {
+    const text = amount(m.y, unit), w = tw(text), x = px(m.x), y = py(m.y) + (m.down ? DOWN : UP);
+    const anchor = x - w / 2 < left + 2 ? 'start' : x + w / 2 > W - RIGHT ? 'end' : 'middle', dx = anchor === 'start' ? 6 : anchor === 'end' ? -6 : 0;
+    const a = anchor === 'start' ? x + dx : anchor === 'end' ? x + dx - w : x - w / 2;
+    return { x0: a - 3, x1: a + w + 3, y0: y - 8, y1: y + 8, at: { text, anchor, dx } };
+  };
   const dot = vals.length > 1 ? pts.at(-1) : { x: last.t, y: +last.v, miss: failed(last, form) };
-  const svg = P.plot({ document: el.ownerDocument, width: W, height: 104, marginTop: 8, marginBottom: 8, marginLeft: 1, marginRight: right,
+  if (vals.length > 1) taken.push({ x0: px(dot.x) - 8, x1: px(dot.x) + 8, y0: py(dot.y) - 8, y1: py(dot.y) + 8 });
+  const marks = movesOf(real, m => ticks.some(v => Math.abs(py(v) - py(m.y)) < 24), box, taken);
+  const curve = 'monotone-x', stroke = { x: 'x', y: 'y', curve, strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }, id = `pc${++uid}`;
+  const halo = { stroke: 'var(--surf2)', strokeWidth: 4, fontSize: 12 };
+  const svg = P.plot({ document: el.ownerDocument, width: W, height: H, marginTop: TOP, marginBottom: BOTTOM, marginLeft: left, marginRight: RIGHT,
     x: { axis: null, domain: [x0, x1], type: 'linear' }, y: { axis: null, domain: [lo, hi] },
     marks: [
       ...(vals.length > 1 ? [P.areaY(pts, { x: 'x', y1: lo, y2: 'y', curve, fill: `url(#${id}-fade)` })] : []),
-      ...(g == null ? [] : [P.ruleY([g], { stroke: 'var(--edge)', strokeWidth: 1, shapeRendering: 'crispEdges' }),
-        P.text([g], { y: d => d, frameAnchor: 'right', dx: right, text: () => label, textAnchor: 'end', fill: 'var(--muted)', fontSize: 12 })]),
+      P.ruleY([0], { stroke: 'var(--edge)', strokeWidth: 1, shapeRendering: 'crispEdges', className: 'lx-zero' }),
+      P.text(ticks, { y: d => d, frameAnchor: 'left', dx: -6, text: d => amount(d, unit), textAnchor: 'end', fill: 'var(--muted)', fontSize: 12, className: 'lx-tick' }),
+      ...(g == null || g === 0 ? [] : [P.ruleY([g], { stroke: 'var(--edge)', strokeWidth: 1, shapeRendering: 'crispEdges', className: 'lx-rule' })]),
+      ...(g == null ? [] : [P.text([g], { y: d => d, frameAnchor: atStart ? 'left' : 'right', dx: atStart ? 4 : -10, dy: above ? -9 : 10, text: () => label, textAnchor: atStart ? 'start' : 'end', fill: 'var(--muted)', ...halo, className: 'lx-goal' })]),
       ...(vals.length > 1 ? [P.lineY(pts, { ...stroke, stroke: 'var(--dim)', className: 'lx-line' })] : []),
       ...(vals.length > 1 && pts.some(p => p.miss) ? [P.lineY(pts, { ...stroke, stroke: 'var(--bad)', className: 'lx-red' })] : []),
       P.dot(ps.filter(skipped), { x: 't', y: () => lo, r: 3.5, symbol: 'diamond2', stroke: 'var(--muted)', fill: 'none', strokeWidth: 1.5 }),
       P.text(ps.filter(unread), { x: 't', y: () => lo, text: () => '?', fill: 'var(--muted)', fontSize: 12, fontWeight: 700 }),
+      P.dot(marks, { x: 'x', y: 'y', r: 2.5, fill: 'var(--dim)', stroke: 'var(--surf2)', strokeWidth: 1.5, className: 'lx-move' }),
       P.dot([dot], { x: 'x', y: 'y', r: 4, fill: dot.miss ? 'var(--bad)' : 'var(--text)', stroke: 'var(--surf2)', strokeWidth: 2.5, className: 'lx-end' }),
+      // Every value is drawn after every dot, so none lies under one.
+      ...['start', 'middle', 'end'].flatMap(a => [true, false].map(down => [a, down, marks.filter(m => m.anchor === a && !!m.down === down)])).filter(x => x[2].length)
+        .map(([a, down, ms]) => P.text(ms, { x: 'x', y: 'y', dx: ms[0].dx, dy: down ? DOWN : UP, text: 'text', textAnchor: a, fill: 'var(--text)', ...halo, className: 'lx-val' })),
     ] });
   const X = svg.scale('x'), Y = svg.scale('y');
   const hits = ps.map(p => ({ x: +X.apply(p.t).toFixed(1), y: +Y.apply(valued(p) ? +p.v : lo).toFixed(1), say: words(c, p), miss: failed(p, form), gap: !valued(p) }));
@@ -72,18 +116,19 @@ function line(P, el, c, now, W) {
   const red = svg.querySelector('.lx-red');
   if (red) {
     const gy = g == null ? 0 : Y.apply(g);
-    const rects = form === 'limit' && g != null ? `<rect x="0" width="${W}" y="${over ? gy : 0}" height="${over ? 104 - gy : gy}"/>`
-      : pts.flatMap((p, i) => (p.miss ? [`<rect x="${X.apply(p.x) - (i ? 0 : 2)}" width="${X.apply(pts[i + 1]?.x ?? p.x) - X.apply(p.x) + (i ? .5 : 2.5)}" y="0" height="104"/>`] : [])).join('');
+    const rects = form === 'limit' && g != null ? `<rect x="0" width="${W}" y="${over ? gy : 0}" height="${over ? H - gy : gy}"/>`
+      : pts.flatMap((p, i) => (p.miss ? [`<rect x="${X.apply(p.x) - (i ? 0 : 2)}" width="${X.apply(pts[i + 1]?.x ?? p.x) - X.apply(p.x) + (i ? .5 : 2.5)}" y="0" height="${H}"/>`] : [])).join('');
     defs += `<clipPath id="${id}-cut">${rects}</clipPath>`; red.setAttribute('clip-path', `url(#${id}-cut)`);
   }
   svg.setAttribute('class', 'lx-c'); svg.setAttribute('role', 'img');
-  svg.setAttribute('aria-label', `${vals.length} check${vals.length === 1 ? '' : 's'}, from ${vals[0].v} to ${last.v}.${label ? ` ${label}.` : ''}`);
+  const n = c.items?.length ?? 0;
+  svg.setAttribute('aria-label', `${vals.length} check${vals.length === 1 ? '' : 's'}, from ${vals[0].v} to ${last.v}.${vals.length > 2 ? ` Highest ${amount(peak, unit)}.` : ''}${label ? ` ${label}.` : ''}${n ? ` ${n} named item${n === 1 ? '' : 's'} under the chart.` : ''}`);
   svg.querySelector('style')?.remove();
   // One reading is dated by itself, never by today.
   const t = etDay(ps[0].t) === etDay(end) ? etTime : etDay, one = ps.length === 1;
   el.innerHTML = `<span class="pc-plot lx-ch">${svg.outerHTML.replace('</svg>', `<defs>${defs}</defs></svg>`)}<i class="lx-cx"></i><i class="lx-cd"></i>${TIP}</span>`
-    + axis(one ? '' : t(ps[0].t), one ? etDay(ps[0].t) : hold && end >= now - 6e4 ? 'Now' : t(end), ` style="padding-right:${right}px"`)
-    + notes(c, ps, form).map(noteHtml).join('');
+    + axis(one ? '' : t(ps[0].t), one ? etDay(ps[0].t) : hold && end >= now - 6e4 ? 'Now' : t(end), ` style="padding-left:${left}px;padding-right:${RIGHT}px"`)
+    + rowsHtml(c) + notes(c, ps, form).map(noteHtml).join('');
   return hits;
 }
 

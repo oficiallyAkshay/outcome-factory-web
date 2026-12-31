@@ -64,7 +64,7 @@ export function editLayoutHtml(arrange, options) {
   const frame = framing ? toolButton('gframe-btn', 'data-act="gframe:new" title="Frame the selected cards. Cmd+drag a box to select them."', 'Frame selected cards') : '';
   if (on) return `${frame}${toolButton('garr-r', `data-act="garr:reset"${s}${has ? '' : ' disabled'}`, 'Reset layout')}${toolButton('garr-m on', `data-act="garr:off"${s}`, 'Save layout')}`;
   const main = arrange ? toolButton('garr-m', `data-act="garr:on"${s}`, 'Edit layout') : '';
-  const menu = options ? `<details class="gopt" data-keep-open><summary class="tbtn gopt-s" aria-label="View options" title="View options">${icon('chevron-down', 14)}</summary><div class="gopt-m" role="group" aria-label="View options">${options}</div></details>` : '';
+  const menu = options ? `<details class="gopt" data-keep-open>${toolButton('gopt-s', 'aria-label="View options" title="View options"', icon('chevron-down', 14), { tag: 'summary' })}<div class="gopt-m" role="group" aria-label="View options">${options}</div></details>` : '';
   return `${frame}<span class="gsplit">${main}${menu}</span>`;
 }
 

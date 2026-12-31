@@ -282,8 +282,10 @@ export function panelModel(l, { check = null } = {}) {
   // A source that says its number is not there yet ("only 2 of 6 ... yet", or the engine's "not landed yet") is a wait, not a fault:
   // the same wording the engine reads as pending (its src/option-refused.mjs SOURCE_PENDING). It is a note, never the red alert.
   const pending = unread ? PENDING.exec(unread.reason ?? '')?.[0] : null;
+  // A read running now turns the light on a met line too (the engine reads met lines on their own clock); its words stay as they are.
+  const ring = RING[act.mode] ?? (type === 'proof' && mark !== 'locked' && phaseOf(card.next) === 'running' ? 'run' : null);
   return {
-    type, mark, ring: RING[act.mode] ?? null, title: l.text ?? '', n: l.n ?? null,
+    type, mark, ring, title: l.text ?? '', n: l.n ?? null,
     tabs: tabsOf(tabs),
     first: type === 'plain' || mark === 'locked' ? 'work' : 'proof',
     answer, act,

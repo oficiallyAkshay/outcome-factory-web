@@ -44,7 +44,6 @@ const restTip = (xs, word) => `<p class="k">${word} ${xs.length} more</p><ul>${x
 // is moved. Each move is kept as it is made (Cmd+Z undoes it), so there is no Save layout or Cancel: the button and
 // Esc only end the mode.
 // arrange: { scope, on, has, framing } (the graph level it acts on, the mode, a saved layout exists, frames are made here).
-export const ARRANGE_HINT = 'Drag a card to move it, or along its column to reorder it. Each move is saved. Move cards or Esc ends.';
 export function arrangeHtml(arrange) {
   if (!arrange) return '';
   const { scope, on, has, framing } = arrange, s = ` data-scope="${esc(scope)}"`, off = ' disabled tabindex="-1" aria-hidden="true"';
@@ -53,6 +52,19 @@ export function arrangeHtml(arrange) {
   // Frame: on a work stream's graph, at any time; it frames the selected cards (Cmd+drag selects them).
   const frame = framing ? `${toolButton('', `data-act="gframe:new" title="Frame the selected cards. Cmd+drag a box to select them."`, `Frame`)}` : '';
   return `${frame}${main}${slot('garr-r', 'garr:reset', 'Reset layout', !has)}`;
+}
+
+// The graph's layout controls, top right, loose on the canvas (no card around them). They are stateful, in one place:
+//   off: [Frame selected cards, only with two or more cards selected] [Edit layout | v], the v opening the view options (Hide done, Order numbers, Meters).
+//   on:  [Frame selected cards, as above] [Reset layout] [Save layout]; the options menu is gone. Each move is kept as it is made, so Save layout ends the mode (Esc does the same).
+// Frame sits to the left of the others, never over a card; the row is anchored right, so showing it moves nothing else.
+export function editLayoutHtml(arrange, options) {
+  const { scope, on, has, framing } = arrange ?? { scope: '', on: false, has: false, framing: false }, s = ` data-scope="${esc(scope)}"`;
+  const frame = framing ? toolButton('gframe-btn', 'data-act="gframe:new" title="Frame the selected cards. Cmd+drag a box to select them."', 'Frame selected cards') : '';
+  if (on) return `${frame}${toolButton('garr-r', `data-act="garr:reset"${s}${has ? '' : ' disabled'}`, 'Reset layout')}${toolButton('garr-m on', `data-act="garr:off"${s}`, 'Save layout')}`;
+  const main = arrange ? toolButton('garr-m', `data-act="garr:on"${s}`, 'Edit layout') : '';
+  const menu = options ? `<details class="gopt" data-keep-open>${toolButton('gopt-s', 'aria-label="View options" title="View options"', icon('chevron-down', 14), { tag: 'summary' })}<div class="gopt-m" role="group" aria-label="View options">${options}</div></details>` : '';
+  return `${frame}<span class="gsplit">${main}${menu}</span>`;
 }
 
 // The notes of the open work stream, under its name in the title card (replacing, for these notes only, "the header holds only the
@@ -136,7 +148,7 @@ export const graphSkeletonHtml = () => `<div class="gskel" role="status" aria-bu
 export const graphLoadingHtml = () => `<div class="graph home"><h1 class="vh">Graph</h1>
     <div class="gbody"><div class="gcanvas" id="graph-canvas" data-own aria-label="Outcomes"></div>
       <div class="gleft"><div class="gfloat gtools gtitle"><div class="gt-row"><span class="skel gsk-title" aria-hidden="true"></span></div></div></div>
-      <div class="gfloat gcam gbar" role="toolbar" aria-label="Graph tools"><span class="gnav">${toolButton('', 'disabled', 'Find <kbd>/</kbd>')}${toolButton('', 'disabled', 'Fit <kbd>0</kbd>')}</span></div>
+      <div class="gfloat gcam gbar" role="toolbar" aria-label="Graph tools"><span class="gnav">${toolButton('', 'disabled', 'Edit layout')}</span></div>
       ${graphSkeletonHtml()}</div></div>`;
 // Why a graph with no card is empty: one line and the one action there is. Only after a read has finished (the caller says `read`).
 export function zeroHtml({ ws, hideDone, anyDone, ownDone }) {
@@ -151,7 +163,7 @@ export function graphHtml(data, { sel, msg = null, sign = false, search = null, 
   const outsN = data.frames ? data.frames.map(f => ({ key: f.id, title: f.title, d: f.d, asks: 0 })) : data.nodes.filter(n => n.kind === 'outcome');
   const tix = data.nodes.filter(n => n.kind === 'ticket');
   const byT = data.frames; // counts come from the tickets on the canvas
-  const switches = (hideDone == null ? '' : sw('ghidedone', hideDone, 'Hide done')) + sw('gnums', nums, 'Order numbers') + (meters == null ? '' : sw('gmeters', meters, 'Meters'));
+  const switches = (hideDone == null ? '' : sw('ghidedone', hideDone, 'Hide done')) + sw('gnums', nums, 'Order numbers');
   const streams = data.streams ?? [];
   const wsMenu = ws && streams.length > 1 ? workstreamMenu(streams, ws, { slotsOf: slotsOf ?? (() => null), pause: wsPause, pending, notes: ws ? streamNotes : null }) : '';
   // With tickets on the canvas each one already shows its own question, so only the outcome view lists them here.
@@ -169,21 +181,16 @@ export function graphHtml(data, { sel, msg = null, sign = false, search = null, 
   const openSlots = ws ? wsSlots : null, slots = slotStepHtml(openSlots, pending);
   const st = wsMenu ? streams.find(x => x.id === ws) : null, handles = handlesHtml(st?.ins, 'in', tap) + handlesHtml(st?.outs, 'out', tap);
   const gmsg = msg ? `<span class="gmsg" role="alert" data-why="${esc(msgWhy ?? 'notice')}">${esc(msg)}</span>` : '';
-  // The Stop sign tool: on the graph of outcomes only, since a sign goes on an outcome card and never on a ticket card or a line.
-  const signBtn = outsN.length && !data.frames ? toolButton(`gsign${sign ? ' on' : ''}`, `data-act="gsign" aria-pressed="${!!sign}"`, `${signSvg()}Stop sign`) : '';
-  const tools = `${signBtn}${toolBtn('gfind', 'Find', '/')}${toolBtn('gfit', 'Fit', '0')}<span class="gz" data-zoom>100%</span>`;
-  const bar = `${switches ? `<span class="gsws">${switches}</span>` : ''}<span class="gnav">${sep}${tools}${sep}<span class="garr" data-garr>${arrangeHtml(arrange)}</span></span>`;
+  const bar = `<span class="gnav"><span class="garr" data-garr>${editLayoutHtml(arrange ?? { scope: '', on: false, has: false }, switches)}</span></span>`;
   // The meters strip: the page fills it on its own clock (draw.js drawMeters), so a reading never redraws the graph.
-  // The Move cards hint: a line under the tools, never over a control; the live region is always there, empty off the mode.
-  const hint = arrange ? `<p class="ghint" role="status">${arrange.on ? ARRANGE_HINT : ''}</p>` : '';
-  const strip = meters ? '<div class="gmtrs" id="meters" data-key="meters" data-own role="group" aria-label="Machine meters"></div>' : '';
+  const strip = ''; // the machine figures live in the footer now
   const card = pick && pick.kind !== 'outcome' && sheet ? `<div class="gfloat gsheet">${sheet}</div>` : picked ? `<aside class="gfloat gins" aria-label="Selected">${picked}</aside>` : '';
   const empty = !data.nodes.length && !data.frames?.length;
   const bare = !ws && empty && read; // nothing to find, fit or pause: the tools wait for the first outcome
   return `<div class="graph home"><h1 class="vh">Graph</h1>
     <div class="gbody"><div class="gcanvas" id="graph-canvas" data-own aria-label="${label}"></div>
       ${bare ? '' : `<div class="gleft"><div class="gfloat gtools gtitle${wsMenu ? ' ws' : ''}">${wsMenu ? `${wsMenu}${gmsg}` : `<div class="gt-row">${titleHtml}${pauseButton(wsPause)}${slots}${gmsg}</div>${ws ? streamNotesHtml(streamNotes) + addNoteBtn(streamNotes) : ''}`}${handles}</div></div>
-      <div class="gfloat gcam gbar" role="toolbar" aria-label="Graph tools">${bar}${hint}${strip}${findBox(search, hits, findAt)}</div>`}
+      <div class="gfloat gcam gbar" role="toolbar" aria-label="Graph tools">${bar}${strip}${findBox(search, hits, findAt)}</div>`}
       ${empty && read ? zeroHtml({ ws, hideDone: !!hideDone, anyDone, ownDone }) : graphSkeletonHtml()}
       ${bare ? findBox(search, hits, findAt) : ''}
       ${card}${undo ? `<div class="gfloat gundo" role="status"><span>${esc(undo)}</span>${toolButton('', `data-act="gundo"`, `Undo`)}</div>` : ''}</div></div>`;

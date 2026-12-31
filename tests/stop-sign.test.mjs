@@ -73,12 +73,10 @@ test('the just-filed badge keeps its look: the same classes and the same rule', 
   assert.doesNotMatch(readFileSync(new URL('../web/model/card.js', import.meta.url), 'utf8'), /head\.paused/);
 });
 
-test('the Stop sign tool sits in the toolbar of the outcome graph only, and shows when it is on', () => {
+test('the bar has no Stop sign tool; an unsigned outcome card holds a plus at the sign\'s place instead', () => {
   const data = { nodes: [{ id: 'o:A', kind: 'outcome', key: 'A', title: 'A' }], links: [] };
-  assert.match(graphHtml(data, {}), /<button type="button" class="tbtn gsign" data-act="gsign" aria-pressed="false">.*Stop sign<\/button>/);
-  const on = graphHtml(data, { sign: true });
-  assert.match(on, /class="tbtn gsign on"[^>]*aria-pressed="true"/);
-  assert.doesNotMatch(on, /gmsg/, 'no hint in the corner: the card under the pointer says what a click does');
+  assert.doesNotMatch(graphHtml(data, {}), /gsign|Stop sign/, 'no tool in the bar');
+  assert.doesNotMatch(graphHtml(data, { sign: true }), /gmsg/, 'no hint in the corner');
   assert.doesNotMatch(graphHtml({ nodes: [{ id: 't', kind: 'ticket', key: 't' }], links: [] }, { focus: { id: 'A', title: 'A' } }), /gsign/, 'a ticket graph has no sign tool');
 });
 
@@ -128,7 +126,7 @@ test('a signed card keeps its place in its row: the post stands above it, inside
   const [z] = signZones([{ id: 'S', signed: true }, { id: 'B' }], [{ source: 'S', target: 'B' }], pos, size);
   assert.ok(z.rects[0].y < 200 - SIGN_ROOM, 'the zone goes around the post, with room for its name above it');
   const card = (signed) => graphCardHtml({ id: 'o:S', kind: 'outcome', key: 'S', stage: 'new', card: { id: 'S', title: 'S', signed } });
-  assert.match(card(false), /<span class="oc-ghost" aria-hidden="true">.*Click a card to put a sign on it\. Esc ends\.<\/b><\/span>/, 'an unsigned card holds the sign it would get');
+  assert.match(card(false), /<button type="button" class="oc-ghost" data-act="gsignadd:S" data-tip="Add stop sign"[^>]*>.*<em aria-hidden="true">\+<\/em>/, 'an unsigned card holds the plus it shows on hover');
   assert.doesNotMatch(card(true), /oc-ghost/);
   assert.match(card(true), /class="gn outcome [^"]*ocn signed"/);
 });

@@ -22,7 +22,8 @@ import { signZones, withPost, SIGN_ROOM, ZONE } from '../model/signs.js';
 import { NOTE_MAX, TEXT_SIZES, textSize } from '../model/stream-layout.js';
 import { signSvg } from '../ui/icons.js';
 import { startFrames, unframedStarts } from '../model/graph-data.js';
-const SIGN_GHOST = `<span class="oc-ghost" aria-hidden="true">${signSvg()}<i></i><b>Click a card to put a sign on it. Esc ends.</b></span>`;
+// The stop sign a card would get, offered on hover or focus where the sign stands once put: a plus on the sign's outline. One click puts it on.
+const signGhost = id => `<button type="button" class="oc-ghost" data-act="gsignadd:${esc(id)}" data-tip="Add stop sign" aria-label="Put a stop sign on ${esc(id)}">${signSvg()}<em aria-hidden="true">+</em><i></i></button>`;
 
 
 // The graph page's canvas: a node editor. Each outcome (or, one level in, each ticket) is a node card with an id,
@@ -66,7 +67,7 @@ export function graphCardHtml(n, mini = false, note = null) { // exported for th
   const cls = `gn ${n.kind} ${STATE[n.stage] || 'open'}${n.live?.length || n.stage === 'live' ? ' live' : ''}`;
   const ports = '<i class="port in"></i><i class="port out"></i>';
   // An unsigned outcome card holds the sign it would get, shown only under the pointer in the Stop sign mode (graph.css .oc-ghost).
-  if (n.kind === 'outcome' && n.card) return `<div class="${cls} ocn${n.parked ? ' parked' : ''}${n.card.signed ? ' signed' : ''}" data-id="${esc(n.id)}">${ports}${n.card.signed ? '' : SIGN_GHOST}${outcomeCard(n.card)}${noteHtml(n.id, note)}</div>`;
+  if (n.kind === 'outcome' && n.card) return `<div class="${cls} ocn${n.parked ? ' parked' : ''}${n.card.signed ? ' signed' : ''}" data-id="${esc(n.id)}">${ports}${n.card.signed ? '' : signGhost(n.key)}${outcomeCard(n.card)}${noteHtml(n.id, note)}</div>`;
   if (n.kind === 'outcome') {
     // The pictures it has made so far, when its tickets carry them; the cells are the progress.
     const pics = n.pics?.length ? `<div class="viz pics">${n.pics.map(u => `<span class="pic"><img data-src="${esc(u)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()"></span>`).join('')}</div>` : '';

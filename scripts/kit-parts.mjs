@@ -5,7 +5,7 @@
 const re = s => new RegExp(`^(?:${s})$`);
 export const PARTS = [
   // ---- chrome ----
-  { id: 'window-bar', kind: 'bar', name: 'Window bar', pic: '.tb', owns: re('tb|tb-title|in-app|sp|tb-slots|tb-cells(-[a-z]+)?|finding|tb-cells-pop|tb-cell|app|full|dec|center|vbar|rail-new|norail|zoom|zcap|drag|saved') },
+  { id: 'window-bar', kind: 'bar', name: 'Window bar', pic: '.tb', owns: re('tb|tb-title|in-app|sp|tb-slots|tb-cells(-[a-z]+)?|finding|tb-cells-pop|tb-cell|foot|fm|fm-i|fl|urgent|app|full|dec|center|vbar|rail-new|norail|zoom|zcap|drag|saved') },
   { id: 'tabs', kind: 'tab', name: 'Top tabs', pic: '.tabs a', owns: re('tabs|rtabs|k|kind') },
   { id: 'view-head', kind: 'bar', name: 'View header', pic: '.vhead', owns: re('vhead|lacts|vback|vtitle|vh|ghead|gtitle|gleft') },
   { id: 'machine-menu', kind: 'menu', name: 'Machine menu', pic: '.mm', owns: re('mm|mm-btn|mm-menu|mm-ver|kx|kh|kr|ks|kg|kgs|keysd|kd') },
@@ -37,7 +37,7 @@ export const PARTS = [
   { id: 'attachment', kind: 'row', name: 'Attachment and voice note', pic: '.atchip', owns: re('at[a-z]+|pdf|new|vn|vrec|pft|vrow|vplay|vwave|vtime|vtr|vgrow|vdot|soon|athead|atmsg|attool|attb') },
   // ---- screens ----
   { id: 'home-view', kind: 'screen', name: 'Home view', pic: '.wshome', owns: re('wshome|hbg|hglow|hhero|htitle|hsub|hpulse|hcta|hl|hgrip|hx[a-z-]*|signs|units|lit|ug-hchip|hold|undated|area|was|moved|bent|use|try|zoom|pan|drag|tbtn|home|gl|now|will|stopped|running|wait') },
-  { id: 'graph-view', kind: 'screen', name: 'Graph canvas and tools', pic: '.graph', owns: re('graph|gbar|gz|crumb|gbody|gcanvas|painted|gskel|gsk-[a-z]+|gfind[a-z-]*|gmeasure|gfloat|over-tools|gbeacon|vsep|garr|garr-in|gundo|gempty|gt|gl|gnow|gtabs|gtab|gh|gsws|gfr|tight|edit|add|ts[a-zA-Z-]*|ghead|nowrap|alt|lband|lhead|lid|lv|lanes|gtitle|signs|dw|fh|ne|nw|se|n|s|e|w|hdl|aft|cmp|drag|noroom') },
+  { id: 'graph-view', kind: 'screen', name: 'Graph canvas and tools', pic: '.graph', owns: re('graph|gbar|gz|crumb|gbody|gcanvas|painted|gskel|gsk-[a-z]+|gfind[a-z-]*|gmeasure|gfloat|over-tools|gbeacon|vsep|garr|garr-m|garr-in|gframe-btn|gopt|gopt-m|gsplit|multi|gundo|gempty|gt|gl|gnow|gtabs|gtab|gh|gsws|gfr|tight|edit|add|ts[a-zA-Z-]*|ghead|nowrap|alt|lband|lhead|lid|lv|lanes|gtitle|signs|dw|fh|ne|nw|se|n|s|e|w|hdl|aft|cmp|drag|noroom') },
   { id: 'meter', kind: 'chart', name: 'Machine meters', pic: '.hx-track', owns: re('mtr[a-z-]*|mc|mc-[a-z]+|mtr|gmtrs|chart|cool|hot|ink|free|hatch|live|faint|gneed|ug-meter|hx-bar|hx-track|hx-axis|hx-plot|hx-scale|hx-units|hx-uleft|hx-wsteps|hx-wstep') },
   { id: 'chart', kind: 'chart', name: 'Chart and plan calendar', pic: '[data-chart]', owns: re('pl-[a-z]+|s-waiting|s-done|s-stopped|fc|fc-[a-z]+|rn-bd[a-z-]*|rn-fh|good|after-you|after-stop|late|stopped|tipbox|zero|gl|now|plot') },
   { id: 'learning-view', kind: 'screen', name: 'Learning view', pic: '.lrn', owns: re('lrn|lchips|ltree|lsheet|lcrumb|lev|proposed|kept|retired|lrow|lhist|lmain|lbar|lgrp|level|tx|lrn|rlrn') },

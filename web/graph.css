@@ -771,6 +771,7 @@ button.sn:hover { color:var(--text) } button.sn:focus-visible { outline:2px soli
   .graph:not(:has(~ .gside)) .gtitle.ws .wssw:hover { background:var(--lift-120); border-color:var(--line3) }
   .graph:not(:has(~ .gside)) .gtitle.ws .wscells { order:3; margin-left:auto; flex:none; min-width:0 } .graph:not(:has(~ .gside)) .gtitle.ws .slstep { order:4; width:18px; height:18px; min-width:0; padding:0; background:var(--lift-90); border:1px solid var(--line2); border-radius:var(--r-xs); color:var(--text) }
   .graph:not(:has(~ .gside)) .gtitle.ws .sn-add, .graph:not(:has(~ .gside)) .gtitle.ws .gh, .graph:not(:has(~ .gside)) .gtitle.ws .ghtip { order:5 }
+  .graph:not(:has(~ .gside)) .gtitle.ws .sn-add { left:0; right:0 } /* the ribbon row has no border, so the strip is as wide as the row, not wider */
   .graph:not(:has(~ .gside)) .gfloat.gbar { top:calc(var(--bar-h) + var(--s3)); right:var(--s4); left:auto; background:none; border-color:transparent; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; padding:0 }
   .graph:not(:has(~ .gside)) .gbar .gsplit { border:1px solid var(--line2); border-radius:var(--r-sm); background:var(--lift-70) } .graph:not(:has(~ .gside)) .gbar .gsplit button { font-size:var(--t4); color:var(--text) }
   .graph:not(:has(~ .gside)) .gleft { overflow:hidden } /* the workstream's drag handles sit past the ribbon's edge: open item */

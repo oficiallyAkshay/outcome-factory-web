@@ -512,7 +512,7 @@ html.rz-drag .gside { animation:none }
 @media (max-width:600px) { .tb-cells-g > .tb-cell { display:none } } /* a narrow window keeps each group's count; the list opens the cells */
 /* A card's cell is hovered: the slot its ticket runs in stands out, the others fade (slot-cells.js lightSlot). */
 .tb-cells.finding .tb-cells-g > .tb-cell:not(.lit) { opacity:.3 } .tb-cells-g > .tb-cell.lit { outline:2px solid var(--text); outline-offset:1px }
-.tb-cells-g { display:flex; align-items:center; gap:var(--s1) } .tb-cells-n { margin-right:var(--s1) } .tb-cells-c { margin-left:var(--s1) }
+.tb-cells-g { display:flex; align-items:center; gap:var(--s1) } .tb-cells-n { margin-right:var(--s1) }
 .tb-cells { --cell:12px; --cell-min:12px; --r-cell:2px }
 .tb-cell { width:var(--cell); height:var(--cell); border-radius:var(--r-cell); border:1px solid var(--line3); box-sizing:border-box; flex:none; display:inline-block }
 .tb-cell.busy { border:0; display:inline-grid } .tb-cell.held { border-style:dashed; border-color:var(--bad) } /* a busy cell is the page's one cell (.c, cells.css): its ticket's state */
@@ -576,7 +576,7 @@ html.rz-drag .gside { animation:none }
 .in-app .tb { margin:var(--s1) var(--s2); padding-left:calc(var(--s6)*2 + var(--s2)); align-self:center; height:calc(var(--bar) - var(--s2)) }
 
 /* The floating surfaces match the design system (the .gfloat look): border, shadow, the same radius; the grey is the chrome grey. */
-.tb { border:1px solid var(--line2); border-radius:var(--r); box-shadow:var(--shadow) }
+header.tb { border:1px solid var(--line2); border-radius:var(--r); box-shadow:var(--shadow) }
 .foot { border:1px solid var(--line2); border-radius:var(--r); box-shadow:var(--shadow) }
 .in-app .tb { height:calc(var(--bar) - var(--s2)) }
 .tb-cells-pop, .mc { background:var(--float-bg-solid); -webkit-backdrop-filter:blur(14px) saturate(1.2); backdrop-filter:blur(14px) saturate(1.2); border:1px solid var(--line2); border-radius:var(--r); box-shadow:var(--shadow) }

@@ -60,7 +60,8 @@ export function cellRows(data, now = Date.now(), meters = null, cellFor = null, 
       const info = [c.step ? same?.label || stepName(c.step) : 'Between steps', ago(c.since, now), same?.who].filter(Boolean).join(' · ');
       const act = same?.act && same.act !== FAR ? same.act : null;
       const urgent = !!(c.ticket && urgentIds?.has(c.ticket));
-      return { label, state: 'busy', ...(urgent ? { urgent } : {}), ...(c.ticket ? { ticket: c.ticket } : {}), mark: busyMark(c, cellFor), what: [c.ticket, title].filter(Boolean).join(' ') || 'A run', info, ...(act ? { act } : {}), line: [[c.ticket, cut].filter(Boolean).join(' ') || 'A run', info].join(' · ') };
+      return { label, state: 'busy', ...(urgent ? { urgent } : {}), ...(c.ticket ? { ticket: c.ticket } : {}), mark: busyMark(c, cellFor), what: [c.ticket, title].filter(Boolean).join(' ') || 'A run', info,
+        ...(act ? { act } : {}), line: [[c.ticket, cut].filter(Boolean).join(' ') || 'A run', info].join(' · ') };
     });
     return { id, name, used: cells.filter(c => c.state === 'busy').length, total: cells.length, held: !!mark, meter: meterLine(meter), cells };
   };

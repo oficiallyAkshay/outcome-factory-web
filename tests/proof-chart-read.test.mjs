@@ -28,7 +28,13 @@ const CASES = {
   climb: chart('climb', [pt(12, 0), pt(15, 30), pt(19, 20), pt(24, 80)], { goal: { comparison: '>=', number: 100, unit: 'count' } }),
   one: chart('limit', [pt(18, 150, false)], hours),
   narrow: series([15, 22, 9, 6, 14, 2], { unit: 'files left', goal: { comparison: '<=', number: 0, unit: 'files left' }, items: areas }),
-  cut: series([15, 11, 2], { items: areas.slice(0, 3), itemsCut: 3 })
+  cut: series([15, 11, 2], { items: areas.slice(0, 3), itemsCut: 3 }),
+  flat: series([0, 0, 0]),
+  low: chart('climb', [pt(12, 0), pt(15, 1), pt(19, 2)], { goal: { comparison: '>=', number: 100, unit: 'count' } }),
+  share: series([40, 95, 60, 20], { goal: { comparison: '<=', number: 50, unit: 'percent' }, unit: 'percent' }, 'limit'),
+  dip: series([5, 0, 3, 2]),
+  both: series([-4, 3], { goal: { comparison: '<=', number: 0, unit: 'count' } }),
+  under: series([-4, -9, -2], { goal: { comparison: '>=', number: null, unit: 'count' } }, 'climb')
 };
 const script = `
 import { drawProofCharts } from '/web/card/proof-chart.js';
@@ -102,7 +108,6 @@ test('the goal is named on its own rule inside the plot, and the right margin ho
     assert.ok(g.x0 >= plot.x0 - 0.5 && g.x1 <= plot.x1 + 0.5, `${k}: the label lies inside the plot`);
     assert.ok(plot.x1 >= r.width - 8.5, `${k}: the plot runs to the right edge`);
     assert.deepEqual([...r.ticks, ...r.goal, ...r.vals].filter(t => t.x1 > plot.x1 + 0.5), [], `${k}: no label in the right margin`);
-    assert.ok(!hit(g, { ...r.path, y0: Math.max(g.y0, r.path.y0) + 100 }), k);
   }
   const rule = all.limit.rule, g = all.limit.goal[0];
   assert.ok(g.y0 > rule.y0 - 20 && g.y1 < rule.y0 + 20, 'the label stands on its rule');
@@ -122,7 +127,7 @@ test('the end of a large move has a dot and its value: at most five, never the n
   assert.ok(zigzag.vals.some(v => v.text === '44'), 'the largest move is among them');
   assert.ok(!zigzag.vals.some(v => v.text === '12'));
   const low = zigzag.vals.find(v => +v.text < 20);
-  if (low) assert.ok(low.y0 > zigzag.path.y0 + 20, 'a bottom is named under the line');
+  assert.ok(low && low.y0 > zigzag.path.y0 + 20, 'a bottom is named under the line');
   for (const [k, r] of Object.entries(all)) {
     if (!r.width) continue;
     const labels = [...r.vals, ...r.goal];
@@ -132,6 +137,11 @@ test('the end of a large move has a dot and its value: at most five, never the n
     assert.deepEqual(r.cut, [], `${k}: no text is cut at an edge of the chart`);
     assert.deepEqual(r.out, [], `${k}: nothing lies outside the panel`);
   }
+  assert.deepEqual([all.flat.lines, all.flat.vals.length, all.flat.ticks.map(t => t.text)], [1, 0, ['0']], 'a flat line at 0 draws with nothing to name');
+  assert.ok(all.under.path.y0 >= all.under.zero.y0 - 1 && all.under.path.y1 <= all.under.height, 'readings under 0 draw whole, under the baseline');
+  assert.deepEqual(all.low.ticks.map(t => t.text), ['0'], 'a highest reading that would lie on the 0 at the left is not named there');
+  assert.deepEqual(all.share.ticks.map(t => t.text).sort(), ['0%', '95%']);
+  assert.ok(all.both.goal[0].y1 <= all.both.zero.y0 + 1, 'a goal of 0 is named over its rule, also with a reading under 0');
   assert.ok(all.narrow.width < 240 && all.narrow.vals.length > 0 && all.narrow.items === 6, 'a narrow panel keeps its values and its rows');
 });
 

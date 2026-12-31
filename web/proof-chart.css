@@ -3,12 +3,12 @@
 .pc-host { display:block; min-width:0; border-radius:var(--r-sm); outline:none; font-size:12px; line-height:16px; color:var(--muted); font-variant-numeric:tabular-nums }
 .pc-host:focus-visible { box-shadow:0 0 0 2px var(--acc) }
 .pc-host .pc-plot { display:block; position:relative }
-.pc-host .pc-wait { display:block; height:152px }
+.pc-host .pc-wait { display:block; height:154px }
 .pc-host .lx-c { display:block; max-width:100%; height:auto; overflow:visible; font-family:var(--ui) }
 .pc-host .lx-ch { touch-action:pan-y; cursor:crosshair }
 .pc-host .lx-cx, .pc-host .lx-cd, .pc-host .lx-ct2 { position:absolute; opacity:0; pointer-events:none; transition:opacity var(--dur) var(--ease) }
 .pc-host .pc-plot.on > :is(.lx-cx, .lx-cd, .lx-ct2) { opacity:1 }
-.pc-host .lx-cx { top:4px; bottom:18px; width:1px; background:var(--lift-160) }
+.pc-host .lx-cx { top:4px; bottom:20px; width:1px; background:var(--lift-160) }
 .pc-host .lx-cd { width:8px; height:8px; margin:calc(-1 * var(--s1)) 0 0 calc(-1 * var(--s1)); border-radius:50%; background:var(--text); box-shadow:0 0 0 2.5px var(--surf2) }
 .pc-host .lx-cd.miss { background:var(--bad) }
 .pc-host .lx-cd.gap { visibility:hidden } /* a check with no value is marked by its own sign, never by a dot */

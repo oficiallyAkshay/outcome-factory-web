@@ -41,8 +41,8 @@ export function chartHtml(chart, label = '') {
 
 // ---- the line ---------------------------------------------------------------------------------------------------------------
 // The width of a label at 12 px, a little wide: digits are tabular, letters narrower.
-const tw = s => Math.ceil([...String(s)].reduce((w, ch) => w + (/\d/.test(ch) ? 7.8 : ch === ' ' ? 3.5 : 6.2), 0));
-const H = 132, TOP = 18, BOTTOM = 18, RIGHT = 8, MOVES = 5, UP = -11, DOWN = 12; // UP and DOWN: a value's place over a peak and under a bottom
+const tw = s => Math.ceil([...String(s)].reduce((w, ch) => w + (/\d/.test(ch) ? 7.8 : ch === ' ' ? 3.5 : /[A-Z%$]/.test(ch) ? 10.5 : 6.2), 0));
+const H = 134, TOP = 18, BOTTOM = 20, RIGHT = 8, MOVES = 5, UP = -11, DOWN = 12; // UP and DOWN: a value's place over a peak and under a bottom
 // The ends of the moves worth a value: where the line turns or comes to rest (a peak or a bottom), largest move first, at most MOVES,
 // never the newest reading (the big number says it). The first reading is named too, unless it stands beside a value of the scale at
 // the left (`near`), which says it already or would crowd it.
@@ -71,12 +71,14 @@ function line(P, el, c, now, W) {
   if (end > last.t && vals.length > 1 && hold) pts.push({ ...pts.at(-1), x: end });
   // The scale always starts at 0 (or lower, for a reading under 0), with room over the highest value for its label.
   const real = vals.map(p => ({ x: p.t, y: +p.v })), peak = Math.max(...real.map(p => p.y));
-  const nums = [...real.map(p => p.y), ...(g == null ? [] : [g])], lo = Math.min(0, ...nums), hi = (Math.max(...nums) || 1) * 1.12;
-  const ticks = [...new Set([0, peak])], left = Math.max(...ticks.map(v => tw(amount(v, unit)))) + 8;
+  const nums = [...real.map(p => p.y), ...(g == null ? [] : [g])], lo = Math.min(0, ...nums), top = Math.max(0, ...nums), hi = top > 0 ? top * 1.12 : lo < 0 ? -lo * .12 : 1;
+  const py = y => TOP + ((hi - y) / (hi - lo)) * (H - TOP - BOTTOM);
+  // The highest reading is named at the left unless it would lie on the 0 there.
+  const ticks = Math.abs(py(peak) - py(0)) < 16 ? [0] : [0, peak], left = Math.max(...ticks.map(v => tw(amount(v, unit)))) + 8;
   const x0 = ps.length === 1 ? ps[0].t - 1 : ps[0].t, x1 = ps.length === 1 ? ps[0].t : Math.max(end, x0 + 1);
-  const px = x => left + ((x - x0) / (x1 - x0)) * (W - left - RIGHT), py = y => TOP + ((hi - y) / (hi - lo)) * (H - TOP - BOTTOM);
+  const px = x => left + ((x - x0) / (x1 - x0)) * (W - left - RIGHT);
   // The goal is named on its own rule, at the side where the line is farther from it, and on the side of the rule the line leaves free.
-  const atStart = g != null && Math.abs(real[0].y - g) > Math.abs(+last.v - g), sideY = atStart ? real[0].y : +last.v, above = g == null || sideY <= g || g <= lo;
+  const atStart = g != null && Math.abs(real[0].y - g) > Math.abs(+last.v - g), sideY = atStart ? real[0].y : +last.v, above = g == null || g === 0 || sideY <= g || g <= lo;
   const taken = [];
   if (label) { const w = tw(label), x = atStart ? left + 4 : W - RIGHT - 10 - w, y = py(g) + (above ? -9 : 10); taken.push({ x0: x - 4, x1: x + w + 4, y0: y - 8, y1: y + 8 }); }
   // A value stands over a peak and under a bottom, and turns inward at an edge of the plot so it is never cut.
@@ -203,7 +205,7 @@ export async function drawProofCharts(root = document) {
     if (!el.isConnected || !spec) continue;
     try {
       if (P || !needs({ spec })) draw(P, el, spec, now, box);
-      else el.innerHTML = noteHtml(spec.points.length ? words(spec, sorted(spec).at(-1)) : 'No reading yet'); // no library: the newest reading in words
+      else el.innerHTML = noteHtml(spec.points.length ? words(spec, sorted(spec).at(-1)) : 'No reading yet') + rowsHtml(spec); // no library: the newest reading in words, and its named items
     } catch (err) { console.error('proof chart', err); }
   }
 }

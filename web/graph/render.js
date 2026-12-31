@@ -127,6 +127,7 @@ const SVG_DEFS = '<defs><marker id="xws-end" viewBox="0 0 10 10" refX="9" refY="
 function select(c, sel) {
   c.sel = sel;
   for (const [id, e] of c.els) e.classList.toggle('sel', c.byId.get(id)?.key === sel);
+  c.cam.box._hov = null; // a card still under the pointer is lit again at its next move
   c.light(c.picked());
 }
 

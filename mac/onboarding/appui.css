@@ -608,8 +608,7 @@
 .appui.appui .oc-kid .kq { flex:none; font-size:12px; font-weight:560 }
 .appui.appui .oc-kid .kq.x { color:var(--bad-text) }
 .appui.appui .oc-kid .kq.qn { height:18px; padding:0 6px; border-radius:4px; background:var(--acc); color:var(--acc-ink); display:inline-flex; align-items:center; font-size:12px; font-weight:700 }
-.appui.appui .oc-kid .kdone { flex:none; width:18px; height:18px; border-radius:50%; background:var(--done); color:var(--done-ink); display:grid; place-items:center }
-.appui.appui .oc-kid .kdone svg, .appui.appui .oc .chk svg { width:11px; height:11px; stroke:currentColor; fill:none; stroke-width:3; stroke-linecap:round; stroke-linejoin:round }
+.appui.appui .oc .chk svg { width:11px; height:11px; stroke:currentColor; fill:none; stroke-width:3; stroke-linecap:round; stroke-linejoin:round }
 .appui.appui .oc-kid.holds { margin-bottom:7px }
 .appui.appui .oc-kid.holds::before, .appui.appui .oc-kid.holds::after { content:""; position:absolute; z-index:-1; height:10px; border:1px solid var(--line3); border-top:0; border-radius:0 0 4px 4px; background:var(--surf) }
 .appui.appui .oc-kid.holds::before { left:5px; right:5px; bottom:-4px }

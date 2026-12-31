@@ -38,23 +38,38 @@ export function lightWire(box, pt = box._pt) {
 }
 const toWorld = (box, st, e) => { const r = box.getBoundingClientRect(), { x, y, k } = st.view; return [(e.clientX - r.left - x) / k, (e.clientY - r.top - y) / k]; };
 
+// The card the pointer lights is box._hov. A pointer can go with no word to the page (another app comes to the front, the window loses
+// the pointer), and a card can go from under it, so the light never waits for `pointerout` alone: it ends when the pointer leaves the
+// canvas or the window, when the window loses the focus or is hidden, and at the first move that is on no card.
+const lightCard = (box, id) => { if ((box._hov ?? null) === id) return; box._hov = id; box._g?.light(id ?? box._g.picked()); };
+export function unlight(box = graphState.cam?.box) { if (!box || box.classList.contains('selecting')) return; lightCard(box, null); shutRoom(box); }
+let watched = null;
+function watchGone() {
+  const w = globalThis.window ?? globalThis, d = globalThis.document;
+  if (watched === d || !d?.addEventListener || !w.addEventListener) return; watched = d;
+  w.addEventListener('blur', () => unlight());
+  d.documentElement?.addEventListener('pointerleave', () => unlight());
+  d.addEventListener('visibilitychange', () => { if (d.hidden) unlight(); });
+}
+
 export function attachInput(box) {
   if (box._gin) return;
   box._gin = true;
   const g = () => box._g;
   let drag = null;
+  watchGone();
 
   // Hover lights a node, its wires and the nodes at their other ends. The picked node stays lit when the pointer leaves,
   // so the card open in the side pane is always the clear one, with its neighbours.
   // A card's lines open when the pointer comes onto the card itself (.oc), and stay open while it is anywhere on the card (`roomopen`):
   // a pointer that comes onto the note from below finds it where it was, so a double-click edits the note and never lands on a line.
-  box.addEventListener('pointerover', e => { const n = e.target.closest?.('.gn'); if (n) { g()?.light(n.dataset.id); if (!drag?.moved) { if (e.target.closest?.('.oc')) n.classList.add('roomopen'); openRoom(box, g(), n); } } });
-  box.addEventListener('pointermove', e => { box._pt = [e.clientX, e.clientY]; lightWire(box); });
-  box.addEventListener('pointerleave', () => { box._pt = null; lightWire(box); });
+  box.addEventListener('pointerover', e => { const n = e.target.closest?.('.gn'); if (n) { lightCard(box, n.dataset.id); if (!drag?.moved) { if (e.target.closest?.('.oc')) n.classList.add('roomopen'); openRoom(box, g(), n); } } });
+  box.addEventListener('pointermove', e => { box._pt = [e.clientX, e.clientY]; lightWire(box); if (!drag && !e.buttons) lightCard(box, e.target?.closest?.('.gn')?.dataset.id ?? null); });
+  box.addEventListener('pointerleave', () => { box._pt = null; lightWire(box); if (!drag) unlight(box); });
   box.addEventListener('pointerout', e => {
     const from = e.target.closest?.('.gn'), to = e.relatedTarget?.closest?.('.gn');
     if (from && to !== from && !box.classList.contains('selecting')) shutRoom(box); // a Cmd+drag box keeps the room it started in (boxSelect)
-    if (from && !to) g()?.light(g().picked());
+    if (from && !to) lightCard(box, null);
   });
 
   // Arrange and Link start in the capture phase, so they can stop a pan from starting.

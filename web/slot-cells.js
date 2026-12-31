@@ -15,8 +15,9 @@ import { footMeter, footLimit } from './views/meters.js';
 import { viewModel } from './core/vm.js';
 import { localTimes } from './model/local-time.js';
 import { ticketCell, ticketNow, stepName } from './model/card.js';
+import { FAR } from './model/agent-act.js';
 import { cellWord } from './model/cells.js';
-import { cap, clock, duration } from './model/words.js';
+import { clock, duration } from './model/words.js';
 import { S, asleep } from './core/store.js';
 import { localSet } from './model/home-data.js';
 import { cellHtml, syncTracesSoon } from './ui/cells.js';
@@ -57,7 +58,7 @@ export function cellRows(data, now = Date.now(), meters = null, cellFor = null, 
       // The board's words for the ticket count only while they are about the step the cell runs: an older copy would name the wrong worker.
       const n = c.ticket ? nowFor?.(c.ticket) : null, same = n && c.step && n.step === c.step ? n : null;
       const info = [c.step ? same?.label || stepName(c.step) : 'Between steps', ago(c.since, now), same?.who].filter(Boolean).join(' · ');
-      const act = same?.act && !/^Running on the other machine\b/.test(same.act) ? cap(same.act) : null;
+      const act = same?.act && same.act !== FAR ? same.act : null;
       const urgent = !!(c.ticket && urgentIds?.has(c.ticket));
       return { label, state: 'busy', ...(urgent ? { urgent } : {}), ...(c.ticket ? { ticket: c.ticket } : {}), mark: busyMark(c, cellFor), what: [c.ticket, title].filter(Boolean).join(' ') || 'A run', info, ...(act ? { act } : {}), line: [[c.ticket, cut].filter(Boolean).join(' ') || 'A run', info].join(' · ') };
     });

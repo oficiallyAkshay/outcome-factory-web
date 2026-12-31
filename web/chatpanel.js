@@ -8,6 +8,7 @@
 // Each object's chat lives in the store by its key. A reply on its way writes into the chat of the object that asked, so after the panel
 // moves to another object it shows only that object's chat; the first object's reply is there when the panel comes back.
 import { chatPanelHtml } from './views/chatpanel.js';
+import { inApp } from './core/bridge.js';
 import { localHtml } from './model/local-time.js';
 import { PANEL_VERSION, contractOf, makePresses, makeStore, stateOf } from './model/chatpanel.js';
 
@@ -22,13 +23,13 @@ export const panelLib = (doc = globalThis.document) => loading ??= (async () => 
 export const store = makeStore();
 export const presses = makePresses();
 
-const report = (contract, kind, id, event, extra) => {
-  const body = { event, kind, id, version: PANEL_VERSION, ...extra };
+const report = (contract, kind, id, event, extra, place) => {
+  const body = { event, kind, id, version: PANEL_VERSION, ...(place ? { place } : {}), ...extra };
   try { Promise.resolve(contract?.press?.(body)).catch(() => {}); } catch { /* a press that cannot be reported stays in the log */ }
 };
 
-export function mountPanel(el, kind, id, { now = Date.now } = {}) {
-  if (!lib) { let off = () => {}, gone = false; panelLib().then(() => { if (!gone) off = mountPanel(el, kind, id, { now }); }).catch(() => { if (!gone) el.innerHTML = '<p class="cp-status" role="alert">The chat could not load. Open it again to retry.</p>'; }); return () => { gone = true; off(); }; }
+export function mountPanel(el, kind, id, { now = Date.now, place } = {}) {
+  if (!lib) { let off = () => {}, gone = false; panelLib().then(() => { if (!gone) off = mountPanel(el, kind, id, { now, place }); }).catch(() => { if (!gone) el.innerHTML = '<p class="cp-status" role="alert">The chat could not load. Open it again to retry.</p>'; }); return () => { gone = true; off(); }; }
   const contract = contractOf(kind, id);
   if (!contract) { el.innerHTML = '<p class="cp-status" role="alert">This chat has no contract.</p>'; return () => {}; }
   const chat = store.get(kind, id);
@@ -42,8 +43,8 @@ export function mountPanel(el, kind, id, { now = Date.now } = {}) {
   };
   const redraw = () => draw();
   // The press starts at the open and ends when the field takes text (or, closed, when the history reads).
-  presses.start(kind, id, now()); report(contract, kind, id, 'start');
-  const ended = ready => { presses.end(kind, id, now(), { ready }); report(contract, kind, id, 'end', { ready }); };
+  presses.start(kind, id, now()); report(contract, kind, id, 'start', undefined, inApp() ? 'mac' : place);
+  const ended = ready => { presses.end(kind, id, now(), { ready }); report(contract, kind, id, 'end', { ready }, inApp() ? 'mac' : place); };
 
   const run = async (text, again) => {
     chat.phase = 'reading'; chat.error = '';

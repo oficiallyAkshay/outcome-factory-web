@@ -67,6 +67,11 @@ function indexOf(outById) {
 // Every open blocker of a ticket, each made by named(id, via): its own blockers that are not done; with none, the hold of the outcome it
 // sits in, or of an outcome above that one (via: that outcome). The card's held cells and the Plan tab's held ticket nodes both read it.
 export function openWaits(k, lookup, named) {
+  // A ticket whose only wait is its outcome's is a queued ticket: the wait shows once, on the outcome.
+  const all = waitsWithOutcome(k, lookup, named);
+  return all.length && all.every(w => w.via) ? [] : all;
+}
+function waitsWithOutcome(k, lookup, named) {
   // The engine's own list of what holds it (`blockedBy`) comes first: it also names a wait that left no blocker link. A blocker of an
   // outcome above the ticket says it came from there.
   const said = (k.blockedBy ?? []).filter(b => lookup(b)?.stage !== 'done');

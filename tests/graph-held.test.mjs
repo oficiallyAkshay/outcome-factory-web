@@ -31,10 +31,10 @@ test('the held node\'s tip names each open blocker by number, title and stage', 
   assert.match(tip, /Waits on <b>c<\/b> Title c<i> · failed<\/i>/);
 });
 
-test('a hold that comes from a waiting outcome says so', () => {
+test('a hold that comes only from a waiting outcome is not drawn on the ticket', () => {
   const ts = [T('A', null, 'running', { body: 'Done when\n- a\n' }), T('a1', 'A', 'running', { line: 1 }),
     T('Q', null, 'ready', { body: 'Done when\n- q\n', blockers: ['a1'] }), T('q1', 'Q', 'ready', { line: 1 }), T('q2', 'Q', 'ready', { line: 1 })];
-  assert.match(tipOf(node(ts, 'q1', 'Q')), /Its outcome waits on <b>a1<\/b> Title a1<i> · running<\/i>/);
+  assert.doesNotMatch(tipOf(node(ts, 'q1', 'Q')), /Its outcome waits/);
 });
 
 test('a ready ticket whose blockers are all done has no held class and no wait line', () => {

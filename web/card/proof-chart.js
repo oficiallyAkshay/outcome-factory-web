@@ -12,6 +12,7 @@
 // reading of `kind` 'miss', a reading past a limit, a failed cell or item. Styles: web/proof-chart.css.
 import { esc } from '../ui/html.js';
 import { SPAN, etDay, etTime, amount, LINES, sorted, skipped, unread, valued, formOf, cellForm, failed, words, axis, noteHtml, TIP, notes, cellsOf, cellsHtml, shareHtml, changeHtml, listHtml, rowsHtml } from './proof-chart-parts.js';
+import { clear, gapSigns, goalSpot } from './proof-chart-labels.js';
 import { climbScale, risesFromZero } from './proof-chart-climb.js';
 
 export const pcSpec = el => { try { return JSON.parse(el.dataset.pc); } catch { return null; } };
@@ -43,21 +44,21 @@ export function chartHtml(chart, label = '') {
 // ---- the line ---------------------------------------------------------------------------------------------------------------
 // The width of a label at 12 px, a little wide: digits are tabular, letters narrower.
 const tw = s => Math.ceil([...String(s)].reduce((w, ch) => w + (/\d/.test(ch) ? 7.8 : ch === ' ' ? 3.5 : /[A-Z%$]/.test(ch) ? 10.5 : 6.2), 0));
-const H = 134, TOP = 18, BOTTOM = 20, RIGHT = 8, MOVES = 5, UP = -11, DOWN = 12; // UP and DOWN: a value's place over a peak and under a bottom
+const H = 134, TOP = 18, BOTTOM = 20, RIGHT = 8, MOVES = 5, SMALL = 10, UP = -11, DOWN = 12; // UP and DOWN: a value's place over a peak and under a bottom
 // The ends of the moves worth a value: where the line turns or comes to rest (a peak or a bottom), largest move first, at most MOVES,
-// never the newest reading (the big number says it). The first reading is named too, unless it stands beside a value of the scale at
-// the left (`near`), which says it already or would crowd it.
+// never the newest reading (the big number says it) and never a move under SMALL px high, which nobody
+// sees. The first reading is named too, unless it stands beside a value of the scale at the left (`near`), which says it already or
+// would crowd it.
 // `box` gives a label's rectangle; a label that would lie on one already taken is left out, so no two overlap.
-function movesOf(real, near, box, taken) {
+function movesOf(real, py, near, box, taken) {
   const sg = Math.sign, ends = [], out = [];
   real.forEach((p, i) => {
     if (!i) return;
     const a = real[i - 1], b = real[i + 1];
-    if (p.y !== a.y && (!b || b.y === p.y || sg(b.y - p.y) !== sg(p.y - a.y))) ends.push({ ...p, down: p.y < a.y, size: Math.abs(p.y - (ends.at(-1)?.y ?? real[0].y)) });
+    if (p.y !== a.y && (!b || b.y === p.y || sg(b.y - p.y) !== sg(p.y - a.y))) ends.push({ ...p, down: p.y < a.y, size: Math.abs(py(p.y) - py(ends.at(-1)?.y ?? real[0].y)) });
   });
-  const clear = r => taken.every(q => r.x0 >= q.x1 || r.x1 <= q.x0 || r.y0 >= q.y1 || r.y1 <= q.y0);
-  const add = m => { const r = box(m); if (r && clear(r)) { taken.push(r); out.push({ ...m, ...r.at }); } };
-  for (const e of [...ends].sort((a, b) => b.size - a.size)) if (out.length < MOVES && e.x !== real.at(-1).x) add(e);
+  const add = m => { const r = box(m); if (r && clear(r, taken)) { taken.push(r); out.push({ ...m, ...r.at }); } };
+  for (const e of [...ends].sort((a, b) => b.size - a.size)) if (out.length < MOVES && e.size >= SMALL && e.x !== real.at(-1).x) add(e);
   if (real.length > 1 && out.length < MOVES && !near(real[0])) add({ ...real[0], down: real[0].y < real[1].y });
   return out;
 }
@@ -82,20 +83,26 @@ function line(P, el, c, now, W) {
   const ticks = Math.abs(py(peak) - py(0)) < 16 ? [0] : [0, peak], left = Math.max(...ticks.map(v => tw(amount(v, unit)))) + 8;
   const x0 = rise ? -1 : 0, x1 = Math.max(ps.length - 1, x0 + SPAN);
   const px = x => left + ((x - x0) / (x1 - x0)) * (W - left - RIGHT);
-  // The goal is named on its own rule, at the side where the line is farther from it, and on the side of the rule the line leaves free.
-  const atStart = g != null && Math.abs(real[0].y - g) > Math.abs(+last.v - g), sideY = atStart ? real[0].y : +last.v, above = g == null || g === 0 || sideY <= g || g <= lo;
-  const taken = [];
-  if (label) { const w = tw(label), x = atStart ? left + 4 : W - RIGHT - 10 - w, y = py(g) + (above ? -9 : 10); taken.push({ x0: x - 4, x1: x + w + 4, y0: y - 8, y1: y + 8 }); }
+  // The signs of readings with no value, on the baseline.
+  const skips = gapSigns(ps, skipped), unreads = gapSigns(ps, unread);
+  const taken = [...skips, ...unreads].map(({ i }) => ({ x0: px(i) - 6, x1: px(i) + 6, y0: py(lo) - 8, y1: py(lo) + 8 }));
+  // The goal is named on its own rule: by wish at the side where the line is farther from it, and on the side of the rule the line leaves free.
+  const farStart = g != null && Math.abs(real[0].y - g) > Math.abs(+last.v - g), sideY = farStart ? real[0].y : +last.v, onlyAbove = g === 0 || g <= lo;
+  const path = pts.map(p => ({ x: px(p.x), y: py(p.y) })), wish = { atStart: farStart, above: onlyAbove || sideY <= g, onlyAbove };
+  const spot = g == null ? null : goalSpot({ ...wish, w: tw(label), y: py(g), left, right: W - RIGHT, base: py(0), taken, path });
+  const { atStart, above } = spot ?? {};
+  if (spot) taken.push(spot);
   // A value stands over a peak and under a bottom, and turns inward at an edge of the plot so it is never cut.
   const box = m => {
     const text = amount(m.y, unit), w = tw(text), x = px(m.x), y = py(m.y) + (m.down ? DOWN : UP);
     const anchor = x - w / 2 < left + 2 ? 'start' : x + w / 2 > W - RIGHT ? 'end' : 'middle', dx = anchor === 'start' ? 6 : anchor === 'end' ? -6 : 0;
     const a = anchor === 'start' ? x + dx : anchor === 'end' ? x + dx - w : x - w / 2;
+    if (a < left) return null; // too wide for the plot: it would lie on the scale
     return { x0: a - 3, x1: a + w + 3, y0: y - 8, y1: y + 8, at: { text, anchor, dx } };
   };
   const dot = vals.length > 1 ? pts.at(-1) : { x: at.get(last), y: +last.v, miss: failed(last, form) };
   if (vals.length > 1) taken.push({ x0: px(dot.x) - 8, x1: px(dot.x) + 8, y0: py(dot.y) - 8, y1: py(dot.y) + 8 });
-  const marks = movesOf(real, m => ticks.some(v => Math.abs(py(v) - py(m.y)) < 24), box, taken);
+  const marks = movesOf(real, py, m => ticks.some(v => Math.abs(py(v) - py(m.y)) < 24), box, taken);
   const curve = 'monotone-x', stroke = { x: 'x', y: 'y', curve, strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }, id = `pc${++uid}`;
   const halo = { stroke: 'var(--surf2)', strokeWidth: 4, fontSize: 12 };
   const svg = P.plot({ document: el.ownerDocument, width: W, height: H, marginTop: TOP, marginBottom: BOTTOM, marginLeft: left, marginRight: RIGHT,
@@ -108,8 +115,8 @@ function line(P, el, c, now, W) {
       ...(g == null ? [] : [P.text([g], { y: d => d, frameAnchor: atStart ? 'left' : 'right', dx: atStart ? 4 : -10, dy: above ? -9 : 10, text: () => label, textAnchor: atStart ? 'start' : 'end', fill: 'var(--muted)', ...halo, className: 'lx-goal' })]),
       ...(vals.length > 1 ? [P.lineY(pts, { ...stroke, stroke: 'var(--dim)', className: 'lx-line' })] : []),
       ...(vals.length > 1 && pts.some(p => p.miss) ? [P.lineY(pts, { ...stroke, stroke: 'var(--bad)', className: 'lx-red' })] : []),
-      P.dot(ps.filter(skipped).map(p => ({ ...p, i: at.get(p) })), { x: 'i', y: () => lo, r: 3.5, symbol: 'diamond2', stroke: 'var(--muted)', fill: 'none', strokeWidth: 1.5 }),
-      P.text(ps.filter(unread).map(p => ({ ...p, i: at.get(p) })), { x: 'i', y: () => lo, text: () => '?', fill: 'var(--muted)', fontSize: 12, fontWeight: 700 }),
+      P.dot(skips, { x: 'i', y: () => lo, r: 3.5, symbol: 'diamond2', stroke: 'var(--muted)', fill: 'none', strokeWidth: 1.5 }),
+      P.text(unreads, { x: 'i', y: () => lo, text: () => '?', fill: 'var(--muted)', fontSize: 12, fontWeight: 700 }),
       P.dot(marks, { x: 'x', y: 'y', r: 2.5, fill: 'var(--dim)', stroke: 'var(--surf2)', strokeWidth: 1.5, className: 'lx-move' }),
       P.dot([dot], { x: 'x', y: 'y', r: 4, fill: dot.miss ? 'var(--bad)' : 'var(--text)', stroke: 'var(--surf2)', strokeWidth: 2.5, className: 'lx-end' }),
       // Every value is drawn after every dot, so none lies under one.
@@ -128,8 +135,8 @@ function line(P, el, c, now, W) {
     defs += `<clipPath id="${id}-cut">${rects}</clipPath>`; red.setAttribute('clip-path', `url(#${id}-cut)`);
   }
   svg.setAttribute('class', 'lx-c'); svg.setAttribute('role', 'img');
-  const n = c.items?.length ?? 0;
-  svg.setAttribute('aria-label', `${vals.length} check${vals.length === 1 ? '' : 's'}, from ${vals[0].v} to ${last.v}.${vals.length > 2 ? ` Highest ${amount(peak, unit)}.` : ''}${label ? ` ${label}.` : ''}${n ? ` ${n} named item${n === 1 ? '' : 's'} under the chart.` : ''}`);
+  const n = c.items?.length ?? 0, say = v => amount(v, unit);
+  svg.setAttribute('aria-label', `${vals.length} check${vals.length === 1 ? '' : 's'}, from ${say(vals[0].v)} to ${say(last.v)}.${vals.length > 2 ? ` Highest ${say(peak)}.` : ''}${label ? ` ${label}.` : ''}${n ? ` ${n} named item${n === 1 ? '' : 's'} under the chart.` : ''}`);
   svg.querySelector('style')?.remove();
   // One reading is dated by itself, never by today.
   const t = etDay(ps[0].t) === etDay(end) ? etTime : etDay, one = ps.length === 1;

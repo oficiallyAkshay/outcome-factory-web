@@ -14,8 +14,7 @@ import { asCancelled, withLineReads } from '../model/tickets.js';
 import { finished } from '../model/report.js';
 import { splitWaits, withOpenQuestions, openQuestion } from '../model/questions.js';
 import { snapPack, snapUnpack, snapFits, snapSmall, madeUp } from '../model/status.js';
-import { normalizeLanes, inOrder } from '../model/lanes.js';
-import { nameStreams } from '../model/words.js';
+import { normalizeLanes, inOrder } from '../model/lanes.js'; import { nameStreams } from '../model/words.js';
 import { lanesDirty } from '../model/setup.js';
 import { viewModel } from '../core/vm.js';
 import { deepKids } from '../model/tree.js';
@@ -184,7 +183,7 @@ function placeRows(raw) {
 // row that differs from its database) puts a missed row right, so the window checks nothing itself. The tickets are read in full again
 // at the start, when the engine starts again, when the window wakes, and after a gap (a `board` or `reset` event, a stream that drops or
 // opens again): the held board is then not whole. Runs, stats, questions and lanes are read as before. An older engine uses the full read alone.
-const board = heldBoard();
+const board = heldBoard(); export const holdReads = board.newer;
 const holding = () => canHold(S.engine);
 const holdsWhole = () => holding() && board.whole() && (!live || live.connected()) && S.tickets !== null;
 export function applyHeld(row) {
@@ -306,6 +305,7 @@ export async function loadDetails() {
   // Only a ticket whose row changed (or that has no read yet) is read; the ticket on screen is read every time. A long list is read a few at a time.
   const reads = [...want].filter(id => id === r.ticket || stale(id, whole));
   for (let i = 0; i < reads.length; i += SHORT_BATCH) await Promise.all(reads.slice(i, i + SHORT_BATCH).map(readDetail));
+  if (reads.length && holdReads(Object.fromEntries(reads.map(id => [id, S.detail[id]])))) { placeRows(board.rows); derive(); }
   for (const id of shut) if (S.detail[id] && id !== r.ticket) S.detail[id] = slimDetail(S.detail[id]);
   fillShort();
   // A closed outcome filled from its read is no longer short, so it is not in `want`: its slim read stays too, or the next load finds the row short and reads it again.

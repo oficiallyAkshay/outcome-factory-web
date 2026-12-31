@@ -32,7 +32,7 @@ test('the graph home: tools float over the canvas, a beacon counts what needs yo
   const h = graphHtml({ nodes, links: [], columns: [] }, { filter: 'open', filters: { open: 'Open' }, runsN: 0 });
   assert.match(h, /class="gfloat gtools gtitle"[^]*<b class="gt" title="All outcomes">All outcomes<\/b>/, 'the graph title sits top left');
   assert.doesNotMatch(h, /class="crumb"/, 'no way back: there is no graph inside an outcome');
-  assert.match(h, /class="gfloat gcam gbar" role="toolbar"[^]*data-act="gfind"[^]*data-act="gfit"[^]*data-garr/, 'every canvas tool is in the one bar');
+  assert.match(h, /class="gfloat gcam gbar" role="toolbar"[^]*data-garr/, 'the one bar holds Edit layout, with no Find or Fit');
   assert.match(h, /role="switch" aria-checked="(true|false)" data-act="gnums"/, 'an on or off control is a switch');
   assert.doesNotMatch(h, /: on<|: off</);
   assert.doesNotMatch(h, /<h4>Running<\/h4>/, 'running work shows on its card, not in a list beside the canvas');

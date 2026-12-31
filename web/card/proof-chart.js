@@ -205,7 +205,7 @@ export async function drawProofCharts(root = document) {
     if (!el.isConnected || !spec) continue;
     try {
       if (P || !needs({ spec })) draw(P, el, spec, now, box);
-      else el.innerHTML = noteHtml(spec.points.length ? words(spec, sorted(spec).at(-1)) : 'No reading yet') + rowsHtml(spec); // no library: the newest reading in words, and its named items
+      else el.innerHTML = noteHtml(spec.points.length ? words(spec, sorted(spec).at(-1)) : 'No reading yet') + rowsHtml(spec) + (spec.items?.length && spec.itemsCut > 0 ? noteHtml(`${spec.itemsCut} more not shown`) : ''); // no library: the newest reading in words, and its named items
     } catch (err) { console.error('proof chart', err); }
   }
 }

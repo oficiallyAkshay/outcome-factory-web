@@ -54,11 +54,11 @@ test('a waiting run that waits for a ticket is blocked too, and says it once', (
   assert.doesNotMatch(html, /to finish|No job runs it now/);
 });
 
-test('a hold that came from the outcome says so', () => {
+test('a hold that came only from the outcome is not drawn on the ticket', () => {
   const ts = [...board(HELD), T('Q', null, 'ready', { body: 'Done when\n- q\n', blockers: ['T-5127'] }), T('T-5140', 'Q', 'ready', { line: 1, blockedBy: ['T-5127'] })];
   const by = Object.fromEntries(outcomes(ts, { runs: [] }).map(o => [o.id, o]));
   const m = cardModel(by.Q, by, { place: runOrder(ts), ctx: noCtx() });
-  assert.match(cardHtml(m), /Its outcome waits for <b[^>]*>T-5127<\/b><\/span><span class="bt">Store the job mark/);
+  assert.doesNotMatch(cardHtml(m), /Its outcome waits|data-waits/);
 });
 
 test('the graph node is held and names the blocker', () => {

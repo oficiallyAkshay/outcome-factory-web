@@ -156,11 +156,12 @@ function kidHtml(k, i, parent, now) {
   return `<div class="oc-kid${k.done ? ' all' : ''}${k.holds ? ' holds' : ''}${wait ? ' wait' : ''}" data-kid="${esc(parent)}" data-kid-id="${esc(k.id)}"${wait ? ' data-why' : ''}><a class="kl" href="${makeHash({ view: 'outcomes', id: k.id })}" data-oc-go>${mark}<span class="kt">${esc(k.title)}</span>${say}${word}</a>${!k.done && k.cells?.length ? `<span class="tks">${cellsHtml(k.cells, now, KIDC, i)}</span>` : ''}${wait ? whyTip(k) : ''}</div>`;
 }
 
-// The line under a title while lines wait for proof: the count, the ones not met in red when there are any, the next check in the reader's own time zone.
+// The line under an open card's title: how long until the next outcome review. The page's clock keeps the time moving.
 const ET_AT = { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' };
-const proofWaitHtml = p => (p ? `<div class="oc-pw">${p.n} of ${p.of} lines ${p.n === 1 ? 'waits' : 'wait'} for proof${p.bad ? ` · <b>${p.bad} not met</b>` : ''}${p.next ? ` · next check ${new Date(p.next).toLocaleString('en-US', ET_AT)}` : ''}${p.place ? ` · Proof check is #${p.place} in line` : ''}</div>` : '');
-// The same line once every line is met: when the final review started or is set to run, what holds it, or that it is next.
 const at = t => new Date(t).toLocaleString('en-US', ET_AT);
+const reviewSay = r => (r.state === 'running' ? 'Outcome Review: running' : r.state === 'line' ? `Outcome Review: #${r.place} in line` : `Next Outcome Review: ${rel(r.at, 'left')}`);
+const nextReviewHtml = r => (r ? `<div class="oc-pw">${reviewSay(r)}</div>` : '');
+// The same line once every line is met: when the final review started or is set to run, what holds it, or that it is next.
 const finalReviewHtml = f => (f ? `<div class="oc-pw">Final review ${f.state === 'running' ? (f.at ? `started ${at(f.at)}` : 'runs now') : f.state === 'set' ? `set for ${at(f.at)}` : f.state === 'line' ? `is #${f.place} in line` : f.state === 'held' ? `on hold: ${esc(f.why)}` : 'is next'}</div>` : '');
 // The review's border spinner (the graph card study): an SVG rect traced by a dash, so it moves at one speed along every edge and corner.
 const REVRING = '<svg class="oc-revring" aria-hidden="true"><rect pathLength="100"/></svg>';
@@ -184,5 +185,5 @@ export function cardHtml(m, now = null) { // now is unused: a time is a span the
   const wl = wiresHtml(lines.map(l => l.cells)), wk = m.kids ? kidWires(m.kids) : '', wired = w => (w ? ' wired' : '');
   const rows = m.kids ? `<div class="oc-rows kids${wired(wk)}">${wk}${m.kids.map((k, i) => kidHtml(k, i, m.id, now)).join('')}</div>${lines.length ? `<div class="oc-rows oc-lines${lines.some(l => l.cells.some(c => c.c !== 'd')) ? ' due' : ''}${pills}${wired(wl)}">${linesHtml(lines, now, wl)}</div>` : ''}`
     : lines.length ? `<div class="oc-rows${pills}${wired(wl)}">${linesHtml(lines, now, wl)}</div>` : '';
-  return `<div class="oc${m.signed ? ' signed' : ''}${m.running ? ' run' : ''}${m.ci || m.proof ? ' ci' : ''}${m.kids ? ' holds' : ''}${badge ? ' has-badge' : ''}${m.review ? ' review' : ''}${m.urgent ? ' ug-urgent' : ''}" data-oc="${esc(m.id)}">${sign}${m.urgent ? urgentMarkHtml(m.urgent) : ''}${badge}<div class="oc-card">${m.review ? REVRING : ''}<div class="oc-hd"><div class="oc-id">${esc(m.id)}</div><div class="oc-tt">${esc(m.title)}</div>${proofWaitHtml(m.proofWait)}${finalReviewHtml(m.finalReview)}${FY(m.fy)}</div>${rows}</div></div>`;
+  return `<div class="oc${m.signed ? ' signed' : ''}${m.running ? ' run' : ''}${m.ci || m.proof ? ' ci' : ''}${m.kids ? ' holds' : ''}${badge ? ' has-badge' : ''}${m.review ? ' review' : ''}${m.urgent ? ' ug-urgent' : ''}" data-oc="${esc(m.id)}">${sign}${m.urgent ? urgentMarkHtml(m.urgent) : ''}${badge}<div class="oc-card">${m.review ? REVRING : ''}<div class="oc-hd"><div class="oc-id">${esc(m.id)}</div><div class="oc-tt">${esc(m.title)}</div>${nextReviewHtml(m.nextReview)}${finalReviewHtml(m.finalReview)}${FY(m.fy)}</div>${rows}</div></div>`;
 }

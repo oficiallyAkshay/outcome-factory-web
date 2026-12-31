@@ -10,7 +10,7 @@ import { settleRoute } from '../core/router.js';
 import { KEYS, kept, set as keep, remove as unkeep } from '../core/persist.js';
 import { RUNNING_DRAW_MS, METRICS_TTL_MS } from '../core/timing.js';
 import { slimDetail } from './slim.js'; import { armStartWait, stopStartWait } from './start-wait.js';
-import { asCancelled, withLineReads } from '../model/tickets.js';
+import { asCancelled, withLineReads, mergeFresh } from '../model/tickets.js';
 import { finished } from '../model/report.js';
 import { splitWaits, withOpenQuestions, openQuestion } from '../model/questions.js';
 import { snapPack, snapUnpack, snapFits, snapSmall, madeUp } from '../model/status.js';
@@ -196,6 +196,14 @@ export function applyHeld(row) {
   rebuildRows();
   return true;
 }
+// A ticket's own read is newer than its held row when the full read was cut from an older list: the engine sends that row no more, so each
+// rebuild would put the old stage back (a question that comes and goes, 2026-12-31). The newer read is applied to the held board too.
+export function holdReads(details) {
+  if (!board.whole()) return false;
+  const newer = board.rows.filter(t => details[t.id]?.updated > t.updated);
+  for (const t of mergeFresh(newer, details)) board.apply(t);
+  return newer.length > 0;
+}
 // Rebuilds of a big board allocate tens of megabytes: space them by board size (250 ms small, 1.5 s at 6,400 tickets).
 const ROWS_MIN_MS = 250, ROWS_MAX_MS = 1500, BURST_ROWS = 5; let recent = [], rowsTimer = null, rebuiltAt = 0;
 const burst = () => { const t = Date.now(); recent = recent.filter(x => t - x < ROWS_MIN_MS); recent.push(t); return recent.length; };
@@ -306,6 +314,7 @@ export async function loadDetails() {
   // Only a ticket whose row changed (or that has no read yet) is read; the ticket on screen is read every time. A long list is read a few at a time.
   const reads = [...want].filter(id => id === r.ticket || stale(id, whole));
   for (let i = 0; i < reads.length; i += SHORT_BATCH) await Promise.all(reads.slice(i, i + SHORT_BATCH).map(readDetail));
+  if (reads.length && holdReads(Object.fromEntries(reads.map(id => [id, S.detail[id]])))) { placeRows(board.rows); derive(); }
   for (const id of shut) if (S.detail[id] && id !== r.ticket) S.detail[id] = slimDetail(S.detail[id]);
   fillShort();
   // A closed outcome filled from its read is no longer short, so it is not in `want`: its slim read stays too, or the next load finds the row short and reads it again.

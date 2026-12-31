@@ -14,7 +14,7 @@ import { freshen, chase, onClickFresh, onHoverFresh, forgetFresh } from '../web/
 import { sendAnswer } from '../web/ctl/answer.js';
 import { findTo, findKey, endFindMark } from '../web/ctl/graph.js';
 import { graphHtml } from '../web/views/graph-chrome.js';
-import { load } from '../web/ctl/load.js';
+import { load, applyHeld } from '../web/ctl/load.js';
 import { applyRoute } from '../web/ctl/nav.js';
 import { makeEnv, engineRoutes, Qe } from './fe-env.mjs';
 import { cardModel, ctx, resetCtx } from './helpers/ctx.mjs';
@@ -62,6 +62,20 @@ test('freshen reads the ticket, its parents and the open questions at once, merg
   const at2 = env.calls.length;
   assert.equal(await freshen(['k']), false); assert.equal(env.calls.length, at2, 'a second read of the same ids within the window shares the first');
   assert.equal(await freshen(['k'], { force: true }), false, 'nothing changed'); assert.equal(drawWaiting(), null, 'nothing changed: nothing is drawn');
+});
+
+test('a question stays on screen when the full read held an older row of its ticket and other rows arrive', async () => {
+  const old = base.map(t => (t.id === 'k' ? { ...t, stage: 'running', updated: 5 } : t)), stage = () => S.tickets.find(t => t.id === 'k').stage;
+  await page({ 'GET version': { version: '1.0.0', api: '99.0.0' }, 'GET tickets/k': { id: 'k', parent: 'C', stage: 'waiting', updated: 9, entries: [Qe(1)] } }, '#/', old);
+  S.engine = { version: '1.0.0', api: '99.0.0' }; await load(); // the held board is whole, with the older row
+  assert.equal(await freshen(['k'], { force: true }), true); assert.equal(stage(), 'waiting');
+  for (const updated of [20, 21]) { // each row rebuilds the page from the held board
+    applyHeld({ ...base.find(t => t.id === 'P'), updated }); await wait(400);
+    assert.equal(stage(), 'waiting', 'the older row does not come back');
+  }
+  applyHeld({ ...old.find(t => t.id === 'k'), stage: 'done', updated: 30 }); await wait(400);
+  await freshen(['k'], { force: true }); applyHeld({ ...base.find(t => t.id === 'P'), updated: 31 }); await wait(400);
+  assert.equal(stage(), 'done', 'an older read of the ticket never replaces a newer row');
 });
 
 test('a click on a cell, a child row or a link reads its ticket; a hover that rests on a cell reads it too', async () => {

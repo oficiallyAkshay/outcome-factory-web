@@ -168,9 +168,9 @@ test('bytes read in MB, a unit the measure repeats is left out, and a zero goal 
   assert.equal(answer(all), '2 bad');
 });
 
-test('the card head says how many lines wait for proof and how many are not met', () => {
+test('the card head counts no line that is not met', () => {
   const html = card(rec(LIVE.notMet)).m;
-  assert.match(cardHtml(html), /<div class="oc-pw">1 of 2 lines waits for proof · <b>1 not met<\/b> · next check Dec 20, 9:00 AM<\/div>/);
+  assert.doesNotMatch(cardHtml(html), /oc-pw|1 not met/);
 });
 
 test('a step with no proof has no Proof tab, and says it needs none', () => {

@@ -29,7 +29,12 @@ const report = (contract, kind, id, event, extra, place) => {
 };
 
 export function mountPanel(el, kind, id, { now = Date.now, place } = {}) {
-  if (!lib) { let off = () => {}, gone = false; panelLib().then(() => { if (!gone) off = mountPanel(el, kind, id, { now, place }); }).catch(() => { if (!gone) el.innerHTML = '<p class="cp-status" role="alert">The chat could not load. Open it again to retry.</p>'; }); return () => { gone = true; off(); }; }
+  if (!lib) {
+    let off = () => {}, gone = false;
+    panelLib().then(() => { if (!gone) off = mountPanel(el, kind, id, { now, place }); })
+      .catch(() => { if (!gone) el.innerHTML = '<p class="cp-status" role="alert">The chat could not load. Open it again to retry.</p>'; });
+    return () => { gone = true; off(); };
+  }
   const contract = contractOf(kind, id);
   if (!contract) { el.innerHTML = '<p class="cp-status" role="alert">This chat has no contract.</p>'; return () => {}; }
   const chat = store.get(kind, id);

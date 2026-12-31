@@ -36,10 +36,10 @@
 .c.r[class*="h-"] > .trace rect { x:-.5px; y:-.5px; width:calc(100% + 1px); height:calc(100% + 1px); rx:calc(var(--r-cell) + .5px) }
 
 /* A slot just added, not yet confirmed by the engine: a quiet square (dim fill, grey ring) with a large hourglass, breathing slowly (dimmer, with a ring round it, at the middle of each breath). Reduced motion keeps the fill and the hourglass and stops the movement. */
-.c.p.wait { --cell-bg:var(--lift-90); --cell-mark:var(--muted); animation:slwait 1.8s var(--ease) infinite }
-.c.p.wait::before { border-color:var(--faint) }
+.c.p.wait { --cell-bg:var(--lift-90); --cell-mark:var(--text); animation:slwait 1.8s var(--ease) infinite }
+.c.p.wait::before { border-color:var(--muted) }
 .c.p.wait::after { width:92%; height:92% }
 @keyframes slwait { 0%, 100% { opacity:1; box-shadow:0 0 0 0 transparent } 50% { opacity:.6; box-shadow:0 0 0 4px color-mix(in srgb, var(--faint) 45%, transparent) } }
 @media (prefers-reduced-motion:reduce) { .c.p.wait { animation:none } }
 /* A running slot that goes when its run ends: the running look, dimmed, in a dashed ring. */
-.c.r.leave { opacity:.6; outline:2px dashed var(--text); outline-offset:2px }
+.c.r.leave { opacity:.55; outline:2px dashed var(--text); outline-offset:2px }

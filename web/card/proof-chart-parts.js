@@ -1,6 +1,7 @@
 // The parts of the step panel's charts that are plain markup (web/card/proof-chart.js puts them in the host and draws the line): the words
 // of a reading, the cells of a streak or a yes or no, the bars of a share or a change, and the named items of a list.
 import { esc } from '../ui/html.js';
+import { brief } from '../model/words.js';
 
 export const etDay = t => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 export const etTime = t => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
@@ -11,10 +12,10 @@ const three = n => Number(n.toPrecision(3));
 export function amount(v, unit) {
   if (typeof v === 'boolean') return v ? 'Yes' : 'No';
   if (unit === 'bytes') { const [d, u] = [[1024 ** 3, 'GB'], [1024 ** 2, 'MB'], [1024, 'KB']].find(([d]) => Math.abs(v) >= d) ?? [1, 'B']; return `${three(v / d)} ${u}`; }
-  if (unit === 'percent' || unit === '%') return `${v}%`;
-  if (unit === 'dollars') return `$${v}`;
-  if (!unit || unit === 'count') return `${v}`;
-  return `${v} ${SHORT[unit] ?? unit}`;
+  if (unit === 'percent' || unit === '%') return `${brief(v)}%`;
+  if (unit === 'dollars') return `$${brief(v)}`;
+  if (!unit || unit === 'count') return `${brief(v)}`;
+  return `${brief(v)} ${SHORT[unit] ?? unit}`;
 }
 export const LINES = ['fall', 'climb', 'limit'];
 export const sorted = c => [...(c.points ?? [])].sort((a, b) => a.t - b.t);

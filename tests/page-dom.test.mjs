@@ -79,12 +79,12 @@ test('the Find ring is drawn from S.findMark on every draw, survives a patch of 
   drawMarks();
 });
 
-test('Move cards is a mode: a move is kept as it is made, Cmd+Z takes it back, Reset layout clears it, Esc ends the mode (M3)', async () => {
+test('Edit layout is a mode: a move is kept as it is made, Cmd+Z takes it back, Reset layout clears it, Esc ends the mode (M3)', async () => {
   const env = await page('#/graph');
   const bar = () => dom.document.querySelector('[data-garr]');
   const btn = bar().querySelector('[data-act="garr:on"]');
-  assert.ok(btn, 'the Move cards button is in the tools bar, drawn by the view');
-  assert.equal(bar().querySelector('[data-act="garr:reset"]').getAttribute('aria-hidden'), 'true', 'outside the mode Reset layout only holds its slot');
+  assert.ok(btn, 'the Edit layout button is in the tools bar, drawn by the view');
+  assert.equal(bar().querySelector('[data-act="garr:reset"]'), null, 'outside the mode there is no Reset layout');
   const scope = btn.dataset.scope;
   click(btn); env.frame();
   assert.equal(S.garr.on, true); assert.equal(S.garr.scope, scope);
@@ -114,18 +114,16 @@ test('Move cards is a mode: a move is kept as it is made, Cmd+Z takes it back, R
   writeLayout(local(), scope, {});
 });
 
-test('Move cards and Esc end the mode, and the moves made in it stay saved; there is no Save layout or Cancel', async () => {
+test('Save layout and Esc end the mode, and the moves made in it stay saved; there is no Cancel and no hint line', async () => {
   const env = await page('#/graph');
-  const bar = () => dom.document.querySelector('[data-garr]'), hint = () => dom.document.querySelector('.gbar .ghint');
+  const bar = () => dom.document.querySelector('[data-garr]');
   const scope = bar().querySelector('[data-act="garr:on"]').dataset.scope;
   const acts = () => [...bar().querySelectorAll('button')].map(b => b.className.split(' ')[1]);
   writeLayout(local(), scope, { P: [10, 10] }); // a layout kept before the mode
   const before = acts();
-  assert.equal(hint().textContent, '', 'no hint outside the mode');
+  assert.equal(dom.document.querySelector('.gbar .ghint'), null, 'the page holds no hint line');
   click(bar().querySelector('[data-act="garr:on"]')); env.frame();
-  assert.deepEqual(acts(), before, 'the mode changes no slot');
-  assert.equal(hint().textContent, 'Drag a card to move it, or along its column to reorder it. Each move is saved. Move cards or Esc ends.');
-  assert.doesNotMatch(bar().textContent, /Save layout|Cancel/, 'no Save layout or Cancel in the mode');
+  assert.match(bar().textContent, /Reset layout/); assert.match(bar().textContent, /Save layout/); assert.doesNotMatch(bar().textContent, /Cancel/);
   assert.equal(bar().querySelector('[data-act="garr:cancel"]'), null);
   assert.ok(bar().querySelector('[data-act="garr:reset"]'), 'Reset layout stays');
   const ends = [() => click(bar().querySelector('[data-act="garr:off"]')), () => key({ key: 'Escape' })];
@@ -133,7 +131,7 @@ test('Move cards and Esc end the mode, and the moves made in it stay saved; ther
     if (i) { click(bar().querySelector('[data-act="garr:on"]')); env.frame(); }
     arrangeMove('P', [40 + i, 80]); arrangeMove('Q', [500, 300 + i]); env.frame();
     end(); env.frame();
-    assert.equal(S.garr.on, false, 'the Move cards button and Esc end the mode');
+    assert.equal(S.garr.on, false, 'Save layout and Esc end the mode');
     assert.deepEqual(readLayout(local(), scope), { P: [40 + i, 80], Q: [500, 300 + i] }, 'the moves made in the mode stay saved');
     assert.ok(bar().querySelector('[data-act="garr:on"]'), 'the button shows off again');
     assert.deepEqual(acts(), before);

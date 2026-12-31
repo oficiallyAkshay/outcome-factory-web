@@ -39,7 +39,7 @@
   /* Type: four sizes, nothing under 12px. --t5 (keys and tab counters) is an alias of --t4. */
   --t1:20px; --t2:14px; --t3:13px; --t4:12px; --t5:var(--t4);
   /* Layers, low to high: the only stacking numbers in the CSS (tests/css-tokens.test.mjs fails on any other). The dialog (the keys, a confirm) is the top layer: it stacks above every pane and the wide ticket view. */
-  --z-under:-1; --z-back:0; --z-base:1; --z-lift:2; --z-raised:3; --z-bar:5; --z-over:6; --z-float:8; --z-open:9; --z-pane:20; --z-tip:21; --z-menu:50; --z-modal:60; --z-pop:64; --z-hover:66; --z-dialog:80;
+  --z-under:-1; --z-back:0; --z-base:1; --z-lift:2; --z-raised:3; --z-bar:5; --z-over:6; --z-ribbon:7; --z-float:8; --z-open:9; --z-pane:20; --z-tip:21; --z-menu:50; --z-modal:60; --z-pop:64; --z-hover:66; --z-dialog:80;
   /* Space and radius */
   --s0:2px; --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:40px;
   --r:8px; --r-sm:6px; --r-xs:4px; --r-lg:12px; --r-pill:999px; --bar:40px; --vbar:44px;
@@ -63,8 +63,8 @@ a { color:inherit; text-decoration:none; -webkit-user-drag:none } /* a press tha
 .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0) }
 
 /* ---- bar ---- */
-.app { display:grid; grid-template-rows:var(--bar) auto minmax(0,1fr); height:100vh }
-#main { grid-row:3; min-height:0 }
+.app { display:grid; grid-template-rows:var(--bar) minmax(0,1fr) auto; height:100vh }
+#main { grid-row:2; min-height:0 }
 .full { display:flex; flex-direction:column; overflow:auto; scrollbar-width:thin }
 .full > * { flex:1 0 auto }
 .full > .dec { flex:1 1 0; min-height:0 }
@@ -309,7 +309,7 @@ td.sel, th.sel { background:var(--hover) }
 }
 @media (max-width: 600px) { #live span { display:none } #live { min-width:0; overflow:hidden; text-overflow:ellipsis } .tb { gap:var(--s2); padding-left:var(--s2); padding-right:var(--s2) } .tb .btn kbd { display:none } .tabs a { padding:var(--s1) var(--s2) } .three, .two { grid-template-columns:1fr } }
 /* Narrow windows: the tab bar scrolls sideways instead of clipping. */
-@media (max-width: 900px) { .app { grid-template-rows:var(--bar) auto minmax(0,1fr) } }
+@media (max-width: 900px) { .app { grid-template-rows:var(--bar) minmax(0,1fr) auto } }
 .cd .tag { font-size:var(--t4); color:var(--muted); border:1px solid var(--line2); padding:0 var(--s2); border-radius:var(--r-sm); margin-left:var(--s0) }
 
 /* Graph page */
@@ -533,3 +533,95 @@ html.rz-drag .gside { animation:none }
 /* The markdown card (views/filecard.js): changes under the file's head, old text struck, new text under it; words say which, not colour alone */
 .fc-list { margin:0; padding:0; list-style:none; display:grid; gap:var(--s3) } .fc-ch { display:grid; gap:var(--s1); min-width:0; overflow-wrap:anywhere; font-size:var(--t3) } .fc-ch > b { font-size:var(--t4); color:var(--muted); font-weight:var(--w-med) } .fc-ch > small { font-size:var(--t4); color:var(--muted) }
 .fc-old { color:var(--muted); text-decoration:line-through } .fc-new { color:var(--text); text-decoration:none; border-left:2px solid var(--acc); padding-left:var(--s2) }
+
+/* The tabs sit in the header row beside the name; the slots and cells sit in one footer, sticky at the bottom of every view. */
+.tb .vbar { height:auto; padding:0; background:none; border-bottom:0; overflow:visible; flex:none }
+.foot { grid-row:3; position:sticky; bottom:0; z-index:var(--z-bar); display:flex; align-items:center; gap:var(--s4); min-height:var(--bar-h); box-sizing:border-box; padding:0 var(--s4); background:var(--bg); border-top:1px solid var(--sep); min-width:0 }
+.foot:not(:has(> :not([hidden]))) { display:none }
+.foot .tb-cells-pop { top:auto; bottom:calc(100% + var(--s2)); right:auto; left:0 }
+.tb-cell.urgent { outline:1.5px solid var(--acc); outline-offset:1px } /* a cell that runs an urgent fix */
+
+/* The footer (his Figma V1): each group is its cells over its name and figures; the limits sit at the right edge. */
+.foot { gap:var(--s5); padding-block:var(--s2); min-height:var(--bar) }
+.foot .tb-cells { flex:1; min-width:0; display:flex; align-items:flex-start; gap:var(--s5) }
+.tb-cells-g { flex-direction:column; align-items:flex-start; gap:var(--s2) }
+.tb-cells-sq, .tb-cells-lo, .tb-cells-fig { display:flex; align-items:center; gap:var(--s1) }
+.tb-cells-lo { gap:var(--s2); font-size:var(--t4); line-height:1 } .tb-cells-n { margin:0; color:var(--text); font-weight:var(--w-med) }
+.tb-cells-fig { gap:var(--s3) }
+.fm { display:inline-flex; align-items:center; gap:var(--s1); color:var(--text); font-variant-numeric:tabular-nums } .fm b { font-weight:var(--w-med) } .fm .fm-i { color:var(--muted); flex:none }
+.fm.warn, .fm.warn .fm-i, .fm.hot { color:var(--acc) } .fm.bad, .fm.bad .fm-i { color:var(--bad-text) } .fm.faint, .fm.faint b { color:var(--faint) }
+.tb-cells-lim { margin-left:auto; align-self:center; display:flex; gap:var(--s3); font-size:var(--t4) } .tb-cells-lim .fl { display:inline-flex; gap:var(--s2); color:var(--muted) } .tb-cells-lim .fl b { color:var(--text); font-weight:var(--w-med); font-size:var(--t3) }
+.tb-cells-lim .fl.warn b { color:var(--acc) } .tb-cells-lim .fl.bad b { color:var(--bad-text) }
+
+/* The chrome: header, ribbon and footer share one grey, one step above the canvas. */
+:root { --chrome:#242428 }
+.tb, .foot { background:var(--chrome) }
+
+/* Floating cards: the header (with the graph's ribbon under it) and the footer sit inset from the window, rounded, on the chrome grey. */
+.tb { margin:var(--s2) var(--s2) 0; border-radius:var(--r-lg) }
+.foot { margin:0 var(--s2) var(--s2); border-radius:var(--r-lg); border-top:0; bottom:var(--s2) }
+
+/* A hover opens only the hovered machine's list or figure card, upward from the footer. A hot machine's driving figures are red pills. */
+.tb-cells:hover .tb-cells-pop, .tb-cells:focus .tb-cells-pop, .tb-cells:focus-within .tb-cells-pop { display:none }
+.tb-cells-g { position:relative } .tb-cells-g:hover > .tb-cells-pop, .tb-cells-g:focus-within > .tb-cells-pop { display:block }
+.foot .tb-cells-pop { width:380px; bottom:calc(100% + var(--s2)); top:auto; left:0; right:auto }
+.tb-cells-g:has(.fm:hover) > .tb-cells-pop, .tb-cells-g:has(.fm:focus-within) > .tb-cells-pop { display:none } /* over a figure, its own card shows instead */
+.tb-cells-g .tb-cells-sq { cursor:default }
+.fm, .fl { position:relative; cursor:default; border-radius:var(--r-pill) } .fm:focus-visible, .fl:focus-visible { outline:1.5px solid var(--acc); outline-offset:2px }
+.fm.hot { padding:2px var(--s2); background:color-mix(in srgb, var(--bad-text) 18%, transparent); color:var(--bad-text) } .fm.hot .fm-i, .fm.hot b { color:var(--bad-text) }
+.fm > .mc, .fl > .mc { top:auto; bottom:calc(100% + var(--s2)); left:0; right:auto }
+.fm:hover > .mc, .fm:focus-within > .mc, .fl:hover > .mc, .fl:focus-within > .mc { display:grid }
+
+/* In the Mac app the window buttons sit inside the card's top row, then the tabs (as the Notion bar does); the row is centred on their line (barHeight 48). */
+.in-app .tb { margin:var(--s1) var(--s2); padding-left:calc(var(--s6)*2 + var(--s2)); align-self:center; height:calc(var(--bar) - var(--s2)) }
+
+/* The floating surfaces match the design system (the .gfloat look): border, shadow, the same radius; the grey is the chrome grey. */
+.tb { border:1px solid var(--line2); border-radius:var(--r); box-shadow:var(--shadow) }
+.foot { border:1px solid var(--line2); border-radius:var(--r); box-shadow:var(--shadow) }
+.in-app .tb { height:calc(var(--bar) - var(--s2)) }
+.tb-cells-pop, .mc { background:var(--float-bg-solid); -webkit-backdrop-filter:blur(14px) saturate(1.2); backdrop-filter:blur(14px) saturate(1.2); border:1px solid var(--line2); border-radius:var(--r); box-shadow:var(--shadow) }
+
+/* One rhythm for the floating cards: 8 px from the window, 16 px inside at the sides, every row 40 px, the header's two rows touch (no seam). */
+:root, .in-app { --bar:48px }
+.tb, .in-app .tb { margin:var(--s2) var(--s2) 0; height:40px; padding:0 var(--s4); align-self:auto; box-sizing:border-box }
+.in-app .tb { padding-left:calc(var(--s6)*2 + var(--s2)) }
+.foot { margin:0 var(--s2) var(--s2); min-height:40px; padding:0 var(--s4); align-items:center; box-sizing:border-box }
+
+/* Even footer: 4 px grid. A group is the 12 px squares, 4 px, then one 24 px row; every figure is the same 24 px pill (red only when hot), so a state never moves its neighbours. */
+.foot .tb-cells { align-items:center; gap:var(--s5) }
+.tb-cells-g { gap:var(--s1) } .tb-cells-sq { gap:var(--s1); height:12px } .tb-cells-lo { height:24px; gap:var(--s1) } .tb-cells-fig { gap:var(--s1) }
+.fm, .fl { box-sizing:border-box; height:24px; padding:0 var(--s2); gap:var(--s1); align-items:center }
+.fm.hot { padding:0 var(--s2) }
+.tb-cells-lim { gap:var(--s1) } .tb-cells-lim .fl { gap:var(--s1) }
+.tb-cells-n { padding-right:var(--s1) }
+
+/* Same edges and same control height in both rows: the header's right edge is the ribbon's (16 px in), and every ribbon control is 28 px. */
+.tb > .ug-host:empty, .tb > .tb-title.vh { display:none }
+.tb { align-items:center; gap:var(--s2) }
+.tb > * { align-self:center; margin-block:0 }
+
+/* In the Mac app the header is part of the window: edge to edge, no card, the window buttons inside it as in the system bars (one 48 px row, centred on them). */
+.in-app .tb { margin:0; height:var(--bar); border:0; border-radius:0; box-shadow:none; padding-left:80px; padding-right:var(--s4) }
+.in-app .tb:has(+ #main .graph.home) { border-radius:0; box-shadow:none }
+
+/* The Mac buttons start 14 px in; the ribbon's first control and the header's last one use the same 14 px, so the left edges line up and both ends match. */
+.in-app { --edge:14px } .in-app .tb { padding-right:var(--edge) }
+
+/* Footer: two rows per machine on a 4 px grid. Squares 12 px, 4 px, one 24 px row (name, figures): 40 px of content, 8 px above and below, 16 px at the sides. */
+.foot { min-height:56px; padding:var(--s2) var(--s4); align-items:center }
+.foot .tb-cells { align-items:center; gap:var(--s6) }
+.foot .tb-cells-g { flex-direction:column; align-items:flex-start; gap:var(--s1); height:40px; justify-content:center }
+.foot .tb-cells-sq { height:12px; gap:var(--s1) } .foot .tb-cells-lo { display:flex; height:24px; align-items:center; gap:var(--s1) }
+.foot .tb-cells-n { padding:0 var(--s1) 0 0 } .foot .tb-cells-fig { display:flex; gap:var(--s1) }
+.foot .tb-cells-lim { gap:var(--s4) }
+
+/* His footer layout: per machine, row 1 is the name then its squares, row 2 is its figures under the name; Railway has row 1 only. */
+.foot .tb-cells-g { display:grid; grid-template-columns:max-content 1fr; grid-template-rows:12px 24px; column-gap:var(--s2); row-gap:var(--s1); align-items:center; justify-content:start; height:auto; align-self:center }
+.foot .tb-cells-lo { display:contents }
+.foot .tb-cells-n { grid-row:1; grid-column:1; padding:0; line-height:12px }
+.foot .tb-cells-sq { grid-row:1; grid-column:2; height:12px }
+.foot .tb-cells-fig { grid-row:2; grid-column:1 / span 2; display:flex; gap:var(--s1) }
+.foot .tb-cells-g:not(:has(.tb-cells-fig)) { grid-template-rows:12px }
+.foot .tb-cells-pop { grid-column:1 / -1 }
+
+.foot .tb-cells { align-items:flex-start } .foot .tb-cells-g { align-self:flex-start; height:40px; align-content:start } .foot .tb-cells-lim { align-self:center }

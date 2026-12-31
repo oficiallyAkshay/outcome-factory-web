@@ -534,6 +534,10 @@ export function findKey(e) {
 on('keydown', findKey);
 
 // The work stream list closes on a pick, on a click outside its card and on Escape. A pause or a slot change in it leaves it open.
+// The view options (Edit layout's right half) close on a click outside them and on Escape; a switch inside leaves them open.
+const optOpen = () => globalThis.document?.querySelector('.gopt[open]') ?? null;
+on('click', e => { const d = optOpen(); if (d && !e.target.closest?.('.gopt')) d.open = false; });
+on('keydown', e => { const d = optOpen(); if (d && e.key === 'Escape') { d.open = false; d.querySelector('summary').focus(); } });
 const wsOpen = () => globalThis.document?.querySelector('.wsdd[open]') ?? null;
 on('click', e => { const d = wsOpen(); if (d && (!e.target.closest?.('.wssw') || e.target.closest('.wslist .wsn, .gh'))) d.open = false; });
 on('keydown', e => { const d = wsOpen(); if (d && e.key === 'Escape') { d.open = false; d.querySelector('summary').focus(); } });

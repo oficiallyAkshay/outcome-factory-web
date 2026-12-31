@@ -44,7 +44,6 @@ const restTip = (xs, word) => `<p class="k">${word} ${xs.length} more</p><ul>${x
 // is moved. Each move is kept as it is made (Cmd+Z undoes it), so there is no Save layout or Cancel: the button and
 // Esc only end the mode.
 // arrange: { scope, on, has, framing } (the graph level it acts on, the mode, a saved layout exists, frames are made here).
-export const ARRANGE_HINT = 'Drag a card to move it, or along its column to reorder it. Each move is saved. Move cards or Esc ends.';
 export function arrangeHtml(arrange) {
   if (!arrange) return '';
   const { scope, on, has, framing } = arrange, s = ` data-scope="${esc(scope)}"`, off = ' disabled tabindex="-1" aria-hidden="true"';

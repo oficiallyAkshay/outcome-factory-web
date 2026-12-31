@@ -67,7 +67,7 @@ function answeredHtml(x, open, link, graph = false, chat = none) {
   const nextAttrs = nxt ? (graph ? `href="#" data-act="gq:${esc(nxt.t.id)}"` : `href="${link(nxt.t.id)}"`) : '';
   const nextBtn = nxt ? button('acc', `${nextAttrs}`, `Next question <kbd>j</kbd>`, { tag: 'a' }) : '';
   const openBtn = x.outcome && !graph ? button('', `href="${outHref(x.outcome, 'tickets', x.id)}"`, `Open the ticket`, { tag: 'a' }) : '';
-  return `<div class="body" style="gap:var(--s4)"><div class="dq"><div class="id">${esc(x.id)} · ${esc(bareTitle(x.title ?? ''))}${qChatButton(x.id, chat(x.id))}</div><h1>${qHead(x.question)}</h1>${qLines(x.question)}</div>
+  return `<div class="body" style="gap:var(--s4)"><div class="dq" data-question="${esc(x.id)}"><div class="id">${esc(x.id)} · ${esc(bareTitle(x.title ?? ''))}${qChatButton(x.id, chat(x.id))}</div><h1>${qHead(x.question)}</h1>${qLines(x.question)}</div>
     <div class="goal"><div class="o">${x.elsewhere ? 'Answered elsewhere' : 'You answered'}</div><div><b>${prose(x.text)}</b></div></div>
     <p class="${x.pending ? 'f' : 'msg-ok'}" role="status" style="margin:0">${answeredWhere(x)}</p>
     <div style="display:flex;gap:var(--s2)">${nextBtn}${openBtn}</div></div>`;
@@ -320,8 +320,8 @@ export function questionHeadHtml(a, { link = false, long = false, extra = '', co
   const q = a.q, raw = q?.body?.text ?? a.t.title ?? 'This ticket waits, but no question came with it.', id = esc(a.t.id), text = splitCommands(raw, q).plain; // the title keeps the sentence, the commands get blocks
   const idHtml = link ? `<a class="lnk" href="${makeHash({ view: 'ticket', ticket: a.t.id })}">${id}</a>` : `<span>${id}</span>`;
   const longCls = long || readQuestion(text).head.length > 160 ? 'long' : '';
-  if (card) return `<div class="dq qcardw"><div class="id">${idHtml}${pageBtnHtml(q, api, { id: a.t.id, preview: preview ?? {} })}${chat ? qChatButton(a.t.id, chat) : ''}</div><h1 class="">${esc(card.title)}</h1>${npmBodyHtml(a, card, qCommand(q, null, copied))}${extra}</div>`;
-  return `<div class="dq"><div class="id">${idHtml}${pageBtnHtml(q, api, { id: a.t.id, preview: preview ?? {} })}${chat ? qChatButton(a.t.id, chat) : ''}</div>${preview ? previewHtml(a, { preview }) : ''}<h1 class="${longCls}">${qHead(text)}</h1>${qLines(text)}${askedHtml(follow)}${qText(q)}${preview ? signInHtml(a, { preview, phone: isPhone() }) : ''}${qCommand(q, raw, copied)}${extra}</div>`;
+  if (card) return `<div class="dq qcardw" data-question="${esc(a.t.id)}"><div class="id">${idHtml}${pageBtnHtml(q, api, { id: a.t.id, preview: preview ?? {} })}${chat ? qChatButton(a.t.id, chat) : ''}</div><h1 class="">${esc(card.title)}</h1>${npmBodyHtml(a, card, qCommand(q, null, copied))}${extra}</div>`;
+  return `<div class="dq" data-question="${esc(a.t.id)}"><div class="id">${idHtml}${pageBtnHtml(q, api, { id: a.t.id, preview: preview ?? {} })}${chat ? qChatButton(a.t.id, chat) : ''}</div>${preview ? previewHtml(a, { preview }) : ''}<h1 class="${longCls}">${qHead(text)}</h1>${qLines(text)}${askedHtml(follow)}${qText(q)}${preview ? signInHtml(a, { preview, phone: isPhone() }) : ''}${qCommand(q, raw, copied)}${extra}</div>`;
 }
 // The question's body under its title, above the choices: the engine's detail (what is asked, why, what each answer changes),
 // whole and wrapped. An older question with no body shows its first evidence item instead, except a pick question: there each

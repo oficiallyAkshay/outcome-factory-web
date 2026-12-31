@@ -8,6 +8,6 @@ import { shareIcon } from '../ui/icons.js';
 export const LOCK_WORDS = 'Close the chat to answer';
 export const qChatButton = (id, chat) => {
   const open = !!chat?.open;
-  return `<button type="button" class="lc-chatb${open ? ' on' : ''}" data-act="qchat:toggle" data-id="${esc(id)}" aria-pressed="${open}" aria-label="Chat" title="Chat">${shareIcon(chat?.has ? 'chat-lines' : 'chat', 16)}</button>`;
+  return `<button type="button" class="lc-chatb${open ? ' on' : ''}" data-act="qchat:toggle" data-id="${esc(id)}" data-chat-open aria-pressed="${open}" aria-label="Chat" title="Chat">${shareIcon(chat?.has ? 'chat-lines' : 'chat', 16)}</button>`;
 };
 export const lockHtml = () => `<p class="qlock" role="status">${LOCK_WORDS}</p>`;

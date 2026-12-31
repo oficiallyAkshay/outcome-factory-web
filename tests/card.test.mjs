@@ -565,7 +565,7 @@ test('a Done-when line the review marks met shows its own check beside its ticke
   assert.deepEqual(m.lines.map(l => !!l.ok), [true, false, false, true], 'met and no open ticket: checked; a new open ticket or a not-met verdict: unchecked');
   assert.equal((html.match(/class="oc-met"/g) ?? []).length, 2, 'one check mark on each proven row');
   assert.match(html, /<span class="oc-met" role="img" aria-label="Met at review">[\s\S]*?<\/span><span class="lb">Proven line/, 'the mark sits before the line words, apart from the ticket cells');
-  assert.match(html, /<div class="oc-row m" data-line tabindex="0"><span class="oc-ring" role="img" aria-label="Not met yet"><\/span><span class="lb">Reopened by a ticket/, 'a reopened line is back to its ring');
+  assert.match(html, /<div class="oc-row m" data-line data-proof="P:2" tabindex="0"><span class="oc-ring" role="img" aria-label="Not met yet"><\/span><span class="lb">Reopened by a ticket/, 'a reopened line is back to its ring');
   assert.match(readFileSync(new URL('../web/card.css', import.meta.url), 'utf8'), /\.oc-row:not\(\.loose\) \{ grid-template-columns:18px /, 'a line row gives its mark its own column');
 });
 

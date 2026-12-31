@@ -65,7 +65,6 @@ function words(raw = '') {
 const num = v => (Number.isFinite(v) ? v : null);
 // A proof line's state is the engine's alone, one of PROOF_STATES: the typed proof's state (GET /api/tickets/:id typedProof), else the
 // line's own mark (the list, which has no lock: the card model locks it on its open tickets). null for a line with no proof.
-// `check` is when the engine next checks it (ms): nextCheck (GET /api/tickets/:id), else a wait line's next look.
 export const PROOF_STATES = ['locked', 'waiting', 'met', 'not met'];
 // The state a line's mark draws: the engine's own, never one made from its open tickets.
 export const proofNow = l => l.proof ?? null;
@@ -83,7 +82,7 @@ const proofData = r => (r?.proof ? { spec: r.typedProof?.proof ?? r.proof, check
 export const REASON_WORDS = { 'not-filed': 'Not fully filed', 'stream-off': 'Work stream is off: nothing starts until it is on' };
 function fromRecord(l, r = {}) {
   const wait = r?.state === 'wait';
-  return { ...l, ...(r?.key ? { key: r.key } : {}), met: r?.state === 'met', watch: wait, state: r?.state ?? null, proof: proofOf(r), ...proofData(r), ...extraOf(r), check: num(r?.nextCheck ?? (wait ? r?.next : null)), waits: r?.waits ?? null, reasonSay: REASON_WORDS[r?.reason?.code] ?? null, now: briefText(shown(r?.value)) ?? l.now, detail: shown(r?.detail) ?? l.detail ?? null,
+  return { ...l, ...(r?.key ? { key: r.key } : {}), met: r?.state === 'met', watch: wait, state: r?.state ?? null, proof: proofOf(r), ...proofData(r), ...extraOf(r), waits: r?.waits ?? null, reasonSay: REASON_WORDS[r?.reason?.code] ?? null, now: briefText(shown(r?.value)) ?? l.now, detail: shown(r?.detail) ?? l.detail ?? null,
     date: num(r?.due), ...(wait ? { next: num(r?.next), method: shown(r?.method) } : {}) };
 }
 // The fields a newer engine adds to a line, each passed through as sent and only when sent (an older engine sends none): why the

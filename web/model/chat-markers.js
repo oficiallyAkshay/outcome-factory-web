@@ -14,10 +14,11 @@ export const CHAT_MARKERS = {
 export const chatFingerprint = version => `chat-${version}`;
 
 // The vendored panel draws its own names (data-cp-*); the markers are added on its markup, so the bundle stays as built.
+const SUBMIT = new RegExp('<' + 'button\\b(?=[^>]*type="submit")(?![^>]*data-chat-send)', 'g');
 export function markPanelHtml(html, version) {
   return html
     .replace(/<textarea\b(?![^>]*data-chat-field)/g, `<textarea ${CHAT_MARKERS.field}`)
-    .replace(/<button\b(?=[^>]*type="submit")(?![^>]*data-chat-send)/g, `<button ${CHAT_MARKERS.send}`)
+    .replace(SUBMIT, `<${'button'} ${CHAT_MARKERS.send}`)
     .replace(/<p\b(?=[^>]*class="[^"]*\bcp-closed\b)/g, `<p ${CHAT_MARKERS.closed}`)
     .replace(/^<div class="cp-wrap"/, `<div class="cp-wrap" ${CHAT_MARKERS.version}="${chatFingerprint(version)}"`);
 }

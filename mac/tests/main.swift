@@ -515,8 +515,10 @@ do {
     var gone = Health.Revival()
     check(!gone.read(up: false, processAlive: false, ownerStopped: true, busy: true, now: t0) && !gone.read(up: false, processAlive: false, ownerStopped: true, busy: true, now: t0.addingTimeInterval(600)), "a user stop is never overridden by the bound")
     // a start that hangs does not block the next try for more than 90 seconds
-    check(Health.startBlocked(starting: true, since: t0, now: t0.addingTimeInterval(60)), "a start in its first 90 seconds blocks another")
-    check(!Health.startBlocked(starting: true, since: t0, now: t0.addingTimeInterval(91)), "a start that hangs for 91 seconds does not block the next try")
+    check(Health.startBlocked(starting: true, since: t0, now: t0.addingTimeInterval(15)), "a start in its first 20 seconds blocks another")
+    check(!Health.startBlocked(starting: true, since: t0, now: t0.addingTimeInterval(21)), "a start that hangs for 21 seconds does not block the next try")
+    check(Health.startBlocked(starting: true, since: t0, fetching: true, now: t0.addingTimeInterval(60)), "a start that fetches the engine has 90 seconds")
+    check(!Health.startBlocked(starting: true, since: t0, fetching: true, now: t0.addingTimeInterval(91)), "and no more")
     check(!Health.startBlocked(starting: false, since: nil, now: t0), "no start under way blocks nothing")
     // the engine ends after SIGTERM (adopted or started by the app): started again within 30 seconds, one log line for each end
     let term = Health.endDecision(code: 15, signal: true, stopping: false, leaveRunning: false, crashes: [], now: t0)
@@ -1749,6 +1751,25 @@ check(!PageMemory.due(age: 600, footprint: 400 << 20, keyWindow: true, idle: 5),
 check(PageMemory.due(age: 600, footprint: 700 << 20, keyWindow: true, idle: 5), "a page past the hard ceiling is reloaded in use")
 check(!PageMemory.due(age: 60, footprint: 400 << 20, keyWindow: false, idle: 0), "a page just loaded is left")
 check(!PageMemory.due(age: 600, footprint: nil, keyWindow: false, idle: 0), "no reading, no reload before the hour")
+
+// ---- Commands ----
+// Foundation's own wait for a program missed its end once in a few hundred commands and then never returned (2026-12-30).
+do {
+  final class Tally: @unchecked Sendable { let lock = NSLock(); var good = 0; func add() { lock.lock(); good += 1; lock.unlock() } }
+  let tally = Tally(), group = DispatchGroup()
+  for _ in 0..<4 { group.enter(); Task.detached { for _ in 0..<500 { let r = await Command.run("/bin/echo", ["hi"], in: "/", timeout: 20); if r.code == 0 && r.out == "hi\n" { tally.add() } }; group.leave() } }
+  check(group.wait(timeout: .now() + 90) == .success, "2,000 short commands all answer"); eq(tally.good, 2000, "each with its output")
+  func one(_ args: [String], timeout: Double) -> (r: (code: Int32, out: String, timedOut: Bool)?, took: Double) {
+    let sem = DispatchSemaphore(value: 0), t0 = Date(); nonisolated(unsafe) var r: (code: Int32, out: String, timedOut: Bool)?
+    Task.detached { r = await Command.run("/bin/sh", args, in: "/", timeout: timeout, grace: 1); sem.signal() }
+    _ = sem.wait(timeout: .now() + 12); return (r, Date().timeIntervalSince(t0))
+  }
+  let left = one(["-c", "sleep 15 & exit 0"], timeout: 1)
+  check(left.r?.timedOut == true && left.took < 4, "a program left behind that holds the output open delays no answer past the limit")
+  let deaf = one(["-c", "trap '' TERM; while :; do sleep 0.2; done"], timeout: 1)
+  check(deaf.r?.timedOut == true && deaf.took < 4, "a command that ignores the end signal is killed")
+  eq(one(["-c", "exit 7"], timeout: 5).r?.code ?? -1, 7, "the exit code is the command's own")
+}
 
 print("\(passed) passed, \(failed) failed")
 exit(failed == 0 ? 0 : 1)

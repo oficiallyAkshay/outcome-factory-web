@@ -36,7 +36,7 @@ await drawProofCharts(document);
 for (const b of document.querySelectorAll('.oc-lt')) {
   const pc = b.querySelector('.pc-host'), line = pc.querySelector('.lx-line path') ?? pc.querySelector('path.lx-line'), r = line.getBBox(), dot = pc.querySelector('.lx-end circle').getBoundingClientRect(), svg = pc.querySelector('svg').getBoundingClientRect();
   pc.focus(); pc.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
-  out[b.dataset.k] = { rise: r.height, end: svg.bottom - 8 - (dot.top + dot.height / 2), axis: pc.querySelector('.lx-axis').innerText, first: pc.querySelector('.lx-ct2').textContent };
+  out[b.dataset.k] = { rise: r.height, end: svg.bottom - 20 - (dot.top + dot.height / 2), axis: pc.querySelector('.lx-axis').innerText, first: pc.querySelector('.lx-ct2').textContent };
 }`);
   assert.ok(res.same.rise > 15 && res.same.end > 15, JSON.stringify(res.same));
   assert.match(res.same.axis, /Start[\s\S]*Now/);

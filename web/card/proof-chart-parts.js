@@ -24,7 +24,8 @@ export const valued = p => !skipped(p) && !unread(p) && p.v != null;
 // A streak or a list with no items is its number over time: names are never invented.
 export const formOf = c => (!['streak', 'list'].includes(c.form) || c.items?.length ? c.form : /^>/.test(c.goal?.comparison ?? '') ? 'climb' : c.goal?.number > 0 ? 'limit' : 'fall');
 export const cellForm = f => f === 'streak' || f === 'yesno';
-export const failed = (p, form) => valued(p) && (p.kind === 'miss' || p.kind === 'no' || (p.ok === false && (cellForm(form) || (form === 'limit' && p.kind !== 'wait'))));
+// A reading past a limit failed, whether or not work is on the way: the limit is the line it must stay under (or over).
+export const failed = (p, form) => valued(p) && (p.kind === 'miss' || p.kind === 'no' || (p.ok === false && (cellForm(form) || form === 'limit')));
 export function words(c, p) {
   const form = formOf(c);
   if (!valued(p)) return [skipped(p) ? 'Skipped' : 'Unread', etAt(p.t), p.reason || 'no reason given'].join(' \u2022 ');
@@ -40,7 +41,7 @@ export function notes(c, ps, form) {
   const out = [], last = ps.at(-1);
   if (c.cutSince != null) out.push('Earlier readings are not shown');
   if (LINES.includes(form) && ps.length === 1) out.push('One reading so far');
-  if ((form === 'streak' || form === 'list') && c.itemsCut > 0) out.push(`${c.itemsCut} more not shown`);
+  if ((form === 'streak' || form === 'list' || (LINES.includes(form) && c.items?.length)) && c.itemsCut > 0) out.push(`${c.itemsCut} more not shown`);
   if (!LINES.includes(form) && form !== 'yesno' && last && !valued(last)) out.push(`Newest reading: ${words(c, last)}`);
   return out;
 }
@@ -107,11 +108,14 @@ export function changeHtml(c, ps) {
 }
 const WORD = { ok: 'Passed', miss: 'Failed', wait: 'Not checked yet' };
 const SIGN = { ok: '<circle class="bg" cx="8" cy="8" r="7"/><path d="M4.8 8.2l2.2 2.2 4.2-4.6"/>', miss: '<circle class="bg" cx="8" cy="8" r="7"/><path d="M5.5 5.5l5 5m0-5l-5 5"/>', wait: '<circle class="bg" cx="8" cy="8" r="6.25"/>' };
-export function listHtml(c) {
+function stepsHtml(c) {
   const item = i => {
     const s = i.ok === true ? 'ok' : i.ok === false ? 'miss' : 'wait';
     const name = /^https?:\/\//i.test(i.url ?? '') ? `<a href="${esc(i.url)}" target="_blank" rel="noopener noreferrer">${esc(i.name)}</a>` : `<span>${esc(i.name)}</span>`;
     return `<span class="lx-it ${s}" role="listitem"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="${WORD[s]}">${SIGN[s]}</svg>${name}</span>`;
   };
-  return plotBox(`<span class="lx-steps" role="list">${c.items.map(item).join('')}</span>`);
+  return `<span class="lx-steps" role="list">${c.items.map(item).join('')}</span>`;
 }
+// The named items: a list's whole picture, or the rows under a line's chart and its time axis.
+export const listHtml = c => plotBox(stepsHtml(c));
+export const rowsHtml = c => (c.items?.length ? `<span class="pc-rows">${stepsHtml(c)}</span>` : '');

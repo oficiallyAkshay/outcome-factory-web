@@ -98,7 +98,7 @@ function stepsHtml(c) {
   const item = i => {
     const s = i.ok === true ? 'ok' : i.ok === false ? 'miss' : 'wait';
     const name = /^https?:\/\//i.test(i.url ?? '') ? `<a href="${esc(i.url)}" target="_blank" rel="noopener noreferrer">${esc(i.name)}</a>` : `<span>${esc(i.name)}</span>`;
-    return `<span class="lx-it ${s}" role="listitem"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="${WORD[s]}">${SIGN[s]}</svg>${name}</span>`;
+    return `<span class="lx-it ${s}" role="listitem"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="${WORD[s]}">${SIGN[s]}</svg>${name}${i.tag ? `<i class="lx-tag">${esc(i.tag)}</i>` : ''}</span>`;
   };
   return `<span class="lx-steps" role="list">${c.items.map(item).join('')}</span>`;
 }

@@ -58,13 +58,21 @@ function answerOf(card, rows) {
   const at = checkAfter(card, Date.now());
   return at ? [`Check back ${when(at)}`, 'The next proof check. Nothing else is known to be pending.'] : ['No time yet', 'This proof has no schedule.'];
 }
+const letter = i => String.fromCharCode(65 + i);
+const tagHtml = t => `<i class="lx-tag">${t}</i>`;
+// Each part in the list takes the letters of the waiting-on rows that resolve it.
+function lettered(chart, card) {
+  const rows = card?.waiting?.rows ?? [];
+  if (!rows.length || !chart?.items?.length) return chart;
+  return { ...chart, items: chart.items.map(i => { const tag = rows.map((r, j) => (r.resolves?.includes(i.name) ? letter(j) : '')).join(''); return tag && i.ok !== true ? { ...i, tag } : i; }) };
+}
 function waitingHtml(card) {
   const w = card?.waiting;
   if (!w) return '';
   const [head, why] = answerOf(card, w.rows);
-  const rows = w.rows.map(r => {
+  const rows = w.rows.map((r, j) => {
     const right = r.ticket ? `<a class="lx-wt" href="#/ticket/${esc(r.ticket)}" data-oc-go data-tk-link="${esc(r.ticket)}">${cellHtml(r.state ?? 'n', { cls: 'lc-sq' })}${esc(r.ticket)}</a>` : Number.isFinite(r.expected) ? when(r.expected) : '';
-    return `<span class="lx-wr"><span>${esc(r.what)}</span><b>${right}</b>${r.resolves?.length ? `<em>Resolves: ${r.resolves.map(esc).join(', ')}</em>` : ''}</span>`;
+    return `<span class="lx-wr"><span>${tagHtml(letter(j))}${esc(r.what)}</span><b>${right}</b>${r.resolves?.length ? `<em>Resolves: ${r.resolves.map(esc).join(', ')}</em>` : ''}</span>`;
   }).join('');
   const rv = reviewAt(card, w.rows);
   const foot = rv ? `<span class="lx-wr lx-wf"><span>Conditional outcome review</span><b>about ${when(rv.at)}</b><em>10 minutes after the first proof check past ${when(rv.due)}. This proof checks every ${esc(rv.every)}. Not run by the engine yet.</em></span>` : '';
@@ -73,7 +81,7 @@ function waitingHtml(card) {
 // One order for every kind: the answer, when it was checked, the picture, then the words.
 function proofPane(p, pick, card = {}) {
   if (p.type === 'pick') return pickPanelHtml(pick) || `<span class="lc-sec lx-proof">${answerHtml(p.answer)}${p.pick.at ? `<span class="lx-meta"><span>You picked it ${rel(p.pick.at, 'sago')}</span></span>` : ''}</span>`;
-  const chart = chartHtml(p.chart, p.title);
+  const chart = chartHtml(lettered(p.chart, card), p.title);
   return `<span class="lc-sec lx-proof"><span class="lx-hero">${answerHtml(p.answer)}${checkButtonHtml(p.act, p.can)}</span>`
     + `${p.mark === 'locked' ? '' : metaHtml(p.meta, p.act)}${alertHtml(p.alert)}${chart ? `<span class="lx-viz" data-key="viz">${chart}</span>` : ''}`
     + `<span class="lx-desc" data-key="desc"><span class="lc-say">${esc(p.goal)}</span>${p.detail ? `<span class="lx-full">${esc(p.detail)}</span>` : ''}</span>`

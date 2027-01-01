@@ -61,7 +61,7 @@ function waitingHtml(l, items) {
   const rows = w.rows.map((r, j) => {
     const right = r.ticket ? `<a class="lx-wt" href="#/ticket/${esc(r.ticket)}" data-oc-go data-tk-link="${esc(r.ticket)}">${cellHtml(r.cell?.c ?? r.state ?? 'n', { cls: 'lc-sq' })}${esc(r.ticket)}${r.line ? ` line ${r.line}` : ''}</a>` : Number.isFinite(r.expected) ? timeHtml(r) : '';
     const what = r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.what)}</a>` : esc(r.what);
-    return `<span class="lx-wr lx-wl">${tagHtml(letter(j))}<span>${what}</span><b>${right}</b>${r.resolves?.length ? `<em>Resolves: ${r.resolves.map(name => { const no = partId(l, items, name); return no ? `<a class="lx-res" tabindex="0" data-part-link="${no}" title="${esc(name)}">${no}</a>` : esc(name); }).join(', ')}</em>` : ''}</span>`;
+    return `<span class="lx-wr lx-wl">${tagHtml(letter(j))}<span>${what}</span><b>${right}</b>${r.resolves?.length ? `<em>Resolves: ${r.resolves.map(name => { const no = partId(l, items, name); return no ? `<a class="lx-res" tabindex="0" data-part-link="${no}" title="${esc(name)}">${no}</a>` : esc(name); }).join(' ')}</em>` : ''}</span>`;
   }).join('');
   // The review is listed only when it is the one thing left.
   const check = !w.pending && !w.rows.length ? checkBack(card)?.at : null;

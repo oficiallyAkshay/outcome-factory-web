@@ -97,3 +97,7 @@
 .lx-wl>span,.lx-wl em{min-width:0;overflow-wrap:break-word}
 .lx-wr b{white-space:nowrap}.lx-wl b{justify-self:end}
 .lx-no{font-weight:520;color:var(--dim);font-variant-numeric:tabular-nums}.lx-res{cursor:pointer;color:var(--text);text-decoration:underline}.lx-it.part-lit{outline:2px solid var(--text);outline-offset:2px;border-radius:4px}
+/* part numbers are round cells, the same in the list and under a waiting row */
+.lx-no,.lx-res{display:inline-grid;place-items:center;min-width:24px;height:18px;padding:0 5px;box-sizing:border-box;border:1px solid var(--line-2,var(--dim));border-radius:999px;font-size:11px;font-weight:560;font-variant-numeric:tabular-nums;color:var(--text);text-decoration:none;vertical-align:middle}
+.lx-res{margin-right:3px}.lx-res:hover,.lx-res:focus-visible{background:var(--text);color:var(--surf)}
+.lx-it.part-lit .lx-no{background:var(--text);color:var(--surf)}

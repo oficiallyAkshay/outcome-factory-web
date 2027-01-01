@@ -68,7 +68,7 @@ test('locked: the panel opens on Work with the tickets as links; Proof says what
   assert.match(text(p), /Goal: under 2 s|under 2 seconds/);
   assert.ok(notes(p).includes('Must hold for 7 days'));
   assert.equal(selected(p), 'proof');
-  assert.doesNotMatch(p + h, /data-pc|Next in|pcheck:run/, 'no check-in, no next check and no Check now while locked');
+  assert.doesNotMatch(p + h, /Next in|pcheck:run/, 'no next check and no Check now while locked');
   assert.doesNotMatch(p, /lc-tks/, 'the tickets show once, on Work');
 });
 

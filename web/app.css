@@ -568,7 +568,7 @@ html.rz-drag .gside { animation:none }
 .tb-cells-g:has(.fm:hover) > .tb-cells-pop, .tb-cells-g:has(.fm:focus-within) > .tb-cells-pop { display:none } /* over a figure, its own card shows instead */
 .tb-cells-g .tb-cells-sq { cursor:default }
 .fm, .fl { position:relative; cursor:default; border-radius:var(--r-pill) } .fm:focus-visible, .fl:focus-visible { outline:1.5px solid var(--acc); outline-offset:2px }
-.fm.hot { padding:2px var(--s2); background:color-mix(in srgb, var(--bad-text) 18%, transparent); color:var(--bad-text) } .fm.hot .fm-i, .fm.hot b { color:var(--bad-text) }
+.fm.hot { padding:2px var(--s2); background:color-mix(in srgb, var(--bad-text) 10%, transparent); color:var(--bad-text) } .fm.hot .fm-i, .fm.hot b { color:var(--bad-text) }
 .fm > .mc, .fl > .mc { top:auto; bottom:calc(100% + var(--s2)); left:0; right:auto }
 .fm:hover > .mc, .fm:focus-within > .mc, .fl:hover > .mc, .fl:focus-within > .mc { display:grid }
 

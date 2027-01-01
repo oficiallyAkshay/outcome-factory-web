@@ -86,7 +86,7 @@ export const waitsTip = c => (c.waits?.length ? `<span class="wts">${c.waits.map
 // A running one whose end comes to him holds a blue question mark inside its light: the question cell it turns into.
 const own = c => !!c.fy && c.c === 'n';
 // It is the page's one cell (cells.js) made a link: .oc-tk is the card's hook for its hover and layout, never a look.
-const tkHtml = (c, now) => cellHtml(c.c, { tag: 'a', asked: c.asked, holder: c.holder, cls: `oc-tk${own(c) ? ' own' : ''}${c.fy && c.c === 'r' ? ' to-you' : ''}${c.waits?.length ? ' wait' : ''}${c.c === 'n' && c.place >= 100 && !c.fy ? ' n3' : ''}`,
+export const tkHtml = (c, now) => cellHtml(c.c, { tag: 'a', asked: c.asked, holder: c.holder, cls: `oc-tk${own(c) ? ' own' : ''}${c.fy && c.c === 'r' ? ' to-you' : ''}${c.waits?.length ? ' wait' : ''}${c.c === 'n' && c.place >= 100 && !c.fy ? ' n3' : ''}`,
   attrs: `href="${makeHash({ view: 'ticket', ticket: c.id })}" data-tk="${esc(c.id)}"${c.waits?.length ? ` data-waits="${esc(c.waits.map(w => w.id).join(' '))}"` : ''} data-oc-go aria-label="${esc(c.title ? `${c.id}: ${c.title}` : c.id)}"`, num: own(c) ? '<i class="od"></i>' : c.c === 'n' && c.place ? c.place : '', inner: tip(c, now) });
 // At most 5 cells a line; past that, a sixth cell says +N and its hover shows every cell of the line.
 const MAXC = 5;
@@ -141,7 +141,7 @@ const treeAttr = t => (t ? ` style="--d:${t.d}"` : '');
 // A Done-when line's row. Each line (not a row of loose tickets) takes a hover and keyboard focus (data-line) that open its step panel
 // beside the outcome card, built from the card model when it opens (card/hover.js cellTips, card/step-panel.js); the short tip of a
 // muted line stays as the fallback when no model is found.
-const rowHtml = (l, now, i = null, of = '') => `<div class="oc-row${l.tree ? ' tree' : ''}${l.met ? ' m' : ''}${l.ok ? ' ok' : ''}${l.loose ? ' loose' : ''}${l.after ? ' wait' : ''}"${treeAttr(l.tree)}${l.after || l.needs ? ' data-why' : ''}${l.card ? ' data-line' : ''}${l.card && of && i != null ? ` data-proof="${esc(of)}:${i + 1}"` : ''}${l.card || l.after || l.needs ? ' tabindex="0"' : ''}>${guides(l.tree)}${rowMarkHtml(l)}<span class="lb">${esc(l.text)}</span><span class="tks">${l.cells.length ? cellsHtml(l.cells, now, MAXC, i) : noneHtml(l) ? `<span class="oc-none">${esc(noneHtml(l))}</span>` : ''}</span>${l.after || l.needs ? whyTip(l) : ''}</div>`;
+const rowHtml = (l, now, i = null, of = '') => `<div class="oc-row${l.tree ? ' tree' : ''}${l.met ? ' m' : ''}${l.ok ? ' ok' : ''}${l.loose ? ' loose' : ''}${l.after ? ' wait' : ''}"${treeAttr(l.tree)}${l.after || l.needs ? ' data-why' : ''}${l.card ? ' data-line' : ''}${l.card && of && i != null ? ` data-proof="${esc(of)}:${i + 1}"` : ''}${l.card || l.after || l.needs ? ' tabindex="0"' : ''}>${guides(l.tree)}${rowMarkHtml(l, c => tkHtml(c, now))}<span class="lb">${esc(l.text)}</span><span class="tks">${l.cells.length ? cellsHtml(l.cells, now, MAXC, i) : noneHtml(l) ? `<span class="oc-none">${esc(noneHtml(l))}</span>` : ''}</span>${l.after || l.needs ? whyTip(l) : ''}</div>`;
 
 // A child row is the title, its marks and its state word in one link, then its tickets as cells beside it (links of their own, so never
 // inside the row's link). A row holds fewer cells than a line, so the title keeps its room.

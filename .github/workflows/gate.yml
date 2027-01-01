@@ -71,13 +71,12 @@ jobs:
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
       # The notes are held to Shipsheet's rules (the change file or the Kind, Title, Note and Picture lines of the body: kind,
-      # wording, a unique title, a drawn picture, no private word). The step is pinned to a full commit; the same commit is
+      # wording, a unique title, a drawn picture; private words stay with scripts/leak-scan.mjs, as no gate job reads a secret). The step is pinned to a full commit; the same commit is
       # checked out beside this one for tests/shipsheet-notes.test.mjs, which holds the two pins equal.
       - if: github.event_name == 'pull_request'
         uses: outcome-factory/shipsheet@3efd0b7962157cd5ed758afae704f46aa5d7a5b6 # v0.9.5
         with:
           mode: check
-          private-words: ${{ secrets.SHIPSHEET_PRIVATE_WORDS }}
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: outcome-factory/shipsheet

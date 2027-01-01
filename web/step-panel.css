@@ -96,6 +96,9 @@
 .oc-wait.oc-wt{padding:0 calc(var(--s1) + 1px)}
 .oc-wt .oc-tk:not(.more){--cell:10px}
 .oc-wt .lc-sq{width:11px;height:11px}
+/* A numbered cell holds two digits, and a pill of cells takes the wide mark column. */
+.oc-wt .oc-tk.n{--cell:16px;font-size:11px}
+.oc-rows:has(.oc-wt) .oc-row:not(.loose){grid-template-columns:96px minmax(0,1fr) max-content}
 .oc-tk.wt-lit{outline:2px solid var(--text);outline-offset:1px}
 .lx-wl .lx-tag{align-self:center;justify-self:end;height:17px;box-sizing:border-box}
 .lx-wl>*{align-self:center}

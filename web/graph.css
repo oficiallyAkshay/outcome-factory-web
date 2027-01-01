@@ -788,7 +788,7 @@ button.sn:hover { color:var(--text) } button.sn:focus-visible { outline:2px soli
   .in-app .graph:not(:has(~ .gside)) .gbody::before { left:0; right:0; border:0; border-bottom:1px solid var(--line2); border-radius:0; box-shadow:none }
   .in-app .graph:not(:has(~ .gside)) .gleft { left:0; right:0 }
   .in-app .tb:has(+ #main .graph.home) { border-radius:0 }
-  .in-app .graph:not(:has(~ .gside)) .gtitle.ws { padding-inline:var(--edge) }
+  .in-app .graph:not(:has(~ .gside)) .gtitle.ws { padding-inline:var(--bar-end) }
   .graph:not(:has(~ .gside)) .gtitle.ws .wset { gap:var(--s2) }
   .graph:not(:has(~ .gside)) .gtitle.ws .wscells, .graph:not(:has(~ .gside)) .gtitle.ws .wslots { padding:0 }
   .graph:not(:has(~ .gside)) .gtitle.ws .wslots { gap:var(--s1) } .graph:not(:has(~ .gside)) .gtitle.ws .wslots em { margin:0 0 0 var(--s1); padding:0 }

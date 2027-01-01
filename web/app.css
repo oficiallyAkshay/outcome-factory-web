@@ -605,7 +605,7 @@ header.tb { border:1px solid var(--line2); border-radius:var(--r); box-shadow:va
 .in-app .tb:has(+ #main .graph.home) { border-radius:0; box-shadow:none }
 
 /* The Mac buttons start 14 px in; the ribbon's first control and the header's last one use the same 14 px, so the left edges line up and both ends match. */
-.in-app { --edge:14px } .in-app .tb { padding-right:var(--edge) }
+.in-app { --bar-end:14px } .in-app .tb { padding-right:var(--bar-end) }
 
 /* Footer: two rows per machine on a 4 px grid. Squares 12 px, 4 px, one 24 px row (name, figures): 40 px of content, 8 px above and below, 16 px at the sides. */
 .foot { min-height:56px; padding:var(--s2) var(--s4); align-items:center }

@@ -52,3 +52,13 @@ test('with the flag on, the graph opens the planted question beside its card', (
   assert.equal(o?.id, 'planted-chat-open');
   S.r = { view: 'home', id: null, tab: null, ticket: null };
 });
+test('with the flag on, the page goes from the closed planted question to the open one with no reload and shows no closed note', () => {
+  const vm = load(true);
+  const first = html(vm, 'planted-chat-closed');
+  assert.match(first, /data-question="planted-chat-closed"/);
+  assert.match(first, /data-chat-open/);
+  const next = html(vm, 'planted-chat-open'); // same model, same flag: the press only changes the selection
+  assert.match(next, /data-question="planted-chat-open"/);
+  assert.match(next, /data-chat-open/);
+  assert.ok(!first.includes('data-chat-closed') && !next.includes('data-chat-closed'));
+});

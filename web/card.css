@@ -280,3 +280,6 @@ body.no-nums .oc-tk.n { font-size:0 } body.no-nums .oc-tk.n .oc-tip { font-size:
 :is(.oc-kid, .wssw) .kq:is(.qn, .mg) { position:relative }
 :is(.oc-kid, .wssw) .kq:is(.qn, .mg)::after { content:''; position:absolute; inset:-4px }
 .oc-kid canvas.kq.rv { box-sizing:content-box; padding:3px; margin:-3px }
+
+/* The card-height switch in the Edit layout menu: shorter ticket rows (the graph measures the cards again on the switch). */
+.short-cards .oc, .short-cards .oc-pop { --row-h:24px }

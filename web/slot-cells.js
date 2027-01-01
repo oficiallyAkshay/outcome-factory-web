@@ -10,7 +10,7 @@
 // shown only while there is one. Its squares run busy first, then free, then starting (a starting square looks like a free one, and
 // its hover says Starting); its total is the Railway limit (limits.burst) while a burst is open, so the strip adds up to the header.
 import { optional } from './core/api.js';
-import { meters } from './model/meters.js';
+import { meters, metersReading } from './model/meters.js';
 import { footMeter, footLimit } from './views/meters.js';
 import { viewModel } from './core/vm.js';
 import { localTimes } from './model/local-time.js';
@@ -125,14 +125,17 @@ export function drawCells(host, rows) {
   if (!rows) return host.replaceChildren();
   const box = el('span');
   const figs = rows.figs ?? { machine: [], remote: [], limits: [] };
+  if (rows.reading) box.append(el('span', 'tb-cells-rd', 'Reading…'));
   rows.groups.forEach((g, gi) => {
+    // The meters have no other machine: the footer shows the one machine, unless a cell of the other one runs or is held.
+    if (g.id === 'remote' && figs.one && !g.cells.some(c => c.state === 'busy' || c.state === 'held')) return;
     const part = el('span', `tb-cells-g${g.held ? ' held' : ''}`); part.dataset.key = `cells-${g.id}`;
     const list = el('div', 'tb-cells-pop'); list.dataset.key = `cells-list-${g.id}`; // each machine's list shows only its own cells
     const top = el('span', 'tb-cells-sq');
     for (const c of g.cells) { const sq = square(c); sq.title = localTimes(`${c.label}: ${c.urgent ? 'Urgent fix · ' : ''}${c.mark ? `${cellWord(c.mark)} · ` : ''}${c.line}`); if (c.ticket) sq.dataset.slotOf = c.ticket; top.append(sq); }
     const low = el('span', 'tb-cells-lo'); low.append(el('span', 'tb-cells-n', `${g.name}${g.id === 'burst' ? '' : ':'}`));
     const raw = g.id === 'local' ? figs.machine : g.id === 'remote' ? figs.remote : null;
-    const mine = raw && !raw.length ? ['<span class="fm faint"><b>Not read</b></span>'] : raw ?? [];
+    const mine = raw && !raw.length ? [word('Not read')] : raw ?? [];
     if (mine.length) { const m = el('span', 'tb-cells-fig'); m.innerHTML = mine.join(''); low.append(m); }
     part.append(top, low);
     list.append(el('div', 'tb-cells-h', `${g.name}: ${g.used} of ${g.total} in use`));
@@ -162,8 +165,10 @@ export const watchCells = fn => { onRead = fn; };
 const cardCell = () => { const vm = viewModel(), ug = vm.urgent; return [id => ticketCell(id, vm.outById, vm.ctx), id => ticketNow(id, vm.outById), ug ? new Set(ug.fixes.map(f => f.id)) : null]; };
 // The figures of the footer. A hot machine has no flame: the figures that drive its heat (load over one per core, memory 85% used or more; the
 // load when neither stands out) turn into red pills, and their hover card adds the heat (how long, the slots, what waits).
+// A machine that has no figure yet says so in one word: Reading… before the first read, Not read when its read failed (every figure of it is unread).
+const word = w => `<span class="fm faint"><b>${w}</b></span>`;
 const figsOf = m => {
-  const l = meters(m), out = { machine: [], remote: [], limits: [] };
+  const l = m ? meters(m) : metersReading(true), out = { machine: [], remote: [], limits: [], one: !!m && !m.remote };
   for (const [g, raw] of [['machine', m], ['remote', m?.remote]]) {
     const items = l.filter(x => x.group === g), heat = items.find(x => /thermal$/.test(x.key));
     const key = k => items.find(x => x.key.replace(/^remote-/, '') === k);
@@ -174,6 +179,8 @@ const figsOf = m => {
       if ((raw.memory.total - raw.memory.free) / raw.memory.total >= 0.85) drivers.push('ram');
       if (!drivers.length) drivers = ['load'];
     }
+    const said = w => items.length && items.every(x => x.card?.head === w);
+    if (said('Reading…') || said('Not read')) { out[g] = [word(items[0].card.head)]; continue; }
     out[g] = items.filter(x => !/thermal$/.test(x.key)).map(x => {
       const k = x.key.replace(/^remote-/, '');
       if (!heat || !drivers.includes(k)) return footMeter(x);
@@ -185,7 +192,8 @@ const figsOf = m => {
 };
 // Draw the strip from the last read with the board as it is now; the top bar's draw calls it, so a busy cell's mark follows its card.
 export function refreshCells() {
-  if (!strip || !last) return;
+  if (!strip) return;
+  if (!last) { const rows = { groups: [], figs: figsOf(null), reading: true }, key = JSON.stringify(rows); if (key !== shown) { shown = key; drawCells(strip, rows); } return; } // before the first read the footer holds its place
   const rows = cellRows(last.cells, Date.now(), last.meters, ...cardCell());
   if (rows) rows.figs = figsOf(last.meters);
   const key = JSON.stringify(rows);
@@ -209,7 +217,7 @@ export async function readCells() {
 
 export function startCells(host = globalThis.document?.getElementById('cells'), every = 5000) {
   if (!host) return;
-  host.tabIndex = 0; strip = host;
+  host.tabIndex = 0; strip = host; if (host.ownerDocument?.createElement) refreshCells(); // the footer shows Reading… from the first moment
   const doc = host.ownerDocument, napping = () => doc?.visibilityState === 'hidden' || asleep(); // a hidden or sleeping window reads nothing
   const point = e => { const id = slotTicket(e.target); if (id !== lit) lightSlot(host, id); }, clear = () => { if (lit) lightSlot(host, null); };
   for (const t of ['pointerover', 'focusin']) doc?.addEventListener?.(t, point, { capture: true });

@@ -278,6 +278,7 @@ register('gstrip', ({ e, arg, el }) => {
 on('pointerdown', e => { if (e.target.closest?.('[data-oc-go]')) e.stopPropagation(); }, { capture: true }); // the canvas does not start a pan or a link on it
 
 // ---- Actions ---------------------------------------------------------------------------------------------------------------
+register('gheight', () => { S.short = !S.short; keep(KEYS.cardShort, S.short ? '1' : '0'); invalidate(); });
 register('gnums', () => { S.nums = !S.nums; keep(KEYS.cellNums, S.nums ? '1' : '0'); invalidate(); });
 register('gmeters', () => { S.meterOn = !S.meterOn; keep(KEYS.meters, S.meterOn ? '1' : '0'); invalidate(); readMeters(); });
 // What the drawn graph calls back (draw.js passes call('graph:...') so it imports no controller).

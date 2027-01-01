@@ -57,7 +57,9 @@ test('the stream\'s graph shows its slots after its pause as cells, with − and
   assert.match(held, /aria-label="Can use 3 of 4: Mac is hot, the factory runs 3" title="Can use 3 of 4: Mac is hot, the factory runs 3"/, 'the reason is in the cells\' hover');
   assert.equal((held.match(/class="c n held/g) ?? []).length, 1, 'the slot heat holds back is a held well');
   assert.match(card({ ...ss, slots: 6, max: 6 }), /data-act="lslot:web:7" aria-label="One more slot for Web" disabled/, 'never past the machine total');
-  assert.doesNotMatch(graphHtml(data, { slotsOf: () => ss }), /wscells|slstep/, 'the graph of all streams: none');
+  const all = graphHtml(data, { slotsOf: () => ss });
+  assert.doesNotMatch(all, /lslot:/, 'the graph of all streams: no slot of a stream to change');
+  assert.equal((all.match(/class="tbtn slstep"[^>]*disabled/g) ?? []).length, 2, 'the ribbon still holds its minus and plus, held off');
 });
 
 test('Settings > Work streams shows each stream\'s count with the same control and its held line', () => {

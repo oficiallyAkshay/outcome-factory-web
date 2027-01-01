@@ -93,6 +93,7 @@ export const makeState = () => ({
   hideDone: getJson(KEYS.hideDone, {}), // { workstream: true } each workstream's graph that hides its done outcomes, kept per workstream
   gnest: false, // outcomes drawn as frames holding their tickets
   nums: kept(KEYS.cellNums) !== '0', // the cards show their run-order numbers
+  short: kept(KEYS.cardShort) === '1', // the cards draw their ticket rows shorter
   meterRemote: kept(KEYS.meterRemote) || '', // the other machine's name in the last read, '' with one machine
   lightRows: kept(KEYS.light) === '1' || globalThis.ofLight === true, // the app sets ofLight only while its guard holds a passed trial record; closed tickets are read as short rows; one opened or searched is read in full (ctl/load.js). Off by default
   meterOn: kept(KEYS.meters) !== '0', // the graph shows the machine meters (and reads them)

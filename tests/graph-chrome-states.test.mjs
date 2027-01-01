@@ -75,5 +75,15 @@ test('a remote that answers with an error shows Not read, and meters with no rem
 
 test('the Edit layout menu opens from its caret', { skip, timeout: 120000 }, async () => {
   const open = await withGraph({ meters: two(), before: `document.querySelector('.gopt summary').click()` }, ({ evalIn }) => evalIn(`[...document.querySelectorAll('.gopt[open] .gopt-m .gsw')].map(e => e.textContent.trim())`));
-  assert.deepEqual(open, ['Hide done', 'Order numbers']);
+  assert.deepEqual(open, ['Hide done', 'Order numbers', 'Short card height']);
+});
+
+test('the Height row shortens the ticket rows on a card', { skip, timeout: 120000 }, async () => {
+  const rowH = `getComputedStyle(document.querySelector('.oc') || document.body).getPropertyValue('--row-h').trim()`;
+  const r = await withGraph({ meters: two(), before: `document.querySelector('.gopt summary').click()` }, async ({ evalIn, nap }) => {
+    const before = await evalIn(rowH);
+    await evalIn(`document.querySelector('[data-act="gheight"]').click()`); await nap(300);
+    return { before, after: await evalIn(rowH), on: await evalIn(`document.body.classList.contains('short-cards')`) };
+  });
+  assert.equal(r.on, true); assert.equal(r.before, '32px'); assert.equal(r.after, '24px');
 });

@@ -117,6 +117,7 @@ export function drawBar() {
     const ug = $('ug'); if (ug) setHtml(ug, ''); }
   drawMeters(vm);
   refreshCells(); // the header's cells: a busy cell's mark is its ticket's card cell, so it follows the board
+  document.body.classList.toggle('short-cards', !!S.short); // the card-height switch (S.short): shorter ticket rows
   document.body.classList.toggle('no-nums', !S.nums); // the order-numbers switch (S.nums) as the page class the card styles read
   const shown = shownState(S.live, isAway());
   setHtml($('live'), liveHtml(shown, S.lastOk || null, S.error, S.runsOld, S.cut));
@@ -286,7 +287,7 @@ function streamNotesView() {
 }
 function graphOpts(vm) {
   const { selO } = vm.graphView;
-  return { sel: S.r.ticket, msg: S.gmsg, msgWhy: S.gmsgWhy, sign: S.gsign, search: S.gfind ?? null, hits: vm.hits, findAt: S.gfindAt, ws: S.r.ws ?? null, wsPause: vm.pause, wsSlots: S.r.ws ? streamSlots(S.laneCfg, S.r.ws, S.stats) : null, slotsOf: id => streamSlots(S.laneCfg, id, S.stats), pending: S.pending, tap: S.ghTap, nums: S.nums, hideDone: !!S.hideDone[S.r.ws ?? ''], read: S.readDone, anyDone: vm.outs.some(o => o.reached), ownDone: S.r.ws && S.laneCfg?.lanes ? vm.outs.some(o => o.reached && rowOf(S.laneCfg, { lane: o.head?.lane ?? null }) === S.r.ws) : vm.outs.some(o => o.reached), meters: S.missing.has('meters') ? null : S.meterOn, arrange: arrangeOf(gscope()), undo: S.gundo?.text ?? null,
+  return { sel: S.r.ticket, msg: S.gmsg, msgWhy: S.gmsgWhy, sign: S.gsign, search: S.gfind ?? null, hits: vm.hits, findAt: S.gfindAt, ws: S.r.ws ?? null, wsPause: vm.pause, wsSlots: S.r.ws ? streamSlots(S.laneCfg, S.r.ws, S.stats) : null, slotsOf: id => streamSlots(S.laneCfg, id, S.stats), pending: S.pending, tap: S.ghTap, nums: S.nums, short: S.short, hideDone: !!S.hideDone[S.r.ws ?? ''], read: S.readDone, anyDone: vm.outs.some(o => o.reached), ownDone: S.r.ws && S.laneCfg?.lanes ? vm.outs.some(o => o.reached && rowOf(S.laneCfg, { lane: o.head?.lane ?? null }) === S.r.ws) : vm.outs.some(o => o.reached), meters: S.missing.has('meters') ? null : S.meterOn, arrange: arrangeOf(gscope()), undo: S.gundo?.text ?? null,
     streamNotes: S.r.ws ? streamNotesView() : null,
     sheet: S.r.ticket && !selO && !vm.outById[S.r.ticket] ? sheetFor(S.r.ticket, false, vm) : '' };
 }

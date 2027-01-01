@@ -55,7 +55,7 @@ export function arrangeHtml(arrange) {
 }
 
 // The graph's layout controls, top right, loose on the canvas (no card around them). They are stateful, in one place:
-//   off: [Frame selected cards, only with two or more cards selected] [Edit layout | v], the v opening the view options (Hide done, Order numbers, Meters).
+//   off: [Frame selected cards, only with two or more cards selected] [Edit layout | v], the v opening the view options (Hide done, Order numbers, Short card height).
 //   on:  [Frame selected cards, as above] [Reset layout] [Save layout]; the options menu is gone. Each move is kept as it is made, so Save layout ends the mode (Esc does the same).
 // Frame sits to the left of the others, never over a card; the row is anchored right, so showing it moves nothing else.
 export function editLayoutHtml(arrange, options) {
@@ -162,11 +162,11 @@ export function zeroHtml({ ws, hideDone, anyDone, ownDone }) {
 const toolBtn = (act, label, key) => `${toolButton('', `data-act="${act}"${act === 'gfind' ? ' aria-label="Find a ticket or outcome"' : ''}`, `${label} <kbd>${key}</kbd>`)}`;
 
 // Options the caller may pass: sel, msg, sign (the Stop sign mode is on), wsSlots (the open work stream's slots: model/lanes.js streamSlots) and pending (the writes on their way), undo (the last change on the graph, which an Undo takes back), search, hits, findAt (the hit the arrow keys highlight), sheet, ws, wsPause, nums, meters (filter, filters, pieces, runsN, nest are accepted and ignored).
-export function graphHtml(data, { sel, msg = null, sign = false, search = null, hits = [], findAt = 0, sheet = '', ws = null, wsPause = null, wsSlots = null, slotsOf = null, pending = {}, tap = null, nums = true, meters = null, hideDone = null, arrange = null, undo = null, msgWhy = null, read = true, anyDone = false, ownDone = false, streamNotes = null }) {
+export function graphHtml(data, { sel, msg = null, sign = false, search = null, hits = [], findAt = 0, sheet = '', ws = null, wsPause = null, wsSlots = null, slotsOf = null, pending = {}, tap = null, nums = true, short = false, meters = null, hideDone = null, arrange = null, undo = null, msgWhy = null, read = true, anyDone = false, ownDone = false, streamNotes = null }) {
   const outsN = data.frames ? data.frames.map(f => ({ key: f.id, title: f.title, d: f.d, asks: 0 })) : data.nodes.filter(n => n.kind === 'outcome');
   const tix = data.nodes.filter(n => n.kind === 'ticket');
   const byT = data.frames; // counts come from the tickets on the canvas
-  const switches = (hideDone == null ? '' : sw('ghidedone', hideDone, 'Hide done')) + sw('gnums', nums, 'Order numbers');
+  const switches = (hideDone == null ? '' : sw('ghidedone', hideDone, 'Hide done')) + sw('gnums', nums, 'Order numbers') + sw('gheight', short, 'Short card height');
   const streams = data.streams ?? [];
   const wsMenu = ws && streams.length > 1 ? workstreamMenu(streams, ws, { slotsOf: slotsOf ?? (() => null), pause: wsPause, pending, notes: ws ? streamNotes : null }) : '';
   // With tickets on the canvas each one already shows its own question, so only the outcome view lists them here.

@@ -190,7 +190,7 @@ export function cardModel(o, outById = {}, { place = {}, depth = 0, ctx = noCtx(
   // The badge says the review's live line itself, never a count "in review"; one below this outcome says its own line.
   const review = reviewsNow(o) ? head.now?.label ?? 'Checking the done-when lines' : inReviewBelow ? 'Checking the done-when lines' : null;
   // The reviews running now, this outcome's own and those below it: their hover shows each one's live step.
-  const reviews = review ? below(o, outById).filter(reviewsNow).map(x => x.head).map(h => ({ id: h.id, title: cap(plain(h.title ?? h.id)), c: 'r', steps: [...new Set([h.now?.label].filter(Boolean))], since: (me().live.get(h.id) ?? idx.live.get(h.id))?.run?.started ?? h.updated ?? null })) : [];
+  const reviews = review ? below(o, outById).filter(reviewsNow).map(x => x.head).map(h => ({ id: h.id, title: cap(plain(h.title ?? h.id)), c: 'r', steps: [...new Set([h.now?.label].filter(Boolean))], act: plainAct(h.now?.act), since: (me().live.get(h.id) ?? idx.live.get(h.id))?.run?.started ?? h.updated ?? null })) : [];
   const mine = new Set([...all.map(k => k.id), ...below(o, outById).map(x => x.head?.id).filter(Boolean)]);
   const reads = [...ctx.reading].filter(([id]) => mine.has(id));
   const readings = reads.map(([id, r]) => ({ id, title: `Your answer to ${id}`, c: 'r', steps: READING_STEPS, since: r.at }));

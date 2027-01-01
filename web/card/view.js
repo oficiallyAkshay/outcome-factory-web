@@ -174,7 +174,7 @@ export function cardHtml(m, now = null) { // now is unused: a time is a span the
   const bs = [];
   if (m.asks) bs.push(`<a class="oc-badge you" href="${makeHash({ view: 'ticket', ticket: m.askId ?? m.id })}" data-oc-go data-kid-id="${esc(m.id)}">${plural(m.asks, 'question')}</a>`);
   if (m.stopped) bs.push('<div class="oc-badge bad">A run failed</div>');
-  if (m.review) bs.push(`<div class="oc-badge rev" tabindex="0"><canvas class="oc-anim" aria-hidden="true"></canvas><span>${esc(m.review)}</span>${m.reviews?.some(r => r.steps.length) ? `<div class="oc-tips" role="tooltip">${m.reviews.filter(r => r.steps.length).map(r => `<span class="oc-tip"><span class="m r"><span data-all="${esc(JSON.stringify(r.steps))}">${esc(r.steps[0])}</span></span></span>`).join('')}</div>` : ''}</div>`);
+  if (m.review) bs.push(`<div class="oc-badge rev" tabindex="0"><canvas class="oc-anim" aria-hidden="true"></canvas><span>${esc(m.review)}</span>${m.reviews?.some(r => r.steps.length) ? `<div class="oc-tips" role="tooltip">${m.reviews.filter(r => r.steps.length).map(r => `<span class="oc-tip"><span class="m r"><span data-all="${esc(JSON.stringify(r.steps))}">${esc(r.steps[0])}</span></span>${r.act ? `<span class="act">${esc(r.act)}</span>` : ''}${r.since ? `<span class="t">Running ${rel(r.since, 'dur')}</span>` : ''}</span>`).join('')}</div>` : ''}</div>`);
   if (m.finalWait && !m.review) bs.push(`<div class="oc-badge paused">All lines met</div>`);
   if (m.justFiled) bs.push(`<div class="oc-badge paused filed" data-until="${m.justFiled.until}">${esc(m.justFiled.text)}</div>`);
   const badge = bs.length ? `<div class="oc-badges">${bs.join('')}</div>` : '';

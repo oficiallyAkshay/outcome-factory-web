@@ -607,8 +607,8 @@ header.tb { border:1px solid var(--line2); border-radius:var(--r); box-shadow:va
 /* The Mac buttons start 14 px in; the ribbon's first control and the header's last one use the same 14 px, so the left edges line up and both ends match. */
 .in-app { --bar-end:14px } .in-app .tb { padding-right:var(--bar-end) }
 
-/* Footer: two rows per machine on a 4 px grid. Squares 12 px, 4 px, one 24 px row (name, figures): 40 px of content, 8 px above and below, 16 px at the sides. */
-.foot { min-height:56px; padding:var(--s2) var(--s4); align-items:center }
+/* Footer: two rows per machine. Squares 12 px, 8 px, icons 14 px: 34 px of content and 12 px on all four sides. */
+.foot { min-height:56px; padding:var(--s3); align-items:center }
 .foot .tb-cells { align-items:center; gap:var(--s6) }
 .foot .tb-cells-g { flex-direction:column; align-items:flex-start; gap:var(--s1); height:40px; justify-content:center }
 .foot .tb-cells-sq { height:12px; gap:var(--s1) } .foot .tb-cells-lo { display:flex; height:24px; align-items:center; gap:var(--s1) }
@@ -624,4 +624,6 @@ header.tb { border:1px solid var(--line2); border-radius:var(--r); box-shadow:va
 .foot .tb-cells-g:not(:has(.tb-cells-fig)) { grid-template-rows:12px }
 .foot .tb-cells-pop { grid-column:1 / -1 }
 
-.foot .tb-cells { align-items:flex-start } .foot .tb-cells-g { align-self:flex-start; height:40px; align-content:start } .foot .tb-cells-lim { align-self:center }
+.foot .tb-cells { align-items:flex-start } .foot .tb-cells-g { align-self:flex-start; height:34px; align-content:start } .foot .tb-cells-lim { align-self:center }
+/* A figure keeps its 24 px hover pill, but the pill takes no room: the icon stands under the name and the padding is measured from what is seen. */
+.foot .tb-cells-g:has(.tb-cells-fig) { grid-template-rows:12px 14px; row-gap:var(--s2) } .foot .tb-cells-fig { height:14px; align-items:center; margin-left:calc(-1 * var(--s2)) }

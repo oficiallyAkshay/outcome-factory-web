@@ -51,13 +51,13 @@ function checkAfter(card, t) {
 const when = t => (new Date(t).toDateString() === new Date().toDateString() ? '' : `${new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, `) + clockAt(t);
 // The one answer first: when to look again, and why.
 function answerOf(card, rows) {
+  if (card.waiting.pending) return ['Being written', 'The first answer for this proof is not in yet.'];
   const times = rows.map(r => r.expected).filter(Number.isFinite), tickets = rows.filter(r => r.ticket).map(r => r.ticket);
   if (times.length) { const due = Math.max(...times), at = checkAfter(card, due) ?? due; return [`Check back ${when(at)}`, `First proof check after the ${when(due)} event.`]; }
   if (tickets.length) return ['No time yet', `It moves after ${tickets.join(', ')} closes.`];
   if (!rows.length) return ['No time yet', 'Nothing is filed or scheduled to move this proof.'];
   if (card.waiting.blocked) return ['No time yet', 'Nothing with a known schedule will move it.'];
-  const at = checkAfter(card, Date.now());
-  return at ? [`Check back ${when(at)}`, 'The next proof check. Nothing else is known to be pending.'] : ['No time yet', 'This proof has no schedule.'];
+  return ['No time yet', 'What it waits on has no known schedule.'];
 }
 const letter = i => String.fromCharCode(65 + i);
 const tagHtml = t => `<i class="lx-tag">${t}</i>`;

@@ -96,11 +96,11 @@ export function ticketCell(id, outById = {}, ctx = noCtx()) {
   const idx = indexOf(outById), t = idx.tickets.get(id);
   return t ? cellOf(t, { ...ctx, live: { has: x => idx.live.has(x) } }) : null;
 }
-// What the engine says a running ticket does now, for the header's list of cells: { step, label, who, act }, or null when the board does not hold
+// What the engine says a running ticket does now, for the header's list of cells: { step, label, who, holder, act }, or null when the board does not hold
 // the ticket or says nothing of a run. who is the holder's name; act is its status line, never a raw command.
 export function ticketNow(id, outById = {}) {
   const t = indexOf(outById).tickets.get(id), n = t?.now;
-  return n ? { step: n.step ?? null, label: n.label ?? null, who: holderOf(t, 'r')?.word ?? null, act: plainAct(n.act) } : null;
+  return n ? { step: n.step ?? null, label: n.label ?? null, who: holderOf(t, 'r')?.word ?? null, holder: holderOf(t, 'r'), act: plainAct(n.act) } : null;
 }
 const own = o => ({ tickets: new Map([o.head, ...o.kids].filter(Boolean).map(t => [t.id, t])), live: new Map((o.live ?? []).map(l => [l.t.id, l])) });
 // Why a Done-when line no ticket serves has none, from its outcome's lines: Watched, After the lines it waits on or After your pick
@@ -190,7 +190,7 @@ export function cardModel(o, outById = {}, { place = {}, depth = 0, ctx = noCtx(
   // The badge says the review's live line itself, never a count "in review"; one below this outcome says its own line.
   const review = reviewsNow(o) ? head.now?.label ?? 'Checking the done-when lines' : inReviewBelow ? 'Checking the done-when lines' : null;
   // The reviews running now, this outcome's own and those below it: their hover shows each one's live step.
-  const reviews = review ? below(o, outById).filter(reviewsNow).map(x => x.head).map(h => ({ id: h.id, title: cap(plain(h.title ?? h.id)), c: 'r', steps: [...new Set([h.now?.label].filter(Boolean))], since: (me().live.get(h.id) ?? idx.live.get(h.id))?.run?.started ?? h.updated ?? null })) : [];
+  const reviews = review ? below(o, outById).filter(reviewsNow).map(x => x.head).map(h => ({ id: h.id, title: cap(plain(h.title ?? h.id)), c: 'r', steps: [...new Set([h.now?.label].filter(Boolean))], act: plainAct(h.now?.act)?.replace(/^Bash: /, '') ?? null, since: (me().live.get(h.id) ?? idx.live.get(h.id))?.run?.started ?? h.updated ?? null })) : [];
   const mine = new Set([...all.map(k => k.id), ...below(o, outById).map(x => x.head?.id).filter(Boolean)]);
   const reads = [...ctx.reading].filter(([id]) => mine.has(id));
   const readings = reads.map(([id, r]) => ({ id, title: `Your answer to ${id}`, c: 'r', steps: READING_STEPS, since: r.at }));
@@ -269,7 +269,10 @@ export function cardModel(o, outById = {}, { place = {}, depth = 0, ctx = noCtx(
   // A line the review marked met is checked on its own, apart from its tickets' ticks; a ticket still open on it (one that joined after
   // the verdict) reopens it, so the check goes.
   const row = (l, cells, n) => { const proof = proofNow(l), card = lineCard(o.lines, n);
-    if (proof && proof !== 'met' && !l.met) { const w = waitingFor(o.id, n);
+    if (proof && proof !== 'met' && !l.met) { let w = waitingFor(o.id, n);
+      // Until the line's own answer is written, its open tickets are what it waits on.
+      const left = w?.pending ? cells.filter(c => c.c !== 'd') : [];
+      if (left.length) w = { pending: false, blocked: false, rows: left.map(c => ({ what: c.title, url: null, ticket: c.id, line: null, expected: null, exact: false, resolves: [] })) };
       if (w) card.waiting = { ...w, rows: w.rows.map(r => { const k = r.ticket && lookup(r.ticket); return k ? { ...r, cell: cell(k) } : r; }).filter(r => r.cell?.c !== 'd')
         .sort((a, b) => !!a.ticket - !!b.ticket || (b.expected ?? 0) - (a.expected ?? 0)) }; }
     return { n, text: cap(l.label ?? plain(l.text)), met: l.met, ok: !!l.met && cells.every(c => c.c === 'd'), proof, cells, card, ...(cells.length ? {} : why(l)) }; };

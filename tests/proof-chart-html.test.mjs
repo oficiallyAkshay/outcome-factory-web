@@ -38,14 +38,15 @@ test('cells, bars and lists stand whole in the markup; an unread or cut reading 
   assert.equal(list.match(/2 more not shown/g).length, 1);
   assert.doesNotMatch(chartHtml({ ...FORMS.list, items: [{ name: '<b>', ok: true, url: 'javascript:alert(1)' }] }), /href=|<b>/);
   assert.match(chartHtml(chart('share', [pt(20, 90), unread(21)])), /Newest reading: Unread • Dec 21, 9:00 AM • the page answered 503/);
-  assert.match(chartHtml(chart('fall', [unread(21)])), /Newest reading: Unread/);
+  // Only unread: the frame and its goal stay, and the panel's own note says why.
+  assert.match(chartHtml(chart('fall', [unread(21)])), /No reading yet\. Goal/);
   assert.match(chartHtml(chart('fall', [])), /No reading yet/);
   assert.match(chartHtml({ ...FORMS.fall, cutSince: d(12) }), /Earlier readings are not shown/);
 });
 
 test('a yes or no with one answer has no picture; a list with no items invents none', () => {
   assert.equal(chartHtml(chart('yesno', [pt(20, false)])), '');
-  assert.equal(chartHtml(chart('yesno', [])), '');
+  assert.match(chartHtml(chart('yesno', [])), /No reading yet\./);
   assert.match(chartHtml(chart('yesno', [unread(20)])), /the page answered 503/);
   for (const form of ['list', 'streak']) {
     const bare = chartHtml(chart(form, [pt(20, 3), pt(21, 2)]));

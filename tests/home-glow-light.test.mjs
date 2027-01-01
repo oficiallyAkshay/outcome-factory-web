@@ -23,3 +23,9 @@ test('no rule with an endless animation also blurs', () => {
     }
   }
 });
+
+// A one-letter glow class once matched the cells' `.c` rule and painted a box over the hero.
+test('no glow class is a bare letter another stylesheet can style', () => {
+  const view = readFileSync(new URL('../web/views/home.js', import.meta.url), 'utf8');
+  assert.match(view, /class="hglow hg-\$\{k\}"/);
+});

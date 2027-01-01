@@ -59,8 +59,8 @@ export function cellRows(data, now = Date.now(), meters = null, cellFor = null, 
       const n = c.ticket ? nowFor?.(c.ticket) : null, same = n && c.step && n.step === c.step ? n : null;
       const info = [c.step ? same?.label || stepName(c.step) : 'Between steps', ago(c.since, now), same?.who].filter(Boolean).join(' · ');
       const act = same?.act && same.act !== FAR ? same.act : null;
-      const urgent = !!(c.ticket && urgentIds?.has(c.ticket));
-      return { label, state: 'busy', ...(urgent ? { urgent } : {}), ...(c.ticket ? { ticket: c.ticket } : {}), mark: busyMark(c, cellFor), what: [c.ticket, title].filter(Boolean).join(' ') || 'A run', info,
+      const urgent = !!(c.ticket && urgentIds?.has(c.ticket)), letter = busyMark(c, cellFor);
+      return { label, state: 'busy', ...(urgent ? { urgent } : {}), ...(c.ticket ? { ticket: c.ticket } : {}), mark: letter, ...(letter === 'r' && n?.holder ? { holder: n.holder } : {}), what: [c.ticket, title].filter(Boolean).join(' ') || 'A run', info,
         ...(act ? { act } : {}), line: [[c.ticket, cut].filter(Boolean).join(' ') || 'A run', info].join(' · ') };
     });
     return { id, name, used: cells.filter(c => c.state === 'busy').length, total: cells.length, held: !!mark, meter: meterLine(meter), cells };
@@ -102,7 +102,7 @@ const words = (what, info, act) => { const box = el('span', 'tb-cells-t'); if (w
 // One square: a busy cell is the page's one cell with its ticket's letter; a free or held cell is the strip's own well.
 const square = c => {
   if (c.state !== 'busy') return el('i', `tb-cell ${c.state}`);
-  const box = document.createElement('span'); box.innerHTML = cellHtml(c.mark, { label: cellWord(c.mark), cls: `tb-cell busy${c.urgent ? ' urgent' : ''}` });
+  const box = document.createElement('span'); box.innerHTML = cellHtml(c.mark, { label: cellWord(c.mark), cls: `tb-cell busy${c.urgent ? ' urgent' : ''}`, holder: c.holder });
   return box.firstChild;
 };
 

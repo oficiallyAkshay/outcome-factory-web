@@ -80,6 +80,8 @@ const proofData = r => (r?.proof ? { spec: r.typedProof?.proof ?? r.proof, check
   ...(r.typedProof && 'next' in r.typedProof ? { nextKind: r.typedProof.next } : {}), metAt: r.state === 'met' ? num(r.at) : null } : {});
 // Why nothing of a line runs, in the engine's `reason` (src/filing-check.mjs).
 export const REASON_WORDS = { 'not-filed': 'Not fully filed', 'stream-off': 'Work stream is off: nothing starts until it is on' };
+// The lines the engine holds until they are refiled: the ticket read names each (`held`), the list only in `explain`.
+const heldNumbers = t => new Set((/^needs refiling: lines? ([\d, ]+)/.exec(String(t?.explain?.text ?? t?.explain ?? ''))?.[1] ?? '').split(',').map(Number));
 function fromRecord(l, r = {}) {
   const wait = r?.state === 'wait';
   return { ...l, ...(r?.key ? { key: r.key } : {}), met: r?.state === 'met', watch: wait, state: r?.state ?? null, proof: proofOf(r), ...proofData(r), ...extraOf(r), waits: r?.waits ?? null, reasonSay: REASON_WORDS[r?.reason?.code] ?? null, now: briefText(shown(r?.value)) ?? l.now, detail: shown(r?.detail) ?? l.detail ?? null,
@@ -137,7 +139,7 @@ export function outcomes(tickets = [], { now = 0, avgMs = null, slots = 1, runs 
     // engine has already taken the line's key off), never from the tracker's text. With no records (an older engine, the demo,
     // an outcome not yet read) the text is all there is.
     const recs = Array.isArray(head.lines) ? head.lines : null;
-    const lines = recs?.length ? withParents(recs.map(r => fromRecord({ ...words(r.text), met: false }, r)), recs) : doneWhen(head.body).map(l => (recs ? fromRecord(l) : l));
+    const lines = recs?.length ? withParents(recs.map(r => fromRecord({ ...words(r.text), met: false, ...(r.held || heldNumbers(head).has(r.line) ? { held: true } : {}) }, r)), recs) : doneWhen(head.body).map(l => (recs ? fromRecord(l) : l));
     const ongoing = isOngoing(head);
     // Every ticket done and every line met is not yet closed: the engine closes an outcome (head stage done) only after its final
     // review. `reached` means closed; `finalWait` means all met and the review still to come. A head that is no real ticket

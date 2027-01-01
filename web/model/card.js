@@ -182,7 +182,9 @@ export function cardModel(o, outById = {}, { place = {}, depth = 0, ctx = noCtx(
   const unmet = (o.lines ?? []).filter(l => l.proof && l.proof !== 'met');
   // Waits for proof: a line's proof is not met yet, whatever its tickets do, or every ticket is done and a Done-when line is not met.
   // Its lines show without a click, like CI work.
-  const proof = open && (unmet.length > 0 || (all.length > 0 && all.every(k => k.stage === 'done') && (o.lines ?? []).some(l => !l.met)));
+  // An outcome behind an earlier one, with nothing running, waits its turn: its unmet proofs do not open it.
+  const behind = !running && (!!o.held || (head.blockers ?? []).some(b => outById[b] && !outById[b].reached));
+  const proof = !behind && open && (unmet.length > 0 || (all.length > 0 && all.every(k => k.stage === 'done') && (o.lines ?? []).some(l => !l.met)));
   // The review runs on the head once its tickets settle: its step names what it does now.
   const inReviewBelow = inReview(o, outById);
   // The badge says the review's live line itself, never a count "in review"; one below this outcome says its own line.

@@ -194,8 +194,7 @@ const WAITS = {
 };
 const SIGNIFICANT = new Set(['target', 'window', 'trigger', 'source', 'readOn']);
 // The source's own "only n of m ... yet" sentence is the whole note; the engine's wording around it and the shell's exit line are left out.
-const ONLY = /\bonly \d+ of \d+\b[^\n;]*?\byet\b/i, LANDING = /\bnot landed yet\b[^\n]*/i;
-const pendingOf = reason => (ONLY.exec(reason) ?? LANDING.exec(reason))?.[0].replace(/\/bin\/sh exited \d+: (error: )?/g, '') ?? null;
+const pendingOf = reason => (/\bonly \d+ of \d+\b[^\n;]*?\byet\b/i.exec(reason) ?? /\bnot landed yet\b[^\n]*/i.exec(reason))?.[0].replace(/\/bin\/sh exited \d+: (error: )?/g, '') ?? null;
 function notesOf({ mark, sp, card, l, checks, last, waitsFor, openCount }) {
   const out = [], add = (text, at) => out.push(at == null ? { text } : { text, at });
   // Locked: the answer already says what it waits for, so only what it then has to keep is added.

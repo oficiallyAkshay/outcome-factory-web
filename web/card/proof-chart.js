@@ -20,10 +20,18 @@ let plot = null;
 const lib = () => (plot ??= import('../vendor/plot.js'));
 
 // What stands in the host: all of it for cells, bars and the list; a room of the line's height for a line, drawn once the page knows its width.
+// Nothing read yet: the chart's own frame, its goal on its rule and zero under it.
+function emptyFrame(c) {
+  const n = c.goal?.number ?? 0, yes = !c.goal?.unit, label = `Goal ${yes && n === 1 ? 'Yes' : amount(n, c.goal?.unit)}`;
+  const rule = y => `<line x1="20" x2="100%" y1="${y}" y2="${y}" stroke="var(--edge)" stroke-width="1" shape-rendering="crispEdges"/>`;
+  const word = (x, y, text, end) => `<text x="${x}" y="${y}" fill="var(--muted)" font-size="12"${end ? ' text-anchor="end"' : ''}>${esc(text)}</text>`;
+  return `<span class="lx-ch"><svg class="lx-c" width="100%" height="96" role="img" aria-label="No reading yet. ${esc(label)}.">${n ? rule(20) : ''}${rule(80)}${word('100%', n ? 14 : 74, label, true)}${word(0, 84, '0')}</svg></span>${axis('Start', 'Now', ' style="padding-left:20px"')}`;
+}
 function inner(c) {
   const ps = sorted(c), form = formOf(c);
   const body = LINES.includes(form) ? (ps.some(valued) ? '<span class="pc-wait"></span>' : '') : cellForm(form) ? cellsHtml(c, ps)
     : form === 'share' ? shareHtml(c, ps) : form === 'change' ? changeHtml(c, ps) : listHtml(c);
+  if (!ps.length && !c.items?.length) return emptyFrame(c);
   const said = notes(c, ps, form);
   // Readings and nothing to draw (all skipped or unread): the newest says why.
   if (!body && form !== 'list' && ps.length && !said.some(s => s.startsWith('Newest'))) said.unshift(`Newest reading: ${words(c, ps.at(-1))}`);
@@ -32,7 +40,7 @@ function inner(c) {
 export function chartHtml(chart, label = '') {
   if (!chart) return '';
   // A yes or no with one answer has no picture: the big answer says it.
-  if (chart.form === 'yesno' && (chart.points?.length ?? 0) < 2 && !(chart.points ?? []).some(p => !valued(p))) return '';
+  if (chart.form === 'yesno' && (chart.points?.length ?? 0) === 1 && !(chart.points ?? []).some(p => !valued(p))) return '';
   const form = formOf(chart), count = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
   const n = form === 'streak' ? chart.items.length : chart.points?.length ?? 0;
   // A list is read as it stands (its names are its links); every other chart is read reading by reading.
@@ -216,7 +224,8 @@ export async function drawProofCharts(root = document) {
     const spec = pcSpec(el);
     if (!el.isConnected || !spec) continue;
     try {
-      if (P || !needs({ spec })) draw(P, el, spec, now, box);
+      if (!spec.points?.length && !spec.items?.length) { el.innerHTML = inner(spec); el.classList.add('pc-on'); }
+      else if (P || !needs({ spec })) draw(P, el, spec, now, box);
       else el.innerHTML = noteHtml(spec.points.length ? words(spec, sorted(spec).at(-1)) : 'No reading yet') + rowsHtml(spec) + (spec.items?.length && spec.itemsCut > 0 ? noteHtml(`${spec.itemsCut} more not shown`) : ''); // no library: the newest reading in words, and its named items
     } catch (err) { console.error('proof chart', err); }
   }

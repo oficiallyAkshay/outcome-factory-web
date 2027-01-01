@@ -58,7 +58,7 @@ test('the head, the tabs and the words of a waiting proof', () => {
 
 test('every waitsOn says why it waits', () => {
   assert.deepEqual(notes(panel('firstCheck')), ['Waits for its first check']);
-  assert.equal(panel('firstCheck').answer.num, 'Not checked yet');
+  assert.equal(panel('firstCheck').answer.num, '–');
   assert.deepEqual(panel('firstCheck').chart?.points ?? [], []);
   assert.deepEqual(notes(panel('fall')), []);
   assert.deepEqual(panel('window').notes, [{ text: 'Must hold for 7 days' }, { text: 'Good since', at: T }, { text: 'Met if it stays good', at: T + 7 * D }]);

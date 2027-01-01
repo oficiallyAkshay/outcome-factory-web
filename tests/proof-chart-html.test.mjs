@@ -45,7 +45,7 @@ test('cells, bars and lists stand whole in the markup; an unread or cut reading 
 
 test('a yes or no with one answer has no picture; a list with no items invents none', () => {
   assert.equal(chartHtml(chart('yesno', [pt(20, false)])), '');
-  assert.equal(chartHtml(chart('yesno', [])), '');
+  assert.match(chartHtml(chart('yesno', [])), /No reading yet\./);
   assert.match(chartHtml(chart('yesno', [unread(20)])), /the page answered 503/);
   for (const form of ['list', 'streak']) {
     const bare = chartHtml(chart(form, [pt(20, 3), pt(21, 2)]));

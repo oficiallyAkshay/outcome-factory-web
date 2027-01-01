@@ -94,6 +94,15 @@ function metaOf(sp, card, checkedAt) {
 // ---- the answer: the big value and the words after it ----
 function answerOf({ mark, sp, card, last, baseline, items, itemsCut, form, waitsFor, open }) {
   const say = (num, unit, tone) => ({ num, unit, tone });
+  // No reading yet: the same headline as a read proof, with a dash where the number will be.
+  if (!last && mark !== 'met' && sp && card.checkIns !== null) {
+    const t = sp.target, words = measureWords(sp);
+    if (t === 'yes') return say('–', sp.measure ?? '', 'wait');
+    const n = inUnit(t.number, t.unit), of = words ? `${n} ${words}` : n;
+    if (form === 'limit') return say('–', `• ${t.comparison === '!=' ? 'Not' : 'Limit'} ${n}`, 'wait');
+    if (form === 'share') return say('–', `• Needs ${n}`, 'wait');
+    return say('–', form === 'fall' ? `goal ${of}` : `of ${of}`, 'wait');
+  }
   if (!last) {
     if (mark === 'met') return say('Met', card.checkIns ? 'by a review' : '', 'ok');
     // An older engine sends no check-ins at all: that there are none is not claimed.

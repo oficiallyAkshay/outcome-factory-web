@@ -1,6 +1,6 @@
 process.env.TZ = 'America/New_York'; // the reader's own zone in these tests
 // The step panel: hovering or focusing a Done-when line opens one card beside the outcome card: the head, the tabs Work, Proof and
-// Timeline, the chosen tab, and the edits last. A step with a typed proof opens on Proof (on Work while locked); Proof says the answer,
+// Timeline, the chosen tab, and the edits last. A step with a typed proof opens on Proof, locked or not; Proof says the answer,
 // when it was checked, the chart, the goal and the quiet notes. Every case reads the engine's live shape
 // (tests/fixtures/typed-proof-live.json: typedView of GET /api/tickets/:id).
 import { test, after } from 'node:test';
@@ -57,10 +57,10 @@ test('the model takes the four states and the check-ins from the typed proof, an
   assert.doesNotMatch(src, /'needs proof'|'checking'|'late'|'failed or late'|fp-chk|pstate|\.samples\b/, 'no old proof state is left in the card or its model');
 });
 
-test('locked: the panel opens on Work with the tickets as links; Proof says what it waits for and what it proves after them', () => {
+test('locked: the panel opens on Proof, which says what it waits for and what it proves after that; Work has the tickets as links', () => {
   const { l } = card(rec(LIVE.locked), [['done', 'AST-2', 'Load images when seen'], ['running', 'AST-3', 'Cache the cart call'], ['ready', 'AST-4', 'Drop the old script']]).line(2);
-  const h = stepPanelHtml(l), p = on(l, 'proof');
-  assert.deepEqual(mark(h), ['fp-lock', 'Proof locked']);
+  const p = stepPanelHtml(l), h = on(l, 'work');
+  assert.deepEqual(mark(p), ['fp-lock', 'Proof locked']);
   assert.deepEqual(tabs(h).map(t => t.slice(0, 3)), [['work', true, '1 of 3 done'], ['proof', false, 'Not checked'], ['timeline', false, 'No check yet']]);
   assert.deepEqual(links(h), ['AST-2', 'AST-3', 'AST-4'], 'each ticket is a link to it');
   assert.doesNotMatch(h, /lx-proof/, 'what it proves is on the Proof tab only');
@@ -72,7 +72,7 @@ test('locked: the panel opens on Work with the tickets as links; Proof says what
   assert.doesNotMatch(p, /lc-tks/, 'the tickets show once, on Work');
 });
 
-test('Work shows the tickets at every stage; the panel opens on Proof unless the proof is locked; there is no Met tab', () => {
+test('Work shows the tickets at every stage; the panel opens on Proof; there is no Met tab', () => {
   for (const k of ['waiting', 'met', 'notMet']) {
     const { l } = card(rec(LIVE[k]), [['done', 'AST-2', 'Load images when seen'], ['ready', 'AST-3', 'Cache the cart call']]).line(2);
     const h = stepPanelHtml(l), w = on(l, 'work');

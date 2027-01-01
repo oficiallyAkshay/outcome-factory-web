@@ -87,3 +87,4 @@
 .lx-tag{display:inline-block;min-width:15px;padding:0 3px;border:1px solid var(--line2);border-radius:4px;font:600 11px/15px system-ui;font-style:normal;text-align:center;color:var(--muted)}.lx-wl{grid-template-columns:1fr auto auto}.lx-it:has(.lx-tag){display:flex;width:100%;align-items:center}.lx-it .lx-tag{margin-left:auto}
 .oc-rows.pills:has(.oc-wait span) .oc-row:not(.loose){grid-template-columns:96px minmax(0,1fr) max-content}
 .pc-host .lx-it:has(.lx-tag){grid-template-columns:16px minmax(0,1fr) auto}
+.oc-wait.oc-wt{padding:0 5px}

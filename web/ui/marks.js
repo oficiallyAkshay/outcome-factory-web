@@ -1,5 +1,6 @@
 // The Done-when line's mark and its tree guides, shared by the outcome card (card/view.js) and the outcome panel (views/outcome.js):
 // one look for one thing.
+import { cellHtml } from './cells.js';
 import { checkBack } from '../model/waiting.js';
 import { icon } from './icons.js';
 import { rel } from './time.js';
@@ -44,6 +45,12 @@ const clockAt = t => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', 
 export const rowMarkHtml = l => {
   const w = l.card?.waiting;
   const back = checkBack(l.card)?.at ?? null;
+  // Nothing with a time, only tickets: their cells say what it waits on; past three, two and the count of the rest.
+  const tickets = back ? [] : [...new Map((w?.rows ?? []).filter(r => r.ticket).map(r => [r.ticket, r])).values()];
+  if (tickets.length) {
+    const shown = tickets.length > 3 ? tickets.slice(0, 2) : tickets;
+    return `<span class="oc-pill oc-wait oc-wt" role="img" aria-label="Waiting on ${tickets.map(r => r.ticket).join(', ')}">${shown.map(r => cellHtml(r.state ?? 'n', { cls: 'lc-sq' })).join('')}${tickets.length > shown.length ? `<span>+${tickets.length - shown.length}</span>` : ''}</span>`;
+  }
   if (back || w?.blocked) {
     const label = back ? (back - Date.now() > 72_000_000 ? new Date(back).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : clockAt(back)) : null;
     return `<span class="oc-pill oc-wait" role="img" aria-label="${label ? `Check back ${label}` : 'Waiting'}">${GLASS}${label ? `<span>${label}</span>` : ''}</span>`;

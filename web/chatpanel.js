@@ -37,6 +37,9 @@ export function mountPanel(el, kind, id, { now = Date.now, place } = {}) {
   }
   const contract = contractOf(kind, id);
   if (!contract) { el.innerHTML = '<p class="cp-status" role="alert">This chat has no contract.</p>'; return () => {}; }
+  // A contract that lacks a route says so when the chat opens, in plain words, never as a code error after the owner typed.
+  const lacks = ['history', 'send'].filter(r => typeof contract[r] !== 'function');
+  if (lacks.length) { el.innerHTML = `<p class="cp-status" role="alert">This chat cannot ${lacks.includes('send') ? 'send messages' : 'show its history'} yet. The app did not set it up.</p>`; return () => {}; }
   const chat = store.get(kind, id);
   let live = true;
   // The field keeps its focus and its caret through a redraw (the history arriving, a reply, a quick action's box).

@@ -1,8 +1,9 @@
-// LOCAL TRIAL: what a finished proof line that is not met waits on. The rows come from web/waiting.json,
-// which scripts/waiting-local.mjs writes on this Mac; the engine sends none yet.
-let lines = {};
-export const setWaiting = next => { lines = next ?? {}; };
-export const waitingFor = (outcome, n) => lines[`${outcome}:${n}`] ?? null;
+// A trial: what a proof line that is not met waits on. The rows come from waiting.json beside the page; the engine sends
+// none yet, so with no such file nothing here shows.
+let lines = null;
+export const setWaiting = next => { lines = next ?? null; };
+// A line the file does not name yet is still being written; with no file there is nothing to say.
+export const waitingFor = (outcome, n) => (lines ? lines[`${outcome}:${n}`] ?? { pending: true, blocked: false, rows: [] } : null);
 
 const UNIT = { minutes: 60_000, hours: 3_600_000, days: 86_400_000 };
 // The first proof check at or after a time, stepping from the last one by the proof's own frequency.

@@ -1,6 +1,7 @@
 // The card's data, pure: cardModel(o, outById, { place, depth, ctx }) turns an outcome from model/outcomes.js outcomes() into what the card shows.
 // No module state. What the page knows and the outcome does not (the open questions, the answers being read, a paused factory)
 // comes in as `ctx` = { asking: Set|null, reading: Map, paused: bool }, the same shape model/cells.js cellOf takes.
+import { waitingFor } from './waiting.js';
 import { machineWait } from './machine-wait.js';
 import { plainAct } from './agent-act.js';
 import { prFacts } from './ci.js';
@@ -266,6 +267,7 @@ export function cardModel(o, outById = {}, { place = {}, depth = 0, ctx = noCtx(
   // A line the review marked met is checked on its own, apart from its tickets' ticks; a ticket still open on it (one that joined after
   // the verdict) reopens it, so the check goes.
   const row = (l, cells, n) => { const proof = proofNow(l), card = lineCard(o.lines, n);
+    if (proof === 'waiting') { const w = waitingFor(o.id, n); if (w) card.waiting = w; }
     return { n, text: cap(l.label ?? plain(l.text)), met: l.met, ok: !!l.met && cells.every(c => c.c === 'd'), proof, cells, card, ...(cells.length ? {} : why(l)) }; };
   // A ticket serves a line when the engine says so (ticket.line), else when the line names it.
   const byLine = new Map();

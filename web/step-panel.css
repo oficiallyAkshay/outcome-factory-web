@@ -75,3 +75,11 @@
 .lx-edits .lx-more > summary { min-height:var(--h-sm) }
 .lx-older2 > .lx-eds { padding:calc(var(--s1) + var(--s0)) 0 0 }
 @media (prefers-reduced-motion:reduce) { .lx-edits summary, .lx-edits summary svg { transition:none } }
+
+.lx-waiting{display:flex;flex-direction:column;gap:8px}
+.lx-wh{font-weight:600}
+.lx-wr{display:grid;grid-template-columns:1fr auto;gap:1px 10px;font-size:12px}
+.lx-wr b{font-weight:500;text-align:right}.lx-wr em{grid-column:1/-1;font-style:normal;color:var(--muted)}
+.lx-wt{display:inline-flex;gap:6px;align-items:center;color:inherit;text-decoration:none}
+.lx-wf{border-top:1px dashed var(--line2);padding-top:8px}
+.oc-wait{display:inline-flex;gap:6px;align-items:center}

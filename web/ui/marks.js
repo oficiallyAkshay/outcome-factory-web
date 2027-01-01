@@ -40,7 +40,7 @@ export const markHtml = (l, ring = ringOf(l)) => {
 // known time has one: a check that runs or is in line keeps the fingerprint in its ring, and one that waits for an event keeps the plain mark.
 const TIMED = new Set(['clock', 'daily', 'due']);
 export const watchedAt = l => (!l.loose && l.proof === 'waiting' && TIMED.has(l.card?.next?.kind) && Number.isFinite(l.card.next.at) ? l.card.next.at : null);
-const GLASS = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 22h14M5 2h14M17 22v-4.2a2 2 0 0 0-.6-1.4L12 12l-4.4 4.4a2 2 0 0 0-.6 1.4V22M7 2v4.2a2 2 0 0 0 .6 1.4L12 12l4.4-4.4a2 2 0 0 0 .6-1.4V2"/></svg>';
+const GLASS = '<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M5 2h14v2h-2v3a5 5 0 0 1-2 4l-1.500 1 1.500 1a5 5 0 0 1 2 4v3h2v2H5v-2h2v-3a5 5 0 0 1 2-4l1.500-1L9 11a5 5 0 0 1-2-4V4H5z"/></svg>';
 const clockAt = t => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 export const rowMarkHtml = (l, ticketCell = null) => {
   const w = l.card?.waiting;

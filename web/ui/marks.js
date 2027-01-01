@@ -1,5 +1,6 @@
 // The Done-when line's mark and its tree guides, shared by the outcome card (card/view.js) and the outcome panel (views/outcome.js):
 // one look for one thing.
+import { checkBack } from '../model/waiting.js';
 import { icon } from './icons.js';
 import { rel } from './time.js';
 import { phaseOf, RING as RING_OF } from '../model/step-panel.js';
@@ -38,13 +39,14 @@ export const markHtml = (l, ring = ringOf(l)) => {
 // known time has one: a check that runs or is in line keeps the fingerprint in its ring, and one that waits for an event keeps the plain mark.
 const TIMED = new Set(['clock', 'daily', 'due']);
 export const watchedAt = l => (!l.loose && l.proof === 'waiting' && TIMED.has(l.card?.next?.kind) && Number.isFinite(l.card.next.at) ? l.card.next.at : null);
-const GLASS = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 22h14M5 2h14M17 22v-4.2a2 2 0 0 0-.6-1.4L12 12l-4.4 4.4a2 2 0 0 0-.6 1.4V22M7 2v4.2a2 2 0 0 0 .6 1.4L12 12l4.4-4.4a2 2 0 0 0 .6-1.4V2"/></svg>';
+const GLASS = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 22h14M5 2h14M17 22v-4.2a2 2 0 0 0-.6-1.4L12 12l-4.4 4.4a2 2 0 0 0-.6 1.4V22M7 2v4.2a2 2 0 0 0 .6 1.4L12 12l4.4-4.4a2 2 0 0 0 .6-1.4V2"/></svg>';
 const clockAt = t => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 export const rowMarkHtml = l => {
   const w = l.card?.waiting;
-  if (w?.blocked) {
-    const times = w.rows.map(r => r.expected).filter(Number.isFinite), at = times.length ? Math.min(...times) : null;
-    return `<span class="oc-pill oc-wait" role="img" aria-label="Waiting${at ? ` until ${clockAt(at)}` : ''}">${GLASS}${at ? `<span>${clockAt(at)}</span>` : ''}</span>`;
+  const back = checkBack(l.card)?.at ?? null;
+  if (back || w?.blocked) {
+    const label = back ? (back - Date.now() > 72_000_000 ? new Date(back).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : clockAt(back)) : null;
+    return `<span class="oc-pill oc-wait" role="img" aria-label="${label ? `Check back ${label}` : 'Waiting'}">${GLASS}${label ? `<span>${label}</span>` : ''}</span>`;
   }
   const at = watchedAt(l);
   return at == null ? markHtml(l) : `<span class="oc-pill">${markHtml(l)}${rel(at, 'left')}</span>`;

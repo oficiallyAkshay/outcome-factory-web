@@ -48,19 +48,20 @@ function answerOf(card, rows) {
 const letter = i => String.fromCharCode(65 + i);
 const tagHtml = t => `<i class="lx-tag">${t}</i>`;
 // Each part in the list takes the letters of the waiting-on rows that resolve it.
-function lettered(chart, card) {
-  const rows = card?.waiting?.rows ?? [];
+const partId = (l, items, name) => { const i = items.findIndex(x => x.name === name); return i < 0 ? null : `${l.n}.${i + 1}`; };
+function lettered(chart, l) {
+  const card = l.card, rows = card?.waiting?.rows ?? [];
   if (!rows.length || !chart?.items?.length) return chart;
-  return { ...chart, items: chart.items.map(i => { const tag = rows.map((r, j) => (r.resolves?.includes(i.name) ? letter(j) : '')).join(''); return tag && i.ok !== true ? { ...i, tag } : i; }) };
+  return { ...chart, items: chart.items.map(i => { const tag = rows.map((r, j) => (r.resolves?.includes(i.name) ? letter(j) : '')).join(''); return { ...i, no: partId(l, chart.items, i.name), ...(tag && i.ok !== true ? { tag } : {}) }; }) };
 }
-function waitingHtml(card) {
-  const w = card?.waiting;
+function waitingHtml(l, items) {
+  const card = l.card, w = card?.waiting;
   if (!w) return '';
   const answer = answerOf(card, w.rows);
   const rows = w.rows.map((r, j) => {
     const right = r.ticket ? `<a class="lx-wt" href="#/ticket/${esc(r.ticket)}" data-oc-go data-tk-link="${esc(r.ticket)}">${cellHtml(r.cell?.c ?? r.state ?? 'n', { cls: 'lc-sq' })}${esc(r.ticket)}${r.line ? ` line ${r.line}` : ''}</a>` : Number.isFinite(r.expected) ? timeHtml(r) : '';
     const what = r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.what)}</a>` : esc(r.what);
-    return `<span class="lx-wr lx-wl">${tagHtml(letter(j))}<span>${what}</span><b>${right}</b>${r.resolves?.length ? `<em>Resolves: ${r.resolves.map(esc).join(', ')}</em>` : ''}</span>`;
+    return `<span class="lx-wr lx-wl">${tagHtml(letter(j))}<span>${what}</span><b>${right}</b>${r.resolves?.length ? `<em>Resolves: ${r.resolves.map(name => { const no = partId(l, items, name); return no ? `<a class="lx-res" tabindex="0" data-part-link="${no}" title="${esc(name)}">${no}</a>` : esc(name); }).join(', ')}</em>` : ''}</span>`;
   }).join('');
   // The review is listed only when it is the one thing left.
   const check = !w.pending && !w.rows.length ? checkBack(card)?.at : null;
@@ -68,9 +69,9 @@ function waitingHtml(card) {
   return `<span class="lc-sec lx-waiting" data-key="waiting">${answer ? `<span class="lx-wa"><b>${esc(answer[0])}</b><em>${esc(answer[1])}</em></span>` : ''}${rows || review ? `<span class="lx-wh">Waiting on</span>${rows}${review}` : ''}</span>`;
 }
 // One order for every kind: the answer, when it was checked, the picture, then the words.
-function proofPane(p, pick, card = {}) {
+function proofPane(p, pick, l) {
   if (p.type === 'pick') return pickPanelHtml(pick) || `<span class="lc-sec lx-proof">${answerHtml(p.answer)}${p.pick.at ? `<span class="lx-meta"><span>You picked it ${rel(p.pick.at, 'sago')}</span></span>` : ''}</span>`;
-  const chart = chartHtml(lettered(p.chart, card), p.title);
+  const chart = chartHtml(lettered(p.chart, l), p.title);
   return `<span class="lc-sec lx-proof"><span class="lx-hero">${answerHtml(p.answer)}${checkButtonHtml(p.act, p.can)}</span>`
     + `${p.mark === 'locked' ? '' : metaHtml(p.meta, p.act)}${alertHtml(p.alert)}${chart ? `<span class="lx-viz" data-key="viz">${chart}</span>` : ''}`
     + `<span class="lx-desc" data-key="desc"><span class="lc-say">${esc(p.goal)}</span>${p.detail ? `<span class="lx-full">${esc(p.detail)}</span>` : ''}</span>`
@@ -83,8 +84,8 @@ export const tabOf = (p, tab) => (p.tabs.some(t => t.id === tab) ? tab : p.first
 // l: a line of the card model. chat: { open, has } of its chat button (ctl/pchat.js). check: its Check now ask (S.pcheck). pick: model/pick.js pickOf, for a step his answer met.
 export function stepPanelHtml(l, { check = null, tab = null, pick = null, chat = null } = {}) {
   const p = panelModel(l, { check }), at = tabOf(p, tab), icon = p.type === 'plain' ? markHtml(l) : null;
-  const pane = at === 'work' ? workPane(p, l) : at === 'proof' ? proofPane(p, pick, l.card) : timelinePane(p, icon);
+  const pane = at === 'work' ? workPane(p, l) : at === 'proof' ? proofPane(p, pick, l) : timelinePane(p, icon);
   // Each tab's content has its own key, so a change of tab draws new nodes and a redraw of one tab keeps them.
   return `${headHtml({ ...p, icon, chat: p.type === 'plain' ? null : chat })}${tabsHtml({ tabs: p.tabs, selected: at, canEdit: p.can.edit })}`
-    + `<span class="lc-pane" id="lc-pane" role="tabpanel" aria-labelledby="lc-tab-${at}"><span class="lx-in" data-key="pane-${at}">${at === 'timeline' ? '' : waitingHtml(l.card)}${at === 'proof' && l.card?.waiting?.rows?.length && ['Not checked yet', 'Waiting'].includes(p.answer?.num) ? '' : pane}</span></span>${editsHtml(p.edits)}`;
+    + `<span class="lc-pane" id="lc-pane" role="tabpanel" aria-labelledby="lc-tab-${at}"><span class="lx-in" data-key="pane-${at}">${at === 'timeline' ? '' : waitingHtml(l, p.chart?.items ?? [])}${at === 'proof' && l.card?.waiting?.rows?.length && ['Not checked yet', 'Waiting'].includes(p.answer?.num) ? '' : pane}</span></span>${editsHtml(p.edits)}`;
 }

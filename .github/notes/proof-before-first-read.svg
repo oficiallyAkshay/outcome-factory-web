@@ -4,14 +4,14 @@
 <rect width="640" height="384" fill="#0D1117"/><rect width="640" height="384" fill="url(#dots)"/>
 <g font-family="Inter, -apple-system, Segoe UI, sans-serif">
 <rect x="64" y="24" width="512" height="336" rx="10" fill="#141516" stroke="#34343A"/>
-<text x="88" y="62" font-size="24" font-weight="600" fill="#F7F8F8">Not read yet</text>
+<text x="88" y="62" font-size="28" font-weight="600" fill="#F7F8F8">Not read yet</text>
 <rect x="88" y="76" width="160" height="8" rx="4" fill="#34343A"/>
 <line x1="88" y1="128" x2="552" y2="128" stroke="#34343A"/>
-<text x="552" y="118" font-size="16" fill="#E0A458" text-anchor="end">Goal 0</text>
+<text x="552" y="114" font-size="20" fill="#E0A458" text-anchor="end">Goal 0</text>
 <line x1="88" y1="184" x2="552" y2="184" stroke="#34343A"/>
-<text x="88" y="204" font-size="16" fill="#A4A9B2">0</text>
+<text x="88" y="204" font-size="20" fill="#A4A9B2">0</text>
 <rect x="88" y="222" width="44" height="8" rx="4" fill="#34343A"/><rect x="508" y="222" width="44" height="8" rx="4" fill="#34343A"/>
-<g font-size="16" fill="#F7F8F8">
+<g font-size="20" fill="#F7F8F8">
 <circle cx="97" cy="262" r="9" fill="none" stroke="#A4A9B2" stroke-width="2"/><text x="118" y="268">Sign-in</text><rect x="400" y="258" width="152" height="8" rx="4" fill="#34343A"/>
 <circle cx="97" cy="294" r="9" fill="none" stroke="#A4A9B2" stroke-width="2"/><text x="118" y="300">Billing</text><rect x="400" y="290" width="120" height="8" rx="4" fill="#34343A"/>
 <circle cx="97" cy="326" r="9" fill="none" stroke="#A4A9B2" stroke-width="2"/><text x="118" y="332">Search</text><rect x="400" y="322" width="136" height="8" rx="4" fill="#34343A"/>

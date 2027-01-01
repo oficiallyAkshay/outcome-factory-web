@@ -7,11 +7,12 @@ import { makeEnv, engineRoutes, T, Qe } from './fe-env.mjs';
 import { S } from '../web/core/store.js';
 import { dispatcher } from '../web/core/dispatch.js';
 import { needsHtml } from '../web/views/question.js';
-import { registerContracts } from '../web/chat-contracts.js';
+import { startApp } from './helpers/app-start.mjs';
 
 const INDEX = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8').replace(/<script[^>]*><\/script>/g, '').replace(/<link[^>]*>/g, '');
 const dom = makeDom(INDEX);
 dom.install();
+await startApp({ dom }); // the app's own start registers the chat contracts and binds its listeners here; no test registers one by hand
 dispatcher.install(dom.document);
 const { openChat, closeChat } = await import('../web/ctl/qchat.js');
 const realST = globalThis.setTimeout;
@@ -20,7 +21,6 @@ afterEach(() => new Promise(r => realST(r, 20)));
 const ask = () => ({ t: { id: 'OF-7', title: 'Pick a way' }, q: { round: 1, body: { text: 'Which way?', choices: ['One', 'Two'] } }, at: 1 });
 const setup = () => {
   const env = makeEnv(engineRoutes({ tickets: [T('OF-7', null, 'waiting', {})], extra: { 'GET tickets/OF-7': { id: 'OF-7', entries: [Qe(1)] }, 'GET chats/question/OF-7': { messages: [], acts: [] }, 'POST chat-presses': { id: 'P1' }, 'POST chat-presses/P1/end': {} } }));
-  registerContracts();
   env.setRoute({ view: 'needs', ticket: 'OF-7' }, '#/needs/OF-7');
   S.detail['OF-7'] = { id: 'OF-7', entries: [Qe(1)] };
   return env;

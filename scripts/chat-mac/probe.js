@@ -6,9 +6,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 const until = async (f, ms = 20000, what = 'the page') => { for (const end = Date.now() + ms; Date.now() < end; await wait(50)) { const v = f(); if (v) return v; } throw new Error(`${what} did not show (the panel says: ${(document.getElementById('chat-probe')?.innerText ?? '').replace(/\s+/g, ' ').slice(0, 160)})`); };
 const done = (attempt, why = '') => JSON.stringify([{ key: CASE, attempt, why: attempt === 'pass' ? '' : why }]);
 try {
-  const { registerContracts } = await page('chat-contracts.js');
   const { mountPanel } = await page('chatpanel.js');
-  registerContracts();
   window.__chatProbePage = Date.now(); // the page the case started in: a reload would lose it
   const host = document.createElement('div'); host.id = 'chat-probe'; host.style.cssText = 'position:fixed;inset:0 40% 0 0;background:#fff;z-index:99999';
   document.body.append(host);

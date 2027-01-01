@@ -1,13 +1,16 @@
 // Each object kind answers each route, through its own contract, against a fake engine that can answer, stream, stop and fail.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { registerContracts, CONTRACT_KINDS } from '../web/chat-contracts.js';
+import { CONTRACT_KINDS } from '../web/chat-contracts.js';
+import { startApp } from './helpers/app-start.mjs';
 import { contractOf, stateOf, STATES } from '../web/model/chatpanel.js';
 import { configure } from '../web/core/api.js';
 import { makeDom } from './helpers/dom.mjs';
 import { mountPanel, store, presses, panelLib } from '../web/chatpanel.js';
 import { registerContract } from '../web/model/chatpanel.js';
 import { chatPanelHtml } from '../web/views/chatpanel.js';
+
+await startApp(); // the app's own start registers the chat contracts; no test registers one by hand
 
 const dom0 = makeDom('<main></main>');
 globalThis.document = dom0.document; globalThis.window = dom0.window;
@@ -35,31 +38,31 @@ const off = () => configure({ base: undefined, token: undefined, fetch: undefine
 
 for (const kind of CONTRACT_KINDS) {
   test(`[object.${kind}.history] reads the chat of its own object`, async () => {
-    const calls = engine({ history: [m('owner', 'Hi')] }); registerContracts();
+    const calls = engine({ history: [m('owner', 'Hi')] });
     const got = await contractOf(kind, 'X 1').history();
     assert.equal(got.length, 1);
     assert.equal(calls[0].u, path[kind]('X%201')); off();
   });
   test(`[object.${kind}.send] posts the text and returns the agent's reply`, async () => {
-    const calls = engine(); registerContracts();
+    const calls = engine();
     assert.equal(await contractOf(kind, 'X').send({ text: 'ask' }), 'The answer');
     assert.deepEqual([calls[0].method, calls[0].body], ['POST', { text: 'ask' }]); off();
   });
   test(`[object.${kind}.act] runs the route the engine names for the action`, async () => {
-    const calls = engine(); registerContracts();
+    const calls = engine();
     await contractOf(kind, 'X').act({ id: 'a1' });
     assert.deepEqual([calls[1].u, calls[1].method, calls[1].body], ['/api/tickets/T-1/lines/2/check', 'POST', { count: true }]);
     await assert.rejects(contractOf(kind, 'X').act({ id: 'nope' }), /no such action/); off();
   });
   test(`[object.${kind}.press] starts and ends the press at the engine's press routes`, async () => {
-    const calls = engine(); registerContracts();
+    const calls = engine();
     const c = contractOf(kind, 'X');
     await c.press({ event: 'start', version: 'v1' }); await c.press({ event: 'end', ready: true });
     assert.deepEqual(calls.map(x => x.u), ['/api/chat-presses', '/api/chat-presses/P1/end']);
     assert.deepEqual([calls[0].body.kind, calls[0].body.id, calls[0].body.place, calls[1].body], [kind, 'X', 'needs', { outcome: 'ready' }]); off();
   });
   test(`[object.${kind}.send] a failing engine is an error the panel can show`, async () => {
-    engine({ fail: true }); registerContracts();
+    engine({ fail: true });
     await assert.rejects(contractOf(kind, 'X').send({ text: 'ask' }), /engine down/); off();
   });
 }

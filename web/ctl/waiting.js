@@ -28,7 +28,8 @@ if (typeof document !== 'undefined') { document.addEventListener('mouseover', e 
 const lightPart = (e, on) => { const a = e.target.closest?.('[data-part-link]'); if (a) for (const el of document.querySelectorAll(`[data-part="${a.dataset.partLink}"]`)) el.classList.toggle('part-lit', on); };
 // Outside a page (a test that loads every controller) there is nothing to read or listen to.
 const page = typeof document !== 'undefined';
-if (page) { readWaiting(); setInterval(readWaiting, WAITING_MS); }
+// Started by app.js after the first read (like the meters): a read at import ran before the demo or the engine setup, so it asked the wrong engine.
+export function startWaiting() { readWaiting(); return setInterval(readWaiting, WAITING_MS); }
 for (const [type, on] of [['mouseover', true], ['focusin', true], ['mouseout', false], ['focusout', false]]) if (page) document.addEventListener(type, e => lightPart(e, on));
 
 // A time with data-tip opens a small table of what is known about it, beside the pointer's element.

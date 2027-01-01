@@ -23,9 +23,9 @@ MIRROR="$HOME_WEB/dev.mirror"
 # Copy the folder in when it changed, and add ?v=<time> to every local script and style address, because the
 # app's web view keeps scripts it loaded once even across a reload. The app serves the file and ignores the query.
 copy() {
-  changed=$(rsync -ai --delete --exclude page.json --exclude waiting.json "$1/" "$MIRROR/")
+  changed=$(rsync -ai --delete --exclude page.json "$1/" "$MIRROR/")
   [ -n "$changed" ] || [ "${2:-}" = force ] || return 0
-  rsync -a --delete --exclude page.json --exclude waiting.json "$MIRROR/" "$DEV/"
+  rsync -a --delete --exclude page.json "$MIRROR/" "$DEV/"
   v=$(date +%s)
   find "$DEV" -type f \( -name '*.js' -o -name '*.html' \) -exec perl -pi -e \
     "s#((?:from|import)\s*\(?\s*['\"]\.{1,2}/[^'\"?]+\.js)(['\"])#\$1?v=$v\$2#g; s#((?:href|src)=\"(?![a-z]+:|/)[^\"?]+\.(?:js|css))\"#\$1?v=$v\"#g" {} +

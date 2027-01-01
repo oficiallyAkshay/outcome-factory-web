@@ -97,9 +97,8 @@ const SIGN = { ok: '<circle class="bg" cx="8" cy="8" r="7"/><path d="M4.8 8.2l2.
 function stepsHtml(c) {
   const item = i => {
     const s = i.ok === true ? 'ok' : i.ok === false ? 'miss' : 'wait';
-    const no = i.no ? `<b class="lx-no">${esc(i.no)}</b> ` : '';
-    const name = /^https?:\/\//i.test(i.url ?? '') ? `<a href="${esc(i.url)}" target="_blank" rel="noopener noreferrer">${no}${esc(i.name)}</a>` : `<span>${no}${esc(i.name)}</span>`;
-    return `<span class="lx-it ${s}" role="listitem"${i.no ? ` data-part="${esc(i.no)}"` : ''}><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="${WORD[s]}">${SIGN[s]}</svg>${name}${i.tag ? `<span class="lx-tags">${[...i.tag].map(t => `<i class="lx-tag">${esc(t)}</i>`).join('')}</span>` : ''}</span>`;
+    const name = /^https?:\/\//i.test(i.url ?? '') ? `<a href="${esc(i.url)}" target="_blank" rel="noopener noreferrer">${esc(i.name)}</a>` : `<span>${esc(i.name)}</span>`;
+    return `<span class="lx-it ${s}" role="listitem"${i.no ? ` data-part="${esc(i.no)}"` : ''}>${i.no ? `<b class="lx-no">${esc(i.no)}</b>` : ''}<svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="${WORD[s]}">${SIGN[s]}</svg>${name}${i.tag ? `<span class="lx-tags">${[...i.tag].map(t => `<i class="lx-tag">${esc(t)}</i>`).join('')}</span>` : ''}</span>`;
   };
   return `<span class="lx-steps" role="list">${c.items.map(item).join('')}</span>`;
 }

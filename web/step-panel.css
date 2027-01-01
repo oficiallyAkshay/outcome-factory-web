@@ -101,3 +101,4 @@
 .lx-no,.lx-res{display:inline-grid;place-items:center;min-width:24px;height:18px;padding:0 5px;box-sizing:border-box;border:1px solid var(--line-2,var(--dim));border-radius:999px;font-size:11px;font-weight:560;font-variant-numeric:tabular-nums;color:var(--text);text-decoration:none;vertical-align:middle}
 .lx-res{margin-right:3px}.lx-res:hover,.lx-res:focus-visible{background:var(--text);color:var(--surf)}
 .lx-it.part-lit .lx-no{background:var(--text);color:var(--surf)}
+.pc-host .lx-it[data-part]{grid-template-columns:max-content 16px minmax(0,1fr)}.pc-host .lx-it[data-part]:has(.lx-tags){grid-template-columns:max-content 16px minmax(0,1fr) auto}

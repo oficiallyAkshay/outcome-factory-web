@@ -73,7 +73,7 @@ test('the just-filed badge keeps its look: the same classes and the same rule', 
   assert.doesNotMatch(readFileSync(new URL('../web/model/card.js', import.meta.url), 'utf8'), /head\.paused/);
 });
 
-test('the bar has no Stop sign tool; an unsigned outcome card holds a plus at the sign\'s place instead', () => {
+test('the bar has no Stop sign tool; an unsigned outcome card holds the faded sign at the sign\'s place instead', () => {
   const data = { nodes: [{ id: 'o:A', kind: 'outcome', key: 'A', title: 'A' }], links: [] };
   assert.doesNotMatch(graphHtml(data, {}), /gsign|Stop sign/, 'no tool in the bar');
   assert.doesNotMatch(graphHtml(data, { sign: true }), /gmsg/, 'no hint in the corner');
@@ -126,7 +126,7 @@ test('a signed card keeps its place in its row: the post stands above it, inside
   const [z] = signZones([{ id: 'S', signed: true }, { id: 'B' }], [{ source: 'S', target: 'B' }], pos, size);
   assert.ok(z.rects[0].y < 200 - SIGN_ROOM, 'the zone goes around the post, with room for its name above it');
   const card = (signed) => graphCardHtml({ id: 'o:S', kind: 'outcome', key: 'S', stage: 'new', card: { id: 'S', title: 'S', signed } });
-  assert.match(card(false), /<button type="button" class="oc-ghost" data-act="gsignadd:S" data-tip="Add stop sign"[^>]*>.*<em aria-hidden="true">\+<\/em>/, 'an unsigned card holds the plus it shows on hover');
+  assert.match(card(false), /<button type="button" class="oc-ghost" data-act="gsignadd:S" data-tip="Add stop sign"[^>]*>.*<i><\/i>/, 'an unsigned card holds the faded sign it shows on hover');
   assert.doesNotMatch(card(true), /oc-ghost/);
   assert.match(card(true), /class="gn outcome [^"]*ocn signed"/);
 });

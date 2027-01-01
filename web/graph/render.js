@@ -22,8 +22,8 @@ import { signZones, withPost, SIGN_ROOM, ZONE } from '../model/signs.js';
 import { NOTE_MAX, TEXT_SIZES, textSize } from '../model/stream-layout.js';
 import { signSvg } from '../ui/icons.js';
 import { startFrames, unframedStarts } from '../model/graph-data.js';
-// The stop sign a card would get, offered on hover or focus where the sign stands once put: a plus on the sign's outline. One click puts it on.
-const signGhost = id => `<button type="button" class="oc-ghost" data-act="gsignadd:${esc(id)}" data-tip="Add stop sign" aria-label="Put a stop sign on ${esc(id)}">${signSvg()}<em aria-hidden="true">+</em><i></i></button>`;
+// The stop sign a card would get, offered on hover or focus where the sign stands once put: the faded sign with its words. One click puts it on.
+const signGhost = id => `<button type="button" class="oc-ghost" data-act="gsignadd:${esc(id)}" data-tip="Add stop sign" aria-label="Put a stop sign on ${esc(id)}">${signSvg()}<i></i></button>`;
 
 
 // The graph page's canvas: a node editor. Each outcome (or, one level in, each ticket) is a node card with an id,

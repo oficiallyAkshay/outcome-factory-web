@@ -227,7 +227,7 @@ function notesOf({ mark, sp, card, l, checks, last, waitsFor, openCount }) {
 }
 
 // ---- the timeline, newest first: now, the fixes, the first check, the work before it ----
-const link = c => ({ id: c.id, title: c.title, state: c.c });
+const link = c => ({ id: c.id, title: c.title, state: c.c, ...(c.holder ? { holder: c.holder } : {}) });
 const links = cells => [...cells].sort((a, b) => (a.c === 'd') - (b.c === 'd') || (b.at ?? 0) - (a.at ?? 0)).map(link);
 const doneOf = cells => cells.filter(c => c.c === 'd').length;
 function timelineOf({ mark, cells, values, answer, checkedAt, pick }) {

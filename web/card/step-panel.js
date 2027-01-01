@@ -30,7 +30,7 @@ const depsHtml = (label, ls) => (ls.length ? `<span class="lc-dl">${label}</span
 function workPane(p, l) {
   // A step with no proof has no Proof tab: where it stands and why it needs none stand over its tickets.
   const top = p.type === 'plain' ? `<span class="lc-sec lx-proof">${answerHtml(p.answer)}<span class="lx-desc"><span class="lc-say">${esc(p.goal)}</span></span></span>` : '';
-  const rows = l.cells.map(c => ticketRow({ id: c.id, title: c.title, state: c.c })).join('');
+  const rows = l.cells.map(c => ticketRow({ id: c.id, title: c.title, state: c.c, holder: c.holder })).join('');
   const deps = p.needs.length || p.unlocks.length ? `<span class="lc-sec lx-deps">${depsHtml('Needs', p.needs)}${depsHtml('Unlocks', p.unlocks)}</span>` : '';
   return `${top}<span class="lc-sec">${rows ? `<span class="lc-tks">${rows}</span>` : '<span class="lc-nx">No tickets yet</span>'}</span>${deps}`;
 }
@@ -66,7 +66,7 @@ function lettered(chart, l) {
 // What a row waits on, at its right end: the ticket, or the time.
 function rightOf(r, card) {
   if (!r.ticket) return Number.isFinite(r.expected) ? timeHtml(r, card.spec?.trigger) : '';
-  const cell = cellHtml(r.cell?.c ?? r.state ?? 'n', { cls: 'lc-sq' }), line = r.line ? ` line ${r.line}` : '';
+  const cell = cellHtml(r.cell?.c ?? r.state ?? 'n', { cls: 'lc-sq', holder: r.cell?.holder }), line = r.line ? ` line ${r.line}` : '';
   return `<a class="lx-wt" href="#/ticket/${esc(r.ticket)}" data-oc-go data-tk-link="${esc(r.ticket)}">${cell}${esc(r.ticket)}${line}</a>`;
 }
 function resolved(l, items, name) {

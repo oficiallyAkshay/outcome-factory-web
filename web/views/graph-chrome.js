@@ -5,7 +5,7 @@ import { icon, signSvg } from '../ui/icons.js';
 import { makeHash } from '../model/route.js';
 import { stageWord, wsName } from '../model/words.js';
 import { FIND_ROWS } from '../model/tickets.js';
-import { cellOf, stateWords } from '../model/cells.js';
+import { cellOf, holderOf, stateWords } from '../model/cells.js';
 import { cellHtml } from '../ui/cells.js';
 import { esc } from '../ui/html.js';
 import { pauseIconBtn } from '../ui/pause.js';
@@ -131,7 +131,7 @@ function findBox(search, hits, at = 0) {
   if (search == null) return '';
   // A row: the state as its cell (the word is for screen readers only), the whole title, wrapped, then id · outcome · work stream · priority.
   const meta = h => [h.key, h.out, h.ws && wsName(h.ws), h.priority].filter(Boolean).map(esc).join(' · ');
-  const hit = (h, i) => `<button type="button" data-act="gfly:${esc(h.key)}" ${i === at ? 'class="on"' : ''}>${cellHtml(cellOf(h), { label: stageWord(h.stage) })}<span class="gfind-b"><span class="gfind-t">${esc(h.title)}</span><span class="gfind-m">${meta(h)}</span></span></button>`;
+  const hit = (h, i) => `<button type="button" data-act="gfly:${esc(h.key)}" ${i === at ? 'class="on"' : ''}>${cellHtml(cellOf(h), { label: stageWord(h.stage), holder: holderOf(h, cellOf(h)) })}<span class="gfind-b"><span class="gfind-t">${esc(h.title)}</span><span class="gfind-m">${meta(h)}</span></span></button>`;
   const more = hits.length > FIND_ROWS ? `<p class="gfind-n">${hits.length - FIND_ROWS} more match. Type more words to narrow it.</p>` : '';
   const rows = search && hits.length ? `<div class="gfind-r">${hits.slice(0, FIND_ROWS).map(hit).join('')}</div>${more}` : search ? '<p class="gfind-n">No ticket or outcome by that name</p>' : '';
   const input = `<input id="g-find" class="inp" type="search" value="${esc(search)}" placeholder="Find a ticket or outcome" aria-label="Find a ticket or outcome" autocomplete="off" spellcheck="false">`;

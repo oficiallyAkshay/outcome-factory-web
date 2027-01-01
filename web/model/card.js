@@ -96,11 +96,11 @@ export function ticketCell(id, outById = {}, ctx = noCtx()) {
   const idx = indexOf(outById), t = idx.tickets.get(id);
   return t ? cellOf(t, { ...ctx, live: { has: x => idx.live.has(x) } }) : null;
 }
-// What the engine says a running ticket does now, for the header's list of cells: { step, label, who, act }, or null when the board does not hold
+// What the engine says a running ticket does now, for the header's list of cells: { step, label, who, holder, act }, or null when the board does not hold
 // the ticket or says nothing of a run. who is the holder's name; act is its status line, never a raw command.
 export function ticketNow(id, outById = {}) {
   const t = indexOf(outById).tickets.get(id), n = t?.now;
-  return n ? { step: n.step ?? null, label: n.label ?? null, who: holderOf(t, 'r')?.word ?? null, act: plainAct(n.act) } : null;
+  return n ? { step: n.step ?? null, label: n.label ?? null, who: holderOf(t, 'r')?.word ?? null, holder: holderOf(t, 'r'), act: plainAct(n.act) } : null;
 }
 const own = o => ({ tickets: new Map([o.head, ...o.kids].filter(Boolean).map(t => [t.id, t])), live: new Map((o.live ?? []).map(l => [l.t.id, l])) });
 // Why a Done-when line no ticket serves has none, from its outcome's lines: Watched, After the lines it waits on or After your pick

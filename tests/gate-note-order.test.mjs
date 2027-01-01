@@ -13,8 +13,7 @@ test('the note checks run before the node --test step', () => {
   for (const piece of [
     'allowlist-agree.mjs',
     'base/scripts/pr-kind.mjs',
-    'notes.json" ||',
-    'base/scripts/note-gate.mjs',
+    'outcome-factory/shipsheet@',
     'base/scripts/new-controls.mjs',
   ]) {
     const at = idx(piece);

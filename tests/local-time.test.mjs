@@ -36,13 +36,13 @@ test('in markup the text, a hover and a label turn; a field a person edits, code
 });
 
 test("the header's list of cells and its hovers show no UTC", () => {
-  const { document } = makeDom(), old = globalThis.document; globalThis.document = document;
+  const { document } = makeDom(), old = globalThis.document, realNow = Date.now; globalThis.document = document; Date.now = () => +NOW; // the page reads the clock: pin it so the year does not show
   try {
     const host = document.createElement('div'), why = 'the other machine takes no new run until 2026-12-28 17:56 UTC: at capacity';
     drawCells(host, cellRows({ local: [null], remote: [null], free: [{ kind: 'remote', code: 'machine-down', why }], waiting: [{ ticket: 'A-1', title: 'Fix', why: 'Watching until 2026-12-28 20:59 UTC' }] }, +NOW));
     const all = host.textContent + host.querySelectorAll('.tb-cell').map(c => c.title).join(' ');
     assert.doesNotMatch(all, /UTC/); assert.match(all, /until Dec 28, 12:56 PM: at capacity/); assert.match(all, /3:59 PM/);
-  } finally { globalThis.document = old; }
+  } finally { globalThis.document = old; Date.now = realNow; }
 });
 
 test("a time in the engine's words is read in both forms: UTC, and the engine's own zone", () => {

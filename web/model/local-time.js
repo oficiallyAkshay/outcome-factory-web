@@ -10,7 +10,7 @@ const MAYBE = /\d ?(?:UTC|GMT)\b|\dZ\b/;
 const dayOf = (at, now) => at.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(at.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }) });
 const timeOf = at => at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/\u202f/g, ' ');
 
-export function localTimes(text, now = new Date()) {
+export function localTimes(text, now = new Date(Date.now())) {
   const s = String(text ?? '');
   if (!MAYBE.test(s)) return s;
   return s.replace(UTC, hit => {
@@ -30,14 +30,14 @@ export function localTimes(text, now = new Date()) {
 // The same for markup: its text and the words of a hover or a screen reader. A field's own text, code, and every other attribute stay as they are.
 const PART = /<(textarea|code|script|style)\b[\s\S]*?<\/\1>|<[^>]*>|[^<]+/g;
 const SAID = /(\s(?:title|aria-label|placeholder|data-all)=)("[^"]*"|'[^']*')/g;
-export function localHtml(html, now = new Date()) {
+export function localHtml(html, now = new Date(Date.now())) {
   const s = String(html ?? '');
   if (!MAYBE.test(s)) return s;
   return s.replace(PART, (p, kept) => (kept || !MAYBE.test(p) ? p : p[0] === '<' ? p.replace(SAID, (_, k, v) => k + localTimes(v, now)) : localTimes(p, now)));
 }
 
 // A moment the page words itself, in the reader's zone and the same style: "12:56 PM", with the day when it is not today.
-export function localClock(ms, now = new Date()) {
+export function localClock(ms, now = new Date(Date.now())) {
   const at = new Date(ms);
   return at.toDateString() === now.toDateString() ? timeOf(at) : `${dayOf(at, now)}, ${timeOf(at)}`;
 }

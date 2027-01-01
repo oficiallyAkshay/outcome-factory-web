@@ -59,7 +59,7 @@ function waitingHtml(card) {
   if (!w) return '';
   const [head, why] = answerOf(card, w.rows);
   const rows = w.rows.map((r, j) => {
-    const right = r.ticket ? `<a class="lx-wt" href="#/ticket/${esc(r.ticket)}" data-oc-go data-tk-link="${esc(r.ticket)}">${cellHtml(r.state ?? 'n', { cls: 'lc-sq' })}${esc(r.ticket)}${r.line ? ` line ${r.line}` : ''}</a>` : Number.isFinite(r.expected) ? when(r.expected) : '';
+    const right = r.ticket ? `<a class="lx-wt" href="#/ticket/${esc(r.ticket)}" data-oc-go data-tk-link="${esc(r.ticket)}">${cellHtml(r.cell?.c ?? r.state ?? 'n', { cls: 'lc-sq' })}${esc(r.ticket)}${r.line ? ` line ${r.line}` : ''}</a>` : Number.isFinite(r.expected) ? when(r.expected) : '';
     const what = r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.what)}</a>` : esc(r.what);
     return `<span class="lx-wr lx-wl"><span>${what}</span><b>${right}</b>${tagHtml(letter(j))}${r.resolves?.length ? `<em>Resolves: ${r.resolves.map(esc).join(', ')}</em>` : ''}</span>`;
   }).join('');

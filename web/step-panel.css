@@ -89,3 +89,4 @@
 .pc-host .lx-it:has(.lx-tag){grid-template-columns:16px minmax(0,1fr) auto}
 .oc-wait.oc-wt{padding:0 5px}
 .oc-wt .oc-tk:not(.more){--cell:10px}.oc-wt .lc-sq{width:11px;height:11px}.oc-tk.wt-lit{outline:2px solid var(--text);outline-offset:1px}
+.lx-wl .lx-tag{align-self:center;justify-self:end;height:17px;box-sizing:border-box}.lx-wl>*{align-self:center}

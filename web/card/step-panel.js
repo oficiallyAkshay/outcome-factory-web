@@ -42,7 +42,7 @@ const when = t => (new Date(t).toDateString() === new Date().toDateString() ? ''
 function answerOf(card, rows) {
   if (card.waiting.pending) return ['Being written', 'The first answer for this proof is not in yet.'];
   const back = checkBack(card);
-  if (back?.due) return [`Check back ${back.exact ? '' : '~'}${when(back.at)}`, `First proof check after the ${back.exact ? '' : '~'}${when(back.due)} event.`];
+  if (back?.due) return [`Check back ${back.exact ? '' : '~'}${when(back.at)}`, `First proof check after ${letter(rows.findIndex(r => r.expected === back.due))}.`];
   return null; // no time to give: the rows below say what it waits on
 }
 const letter = i => String.fromCharCode(65 + i);

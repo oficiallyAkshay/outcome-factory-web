@@ -92,3 +92,7 @@
 .lx-wl .lx-tag{align-self:center;justify-self:end;height:17px;box-sizing:border-box}.lx-wl>*{align-self:center}
 .lx-wr.lx-wl{grid-template-columns:auto minmax(0,1fr) auto}.lx-wl .lx-tag{justify-self:start}.lx-wl em{grid-column:2/-1}
 .lx-tags{display:inline-flex;gap:3px;margin-left:auto}.pc-host .lx-it .lx-tags .lx-tag{margin:0}
+.oc-tk-tip.oc-lt.lx{width:440px}
+.lx-wr.lx-wl{grid-template-columns:20px minmax(0,1fr) 112px;column-gap:10px}
+.lx-wl>span,.lx-wl em{min-width:0;overflow-wrap:break-word}
+.lx-wr b{white-space:nowrap}.lx-wl b{justify-self:end}

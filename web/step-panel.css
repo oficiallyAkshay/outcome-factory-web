@@ -20,7 +20,7 @@
 @media (hover:none) { .lx-editb { opacity:1 } }
 
 /* the Proof tab: the answer, when, the picture, the words */
-.lx .lx-proof { gap:0; padding:var(--s3) calc(var(--s3) + var(--s0)) calc(var(--s3) + var(--s0)) }
+.lx .lx-proof { grid-template-columns:minmax(0,1fr); gap:0; padding:var(--s3) calc(var(--s3) + var(--s0)) calc(var(--s3) + var(--s0)) }
 .lx-hero { display:flex; align-items:center; justify-content:space-between; gap:var(--s3) }
 .lx-icb { flex:none; width:var(--h-btn); height:var(--h-btn); margin-right:calc(-1 * (var(--s1) + var(--s0))); display:grid; place-items:center; padding:0; border:0; border-radius:var(--r-sm); background:none; color:var(--muted); cursor:pointer; transition:background var(--dur) var(--ease), color var(--dur) var(--ease) }
 .lx-icb:hover:not(:disabled) { background:var(--lift-120); color:var(--text) } .lx-icb:active:not(:disabled) { background:var(--lift-160) } .lx-icb:focus-visible { outline:2px solid var(--acc); outline-offset:-2px } .lx-icb:disabled { opacity:.35; cursor:default }

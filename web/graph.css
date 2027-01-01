@@ -656,14 +656,13 @@
 .gcanvas.signing .gn.ocn:not(.signed) .oc-card { outline:1.5px dashed var(--bad-line); outline-offset:10px; outline-color:color-mix(in srgb, var(--bad-line) 45%, transparent) }
 .gcanvas.signing .gn.ocn:not(.signed):hover .oc-card { outline-color:var(--bad-line) }
 .gcanvas.signing .oc:not(.run):not(.ci):not(.review) .oc-rows:not(.kids), .gcanvas.signing .oc.done .oc-rows { display:none !important }
-/* The stop sign a card would get: a plus on the sign's outline where the sign stands once put. It shows under the pointer (or focus) on a card with no sign, and one click puts the sign on. */
-.oc-ghost { position:absolute; left:18px; top:-52px; z-index:var(--z-raised); display:flex; flex-direction:column; align-items:center; padding:0; border:0; background:none; cursor:pointer; opacity:0; pointer-events:none; transition:opacity .12s }
-.gn.ocn:hover > .oc-ghost, .gn.ocn:focus-within > .oc-ghost { opacity:.6; pointer-events:auto } .gn.ocn > .oc-ghost:hover, .gn.ocn > .oc-ghost:focus-visible { opacity:1 }
-.oc-ghost .sign-oct { width:40px; height:40px } .oc-ghost .sign-oct path { fill:color-mix(in srgb, var(--bad) 14%, transparent); stroke:var(--bad-line); stroke-width:1.2; stroke-dasharray:3 2 } .oc-ghost .sign-oct .ring { display:none } .oc-ghost i { width:2px; height:12px; background:var(--edge) }
-.oc-ghost em { position:absolute; left:0; top:0; width:40px; height:40px; display:grid; place-items:center; font-style:normal; font-size:24px; line-height:1; font-weight:var(--w-med); color:var(--text) }
-.oc-ghost:hover .sign-oct path { fill:color-mix(in srgb, var(--bad) 28%, transparent) } .oc-ghost:focus-visible .sign-oct { outline:2px solid var(--text); outline-offset:2px; border-radius:6px }
-.oc-ghost::after { content:attr(data-tip); position:absolute; left:52px; top:8px; white-space:nowrap; font-size:var(--t4); font-weight:var(--w-med); color:var(--text); background:var(--float-bg-solid); border:1px solid var(--line2); border-radius:var(--r-sm); padding:4px 8px; box-shadow:var(--shadow); visibility:hidden }
-.oc-ghost:hover::after, .oc-ghost:focus-visible::after { visibility:visible }
+/* The stop sign a card would get: the real octagon on its post, faded, with its words beside it. It shows under the pointer (or focus) on a card with no sign, stays while the pointer travels up to it, and one click puts the sign on. */
+.oc-ghost { position:absolute; left:18px; top:-52px; z-index:var(--z-raised); display:flex; flex-direction:column; align-items:center; padding:0; border:0; background:none; cursor:pointer; opacity:0; pointer-events:none; transition:opacity .12s .35s, pointer-events 0s .35s }
+.oc-ghost::before { content:""; position:absolute; left:-14px; right:-14px; top:-6px; bottom:-14px }
+.gn.ocn:hover > .oc-ghost, .gn.ocn:focus-within > .oc-ghost { opacity:.55; pointer-events:auto; transition-delay:0s } .gn.ocn > .oc-ghost:hover, .gn.ocn > .oc-ghost:focus-visible { opacity:1 }
+.oc-ghost .sign-oct { width:40px; height:40px } .oc-ghost .sign-oct path { fill:color-mix(in srgb, var(--bad) 22%, transparent); stroke:var(--bad-line); stroke-width:1.2 } .oc-ghost .sign-oct .ring { display:none } .oc-ghost i { width:2px; height:12px; background:var(--edge) }
+.oc-ghost:hover .sign-oct path { fill:color-mix(in srgb, var(--bad) 40%, transparent) } .oc-ghost:focus-visible .sign-oct { outline:2px solid var(--text); outline-offset:2px; border-radius:6px }
+.oc-ghost::after { content:attr(data-tip); position:absolute; left:52px; top:8px; white-space:nowrap; font-size:var(--t4); font-weight:var(--w-med); color:var(--text); background:var(--float-bg-solid); border:1px solid var(--line2); border-radius:var(--r-sm); padding:4px 8px; box-shadow:var(--shadow) }
 .gmeasure .gn.ocn > .oc-ghost, .arranging .gn.ocn > .oc-ghost { display:none }
 /* A held zone: red stripes behind the signed card and the cards it holds, named in its top-left corner. */
 .gsignz { position:absolute; z-index:var(--z-back); border-radius:16px; background:repeating-linear-gradient(135deg, var(--bad-wash) 0 10px, transparent 10px 20px); border:1px solid var(--bad-line); pointer-events:none }

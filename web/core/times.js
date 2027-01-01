@@ -134,6 +134,7 @@ export function moved() { if (!click || env.now() - click.t0 > TIMES_CLICK_STALE
 // an engine read. `ok` is false only for a page that could not draw its view (`failed`: the full-page error).
 export function drawn({ view, placeholder = false, failed = false } = {}) {
   void placeholder; // a place held for a read is a full first frame
+  openedOn ??= view; // the first page the window draws, click or not: firstCard below is about that page only
   const c = click;
   if (!c) return;
   click = null;
@@ -146,13 +147,17 @@ export function drawn({ view, placeholder = false, failed = false } = {}) {
 // ---- The window's opening: from the start of the page to the first real card on the graph -----------------------------------
 // One `draw` row for each start of the window ('graph first card'), recorded the frame after the first real card is on the page. A window
 // that is hidden at that frame gives none: the row is about what a person waited for.
-let opened = false;
+// The time runs from the start of the page, so it is the opening's only when the window opened on the graph: a window that opened on Home and
+// went to the graph 13 s later logged 13.8 s, a wait of nobody's (that later click has its own `page/graph` row). `openedOn` is set by `drawn`.
+let opened = false, openedOn;
 export function firstCard({ view = 'graph' } = {}) {
-  if (opened) return; opened = true;
+  if (opened) return;
+  if (openedOn !== undefined && openedOn !== view) { opened = true; return; } // the window opened elsewhere: no row, now or later
+  opened = true;
   const ms = env.now();
   env.raf(() => { if (!env.hidden()) record('draw', `${view}/first-card`, ms, true); });
 }
-export const resetFirstCard = () => { opened = false; }; // a test starts a new window
+export const resetFirstCard = () => { opened = false; openedOn = undefined; }; // a test starts a new window
 
 // ---- Sending ------------------------------------------------------------------------------------------------------
 let sending = false;

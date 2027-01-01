@@ -530,7 +530,7 @@ html.rz-drag .gside { animation:none }
 .fc-list { margin:0; padding:0; list-style:none; display:grid; gap:var(--s3) } .fc-ch { display:grid; gap:var(--s1); min-width:0; overflow-wrap:anywhere; font-size:var(--t3) } .fc-ch > b { font-size:var(--t4); color:var(--muted); font-weight:var(--w-med) } .fc-ch > small { font-size:var(--t4); color:var(--muted) }
 .fc-old { color:var(--muted); text-decoration:line-through } .fc-new { color:var(--text); text-decoration:none; border-left:2px solid var(--acc); padding-left:var(--s2) }
 
-/* A part still being read keeps its place (OSS-9485). .reading: the part holds older values, drawn at full strength; a 3 px rail sweeps its top edge until the read lands, then the rail goes and nothing else moves.
+/* A part still being read keeps its place. .reading: the part holds older values, drawn at full strength; a 3 px rail sweeps its top edge until the read lands, then the rail goes and nothing else moves.
    .unread: the part holds nothing yet; its children keep their boxes (hidden), three bars and the word Reading stand in. Neither class changes a box size. */
 .reading, .unread { position:relative }
 .reading::before { content:''; position:absolute; left:0; right:0; top:0; height:3px; z-index:3; pointer-events:none; border-radius:var(--r-xs) var(--r-xs) 0 0; background-color:var(--edge); background-image:linear-gradient(90deg, transparent, var(--text), transparent); background-size:40% 100%; background-repeat:no-repeat; animation:reading-sweep 1.4s var(--ease) infinite }

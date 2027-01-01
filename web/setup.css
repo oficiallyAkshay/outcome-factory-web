@@ -95,7 +95,7 @@
 .st-head { display:grid; gap:var(--s1); padding-bottom:var(--s4); border-bottom:1px solid var(--line) }
 .st-head h2 { margin:0; font-size:var(--t1); font-weight:var(--w-semi); letter-spacing:-.01em } .st-head p { margin:0; color:var(--muted); font-size:var(--t3) }
 .st-split .st-body { max-width:760px }
-@media (max-width:720px) { .set.st-split { grid-template-columns:1fr; grid-template-rows:auto minmax(0,1fr); align-content:start } /* the menu is as tall as its links, no taller */ .st-side { position:static; border-right:0; border-bottom:1px solid var(--line); grid-auto-flow:column; overflow-x:auto } .st-group { align-content:start } }
+@media (max-width:720px) { .set.st-split { grid-template-columns:1fr; grid-template-rows:auto minmax(0,1fr); align-content:start } /* the menu is as tall as its links, no taller */ .st-side { position:static; border-right:0; border-bottom:1px solid var(--line); gap:var(--s3) } /* one column of groups: a second group never sits beside the first */ .st-group { align-content:start } }
 /* Permission controls: stateful buttons. The label is the state; Allowed is a done button with a check. */
 .st-pnote { color:var(--acc) !important }
 .st-pbtn { min-width:96px; justify-content:center }

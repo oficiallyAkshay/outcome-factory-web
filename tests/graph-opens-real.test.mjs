@@ -129,3 +129,14 @@ test('each start records one draw row, from opening to the first real card, and 
   hidden = true; set1(); firstCard(); rafs.splice(0).forEach(f => f());
   assert.deepEqual(heldRows(), []);
 });
+
+test('a window that opened on Home writes no first-card row when the graph draws later, and one that opened on the graph still does', async () => {
+  const { configureTimes, heldRows, clearRows, firstCard, drawn, resetFirstCard } = await import('../web/core/times.js');
+  const rafs = [];
+  const mem = new Map(), store = () => ({ getItem: k => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v), removeItem: k => mem.delete(k) });
+  const set1 = () => { configureTimes({ store, now: () => 13800, wall: () => 5, hidden: () => false, after: () => ({ unref() {} }), raf: f => rafs.push(f) }); clearRows(); resetFirstCard(); };
+  set1(); drawn({ view: 'home' }); firstCard({ view: 'graph' }); rafs.splice(0).forEach(f => f());
+  assert.deepEqual(heldRows(), [], 'the 13.8 s between the page start and a later visit to the graph is nobody\'s wait');
+  set1(); firstCard({ view: 'graph' }); drawn({ view: 'graph' }); rafs.splice(0).forEach(f => f());
+  assert.deepEqual(heldRows().map(r => r.what), ['graph/first-card'], 'a window opened on the graph gives its row');
+});

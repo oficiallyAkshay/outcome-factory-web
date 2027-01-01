@@ -116,7 +116,7 @@ function needsCard(o, detail, now, side = false) {
 // engine's line state only), lines nest under their parents with the card's guides, and its hover opens the card's line card
 // (card/hover.js), so the Proof and After rows never show here.
 function lineWord(o, l, rel, rd) {
-  if (l.held) return 'Needs refiling';
+  if (l.held && !l.met) return 'Needs refiling';
   if (o.ongoing) return l.met ? 'Holding' : 'Slipped';
   return l.met ? 'Met' : l.watch ? 'Watched' : rel.length ? `${rd} of ${rel.length}` : 'Not met';
 }

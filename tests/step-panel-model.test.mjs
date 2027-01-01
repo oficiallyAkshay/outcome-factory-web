@@ -86,6 +86,7 @@ test('locked, met by a review, met by your pick, and no proof', () => {
   const review = panel('metReview');
   assert.deepEqual([review.mark, review.answer, review.can.check, review.notes], ['met', { num: 'Met', unit: 'by a review', tone: 'ok' }, false, [{ text: 'Met', at: review.notes[0]?.at }]]);
   assert.ok(Number.isFinite(review.notes[0].at), 'met by a review carries the day it was met');
+  assert.equal(review.chart, null, 'met by a review with no readings has no empty chart frame');
   const pick = panel('metPick');
   assert.deepEqual([pick.type, pick.mark, pick.first, pick.chart, pick.pick], ['pick', 'met', 'proof', null, { ticket: 'G-1', round: 2, at: T + D }]);
   const plain = panel('noProof');

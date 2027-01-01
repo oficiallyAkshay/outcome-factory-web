@@ -152,8 +152,10 @@ function cutSince(sp, card, checks) {
   const at = heldSince(sp, card, checks), xs = checks.filter(x => x.kind === 'value' && x.counts !== false);
   return at != null && xs.length && xs.every(x => meets(sp.target, x.value)) && at < xs[0].made - (xs[0].made % 60_000) ? at : null;
 }
-function chartOf({ sp, card, form, checks, cells, items, itemsCut, baseline, answer }) {
+function chartOf({ mark, sp, card, form, checks, cells, items, itemsCut, baseline, answer }) {
   const t = sp.target, points = pointsOf(t, checks, cells);
+  // A met or waiting proof with nothing read and no items has no picture: the answer says it.
+  if (!points.some(p => p.v != null) && !items.length && form !== 'list' && mark !== 'locked') return null;
   const cut = cutSince(sp, card, checks);
   return { ...(cut != null ? { cutSince: cut } : {}), form, points, goal: t === 'yes' ? { comparison: '=', number: 1, unit: null } : { comparison: t.comparison, number: t.number, unit: t.unit ?? 'count' },
     // The unit after a value: the engine's own (the chart shortens it), else for a count the words the answer says.
@@ -302,7 +304,7 @@ export function panelModel(l, { check = null } = {}) {
     first: type === 'plain' ? 'work' : 'proof',
     answer, act,
     meta: type === 'proof' ? metaOf(sp, card, checkedAt) : { checkedAt: pick?.at ?? null, every: null, event: null },
-    chart: type === 'proof' ? chartOf({ sp, card, form, checks, cells, items, itemsCut, baseline, answer }) : null,
+    chart: type === 'proof' ? chartOf({ mark, sp, card, form, checks, cells, items, itemsCut, baseline, answer }) : null,
     goal: what ? stop(what) : sp ? (g => (goalRepeatsTitle(g, l.text) ? '' : g))(goalSentence(sp)) : type === 'plain' ? 'Needs no proof: met when its tickets merge.' : '',
     // The planner's question; with none, the target, when the step's own sentence stands above it.
     detail: stop(question) || (what && sp ? goalSentence(sp) : ''),

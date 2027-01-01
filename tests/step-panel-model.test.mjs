@@ -81,7 +81,7 @@ test('every act mode, and the ring that goes with it', () => {
 
 test('locked, met by a review, met by your pick, and no proof', () => {
   const locked = panel('locked');
-  assert.deepEqual([locked.mark, locked.first, locked.chart?.points ?? [], sub(locked, 'proof'), locked.can.check], ['locked', 'work', [], 'Not checked', false]);
+  assert.deepEqual([locked.mark, locked.first, locked.chart?.points ?? [], sub(locked, 'proof'), locked.can.check], ['locked', 'proof', [], 'Not checked', false]);
   const review = panel('metReview');
   assert.deepEqual([review.mark, review.answer, review.can.check, review.notes], ['met', { num: 'Met', unit: 'by a review', tone: 'ok' }, false, [{ text: 'Met', at: review.notes[0]?.at }]]);
   assert.ok(Number.isFinite(review.notes[0].at), 'met by a review carries the day it was met');

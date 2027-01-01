@@ -298,7 +298,7 @@ export function panelModel(l, { check = null } = {}) {
   return {
     type, mark, ring, title: l.text ?? '', n: l.n ?? null,
     tabs: tabsOf(tabs),
-    first: type === 'plain' || mark === 'locked' ? 'work' : 'proof',
+    first: type === 'plain' ? 'work' : 'proof',
     answer, act,
     meta: type === 'proof' ? metaOf(sp, card, checkedAt) : { checkedAt: pick?.at ?? null, every: null, event: null },
     chart: type === 'proof' ? chartOf({ sp, card, form, checks, cells, items, itemsCut, baseline, answer }) : null,

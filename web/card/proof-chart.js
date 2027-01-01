@@ -31,7 +31,8 @@ function inner(c) {
   const ps = sorted(c), form = formOf(c);
   const body = LINES.includes(form) ? (ps.some(valued) ? '<span class="pc-wait"></span>' : '') : cellForm(form) ? cellsHtml(c, ps)
     : form === 'share' ? shareHtml(c, ps) : form === 'change' ? changeHtml(c, ps) : listHtml(c);
-  if (!ps.length && !c.items?.length) return emptyFrame(c);
+  // No value read yet, whether never tried or only unread: the frame stays. Why it is unread is the panel's own note or alert.
+  if (!c.items?.length && form !== 'list' && ps.every(p => unread(p))) return emptyFrame(c);
   const said = notes(c, ps, form);
   // Readings and nothing to draw (all skipped or unread): the newest says why.
   if (!body && form !== 'list' && ps.length && !said.some(s => s.startsWith('Newest'))) said.unshift(`Newest reading: ${words(c, ps.at(-1))}`);

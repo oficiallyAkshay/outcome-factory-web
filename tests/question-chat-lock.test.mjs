@@ -10,12 +10,14 @@ import { dispatcher } from '../web/core/dispatch.js';
 import { needsHtml, askNodeHtml, choicesHtml } from '../web/views/question.js';
 import { LOCK_WORDS } from '../web/views/qchat.js';
 import { chatOf } from '../web/draw.js';
-import { registerContracts } from '../web/chat-contracts.js';
+import { startApp } from './helpers/app-start.mjs';
 import { presses } from '../web/chatpanel.js';
+
 
 const INDEX = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8').replace(/<script[^>]*><\/script>/g, '').replace(/<link[^>]*>/g, '');
 const dom = makeDom(INDEX);
 dom.install();
+await startApp({ dom }); // the app's own start registers the chat contracts and binds its listeners here; no test registers one by hand
 dispatcher.install(dom.document);
 await import('../web/ctl/keys.js');
 await import('../web/ctl/answer.js');
@@ -58,7 +60,6 @@ test('an answered question shows the button, for its chat to read', () => {
 const KEYS = [...'123456789jkqgrcn?/0'.split('').map(key => ({ key })), { key: 'Enter' }, { key: 'Escape' }, { key: 'Enter', metaKey: true }, { key: 'Enter', ctrlKey: true }];
 test('with the chat open no way to answer works, by mouse or key, and the pick and the note stay as they were', async () => {
   const env = makeEnv(engineRoutes({ tickets: [T('OF-7', null, 'waiting', {})], extra: { 'GET tickets/OF-7': { id: 'OF-7', entries: [Qe(1)] }, 'GET chats/question/OF-7': { messages: [], acts: [] }, 'POST chat-presses': { id: 'P1' }, 'POST chat-presses/P1/end': {} } }));
-  registerContracts();
   env.setRoute({ view: 'needs', ticket: 'OF-7' }, '#/needs/OF-7');
   S.pick['OF-7'] = 'A'; S.draft['OF-7'] = 'my note'; S.detail['OF-7'] = { id: 'OF-7', entries: [Qe(1)] };
   dom.document.querySelector('main').innerHTML = page(SHUT, { pick: 'One', draft: 'my note', note: true }); // the page as drawn before the chat opens

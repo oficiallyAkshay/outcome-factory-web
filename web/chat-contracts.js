@@ -46,7 +46,9 @@ function routed(kind, words = {}) {
 // The kinds and the routes each one answers: the case list (tests/chat-cases/cases.mjs) is built from these, so a new one with no test shows at once.
 export const CONTRACT_KINDS = ['question', 'proof'];
 export const CONTRACT_ROUTES = ['history', 'send', 'act', 'press'];
+let registered = false;
 export const registerContracts = () => {
+  if (registered) return; registered = true;
   registerContract('question', routed('question'));
   registerContract('proof', routed('proof', { neverText: 'Ask about this proof. The reply comes from a separate agent that only reads.' }));
 };

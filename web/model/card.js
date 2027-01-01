@@ -1,6 +1,7 @@
 // The card's data, pure: cardModel(o, outById, { place, depth, ctx }) turns an outcome from model/outcomes.js outcomes() into what the card shows.
 // No module state. What the page knows and the outcome does not (the open questions, the answers being read, a paused factory)
 // comes in as `ctx` = { asking: Set|null, reading: Map, paused: bool }, the same shape model/cells.js cellOf takes.
+import { waitingFor } from './waiting.js';
 import { machineWait } from './machine-wait.js';
 import { plainAct } from './agent-act.js';
 import { prFacts } from './ci.js';
@@ -181,7 +182,9 @@ export function cardModel(o, outById = {}, { place = {}, depth = 0, ctx = noCtx(
   const unmet = (o.lines ?? []).filter(l => l.proof && l.proof !== 'met');
   // Waits for proof: a line's proof is not met yet, whatever its tickets do, or every ticket is done and a Done-when line is not met.
   // Its lines show without a click, like CI work.
-  const proof = open && (unmet.length > 0 || (all.length > 0 && all.every(k => k.stage === 'done') && (o.lines ?? []).some(l => !l.met)));
+  // An outcome behind an earlier one, with nothing running, waits its turn: its unmet proofs do not open it.
+  const behind = !running && (!!o.held || (head.blockers ?? []).some(b => outById[b] && !outById[b].reached));
+  const proof = !behind && open && (unmet.length > 0 || (all.length > 0 && all.every(k => k.stage === 'done') && (o.lines ?? []).some(l => !l.met)));
   // The review runs on the head once its tickets settle: its step names what it does now.
   const inReviewBelow = inReview(o, outById);
   // The badge says the review's live line itself, never a count "in review"; one below this outcome says its own line.
@@ -266,6 +269,9 @@ export function cardModel(o, outById = {}, { place = {}, depth = 0, ctx = noCtx(
   // A line the review marked met is checked on its own, apart from its tickets' ticks; a ticket still open on it (one that joined after
   // the verdict) reopens it, so the check goes.
   const row = (l, cells, n) => { const proof = proofNow(l), card = lineCard(o.lines, n);
+    if (proof && proof !== 'met' && !l.met) { const w = waitingFor(o.id, n);
+      if (w) card.waiting = { ...w, rows: w.rows.map(r => { const k = r.ticket && lookup(r.ticket); return k ? { ...r, cell: cell(k) } : r; }).filter(r => r.cell?.c !== 'd')
+        .sort((a, b) => !!a.ticket - !!b.ticket || (b.expected ?? 0) - (a.expected ?? 0)) }; }
     return { n, text: cap(l.label ?? plain(l.text)), met: l.met, ok: !!l.met && cells.every(c => c.c === 'd'), proof, cells, card, ...(cells.length ? {} : why(l)) }; };
   // A ticket serves a line when the engine says so (ticket.line), else when the line names it.
   const byLine = new Map();

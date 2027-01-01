@@ -43,16 +43,16 @@ function headHtml(o, r, tab) {
 
 // ---- Overview --------------------------------------------------------------------------------------------------------
 
-function lineCard(l, repoList) {
+function lineCard(l, repoList, of, n) {
   const facts = [['How it works now', l.now ? l.now.split('\n').filter(Boolean) : []], ['Changed', l.changes ?? []], ['Proof', [l.evidence]]]
     .filter(([, xs]) => xs.length).map(([k, xs]) => `<div><dt>${k}</dt><dd>${list(xs)}</dd></div>`).join('');
   const state = l.state === 'met' ? 'met' : l.state === 'wait' ? 'watch' : 'gap';
   const repos = repoList.length ? `<span class="rp">${esc(repoList.join(' • '))}</span>` : '';
   const word = l.state === 'met' ? '' : `<span class="dw-s">${esc(l.state[0].toUpperCase() + l.state.slice(1))}</span>`;
-  return `<details class="dw ${state}"><summary><span class="tick" aria-hidden="true"></span><span class="dw-x">${esc(l.detail || l.text)}${repos}</span>${word}<span class="chev" aria-hidden="true"></span></summary>
+  return `<details class="dw ${state}"><summary class="dw-r" data-of="${esc(of)}" data-line="${n}" data-proof="${esc(of)}:${n}"><span class="tick" aria-hidden="true"></span><span class="dw-x">${esc(l.detail || l.text)}${repos}</span>${word}<span class="chev" aria-hidden="true"></span></summary>
     <div class="dw-b"><dl class="dw-f one">${facts}</dl></div></details>`;
 }
-const linesSec = r => { const rs = lineRepos(r); return r.lines?.length ? sec('Done when', `<div class="dwl">${r.lines.map((l, i) => lineCard(l, rs[i])).join('')}</div>`) : ''; };
+const linesSec = (r, of) => { const rs = lineRepos(r); return r.lines?.length ? sec('Done when', `<div class="dwl">${r.lines.map((l, i) => lineCard(l, rs[i], of, i + 1)).join('')}</div>`) : ''; };
 // A constraint is kept unless the report says it was broken (kept: false).
 const consSec = r => (r.constraints?.length ? sec('Constraints', `<div class="rmrows">${r.constraints.map(c => (c.kept === false
   ? markRow('bad', BROKEN, c.text, c.result, 'Broken') : markRow('ok', KEPT, c.text, c.result, 'Kept'))).join('')}</div>`) : '');
@@ -71,15 +71,15 @@ function sideHtml(r) {
     tl ? sec('Timeline', `<ul class="rtl">${tl}</ul>`) : ''].join('');
 }
 
-function overviewHtml(r) {
+function overviewHtml(r, of) {
   const main = r.kind === 'short'
     ? [`<p class="ogoal">${esc(r.why)}</p>`,
       sec('Done before it stopped', `<div class="rmrows">${r.done.length ? r.done.map(x => markRow('ok', DONE, x)).join('') : '<p class="zero">Nothing was done</p>'}</div>`),
       sec('Left', `<div class="rmrows">${r.left.length ? r.left.map(x => markRow('left', LEFT, x)).join('') : '<p class="zero">Nothing was left</p>'}</div>`),
-      linesSec(r), consSec(r)]
+      linesSec(r, of), consSec(r)]
     : [`<p class="ogoal">${esc(r.achieved)}</p>`,
       r.missed.length ? sec('Missed', `<div class="rmrows">${r.missed.map(m => markRow('bad', MISS, m.text, m.line ? lineLabel(r, m.line) : '')).join('')}</div>`) : '',
-      linesSec(r), consSec(r)];
+      linesSec(r, of), consSec(r)];
   return `<div class="ov"><div class="col">${main.join('')}</div><div class="col side">${sideHtml(r)}</div></div>`;
 }
 
@@ -122,7 +122,7 @@ export function reportPaneHtml(o, st, tab = 'overview') {
   const r = st?.data ?? null;
   tab = reportTab(r, tab); // a tab this report lacks (Impact on a short one) lands on Overview
   let body;
-  if (r) body = TABS[tab](r);
+  if (r) body = TABS[tab](r, o.id);
   else if (!st || st.state === 'loading') body = '<div class="center"><p>Reading the report and its live values…</p></div>';
   else if (st.state === 'none') body = `<div class="center"><h2>No report yet</h2><p>${o.head?.cancelled ? 'The short report of why this outcome stopped' : 'The report of what this outcome did'} is written when it finishes. It shows here once it is saved.</p></div>`;
   else body = `<div class="center"><h2>Could not load the report</h2><p>${esc(st.error ?? '')}</p>${button('sm', `data-act="report:again"`, `Read again`)}</div>`;

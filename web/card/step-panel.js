@@ -41,7 +41,7 @@ function reviewAt(card, rows) {
   const last = card.checkIns?.at(-1)?.made;
   if (!times.length || !every || !Number.isFinite(last)) return null;
   const due = Math.max(...times);
-  return { at: last + Math.ceil((due - last) / every) * every + 600_000, due, every: `${tr.every} ${tr.unit}` };
+  return { at: last + Math.ceil((due - last) / every) * every + 600_000, due, every: tr.every === 1 ? tr.unit.replace(/s$/, '') : `${tr.every} ${tr.unit}` };
 }
 // The first proof check at or after a time, stepping from the last one by the proof's own frequency.
 function checkAfter(card, t) {

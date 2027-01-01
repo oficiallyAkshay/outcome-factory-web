@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
-import { get, post, optional, getText, postFile, savedFetch, configure, sendTimes } from '../web/core/api.js';
+import { get, post, optional, getText, postFile, configure, sendTimes } from '../web/core/api.js';
 import { configureTimes, heldRows, clearRows, clicked, drawn, LEFT_OUT, leftOut, routeOf, flushTimes, sendFaults, cleanRow } from '../web/core/times.js';
 import { send, retryNow, closeWindow } from '../web/core/save.js';
+import { savedFetch } from '../web/core/saved.js';
 import { scan } from '../scripts/api-routes.mjs';
 
 // A clock the test moves, a store that is a map, a fetch that answers after the clock has moved by `took`.

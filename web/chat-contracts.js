@@ -1,5 +1,6 @@
 // The contracts of the kinds that mount the one chat panel (chatpanel.js). A kind is a route and its words; the panel names none of them.
-import { base, authedFetch, savedFetch } from './core/api.js';
+import { base, authedFetch } from './core/api.js';
+import { savedFetch } from './core/saved.js';
 import { registerContract } from './model/chatpanel.js';
 import { panelLib } from './chatpanel.js';
 

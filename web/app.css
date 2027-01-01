@@ -607,8 +607,8 @@ header.tb { border:1px solid var(--line2); border-radius:var(--r); box-shadow:va
 /* The Mac buttons start 14 px in; the ribbon's first control and the header's last one use the same 14 px, so the left edges line up and both ends match. */
 .in-app { --bar-end:14px } .in-app .tb { padding-right:var(--bar-end) }
 
-/* Footer: two rows per machine. Squares 12 px, 8 px, icons 14 px: 34 px of content and 12 px on all four sides. */
-.foot { min-height:56px; padding:var(--s3); align-items:center }
+/* Footer: two rows per machine. Squares 12 px, 8 px, icons 14 px: 34 px of content and 16 px on all four sides. */
+.foot { min-height:56px; padding:var(--s4); align-items:center }
 .foot .tb-cells { align-items:center; gap:var(--s6) }
 .foot .tb-cells-g { flex-direction:column; align-items:flex-start; gap:var(--s1); height:40px; justify-content:center }
 .foot .tb-cells-sq { height:12px; gap:var(--s1) } .foot .tb-cells-lo { display:flex; height:24px; align-items:center; gap:var(--s1) }

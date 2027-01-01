@@ -26,7 +26,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 22 }
-      # The engine's note rules, which tests/note-gate.test.mjs reads (as in gate.yml).
+      # The engine's files that the tests read (as in gate.yml).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ vars.PAGE_RELEASE_REPO || format('{0}/outcome-factory', github.repository_owner) }}

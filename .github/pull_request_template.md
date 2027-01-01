@@ -5,7 +5,7 @@ control or field). fix: a fix or internal work. The gate check fails a pull requ
 Kind: feature
 Kind: fix
 
-<!-- A feature also gives its note, held to the engine's rules by the gate check (scripts/note-gate.mjs):
+<!-- A feature also gives its note, held to Shipsheet's rules by the gate check (a change file under .shipsheet/changes/ does the same):
 Title: <2 to 6 words on what the user can now do>
 Note: <one plain sentence on what the user can now do>
 Picture: <a drawn .svg of it, committed under .github/notes/; no still or motion>

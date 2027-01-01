@@ -36,7 +36,16 @@ function workPane(p, l) {
 }
 const clockAt = t => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 const CLOCK = '<svg class="lx-clock" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" role="img" aria-label="Fixed schedule"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
-const timeHtml = r => (r.exact ? `${CLOCK} ${esc(when(r.expected))}` : `~${esc(when(r.expected))}`);
+const every = t => (t?.type === 'clock' ? `every ${t.every} ${t.unit}` : null);
+// What is known about one time, as label and value pairs: shown when the time is hovered or focused.
+const facts = (r, trigger) => [
+  ['Waits on', r.what], ['Runs on', r.runsOn], ['Job', r.job], ['Schedule', r.schedule],
+  ['Next', `${r.exact ? '' : 'about '}${when(r.expected)}`],
+  ['Last run', Number.isFinite(r.lastRun) ? when(r.lastRun) : null],
+  ['Last result', r.lastError ? `failed, ${r.lastError}` : r.lastOk === true ? 'passed' : r.lastOk === false ? 'failed' : null],
+  ['Proof reads', every(trigger)],
+].filter(([, v]) => v);
+const timeHtml = (r, trigger) => `<span class="lx-when" tabindex="0" data-tip="${esc(JSON.stringify(facts(r, trigger)))}">${r.exact ? `${CLOCK} ${esc(when(r.expected))}` : `~${esc(when(r.expected))}`}</span>`;
 const when = t => (new Date(t).toDateString() === new Date().toDateString() ? '' : `${new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, `) + clockAt(t);
 // The one answer first: when to look again, and why.
 function answerOf(card, rows) {
@@ -59,14 +68,14 @@ function waitingHtml(l, items) {
   if (!w) return '';
   const answer = answerOf(card, w.rows);
   const rows = w.rows.map((r, j) => {
-    const right = r.ticket ? `<a class="lx-wt" href="#/ticket/${esc(r.ticket)}" data-oc-go data-tk-link="${esc(r.ticket)}">${cellHtml(r.cell?.c ?? r.state ?? 'n', { cls: 'lc-sq' })}${esc(r.ticket)}${r.line ? ` line ${r.line}` : ''}</a>` : Number.isFinite(r.expected) ? timeHtml(r) : '';
+    const right = r.ticket ? `<a class="lx-wt" href="#/ticket/${esc(r.ticket)}" data-oc-go data-tk-link="${esc(r.ticket)}">${cellHtml(r.cell?.c ?? r.state ?? 'n', { cls: 'lc-sq' })}${esc(r.ticket)}${r.line ? ` line ${r.line}` : ''}</a>` : Number.isFinite(r.expected) ? timeHtml(r, card.spec?.trigger) : '';
     const what = r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.what)}</a>` : esc(r.what);
     return `<span class="lx-wr lx-wl">${tagHtml(letter(j))}<span>${what}</span><b>${right}</b>${r.resolves?.length ? `<em>Resolves: ${r.resolves.map(name => { const no = partId(l, items, name); return no ? `<a class="lx-res" tabindex="0" data-part-link="${no}" title="${esc(name)}">${no}</a>` : esc(name); }).join(' ')}</em>` : ''}</span>`;
   }).join('');
   // The review is listed only when it is the one thing left.
   const check = !w.pending && !w.rows.length ? checkBack(card)?.at : null;
   const review = check ? `<span class="lx-wr"><span>Conditional outcome review</span><b>~${when(check)}</b><em>10 minutes after the next proof check. Not run by the engine yet.</em></span>` : '';
-  return `<span class="lc-sec lx-waiting" data-key="waiting">${answer ? `<span class="lx-wa"><b>${esc(answer[0])}</b><em>${esc(answer[1])}</em></span>` : ''}${rows || review ? `<span class="lx-wh">Waiting on</span>${rows}${review}` : ''}</span>`;
+  return `<span class="lc-sec lx-waiting" data-key="waiting">${answer ? `<span class="lx-wa"${(() => { const at = checkBack(card)?.due, r = w.rows.find(x => x.expected === at); return r ? ` tabindex="0" data-tip="${esc(JSON.stringify(facts(r, card.spec?.trigger)))}"` : ''; })()}><b>${esc(answer[0])}</b><em>${esc(answer[1])}</em></span>` : ''}${rows || review ? `<span class="lx-wh">Waiting on</span>${rows}${review}` : ''}</span>`;
 }
 // One order for every kind: the answer, when it was checked, the picture, then the words.
 function proofPane(p, pick, l) {

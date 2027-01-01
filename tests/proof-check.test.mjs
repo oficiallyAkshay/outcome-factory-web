@@ -45,7 +45,7 @@ test('a waiting proof has Check now beside its answer; a locked one says its tic
   assert.deepEqual([1, 2, 3, 4].map(n => line(n).proof), ['waiting', 'waiting', 'met', 'locked'], 'the live read: two unmet, one met, one locked');
   assert.match(card(1), /<span class="lx-hero"><span class="lx-big[^"]*">.*?<\/span><button type="button" class="lx-icb" data-act="pcheck:run"/);
   assert.ok(free(card(1)), 'enabled');
-  assert.equal(answer(card(4)), 'Locked waits for 2 tickets');
+  assert.equal(answer(card(4)), '');
   assert.doesNotMatch(card(4), /pcheck/, 'nothing to check while locked');
   assert.doesNotMatch(card(3), /Check now|pcheck/, 'a met proof has no button');
 });

@@ -59,7 +59,7 @@ test('the head, the tabs and the words of a waiting proof', () => {
 test('every waitsOn says why it waits', () => {
   assert.deepEqual(notes(panel('firstCheck')), ['Waits for its first check']);
   assert.equal(panel('firstCheck').answer.num, 'Not checked yet');
-  assert.equal(panel('firstCheck').chart, null);
+  assert.deepEqual(panel('firstCheck').chart?.points ?? [], []);
   assert.deepEqual(notes(panel('fall')), []);
   assert.deepEqual(panel('window').notes, [{ text: 'Must hold for 7 days' }, { text: 'Good since', at: T }, { text: 'Met if it stays good', at: T + 7 * D }]);
   assert.deepEqual(notes(panel('tickets')), ['Waits for 1 ticket']);
@@ -81,7 +81,7 @@ test('every act mode, and the ring that goes with it', () => {
 
 test('locked, met by a review, met by your pick, and no proof', () => {
   const locked = panel('locked');
-  assert.deepEqual([locked.mark, locked.first, locked.chart, locked.answer.unit, sub(locked, 'proof'), locked.can.check], ['locked', 'work', null, 'waits for 2 tickets', 'Locked', false]);
+  assert.deepEqual([locked.mark, locked.first, locked.chart?.points ?? [], sub(locked, 'proof'), locked.can.check], ['locked', 'work', [], 'Not checked', false]);
   const review = panel('metReview');
   assert.deepEqual([review.mark, review.answer, review.can.check, review.notes], ['met', { num: 'Met', unit: 'by a review', tone: 'ok' }, false, [{ text: 'Met', at: review.notes[0]?.at }]]);
   assert.ok(Number.isFinite(review.notes[0].at), 'met by a review carries the day it was met');

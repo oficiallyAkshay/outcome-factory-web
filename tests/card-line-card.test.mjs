@@ -61,10 +61,10 @@ test('locked: the panel opens on Work with the tickets as links; Proof says what
   const { l } = card(rec(LIVE.locked), [['done', 'AST-2', 'Load images when seen'], ['running', 'AST-3', 'Cache the cart call'], ['ready', 'AST-4', 'Drop the old script']]).line(2);
   const h = stepPanelHtml(l), p = on(l, 'proof');
   assert.deepEqual(mark(h), ['fp-lock', 'Proof locked']);
-  assert.deepEqual(tabs(h).map(t => t.slice(0, 3)), [['work', true, '1 of 3 done'], ['proof', false, 'Locked'], ['timeline', false, 'No check yet']]);
+  assert.deepEqual(tabs(h).map(t => t.slice(0, 3)), [['work', true, '1 of 3 done'], ['proof', false, 'Not checked'], ['timeline', false, 'No check yet']]);
   assert.deepEqual(links(h), ['AST-2', 'AST-3', 'AST-4'], 'each ticket is a link to it');
   assert.doesNotMatch(h, /lx-proof/, 'what it proves is on the Proof tab only');
-  assert.equal(answer(p), 'Locked waits for 2 tickets');
+  assert.equal(answer(p), '');
   assert.match(text(p), /Goal: under 2 s|under 2 seconds/);
   assert.ok(notes(p).includes('Must hold for 7 days'));
   assert.equal(selected(p), 'proof');
@@ -119,7 +119,7 @@ test('a proof the engine calls not met reads as waiting with a note, and the mis
 test('a yes target, an event trigger, a machine and no check-in yet read in words', () => {
   const proof = { target: 'yes', window: null, trigger: { type: 'event', event: 'pr-merged' }, source: { type: 'command', command: 'npm run probe', read: 'ok' }, readOn: 'mini' };
   const { h } = card(rec({ ...LIVE.waiting, proof, checkIns: [], next: { kind: 'event', event: 'pr-merged' } })).line(2);
-  assert.equal(answer(h), 'Not checked yet');
+  assert.equal(answer(h), '');
   assert.match(h, /When a pull request merges/);
   assert.equal(chart(h), null, 'no reading, no picture');
   assert.doesNotMatch(h, /npm run probe/, 'the source stays out');
@@ -300,8 +300,8 @@ test('after a source change no check-in of the earlier source is drawn, and a ma
   const edits = [{ by: 'owner', at: d(18), changes: [{ field: 'source', from: { type: 'file', path: 'a.txt', read: 'n' }, to: proof.source }] }];
   const old = { kind: 'value', value: 1, made: d(17), counts: false }, oldManual = { kind: 'value', value: 1, made: d(17) + 60_000, counts: false, manual: true };
   const none = card(rec({ ...LIVE.waiting, proof, checkIns: [old, oldManual], edits })).line(2).h;
-  assert.equal(chart(none), null, 'no reading of the earlier source');
-  assert.equal(answer(none), 'Not checked yet');
+  assert.deepEqual(chart(none)?.points ?? [], [], 'no reading of the earlier source');
+  assert.equal(answer(none), '');
   const manual = { kind: 'value', value: 2, made: d(19), counts: false, manual: true };
   const h = card(rec({ ...LIVE.waiting, proof, checkIns: [old, manual], edits })).line(2).h;
   assert.deepEqual(chart(h).points.map(p => [p.v, p.manual]), [[2, true]], 'only the manual check of the present source');

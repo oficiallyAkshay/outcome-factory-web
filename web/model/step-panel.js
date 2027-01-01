@@ -94,7 +94,6 @@ function metaOf(sp, card, checkedAt) {
 // ---- the answer: the big value and the words after it ----
 function answerOf({ mark, sp, card, last, baseline, items, itemsCut, form, waitsFor, open }) {
   const say = (num, unit, tone) => ({ num, unit, tone });
-  if (mark === 'locked') return say('Locked', `waits for ${plural(waitsFor, 'ticket')}`, 'wait');
   if (!last) {
     if (mark === 'met') return say('Met', card.checkIns ? 'by a review' : '', 'ok');
     // An older engine sends no check-ins at all: that there are none is not claimed.
@@ -146,7 +145,6 @@ function cutSince(sp, card, checks) {
 }
 function chartOf({ sp, card, form, checks, cells, items, itemsCut, baseline, answer }) {
   const t = sp.target, points = pointsOf(t, checks, cells);
-  if (!points.some(p => p.v != null) && !items.length) return null;
   const cut = cutSince(sp, card, checks);
   return { ...(cut != null ? { cutSince: cut } : {}), form, points, goal: t === 'yes' ? { comparison: '=', number: 1, unit: null } : { comparison: t.comparison, number: t.number, unit: t.unit ?? 'count' },
     // The unit after a value: the engine's own (the chart shortens it), else for a count the words the answer says.
@@ -241,7 +239,6 @@ function timelineOf({ mark, cells, values, answer, checkedAt, pick }) {
 const workSub = cells => (cells.length ? `${doneOf(cells)} of ${cells.length} done` : 'No tickets');
 const tabsOf = list => list.map(([id, label, sub]) => ({ id, label, sub }));
 function proofSub(mark, form, answer, last, target) {
-  if (mark === 'locked') return 'Locked';
   if (!last) return mark === 'met' ? 'Met' : answer.num === 'Waiting' ? 'Waiting' : 'Not checked';
   if (form === 'fall') return answer.num === '100%' ? '100%' : `${inUnit(last.value, target.unit)} left`;
   if (form === 'list' && /^of /.test(answer.unit)) return `${answer.num} ${answer.unit.replace(/ pass$/, '')}`;
@@ -295,7 +292,7 @@ export function panelModel(l, { check = null } = {}) {
     first: type === 'plain' || mark === 'locked' ? 'work' : 'proof',
     answer, act,
     meta: type === 'proof' ? metaOf(sp, card, checkedAt) : { checkedAt: pick?.at ?? null, every: null, event: null },
-    chart: type === 'proof' && mark !== 'locked' ? chartOf({ sp, card, form, checks, cells, items, itemsCut, baseline, answer }) : null,
+    chart: type === 'proof' ? chartOf({ sp, card, form, checks, cells, items, itemsCut, baseline, answer }) : null,
     goal: what ? stop(what) : sp ? (g => (goalRepeatsTitle(g, l.text) ? '' : g))(goalSentence(sp)) : type === 'plain' ? 'Needs no proof: met when its tickets merge.' : '',
     // The planner's question; with none, the target, when the step's own sentence stands above it.
     detail: stop(question) || (what && sp ? goalSentence(sp) : ''),

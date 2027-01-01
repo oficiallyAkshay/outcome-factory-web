@@ -745,3 +745,4 @@ button.sn:hover { color:var(--text) } button.sn:focus-visible { outline:2px soli
 /* Controls that show only on hover show a focus ring when a key reaches them. */
 .sn-add:focus-visible { outline:2px solid var(--text); outline-offset:-2px; display:block }
 .oc-tk.more:focus-within > .oc-all .oc-tk:focus-visible, .oc-all a:focus-visible { outline:2px solid var(--text); outline-offset:1px; visibility:visible }
+.gn[data-off], .gn[data-off] * { visibility:hidden } /* a phone: a card wholly outside the canvas is not drawn, so its text does not lie behind the docked tools (camera.js apply) */

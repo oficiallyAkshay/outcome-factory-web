@@ -101,11 +101,11 @@ export function seenW(box) {
   return seen < MIN_SEEN ? W : seen; // a pane that leaves no room (a narrow window: it takes the full width) hides the graph, so the graph is arranged for the whole canvas and shows when the pane closes
 }
 // Where the canvas the eye sees starts: under the floating title, tools, beacon and meters strip of the graph (graph.css .gfloat, .gmtrs), plus a gap.
-// Only the floats in the top half count: on a phone the tools sit at the foot, and the picked card and Undo sit low.
+// The gap is 12 px plus 20 px for the question badge, which hangs above the top edge of a card. Only the floats in the top half count: on a phone the tools sit at the foot, and the picked card and Undo sit low.
 export function seenTop(box) {
   const top = box.getBoundingClientRect?.().top ?? 0, half = (box.clientHeight ?? Infinity) / 2;
   const fl = [...(box.closest?.('.graph')?.querySelectorAll('.gfloat, .gmtrs') ?? [])].map(e => e.getBoundingClientRect()).filter(r => r.top - top < half);
-  return Math.max(70, ...fl.map(r => r.bottom - top + 12));
+  return Math.max(70, ...fl.map(r => r.bottom - top + 32));
 }
 
 // Zoom at a pointer (px, py in canvas pixels) by a wheel delta: the point under the pointer stays put.
@@ -134,6 +134,8 @@ export function apply(cam) {
   const ox = Math.max(0, -x / k); // lane names stay at the left edge while the graph pans under them
   for (const e of cam.pinH) e.style.transform = `translateX(${ox}px)`;
   box.classList.toggle('pinned-x', ox > 0);
+  // A phone docks the tools under the canvas, and a card wholly below or above the canvas would lie behind them: it is hidden until a pan brings it in.
+  if (W <= 480 && world.children) for (const e of world.children) if (e.classList?.contains('gn')) { const top = y + e.offsetTop * k, bot = top + e.offsetHeight * k; e.toggleAttribute?.('data-off', bot < 0 || top > H); }
   box.style.backgroundPosition = `${x}px ${y}px`;
   box.style.backgroundSize = `${18 * k}px ${18 * k}px`;
   const l = 6 + (-x / k - bb.x0) * ms, t = 6 + (-y / k - bb.y0) * ms;

@@ -168,6 +168,6 @@ small.hx-when { display:block; margin:0; text-align:left; white-space:normal; co
 .hx-grid b.hold { border-width:0 0 0 1.5px; border-radius:0; margin-left:0; width:0 } .hx-grid b.hold.undated { border-left-style:dashed }
 .hx-hold { position:absolute; top:7px; width:14px; height:14px; transform:translateX(-50%); box-sizing:border-box; border:1.5px solid var(--hx-join); border-radius:50%; background:var(--surf) } .hx-hold.undated { border-style:dashed }
 .hx-hold:is(:hover, :focus-visible) { border-color:var(--acc) } .hx-hold:focus-visible { outline:2px solid var(--text); outline-offset:1px } .hx-hold:is(:hover, :focus-visible) + .hx-tip { display:grid; z-index:var(--z-tip) }
-/* The figures read over a moving glow: a soft shadow keeps them at 4.5:1 or more; a figure still being read keeps its box. */
-.hx-figure b, .hx-figure > span { text-shadow:0 1px 12px var(--shade-600) }
+/* The figures read over a moving glow: the glow fades out under the heading and stays dim, so the small lines keep 4.5:1 or more; a figure still being read keeps its box. */
+.hbg { opacity:.5; -webkit-mask-image:linear-gradient(var(--text) 0, var(--text) 60px, transparent 200px); mask-image:linear-gradient(var(--text) 0, var(--text) 60px, transparent 200px) }
 .hx-figure.unread { min-height:var(--s6) }

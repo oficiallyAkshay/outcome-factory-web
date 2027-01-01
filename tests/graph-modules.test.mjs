@@ -83,7 +83,7 @@ test('where the seen canvas starts counts only the floats at the top: the bar at
   const rect = (top, bottom) => ({ getBoundingClientRect: () => ({ top, bottom }) });
   const floats = [rect(112, 150), rect(160, 210), rect(820, 880)];
   const box = { getBoundingClientRect: () => ({ top: 100 }), clientHeight: 800, closest: () => ({ querySelectorAll: () => floats }) };
-  assert.equal(seenTop(box), 122, 'under the chip that ends 110 px down, plus a gap; the float at the foot is left out');
+  assert.equal(seenTop(box), 142, 'under the chip that ends 110 px down, plus a gap and the room of a question badge; the float at the foot is left out');
 });
 
 test('a big graph opens on a card that runs, never on the empty middle between far cards', () => {

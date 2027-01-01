@@ -113,7 +113,7 @@ export function stepPanelHtml(l, { check = null, tab = null, pick = null, chat =
   // Each tab's content has its own key, so a change of tab draws new nodes and a redraw of one tab keeps them.
   // The waiting rows stand above the tab's own content, and stand in for an answer that only says it is waiting.
   const above = at === 'timeline' ? '' : waitingHtml(l, p.chart?.items ?? []);
-  const own = at === 'proof' && l.card?.waiting?.rows?.length && ['Not checked yet', 'Waiting'].includes(p.answer?.num) ? '' : pane;
+  const own = pane; // the chart and the measure always show, under what the step waits on
   return `${headHtml({ ...p, icon, chat: p.type === 'plain' ? null : chat })}${tabsHtml({ tabs: p.tabs, selected: at, canEdit: p.can.edit })}`
     + `<span class="lc-pane" id="lc-pane" role="tabpanel" aria-labelledby="lc-tab-${at}"><span class="lx-in" data-key="pane-${at}">${above}${own}</span></span>${editsHtml(p.edits)}`;
 }

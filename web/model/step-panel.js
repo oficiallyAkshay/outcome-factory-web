@@ -92,9 +92,18 @@ function metaOf(sp, card, checkedAt) {
 }
 
 // ---- the answer: the big value and the words after it ----
-function answerOf({ mark, sp, card, last, baseline, items, itemsCut, form, waitsFor, open }) {
+function answerOf({ mark, sp, card, last, soFar = null, baseline, items, itemsCut, form, waitsFor, open }) {
   const say = (num, unit, tone) => ({ num, unit, tone });
-  if (mark === 'locked') return say('Locked', `waits for ${plural(waitsFor, 'ticket')}`, 'wait');
+  // No reading yet: the same headline as a read proof, with a dash where the number will be.
+  if (!last && mark !== 'met' && sp && card.checkIns !== null) {
+    if (soFar) return say(soFar.num, soFar.unit, 'wait');
+    const t = sp.target, words = measureWords(sp);
+    if (t === 'yes') return say('–', sp.measure ?? '', 'wait');
+    const n = inUnit(t.number, t.unit), of = words ? `${n} ${words}` : n;
+    if (form === 'limit') return say('–', `• ${t.comparison === '!=' ? 'Not' : 'Limit'} ${n}`, 'wait');
+    if (form === 'share') return say('–', `• Needs ${n}`, 'wait');
+    return say('–', form === 'fall' ? `goal ${of}` : `of ${of}`, 'wait');
+  }
   if (!last) {
     if (mark === 'met') return say('Met', card.checkIns ? 'by a review' : '', 'ok');
     // An older engine sends no check-ins at all: that there are none is not claimed.
@@ -144,9 +153,10 @@ function cutSince(sp, card, checks) {
   const at = heldSince(sp, card, checks), xs = checks.filter(x => x.kind === 'value' && x.counts !== false);
   return at != null && xs.length && xs.every(x => meets(sp.target, x.value)) && at < xs[0].made - (xs[0].made % 60_000) ? at : null;
 }
-function chartOf({ sp, card, form, checks, cells, items, itemsCut, baseline, answer }) {
+function chartOf({ mark, sp, card, form, checks, cells, items, itemsCut, baseline, answer }) {
   const t = sp.target, points = pointsOf(t, checks, cells);
-  if (!points.some(p => p.v != null) && !items.length) return null;
+  // A proof met with nothing read and no items (met by a review) has no picture: the answer says it.
+  if (!points.some(p => p.v != null) && !items.length && form !== 'list' && mark === 'met') return null;
   const cut = cutSince(sp, card, checks);
   return { ...(cut != null ? { cutSince: cut } : {}), form, points, goal: t === 'yes' ? { comparison: '=', number: 1, unit: null } : { comparison: t.comparison, number: t.number, unit: t.unit ?? 'count' },
     // The unit after a value: the engine's own (the chart shortens it), else for a count the words the answer says.
@@ -186,7 +196,8 @@ const WAITS = {
   date: () => 'Runs until the date in its words',
 };
 const SIGNIFICANT = new Set(['target', 'window', 'trigger', 'source', 'readOn']);
-const PENDING = /\bonly \d+ of \d+\b[^\n]*\byet\b|\bnot landed yet\b[^\n]*/i;
+// The source's own "only n of m ... yet" sentence is the whole note; the engine's wording around it and the shell's exit line are left out.
+const pendingOf = reason => (/\bonly \d+ of \d+\b[^\n;]*?\byet\b/i.exec(reason) ?? /\bnot landed yet\b[^\n]*/i.exec(reason))?.[0].replace(/\/bin\/sh exited \d+: (error: )?/g, '') ?? null;
 function notesOf({ mark, sp, card, l, checks, last, waitsFor, openCount }) {
   const out = [], add = (text, at) => out.push(at == null ? { text } : { text, at });
   // Locked: the answer already says what it waits for, so only what it then has to keep is added.
@@ -218,7 +229,7 @@ function notesOf({ mark, sp, card, l, checks, last, waitsFor, openCount }) {
 }
 
 // ---- the timeline, newest first: now, the fixes, the first check, the work before it ----
-const link = c => ({ id: c.id, title: c.title, state: c.c });
+const link = c => ({ id: c.id, title: c.title, state: c.c, ...(c.holder ? { holder: c.holder } : {}) });
 const links = cells => [...cells].sort((a, b) => (a.c === 'd') - (b.c === 'd') || (b.at ?? 0) - (a.at ?? 0)).map(link);
 const doneOf = cells => cells.filter(c => c.c === 'd').length;
 function timelineOf({ mark, cells, values, answer, checkedAt, pick }) {
@@ -241,8 +252,7 @@ function timelineOf({ mark, cells, values, answer, checkedAt, pick }) {
 const workSub = cells => (cells.length ? `${doneOf(cells)} of ${cells.length} done` : 'No tickets');
 const tabsOf = list => list.map(([id, label, sub]) => ({ id, label, sub }));
 function proofSub(mark, form, answer, last, target) {
-  if (mark === 'locked') return 'Locked';
-  if (!last) return mark === 'met' ? 'Met' : answer.num === 'Waiting' ? 'Waiting' : 'Not checked';
+  if (!last) return mark === 'met' ? 'Met' : answer.num === 'Waiting' ? 'Waiting' : /^\d+ of \d+$/.test(answer.num) ? answer.num : 'Not checked';
   if (form === 'fall') return answer.num === '100%' ? '100%' : `${inUnit(last.value, target.unit)} left`;
   if (form === 'list' && /^of /.test(answer.unit)) return `${answer.num} ${answer.unit.replace(/ pass$/, '')}`;
   return answer.num;
@@ -266,9 +276,17 @@ export function panelModel(l, { check = null } = {}) {
   const waitsFor = card.waitsFor || openCount || 1;
   const checkedAt = checks.at(-1)?.made ?? null;
 
+  const unread = checks.at(-1)?.kind === 'unread' ? checks.at(-1) : null;
+  // A source that says its number is not there yet ("only 2 of 6 ... yet", or the engine's "not landed yet") is a wait, not a fault:
+  // the same wording the engine reads as pending (its src/option-refused.mjs SOURCE_PENDING). It is a note, never the red alert.
+  const pending = unread ? pendingOf(unread.reason ?? '') : null;
+  // "only 3 of 4 releases have run yet": the count is known, so it is the headline until the number itself is there.
+  const part = last || mark === 'locked' ? null : /\bonly (\d+) of (\d+) ([^\n;]{1,40}?) (?:have|has)(?: been)? run\b/i.exec(pending ?? '');
+  const soFar = part ? { num: `${part[1]} of ${part[2]}`, unit: `${part[3]} so far`, all: part[2] } : null;
+
   let answer;
   if (pick) answer = { num: 'You picked', unit: '', tone: 'ok' };
-  else if (sp) answer = answerOf({ mark, sp, card, last, baseline, items, itemsCut, form, waitsFor, open: openCount > 0 });
+  else if (sp) answer = answerOf({ mark, sp, card, last, soFar, baseline, items, itemsCut, form, waitsFor, open: openCount > 0 });
   else if (l.met) answer = { num: 'Met', unit: 'at review', tone: 'ok' };
   else answer = l.after ? { num: 'Not started', unit: l.after, tone: 'wait' } : { num: l.say ?? (cells.length ? `${doneOf(cells)} of ${cells.length} tickets done` : 'Not met yet'), unit: '', tone: 'wait' };
 
@@ -283,23 +301,21 @@ export function panelModel(l, { check = null } = {}) {
   tabs.push(['timeline', 'Timeline', since != null ? { text: 'Since', at: since } : pick ? { text: 'Picked', at: pick.at } : card.checkIns === null ? 'No check shown' : 'No check yet']);
 
   const what = card.what ?? '', question = sp?.source?.question ?? '';
-  const unread = checks.at(-1)?.kind === 'unread' ? checks.at(-1) : null;
-  // A source that says its number is not there yet ("only 2 of 6 ... yet", or the engine's "not landed yet") is a wait, not a fault:
-  // the same wording the engine reads as pending (its src/option-refused.mjs SOURCE_PENDING). It is a note, never the red alert.
-  const pending = unread ? PENDING.exec(unread.reason ?? '')?.[0] : null;
   // A read running now turns the light on a met line too (the engine reads met lines on their own clock); its words stay as they are.
   const ring = RING[act.mode] ?? (type === 'proof' && mark !== 'locked' && phaseOf(card.next) === 'running' ? 'run' : null);
+  const waitNote = soFar ? [{ text: `Its number comes when all ${soFar.all} are there` }] : pending ? [{ text: `Waiting for its number: ${pending}`, at: unread.made }] : [];
+  const noted = type === 'proof' ? [...notesOf({ mark, sp, card, l, checks, last, waitsFor, openCount }).filter(n => !soFar || n.text !== WAITS['first-check']()), ...waitNote] : [];
   return {
     type, mark, ring, title: l.text ?? '', n: l.n ?? null,
     tabs: tabsOf(tabs),
-    first: type === 'plain' || mark === 'locked' ? 'work' : 'proof',
+    first: type === 'plain' ? 'work' : 'proof',
     answer, act,
     meta: type === 'proof' ? metaOf(sp, card, checkedAt) : { checkedAt: pick?.at ?? null, every: null, event: null },
-    chart: type === 'proof' && mark !== 'locked' ? chartOf({ sp, card, form, checks, cells, items, itemsCut, baseline, answer }) : null,
+    chart: type === 'proof' ? chartOf({ mark, sp, card, form, checks, cells, items, itemsCut, baseline, answer }) : null,
     goal: what ? stop(what) : sp ? (g => (goalRepeatsTitle(g, l.text) ? '' : g))(goalSentence(sp)) : type === 'plain' ? 'Needs no proof: met when its tickets merge.' : '',
     // The planner's question; with none, the target, when the step's own sentence stands above it.
     detail: stop(question) || (what && sp ? goalSentence(sp) : ''),
-    notes: type === 'proof' ? [...notesOf({ mark, sp, card, l, checks, last, waitsFor, openCount }), ...(pending ? [{ text: `Waiting for its number: ${pending}`, at: unread.made }] : [])] : [],
+    notes: noted,
     alert: check?.msg ?? (unread && !pending ? `Could not read the source: ${unread.reason || 'no reason given'}` : null),
     can: { edit: !!sp, check: type === 'proof' && mark === 'waiting' },
     timeline,

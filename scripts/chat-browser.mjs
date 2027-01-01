@@ -16,10 +16,10 @@ const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/htm
 const ANSWER = 'This is the test reply agent. It answered.';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-// The page every case opens: it loads the app's own chat modules and hands the cases the few parts they drive.
-const HARNESS = `<!doctype html><meta charset="utf-8"><main id="host"></main><script type="module">
+// The page every case opens is the app's own page (web/index.html), started the way the released app starts (app.js registers the chat
+// contracts); a script after it hands the cases the few parts they drive. No case registers a contract of the app's kinds by hand.
+const HARNESS = `<div id="host"></div><script type="module">
 import { configure } from '/core/api.js';
-import { registerContracts } from '/chat-contracts.js';
 import { registerContract, contractOf, STATES } from '/model/chatpanel.js';
 import { mountPanel, store, presses, panelLib } from '/chatpanel.js';
 import { S } from '/core/store.js';
@@ -27,7 +27,6 @@ import { grabbed } from '/ctl/attach.js';
 import { heard } from '/ctl/dictate.js';
 const q = new URLSearchParams(location.search);
 configure({ base: '', token: q.get('token') });
-registerContracts();
 const authed = (path, init = {}) => fetch(path, { ...init, headers: { authorization: 'Bearer ' + q.get('token'), 'content-type': 'application/json', ...(init.headers ?? {}) } });
 // The engine's one chat route for any object (SSE parts), read the way the app reads a reply on its way.
 registerContract('live', id => ({
@@ -47,8 +46,9 @@ window.cc = { configure, contractOf, STATES, mountPanel, store, presses, S, grab
   mount: (kind, id) => { window.off?.(); window.off = mountPanel(document.getElementById('host'), kind, id); },
   state: () => document.querySelector('[data-state]')?.dataset.state ?? null,
   html: () => document.getElementById('host').innerHTML };
-document.title = 'ready';
+window.__chatReady = true;
 </script>`;
+const pageOf = token => readFileSync(join(WEB, 'index.html'), 'utf8').replace('<head>', `<head><meta name="of-token" content="${token}">`).replace('</body>', `${HARNESS}</body>`);
 
 // The app's folder and the harness, with the engine's routes passed through, so a page and its engine share one address.
 function startSite(engine) {
@@ -60,7 +60,7 @@ function startSite(engine) {
       res.on('close', () => up.destroy());
       return req.pipe(up);
     }
-    if (url.pathname === '/__chat.html') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(HARNESS); }
+    if (url.pathname === '/__chat.html') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(pageOf(url.searchParams.get('token'))); }
     const file = join(WEB, decodeURIComponent(url.pathname));
     if (!file.startsWith(WEB) || !existsSync(file) || file === WEB) { res.writeHead(404); return res.end('not found'); }
     res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' }); res.end(readFileSync(file));
@@ -171,7 +171,7 @@ CHECKS['flow.press-log'] = async page => {
 CHECKS['flow.restart'] = async (page, env) => {
   await mount(page, 'live', 'Q-restart'); await until(async () => (await state(page)) === 'never', 'the empty chat'); await submit(page, 'before [test:answer]');
   await until(async () => (await text(page)).includes(ANSWER), 'the reply'); await env.engine.restart();
-  await page.reload(); await page.waitForFunction(() => document.title === 'ready');
+  await page.reload(); await page.waitForFunction(() => window.__chatReady === true);
   await mount(page, 'live', 'Q-restart'); await until(async () => (await text(page)).includes('before') && (await text(page)).includes(ANSWER), 'the chat read again after the restart');
   await submit(page, 'after [test:answer]'); await until(async () => (await text(page)).split(ANSWER).length > 2, 'a reply after the restart');
 };
@@ -206,14 +206,14 @@ export async function runBrowsers(engineDir, { places = BROWSER_PLACES, log = ()
           else {
             const page = await (await browser.newContext()).newPage();
             try {
-              await page.goto(`${site.url}/__chat.html?token=${engine.token}`); await page.waitForFunction(() => document.title === 'ready', null, { timeout: 15000 });
+              await page.goto(`${site.url}/__chat.html?token=${engine.token}`); await page.waitForFunction(() => window.__chatReady === true, null, { timeout: 15000 });
               await check(page, { engine }); attempts.push('pass');
             } catch (e) { log(`[${place}] ${c.key}: ${String(e.message).split('\n')[0]}`); attempts.push('fail'); }
             await page.context().close();
           }
           if (attempts[0] === 'fail' && check) { // a second run decides nothing: a case that fails and then passes is a fail
             const page = await (await browser.newContext()).newPage();
-            try { await page.goto(`${site.url}/__chat.html?token=${engine.token}`); await page.waitForFunction(() => document.title === 'ready', null, { timeout: 15000 }); await check(page, { engine }); attempts.push('pass'); } catch { attempts.push('fail'); }
+            try { await page.goto(`${site.url}/__chat.html?token=${engine.token}`); await page.waitForFunction(() => window.__chatReady === true, null, { timeout: 15000 }); await check(page, { engine }); attempts.push('pass'); } catch { attempts.push('fail'); }
             await page.context().close();
           }
           outcomes.push({ key: c.key, place, attempts });

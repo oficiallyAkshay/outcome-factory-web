@@ -108,3 +108,10 @@ test('a drag pans, opens no link, and the view survives a redraw', async () => {
   t.zoom(2); assert.equal(view.z, 2, '+ zooms around the middle');
   const g = t.fire('gesturechange', { clientX: 600, scale: 1.5 }); assert.ok(g.stopped && view.z > 2, 'a Mac gesture zooms');
 });
+
+test('a proof that must hold a year or more is no part of the plan', async () => {
+  const { lineProof } = await import('../web/model/proof-time.js');
+  const line = count => ({ proof: { window: { count, unit: 'days' }, trigger: { type: 'clock', at: '09:00' } } });
+  assert.deepEqual(lineProof(line(3650), Date.now(), false), { after: 0 });
+  assert.ok(lineProof(line(3), Date.now(), false).at > 72, 'a short window still counts');
+});

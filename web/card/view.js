@@ -86,7 +86,7 @@ export const waitsTip = c => (c.waits?.length ? `<span class="wts">${c.waits.map
 // A running one whose end comes to him holds a blue question mark inside its light: the question cell it turns into.
 const own = c => !!c.fy && c.c === 'n';
 // It is the page's one cell (cells.js) made a link: .oc-tk is the card's hook for its hover and layout, never a look.
-const tkHtml = (c, now) => cellHtml(c.c, { tag: 'a', asked: c.asked, holder: c.holder, cls: `oc-tk${own(c) ? ' own' : ''}${c.fy && c.c === 'r' ? ' to-you' : ''}${c.waits?.length ? ' wait' : ''}${c.c === 'n' && c.place >= 100 && !c.fy ? ' n3' : ''}`,
+export const tkHtml = (c, now) => cellHtml(c.c, { tag: 'a', asked: c.asked, holder: c.holder, cls: `oc-tk${own(c) ? ' own' : ''}${c.fy && c.c === 'r' ? ' to-you' : ''}${c.waits?.length ? ' wait' : ''}${c.c === 'n' && c.place >= 100 && !c.fy ? ' n3' : ''}`,
   attrs: `href="${makeHash({ view: 'ticket', ticket: c.id })}" data-tk="${esc(c.id)}"${c.waits?.length ? ` data-waits="${esc(c.waits.map(w => w.id).join(' '))}"` : ''} data-oc-go aria-label="${esc(c.title ? `${c.id}: ${c.title}` : c.id)}"`, num: own(c) ? '<i class="od"></i>' : c.c === 'n' && c.place ? c.place : '', inner: tip(c, now) });
 // At most 5 cells a line; past that, a sixth cell says +N and its hover shows every cell of the line.
 const MAXC = 5;
@@ -127,7 +127,7 @@ export function wiresOf(rows, max = MAXC) {
 // page's own island (data-own), so a redraw keeps the drawn paths and only its list follows the markup.
 const wiresHtml = rows => { const ws = wiresOf(rows); return ws.length ? `<svg class="oc-wires" data-own aria-hidden="true" data-wires="${esc(JSON.stringify(ws))}"></svg>` : ''; };
 const kidWires = ks => { const ws = wiresOf(ks.map(k => (!k.done && k.cells?.length ? k.cells : [])), KIDC); return ws.length ? `<svg class="oc-wires" data-own aria-hidden="true" data-wires="${esc(JSON.stringify(ws))}"></svg>` : ''; };
-const linesHtml = (ls, now, w) => `${w}${ls.map((l, i) => rowHtml(l, now, i)).join('')}`;
+const linesHtml = (ls, now, w, of = '') => `${w}${ls.map((l, i) => rowHtml(l, now, i, of)).join('')}`;
 // A line no ticket serves says one fact on its right: Met at review, Review not reached, Not filed or Watched. A line that waits on other
 // lines or on the owner is a muted row with nothing on its right; its hover says Not started and what it waits on.
 // A line with a proof says met in its mark, so its right side says it no second time.
@@ -141,7 +141,7 @@ const treeAttr = t => (t ? ` style="--d:${t.d}"` : '');
 // A Done-when line's row. Each line (not a row of loose tickets) takes a hover and keyboard focus (data-line) that open its step panel
 // beside the outcome card, built from the card model when it opens (card/hover.js cellTips, card/step-panel.js); the short tip of a
 // muted line stays as the fallback when no model is found.
-const rowHtml = (l, now, i = null) => `<div class="oc-row${l.tree ? ' tree' : ''}${l.met ? ' m' : ''}${l.ok ? ' ok' : ''}${l.loose ? ' loose' : ''}${l.after ? ' wait' : ''}"${treeAttr(l.tree)}${l.after || l.needs ? ' data-why' : ''}${l.card ? ' data-line' : ''}${l.card || l.after || l.needs ? ' tabindex="0"' : ''}>${guides(l.tree)}${rowMarkHtml(l)}<span class="lb">${esc(l.text)}</span><span class="tks">${l.cells.length ? cellsHtml(l.cells, now, MAXC, i) : noneHtml(l) ? `<span class="oc-none">${esc(noneHtml(l))}</span>` : ''}</span>${l.after || l.needs ? whyTip(l) : ''}</div>`;
+const rowHtml = (l, now, i = null, of = '') => `<div class="oc-row${l.tree ? ' tree' : ''}${l.met ? ' m' : ''}${l.ok ? ' ok' : ''}${l.loose ? ' loose' : ''}${l.after ? ' wait' : ''}"${treeAttr(l.tree)}${l.after || l.needs ? ' data-why' : ''}${l.card ? ' data-line' : ''}${l.card && of && i != null ? ` data-proof="${esc(of)}:${i + 1}"` : ''}${l.card || l.after || l.needs ? ' tabindex="0"' : ''}>${guides(l.tree)}${rowMarkHtml(l, c => tkHtml(c, now))}<span class="lb">${esc(l.text)}</span><span class="tks">${l.cells.length ? cellsHtml(l.cells, now, MAXC, i) : noneHtml(l) ? `<span class="oc-none">${esc(noneHtml(l))}</span>` : ''}</span>${l.after || l.needs ? whyTip(l) : ''}</div>`;
 
 // A child row is the title, its marks and its state word in one link, then its tickets as cells beside it (links of their own, so never
 // inside the row's link). A row holds fewer cells than a line, so the title keeps its room.
@@ -167,14 +167,14 @@ const finalReviewHtml = f => (f ? `<div class="oc-pw">Final review ${f.state ===
 const REVRING = '<svg class="oc-revring" aria-hidden="true"><rect pathLength="100"/></svg>';
 export function cardHtml(m, now = null) { // now is unused: a time is a span the page fills
   // A done card shows its day and a check; on hover it opens its lines, every one met.
-  if (m.done) { const ls = (m.lines ?? []).map(l => ({ ...l, met: true, ok: !l.loose })), body = m.kids ? `<div class="oc-rows kids">${m.kids.map((k, i) => kidHtml(k, i, m.id, now)).join('')}${ls.map(l => rowHtml(l, now)).join('')}</div>` : ls.length ? `<div class="oc-rows">${ls.map(l => rowHtml(l, now)).join('')}</div>` : '';
-    return `<div class="oc done"><div class="oc-card"><div class="oc-hd"><div class="oc-id">${esc(m.id)}</div><div class="oc-tt">${esc(m.title)}</div>${m.doneAt ? `<div class="oc-when">Reached ${rel(m.doneAt, 'ago')}</div>` : ''}${m.filed ? `<div class="oc-when">Filed ${plural(m.filed, 'new outcome')}</div>` : ''}<span class="chk">${CHECK}</span></div>${body}</div></div>`; }
+  if (m.done) { const ls = (m.lines ?? []).map(l => ({ ...l, met: true, ok: !l.loose })), body = m.kids ? `<div class="oc-rows kids">${m.kids.map((k, i) => kidHtml(k, i, m.id, now)).join('')}${ls.map((l, i) => rowHtml(l, now, i, m.id)).join('')}</div>` : ls.length ? `<div class="oc-rows">${ls.map((l, i) => rowHtml(l, now, i, m.id)).join('')}</div>` : '';
+    return `<div class="oc done" data-oc="${esc(m.id)}"><div class="oc-card"><div class="oc-hd"><div class="oc-id">${esc(m.id)}</div><div class="oc-tt">${esc(m.title)}</div>${m.doneAt ? `<div class="oc-when">Reached ${rel(m.doneAt, 'ago')}</div>` : ''}${m.filed ? `<div class="oc-when">Filed ${plural(m.filed, 'new outcome')}</div>` : ''}<span class="chk">${CHECK}</span></div>${body}</div></div>`; }
   // Every badge that applies shows on the card, right to left from the corner: the question first, then a failed run, the review.
   // A signed card (a Backlog outcome) shows the sign on its post above it and no other label, one that never started included.
   const bs = [];
   if (m.asks) bs.push(`<a class="oc-badge you" href="${makeHash({ view: 'ticket', ticket: m.askId ?? m.id })}" data-oc-go data-kid-id="${esc(m.id)}">${plural(m.asks, 'question')}</a>`);
   if (m.stopped) bs.push('<div class="oc-badge bad">A run failed</div>');
-  if (m.review) bs.push(`<div class="oc-badge rev" tabindex="0"><canvas class="oc-anim" aria-hidden="true"></canvas><span>${esc(m.review)}</span>${m.reviews?.some(r => r.steps.length) ? `<div class="oc-tips" role="tooltip">${m.reviews.filter(r => r.steps.length).map(r => `<span class="oc-tip"><span class="m r"><span data-all="${esc(JSON.stringify(r.steps))}">${esc(r.steps[0])}</span></span></span>`).join('')}</div>` : ''}</div>`);
+  if (m.review) bs.push(`<div class="oc-badge rev" tabindex="0"><canvas class="oc-anim" aria-hidden="true"></canvas><span>${esc(m.review)}</span>${m.reviews?.some(r => r.steps.length) ? `<div class="oc-tips" role="tooltip">${m.reviews.filter(r => r.steps.length).map(r => `<span class="oc-tip"><span class="m r"><span data-all="${esc(JSON.stringify(r.steps))}">${esc(r.steps[0])}</span></span>${r.act ? `<span class="act">${esc(r.act)}</span>` : ''}${r.since ? `<span class="t">Running ${rel(r.since, 'dur')}</span>` : ''}</span>`).join('')}</div>` : ''}</div>`);
   if (m.finalWait && !m.review) bs.push(`<div class="oc-badge paused">All lines met</div>`);
   if (m.justFiled) bs.push(`<div class="oc-badge paused filed" data-until="${m.justFiled.until}">${esc(m.justFiled.text)}</div>`);
   const badge = bs.length ? `<div class="oc-badges">${bs.join('')}</div>` : '';
@@ -183,7 +183,7 @@ export function cardHtml(m, now = null) { // now is unused: a time is a span the
   // A card that holds outcomes always shows them; its own lines sit in a block of their own that, like any card's lines, shows only while it runs or on hover.
   const pills = lines.some(l => watchedAt(l) != null) ? ' pills' : ''; // one watched proof widens the mark column of every line, so the words stay in one column
   const wl = wiresHtml(lines.map(l => l.cells)), wk = m.kids ? kidWires(m.kids) : '', wired = w => (w ? ' wired' : '');
-  const rows = m.kids ? `<div class="oc-rows kids${wired(wk)}">${wk}${m.kids.map((k, i) => kidHtml(k, i, m.id, now)).join('')}</div>${lines.length ? `<div class="oc-rows oc-lines${lines.some(l => l.cells.some(c => c.c !== 'd')) ? ' due' : ''}${pills}${wired(wl)}">${linesHtml(lines, now, wl)}</div>` : ''}`
-    : lines.length ? `<div class="oc-rows${pills}${wired(wl)}">${linesHtml(lines, now, wl)}</div>` : '';
+  const rows = m.kids ? `<div class="oc-rows kids${wired(wk)}">${wk}${m.kids.map((k, i) => kidHtml(k, i, m.id, now)).join('')}</div>${lines.length ? `<div class="oc-rows oc-lines${lines.some(l => l.cells.some(c => c.c !== 'd')) ? ' due' : ''}${pills}${wired(wl)}">${linesHtml(lines, now, wl, m.id)}</div>` : ''}`
+    : lines.length ? `<div class="oc-rows${pills}${wired(wl)}">${linesHtml(lines, now, wl, m.id)}</div>` : '';
   return `<div class="oc${m.signed ? ' signed' : ''}${m.running ? ' run' : ''}${m.ci || m.proof ? ' ci' : ''}${m.kids ? ' holds' : ''}${badge ? ' has-badge' : ''}${m.review ? ' review' : ''}${m.urgent ? ' ug-urgent' : ''}" data-oc="${esc(m.id)}">${sign}${m.urgent ? urgentMarkHtml(m.urgent) : ''}${badge}<div class="oc-card">${m.review ? REVRING : ''}<div class="oc-hd"><div class="oc-id">${esc(m.id)}</div><div class="oc-tt">${esc(m.title)}</div>${nextReviewHtml(m.nextReview)}${finalReviewHtml(m.finalReview)}${FY(m.fy)}</div>${rows}</div></div>`;
 }

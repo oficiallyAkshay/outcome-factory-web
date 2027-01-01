@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { get, post, optional, getText, postFile, configure, sendTimes } from '../web/core/api.js';
 import { configureTimes, heldRows, clearRows, clicked, drawn, LEFT_OUT, leftOut, routeOf, flushTimes, sendFaults, cleanRow } from '../web/core/times.js';
 import { send, retryNow, closeWindow } from '../web/core/save.js';
+import { savedFetch } from '../web/core/saved.js';
 import { scan } from '../scripts/api-routes.mjs';
 
 // A clock the test moves, a store that is a map, a fetch that answers after the clock has moved by `took`.
@@ -326,4 +327,11 @@ test('a send keeps every save and thins the reads, so a burst of reads never pus
   assert.ok(sent.filter(r => r.kind === 'read' || r.kind === 'poll').length <= 30);
   assert.ok(sent.some(r => r.ms === 9000), 'the slowest read goes');
   assert.ok(sent.length < 40);
+});
+
+test('a save that builds its own request (a chat action or press) is a save row, ok false when refused, and ids stay out of the route', async () => {
+  const r = rig({ took: { 'chat-presses': 300 }, status: { 'tickets/OF-3/accept': 409 } });
+  await savedFetch('/api/chat-presses', { method: 'POST', body: '{}' });
+  await savedFetch('/api/tickets/OF-3/accept', { method: 'POST', body: '{}' });
+  assert.deepEqual(r.rows().map(x => [x.kind, x.what, x.ms, x.ok]), [['save', 'POST chat-presses', 300, true], ['save', 'POST tickets/{id}/accept', 0, false]]);
 });

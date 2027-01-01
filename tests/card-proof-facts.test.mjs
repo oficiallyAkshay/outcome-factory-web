@@ -43,3 +43,10 @@ test('a locked step carries none of the check facts', () => {
   const h = panel(W.proof, W, { waitsFor: 2 }, 'locked');
   assert.doesNotMatch(text(h), /Checked|Daily|Next in|Good since/);
 });
+
+test('the next check reads as its exact time, not a countdown', async () => {
+  const { timeText } = await import('../web/ui/time.js');
+  const now = new Date(2027, 0, 1, 16, 10).getTime(), at = new Date(2027, 0, 1, 22, 10).getTime();
+  assert.match(timeText(at, 'soon', now), /^Next check 10:10\sPM$/);
+  assert.equal(timeText(now - 1, 'soon', now), 'Due now');
+});

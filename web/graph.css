@@ -774,6 +774,9 @@ button.sn:hover { color:var(--text) } button.sn:focus-visible { outline:2px soli
   .graph:not(:has(~ .gside)) .gfloat.gbar { top:calc(var(--bar-h) + var(--s3)); right:var(--s4); left:auto; background:none; border-color:transparent; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; padding:0 }
   .graph:not(:has(~ .gside)) .gbar .gsplit { border:1px solid var(--line2); border-radius:var(--r-sm); background:var(--lift-70) } .graph:not(:has(~ .gside)) .gbar .gsplit button { font-size:var(--t4); color:var(--text) }
   .graph:not(:has(~ .gside)) .gleft { overflow:hidden } /* the workstream's drag handles sit past the ribbon's edge: open item */
+  .graph:not(:has(~ .gside)) .gleft:has(.wsdd[open]) { overflow:visible } /* the open list hangs below the ribbon */
+  .graph:not(:has(~ .gside)) .gtitle.ws .wslist { right:auto; width:296px } /* the picker is only as wide as its name: the list keeps the card's width */
+  .graph:not(:has(~ .gside)) .gtitle.ws .wslist .hstate { order:0 } /* the ribbon's order is for its own pause: a row keeps pause, name, questions */
   .graph:not(:has(~ .gside)) .gleft:has(> .gtitle.ws) { translate:none }
   .graph:not(:has(~ .gside)) .gbody::before { left:var(--s2); right:var(--s2); border:1px solid var(--line2); border-top:0; border-radius:0 0 var(--r) var(--r); box-shadow:var(--shadow) }
   .graph:not(:has(~ .gside)) .gleft { left:var(--s2); right:var(--s2) }
@@ -784,7 +787,7 @@ button.sn:hover { color:var(--text) } button.sn:focus-visible { outline:2px soli
   .in-app .graph:not(:has(~ .gside)) .gbody::before { left:0; right:0; border:0; border-bottom:1px solid var(--line2); border-radius:0; box-shadow:none }
   .in-app .graph:not(:has(~ .gside)) .gleft { left:0; right:0 }
   .in-app .tb:has(+ #main .graph.home) { border-radius:0 }
-  .in-app .graph:not(:has(~ .gside)) .gtitle.ws { padding-inline:var(--edge) }
+  .in-app .graph:not(:has(~ .gside)) .gtitle.ws { padding-inline:var(--bar-end) }
   .graph:not(:has(~ .gside)) .gtitle.ws .wset { gap:var(--s2) }
   .graph:not(:has(~ .gside)) .gtitle.ws .wscells, .graph:not(:has(~ .gside)) .gtitle.ws .wslots { padding:0 }
   .graph:not(:has(~ .gside)) .gtitle.ws .wslots { gap:var(--s1) } .graph:not(:has(~ .gside)) .gtitle.ws .wslots em { margin:0 0 0 var(--s1); padding:0 }

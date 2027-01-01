@@ -169,7 +169,7 @@ test('the head is the ticket id alone over the question, in the pane, the box an
   const a = { ...ask({ text: 'Pick the fixes?', multi: true, choices: [{ label: 'a-one' }, { label: 'b-two' }], picks: true }), t: { id: 'OSS-9', title: 'Full audit - pick the fixes' } };
   const detail = { 'OSS-9': { entries: [{ kind: 'question', round: 1, body: a.q.body }] } };
   for (const [name, h] of Object.entries({ box: askNodeHtml(a, {}), pane: needsHtml([a], { rail: false, sel: 'OSS-9', detail }), page: needsHtml([a], { sel: 'OSS-9', detail }) })) {
-    const head = h.match(/<div class="dq">[\s\S]*?<\/h1>/)[0];
+    const head = h.match(/<div class="dq"[^>]*>[\s\S]*?<\/h1>/)[0];
     assert.match(head, /<div class="id">(<span>OSS-9<\/span>|<a class="lnk" href="#\/ticket\/OSS-9">OSS-9<\/a>)(<button[^>]*data-act="qchat:toggle"[^>]*>[\s\S]*?<\/button>)?<\/div>/, name);
     assert.doesNotMatch(head, /full audit|Question \d|· /, `${name}: no parent title, no round`);
   }

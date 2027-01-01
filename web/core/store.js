@@ -23,6 +23,7 @@ export const makeState = () => ({
   stats: null, // the stats route: slots, pause, machine, claim-to-done
   meters: null, // the meters route: the engine's machine, null before the first read or with an engine that has none
   meterHist: [], // the last two minutes of those reads, for the charts (model/meters.js)
+  chatPlant: false, // the page was opened by the chat press (?chatPlant): it draws two planted questions (model/chat-plant.js)
   qrows: null, // the engine's open questions (rows), null when the route is missing
   config: undefined, // the config route: undefined not read yet, null missing
   roles: undefined, // the roles route (Setup): undefined not read yet, null missing

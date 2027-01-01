@@ -30,7 +30,7 @@ test('an empty graph says so in words instead of a blank canvas', () => {
 test('the graph home: tools float over the canvas, a beacon counts what needs you, no running list beside it', () => {
   const nodes = [{ id: 'o1', key: 'ABC-1', kind: 'outcome', title: 'Outcome one', asks: 1, live: [] }, { id: 'o2', key: 'ABC-2', kind: 'outcome', title: 'Two', asks: 0, live: [] }];
   const h = graphHtml({ nodes, links: [], columns: [] }, { filter: 'open', filters: { open: 'Open' }, runsN: 0 });
-  assert.match(h, /class="gfloat gtools gtitle"[^]*<b class="gt" title="All outcomes">All outcomes<\/b>/, 'the graph title sits top left');
+  assert.match(h, /class="gfloat gtools gtitle one"[^]*<b class="gt" title="All outcomes">All outcomes<\/b>/, 'the graph title sits top left');
   assert.doesNotMatch(h, /class="crumb"/, 'no way back: there is no graph inside an outcome');
   assert.match(h, /class="gfloat gcam gbar" role="toolbar"[^]*data-garr/, 'the one bar holds Edit layout, with no Find or Fit');
   assert.match(h, /role="switch" aria-checked="(true|false)" data-act="gnums"/, 'an on or off control is a switch');

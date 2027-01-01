@@ -10,7 +10,7 @@ import { cellHtml } from '../ui/cells.js';
 import { esc } from '../ui/html.js';
 import { pauseIconBtn } from '../ui/pause.js';
 import { outHref } from './shared.js';
-import { slotBtnsHtml, slotCellsHtml, slotStepHtml } from './slots.js';
+import { slotBtnsHtml, slotCellsHtml } from './slots.js';
 import { button, toolButton } from '../ui/parts.js';
 
 // Turn-on-or-off controls are switches, not buttons that say on or off.
@@ -94,6 +94,9 @@ function streamNotesHtml(notes) {
 const slotsSay = ss => ss.held || `${ss.used} of ${ss.slots} slot${ss.slots === 1 ? '' : 's'} in use`;
 const asksHtml = n => (n ? `<span class="kq qn" title="${n} question${n === 1 ? '' : 's'} for you">${n} Q</span>` : '');
 const cellsHtml = ss => (ss ? slotCellsHtml(ss, 'wslots', slotsSay(ss), 8) : '');
+// The slots are not read yet: the ribbon still holds its places, two empty wells and a − and + that do nothing, so the parts never arrive later and push the rest.
+const waitingCells = '<span class="cells wslots" role="img" aria-label="Slots not read yet" title="Slots not read yet">' + cellHtml('n') + cellHtml('n') + '</span>';
+const waitingBtns = () => ['One fewer slot|−', 'One more slot|+'].map(x => toolButton('slstep', `aria-label="${x.split('|')[0]}" disabled`, x.split('|')[1])).join('');
 function workstreamMenu(streams, ws, { slotsOf, pause, pending, notes }) {
   const row = x => `<div class="wsr${x.off ? ' off' : ''}">${pauseButton({ id: x.id, off: x.off, label: wsName(x.id) })}
     <span class="wnm"><a class="wsn" href="${makeHash({ view: 'graph', ws: x.id })}">${esc(wsName(x.id))}</a>${cellsHtml(slotsOf(x.id))}</span>${asksHtml(x.questions)}</div>`;
@@ -178,7 +181,7 @@ export function graphHtml(data, { sel, msg = null, sign = false, search = null, 
   const label = data.lanes ? 'Outcomes by workstream' : 'Outcomes';
   const titleHtml = wsMenu || `<b class="gt" title="${esc(gtitle)}">${esc(gtitle)}</b>`;
   // A work stream's slots, after its pause.
-  const openSlots = ws ? wsSlots : null, slots = slotStepHtml(openSlots, pending);
+  const openSlots = ws ? wsSlots : null;
   const st = wsMenu ? streams.find(x => x.id === ws) : null, handles = handlesHtml(st?.ins, 'in', tap) + handlesHtml(st?.outs, 'out', tap);
   const gmsg = msg ? `<span class="gmsg" role="alert" data-why="${esc(msgWhy ?? 'notice')}">${esc(msg)}</span>` : '';
   const bar = `<span class="gnav"><span class="garr" data-garr>${editLayoutHtml(arrange ?? { scope: '', on: false, has: false }, switches)}</span></span>`;
@@ -189,7 +192,7 @@ export function graphHtml(data, { sel, msg = null, sign = false, search = null, 
   const bare = !ws && empty && read; // nothing to find, fit or pause: the tools wait for the first outcome
   return `<div class="graph home"><h1 class="vh">Graph</h1>
     <div class="gbody"><div class="gcanvas" id="graph-canvas" data-own aria-label="${label}"></div>
-      ${bare ? '' : `<div class="gleft"><div class="gfloat gtools gtitle${wsMenu ? ' ws' : ''}">${wsMenu ? `${wsMenu}${gmsg}` : `<div class="gt-row">${titleHtml}${pauseButton(wsPause)}${slots}${gmsg}</div>${ws ? streamNotesHtml(streamNotes) + addNoteBtn(streamNotes) : ''}`}${handles}</div></div>
+      ${bare ? '' : `<div class="gleft"><div class="gfloat gtools gtitle${wsMenu ? ' ws' : ' one'}">${wsMenu ? `${wsMenu}${gmsg}` : `<div class="gt-row"><div class="wssw${wsPause?.off || wsPause?.factory ? ' off' : ''}">${titleHtml}</div><div class="wset">${pauseButton(wsPause)}<span class="wscells">${openSlots ? cellsHtml(openSlots) : waitingCells}</span>${openSlots ? slotBtnsHtml(openSlots, pending) : waitingBtns()}</div></div>${gmsg}${ws ? streamNotesHtml(streamNotes) + addNoteBtn(streamNotes) : ''}`}${handles}</div></div>
       <div class="gfloat gcam gbar" role="toolbar" aria-label="Graph tools">${bar}${strip}${findBox(search, hits, findAt)}</div>`}
       ${empty && read ? zeroHtml({ ws, hideDone: !!hideDone, anyDone, ownDone }) : graphSkeletonHtml()}
       ${bare ? findBox(search, hits, findAt) : ''}

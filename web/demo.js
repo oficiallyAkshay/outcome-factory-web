@@ -74,9 +74,7 @@ export function installDemo({ mix = false } = {}) {
     body: doneBody('Done when', [[true, 'The first load is under 150 KB'], [false, 'The first load stays under 1 second for 7 days', '1.6 s']]),
     // The engine's line records: the first met, the second at wait with its next look, value, method and date.
     lines: [{ line: 1, text: 'The first load is under 150 KB', state: 'met', value: '138 KB', due: ago(-12 * DAY) },
-      { line: 2, text: 'The first load stays under 1 second for 7 days', state: 'wait', value: '1.6 s', method: 'Median first load of 20 cold runs on a throttled 4G profile', next: ago(-3 * HOUR), due: ago(-5 * DAY),
-        proof: { target: { comparison: '<', number: 1, unit: 'seconds' }, window: { count: 7, unit: 'days' }, trigger: { type: 'clock', every: 1, unit: 'days' },
-          source: { type: 'web-page', url: 'https://example.com/speed', read: 'the median first load' }, readOn: 'anywhere' } }] });
+      { line: 2, text: 'The first load stays under 1 second for 7 days', state: 'wait', value: '1.6 s', method: 'Median first load of 20 cold runs on a throttled 4G profile', next: ago(-3 * HOUR), due: ago(-5 * DAY) }] });
   const k50 = (o) => add({ outcome: 'OF-50', parent: 'OF-50', repo: 'site', lane: 'main', ...o });
   k50({ id: 'OF-51', title: 'Find what slows the first load', stage: 'done', rank: 60, updated: ago(25 * HOUR) });
   k50({ id: 'OF-52', title: 'Shrink and convert the images', stage: 'done', rank: 59, blockers: ['OF-51'], updated: ago(19 * HOUR) });
@@ -292,15 +290,6 @@ export function installDemo({ mix = false } = {}) {
   const statusesBody = () => ({ tracker: 'linear',
     statuses: TEAM_STATES.map(([name, type]) => ({ name, type, team: 'ENG', means: stOwn.in[name] ?? ST_IN[type] ?? null, default: ST_IN[type] ?? null, own: name in stOwn.in })),
     writes: Object.keys(ST_OUT).map((stage) => { const status = stage in stOwn.out ? stOwn.out[stage] : ST_OUT[stage]; return { stage, status, default: ST_OUT[stage], own: stage in stOwn.out, fits: { ENG: status == null ? [] : stFits(status) } }; }) });
-
-  // ---- Waiting on (GET /api/waiting) ------------------------------------------------------------------------
-  // What OF-50's second line waits on: its open ticket, and the nightly speed run that brings the next reading (its time worked out by the engine).
-  const nextSix = () => { const d = new Date(now); d.setUTCHours(6, 0, 0, 0); return d.getTime() > now ? d.getTime() : d.getTime() + DAY; };
-  const waiting = () => ({ made: ago(4 * MIN), lines: {
-    'OF-50:2': { blocked: false, rows: [
-      { what: 'Smaller scripts ship', url: null, ticket: 'OF-54', line: null, state: 'r', expected: null, exact: false, resolves: [] },
-      { what: 'The nightly speed run', url: 'https://github.com/example/site/blob/HEAD/.github/workflows/speed.yml#L6', ticket: null, line: null, state: null,
-        expected: nextSix(), exact: true, purpose: 'Measures the first load on a slow phone network', job: 'speed', runsOn: 'GitHub Actions', schedule: 'every day 6:00 AM UTC', resolves: [] }] } } });
 
   // ---- Lanes, lessons, integrations -----------------------------------------------------------------------
   const laneDefs = [
@@ -608,7 +597,7 @@ export function installDemo({ mix = false } = {}) {
         free: [{ kind: 'local', code: 'no-ready', why: 'No ready ticket fits this slot' }, { kind: 'remote', code: 'no-ready', why: 'No ready ticket fits this slot' }],
         waiting: [{ ticket: 'DEMO-12', title: 'Add a page', code: 'pr-turn', why: 'Waits its turn to open a pull request' }] }); // idle cells: Settings and New outcome no longer show a missing-route pill on the demo
       if (a === 'stats' && !b) return json(stats());
-      if (a === 'waiting' && !b) return json(waiting());
+      if (a === 'waiting' && !b) return json({ made: ago(4 * MIN), lines: null }); // the demo names no waits
       if (a === 'lessons' && !b) return json(lessons);
       if (a === 'integrations' && !b) return json(integrations);
       if (a === 'config' && !b) return json({ ...config });

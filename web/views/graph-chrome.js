@@ -129,9 +129,10 @@ function findBox(search, hits, at = 0) {
 // The graph before its first card: the shape of the graph in quiet placeholders (a workstream's head, then its outcome cards at their real
 // width), under the real tools. Nothing here names a ticket, a number or a state. It stays until the canvas has drawn its first card
 // (graph.css hides it behind a drawn canvas), so the tools never sit over an empty page, and a card that arrives takes the place of a placeholder.
-const skelCard = '<div class="gsk-c" aria-hidden="true"><div class="skel gsk-t"></div><div class="skel gsk-l"></div><div class="skel gsk-l s"></div><div class="gsk-f"><i class="skel"></i><i class="skel"></i><i class="skel"></i></div></div>';
-const skelLane = n => `<div class="gsk-lane" aria-hidden="true"><div class="gsk-h"><div class="skel gsk-t"></div><div class="skel gsk-l s"></div></div><div class="gsk-cards">${skelCard.repeat(n)}</div></div>`;
-export const graphSkeletonHtml = () => `<div class="gskel" role="status" aria-busy="true" aria-label="Reading the graph">${skelLane(2)}${skelLane(3)}${skelLane(1)}</div>`;
+// A held box for each card still being read (app.css .unread): the place of a card with its bars, and the word Reading on the first only.
+const skelCard = quiet => `<div class="gsk-c unread"${quiet ? ' data-quiet' : ' data-reading="the graph"'} aria-hidden="true"></div>`;
+const skelLane = (n, first) => `<div class="gsk-lane" aria-hidden="true"><div class="gsk-h"><div class="skel gsk-t"></div><div class="skel gsk-l s"></div></div><div class="gsk-cards">${Array.from({ length: n }, (_, i) => skelCard(!(first && i === 0))).join('')}</div></div>`;
+export const graphSkeletonHtml = () => `<div class="gskel" role="status" aria-busy="true" aria-label="Reading the graph">${skelLane(2, true)}${skelLane(3)}${skelLane(1)}</div>`;
 // The whole graph page while no outcome is read yet: the same page as the drawn one, so the first cards take its place with no move.
 export const graphLoadingHtml = () => `<div class="graph home"><h1 class="vh">Graph</h1>
     <div class="gbody"><div class="gcanvas" id="graph-canvas" data-own aria-label="Outcomes"></div>

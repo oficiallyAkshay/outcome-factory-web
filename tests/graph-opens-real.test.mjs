@@ -77,7 +77,7 @@ const outcome = (i, extra = {}) => ({ id: `o:${i}`, kind: 'outcome', key: `O-${i
 test('before the first card the graph shows the shape of the graph with its tools, marked busy, and no made-up title', () => {
   const loading = graphLoadingHtml();
   assert.match(loading, /class="gskel" role="status" aria-busy="true"/);
-  assert.equal((loading.match(/class="gsk-c"/g) ?? []).length, 6, 'outcome card placeholders in three workstream rows');
+  assert.equal((loading.match(/class="gsk-c unread"/g) ?? []).length, 6, 'outcome card placeholders in three workstream rows');
   assert.equal((loading.match(/class="gsk-lane"/g) ?? []).length, 3);
   assert.match(loading, /role="toolbar" aria-label="Graph tools"/);
   assert.doesNotMatch(loading.replace(/<kbd>.*?<\/kbd>/g, '').replace(/<[^>]+>/g, ' '), /OF-|\d/, 'no title, number or state is made up');

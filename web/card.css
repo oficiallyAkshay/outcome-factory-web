@@ -282,3 +282,4 @@ body.no-nums .oc-tk.n { font-size:0 } body.no-nums .oc-tk.n .oc-tip { font-size:
 :is(.oc-kid, .wssw) .kq:is(.qn, .mg), .oc-kid .kdone { position:relative }
 :is(.oc-kid, .wssw) .kq:is(.qn, .mg)::after, .oc-kid .kdone::after { content:''; position:absolute; inset:-4px }
 .oc-kid canvas.kq.rv { box-sizing:content-box; padding:3px; margin:-3px }
+@media (max-width:600px) { .oc, .oc-pop, .oc-tk-tip { --cell:24px } } /* a touch target is 24 px at least: the ticket cells grow on a phone */

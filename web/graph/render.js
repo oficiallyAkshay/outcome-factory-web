@@ -199,7 +199,9 @@ export function drawGraph(root, data, { scope = 'all', sel = null, onPick, onOpe
   fillTimes(box);
   if (entering && !matchMedia(NO_MOTION).matches) { box.classList.remove('enter'); void box.offsetWidth; box.classList.add('enter'); setTimeout(() => box.classList.remove('enter'), ENTER_MS); }
   const els = new Map([...world.querySelectorAll('.gn')].map(e => [e.dataset.id, e]));
-  for (const [id, e] of els) e.style.width = `${data.frames ? NEST_W : CARD[byId.get(id).kind]}px`;
+  // A phone is narrower than a card: an outcome card takes the width of the screen (less a margin each side), so its whole width shows at full size and the cards stack in one column.
+  const phoneW = box.clientWidth > 0 && box.clientWidth < 600 ? Math.max(300, box.clientWidth - 24) : 0;
+  for (const [id, e] of els) { const k = byId.get(id).kind; e.style.width = `${data.frames ? NEST_W : phoneW && k === 'outcome' ? Math.min(CARD.outcome, phoneW) : CARD[k]}px`; }
   // A start or stream label grows to its whole name on one line, so no work stream name draws outside its pill.
   for (const e of els.values()) if (e.classList.contains('start')) { const w = parseFloat(e.style.width); e.style.width = 'max-content'; e.style.width = `${Math.max(w, Math.ceil(e.offsetWidth))}px`; }
   // Measured at rest: a card under the pointer hides its cell row while its rows pop out, so it would measure short (graph.css .gmeasure).

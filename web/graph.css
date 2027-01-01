@@ -418,7 +418,7 @@
 @media (max-width:760px) { .graph.home .gtitle.ws { width:min(296px, calc(100vw - 96px)); align-self:flex-start; height:auto; min-height:94px } } /* a phone: the card keeps its size, so its handles (32 px a side) stay on the screen */
 .wssw { position:relative; box-sizing:border-box; display:flex; align-items:center; gap:var(--s2); height:40px; flex:none; padding:0 var(--s3); background:var(--lift-70); border:1px solid var(--line2); border-radius:var(--r-sm) } .wssw:has(> .wsdd > .wsn:hover), .wssw:has(> .wsdd[open]) { background:var(--lift-120); border-color:var(--line3) }
 .wssw > .wsdd { flex:1; min-width:0 } .wssw > .ico { flex:none; color:var(--muted) } .wssw:has(.wsdd[open]) > .ico { transform:rotate(180deg) }
-.wsn { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; list-style:none; cursor:pointer; color:var(--text); font-size:var(--t2); font-weight:var(--w-med); line-height:18px; text-decoration:none } .wsn::-webkit-details-marker { display:none } :is(.wssw.off > .wsdd, .wsr.off > .wnm) > .wsn { color:var(--muted) }
+.wsn { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; list-style:none; cursor:pointer; color:var(--text); font-size:var(--t2); font-weight:var(--w-med); line-height:var(--h-sm); text-decoration:none } .wsn::-webkit-details-marker { display:none } :is(.wssw.off > .wsdd, .wsr.off > .wnm) > .wsn { color:var(--muted) }
 .wsn::after { content:''; position:absolute; inset:0; border-radius:inherit } .wsn:focus-visible { outline:0 } .wsn:focus-visible::after { outline:2px solid var(--text); outline-offset:-2px }
 .wset { display:flex; align-items:center; gap:var(--s1); height:var(--h-btn); flex:none } .wscells { flex:1; min-width:0; margin-left:var(--s2) } .wset > .slstep { border:0; background:var(--lift-90); color:var(--muted) } .wset > .slstep:hover:not(:disabled) { background:var(--lift-160); color:var(--text) } .wset > .slstep:disabled:hover { background:var(--lift-90) }
 :is(.wset, .wsr) > .hstate { position:relative; z-index:var(--z-base); width:var(--h-btn); height:var(--h-btn); background:var(--lift-90); color:var(--muted) } :is(.wset, .wsr) > .hstate[aria-pressed="true"] { color:var(--text) } :is(.wset, .wsr) > .hstate svg { width:14px; height:14px } :is(.wset, .wsr) > button.hstate:hover:not(:disabled) { background:var(--lift-160); color:var(--text) }
@@ -692,9 +692,9 @@
 .gsk-lane { display:flex; gap:var(--s4); align-items:flex-start; padding:var(--s4); border-top:1px solid var(--line) }
 .gsk-h { flex:none; width:168px; display:grid; gap:var(--s2) }
 .gsk-cards { display:flex; flex-wrap:wrap; gap:var(--s5); min-width:0 }
-.gsk-c { box-sizing:border-box; width:420px; max-width:100%; height:132px; padding:var(--s3); display:grid; align-content:start; gap:var(--s2); border:1px solid var(--line); border-radius:var(--r); background:var(--bg) }
+.gsk-c { box-sizing:border-box; width:420px; max-width:100%; height:132px; padding:var(--s3); display:grid; align-content:start; gap:var(--s2); border:1px solid var(--line); border-radius:var(--r); background-color:var(--bg) }
 .gsk-t { width:46%; height:14px } .gsk-l { width:84%; height:10px } .gsk-l.s { width:56% } .gsk-title { width:140px; height:18px; display:block }
-.gsk-f { display:flex; gap:var(--s2); margin-top:var(--s2) } .gsk-f i { width:var(--cell); height:var(--cell); border-radius:50% }
+
 @media (max-width:900px) { .gsk-lane { flex-direction:column } .gsk-h { width:100% } }
 .gempty h2 { margin:0 0 var(--s2); font-size:var(--t2); color:var(--text); font-weight:var(--w-med) } .gempty p { margin:0 0 var(--s3); max-width:46ch }
 .gempty .btn + .btn { margin-left:var(--s2) }

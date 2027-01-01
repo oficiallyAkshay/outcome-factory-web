@@ -41,12 +41,9 @@ const when = t => (new Date(t).toDateString() === new Date().toDateString() ? ''
 // The one answer first: when to look again, and why.
 function answerOf(card, rows) {
   if (card.waiting.pending) return ['Being written', 'The first answer for this proof is not in yet.'];
-  const back = checkBack(card), tickets = rows.filter(r => r.ticket).map(r => r.ticket);
+  const back = checkBack(card);
   if (back?.due) return [`Check back ${back.exact ? '' : '~'}${when(back.at)}`, `First proof check after the ${back.exact ? '' : '~'}${when(back.due)} event.`];
-  if (tickets.length) return ['No time yet', `It moves after ${tickets.join(', ')} closes.`];
-  if (!rows.length) return back ? [`Check back ~${when(back.at)}`, 'Nothing else is left to wait on.'] : ['No time yet', 'Nothing is filed or scheduled to move this proof.'];
-  if (card.waiting.blocked) return ['No time yet', 'Nothing with a known schedule will move it.'];
-  return ['No time yet', 'What it waits on has no known schedule.'];
+  return null; // no time to give: the rows below say what it waits on
 }
 const letter = i => String.fromCharCode(65 + i);
 const tagHtml = t => `<i class="lx-tag">${t}</i>`;
@@ -59,16 +56,16 @@ function lettered(chart, card) {
 function waitingHtml(card) {
   const w = card?.waiting;
   if (!w) return '';
-  const [head, why] = answerOf(card, w.rows);
+  const answer = answerOf(card, w.rows);
   const rows = w.rows.map((r, j) => {
     const right = r.ticket ? `<a class="lx-wt" href="#/ticket/${esc(r.ticket)}" data-oc-go data-tk-link="${esc(r.ticket)}">${cellHtml(r.cell?.c ?? r.state ?? 'n', { cls: 'lc-sq' })}${esc(r.ticket)}${r.line ? ` line ${r.line}` : ''}</a>` : Number.isFinite(r.expected) ? timeHtml(r) : '';
     const what = r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.what)}</a>` : esc(r.what);
-    return `<span class="lx-wr lx-wl"><span>${what}</span><b>${right}</b>${tagHtml(letter(j))}${r.resolves?.length ? `<em>Resolves: ${r.resolves.map(esc).join(', ')}</em>` : ''}</span>`;
+    return `<span class="lx-wr lx-wl">${tagHtml(letter(j))}<span>${what}</span><b>${right}</b>${r.resolves?.length ? `<em>Resolves: ${r.resolves.map(esc).join(', ')}</em>` : ''}</span>`;
   }).join('');
   // The review is listed only when it is the one thing left.
   const check = !w.pending && !w.rows.length ? checkBack(card)?.at : null;
   const review = check ? `<span class="lx-wr"><span>Conditional outcome review</span><b>~${when(check)}</b><em>10 minutes after the next proof check. Not run by the engine yet.</em></span>` : '';
-  return `<span class="lc-sec lx-waiting" data-key="waiting"><span class="lx-wa"><b>${esc(head)}</b><em>${esc(why)}</em></span>${rows || review ? `<span class="lx-wh">Waiting on</span>${rows}${review}` : ''}</span>`;
+  return `<span class="lc-sec lx-waiting" data-key="waiting">${answer ? `<span class="lx-wa"><b>${esc(answer[0])}</b><em>${esc(answer[1])}</em></span>` : ''}${rows || review ? `<span class="lx-wh">Waiting on</span>${rows}${review}` : ''}</span>`;
 }
 // One order for every kind: the answer, when it was checked, the picture, then the words.
 function proofPane(p, pick, card = {}) {

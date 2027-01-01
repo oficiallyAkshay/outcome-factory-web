@@ -46,3 +46,9 @@ test('one pill gives every line of the card the same mark column', () => {
   assert.match(card([typed('waiting', { kind: 'clock', at: AT }), {}]), /class="oc-rows pills/);
   assert.match(readFileSync(new URL('../web/card.css', import.meta.url), 'utf8'), /\.oc-rows\.pills \.oc-row:not\(\.loose\) \{ grid-template-columns:62px /);
 });
+
+test('no countdown while a ticket under the line is open', () => {
+  const open = typed('waiting', { kind: 'clock', at: AT });
+  open.typedProof.lock.waitsFor = 2;
+  assert.doesNotMatch(card([open]), /oc-pill|oc-rows pills/);
+});

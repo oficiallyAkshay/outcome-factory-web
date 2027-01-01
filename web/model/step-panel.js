@@ -193,7 +193,9 @@ const WAITS = {
   date: () => 'Runs until the date in its words',
 };
 const SIGNIFICANT = new Set(['target', 'window', 'trigger', 'source', 'readOn']);
-const PENDING = /\bonly \d+ of \d+\b[^\n]*\byet\b|\bnot landed yet\b[^\n]*/i;
+// The source's own "only n of m ... yet" sentence is the whole note; the engine's wording around it and the shell's exit line are left out.
+const ONLY = /\bonly \d+ of \d+\b[^\n;]*?\byet\b/i, LANDING = /\bnot landed yet\b[^\n]*/i;
+const pendingOf = reason => (ONLY.exec(reason) ?? LANDING.exec(reason))?.[0].replace(/\/bin\/sh exited \d+: (error: )?/g, '') ?? null;
 function notesOf({ mark, sp, card, l, checks, last, waitsFor, openCount }) {
   const out = [], add = (text, at) => out.push(at == null ? { text } : { text, at });
   // Locked: the answer already says what it waits for, so only what it then has to keep is added.
@@ -292,7 +294,7 @@ export function panelModel(l, { check = null } = {}) {
   const unread = checks.at(-1)?.kind === 'unread' ? checks.at(-1) : null;
   // A source that says its number is not there yet ("only 2 of 6 ... yet", or the engine's "not landed yet") is a wait, not a fault:
   // the same wording the engine reads as pending (its src/option-refused.mjs SOURCE_PENDING). It is a note, never the red alert.
-  const pending = unread ? PENDING.exec(unread.reason ?? '')?.[0] : null;
+  const pending = unread ? pendingOf(unread.reason ?? '') : null;
   // A read running now turns the light on a met line too (the engine reads met lines on their own clock); its words stay as they are.
   const ring = RING[act.mode] ?? (type === 'proof' && mark !== 'locked' && phaseOf(card.next) === 'running' ? 'run' : null);
   return {

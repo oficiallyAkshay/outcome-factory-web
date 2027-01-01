@@ -1,3 +1,4 @@
+import { checkAfter } from '../web/model/waiting.js';
 process.env.TZ = 'America/New_York'; // the reader's own zone in these tests
 // The step panel reads one object (model/step-panel.js), built from the engine's lines through the outcome and card models.
 // tests/fixtures/step-panel.json: invented lines in the shape of GET /api/tickets/:id (typedView), one for each case.
@@ -174,6 +175,9 @@ test('an unread source that says its number is not there yet is a note, not the 
   assert.equal(p.alert, null);
   assert.ok(notes(p).includes('Waiting for its number: only 0 of 1 numbers for this line are in the status file yet'));
   assert.equal(panel('unread').alert, 'Could not read the source: the page answered 503');
+  // The engine wraps the same sentence after a merge: only the source's own sentence is said.
+  cases.landed = JSON.parse(JSON.stringify(cases.unread).replace('the page answered 503', "not landed yet: the first read after a merge found the source could not be read: /bin/sh exited 1: error: only 0 of 5 rehearsals have run on Railway yet; the proof's own clock reads it again"));
+  assert.ok(notes(panel('landed')).includes('Waiting for its number: only 0 of 5 rehearsals have run on Railway yet'));
 });
 
 test('a measure that opens with the goal\'s unit and a comma says the unit once', () => {
@@ -182,4 +186,11 @@ test('a measure that opens with the goal\'s unit and a comma says the unit once'
   const le = { comparison: '<=', number: 11, unit: 'minutes' };
   assert.equal(goal(le, 'minutes, the slowest of the last 3 drills to alert Slack'), 'Goal: at most 11 min, the slowest of the last 3 drills to alert Slack.');
   assert.equal(goal(le, 'the slowest of the last 3 drills, in minutes, to alert Slack'), 'Goal: at most 11 min the slowest of the last 3 drills, in minutes, to alert Slack.');
+});
+
+test('the next check after a time steps from the one the engine has set, not from the last reading', () => {
+  const card = { spec: { trigger: { every: 1, unit: 'hours' } }, checkIns: [{ made: 0 }], next: { kind: 'wait', at: 25 * 60_000 } };
+  assert.equal(checkAfter(card, 10 * 60_000), 25 * 60_000);
+  assert.equal(checkAfter(card, 26 * 60_000), 85 * 60_000);
+  assert.equal(checkAfter({ ...card, next: null }, 10 * 60_000), 60 * 60_000);
 });

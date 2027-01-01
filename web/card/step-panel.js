@@ -54,6 +54,7 @@ function answerOf(card, rows) {
   const times = rows.map(r => r.expected).filter(Number.isFinite), tickets = rows.filter(r => r.ticket).map(r => r.ticket);
   if (times.length) { const due = Math.max(...times), at = checkAfter(card, due) ?? due; return [`Check back ${when(at)}`, `First proof check after the ${when(due)} event.`]; }
   if (tickets.length) return ['No time yet', `It moves after ${tickets.join(', ')} closes.`];
+  if (!rows.length) return ['No time yet', 'Nothing is filed or scheduled to move this proof.'];
   if (card.waiting.blocked) return ['No time yet', 'Nothing with a known schedule will move it.'];
   const at = checkAfter(card, Date.now());
   return at ? [`Check back ${when(at)}`, 'The next proof check. Nothing else is known to be pending.'] : ['No time yet', 'This proof has no schedule.'];
@@ -71,8 +72,9 @@ function waitingHtml(card) {
   if (!w) return '';
   const [head, why] = answerOf(card, w.rows);
   const rows = w.rows.map((r, j) => {
-    const right = r.ticket ? `<a class="lx-wt" href="#/ticket/${esc(r.ticket)}" data-oc-go data-tk-link="${esc(r.ticket)}">${cellHtml(r.state ?? 'n', { cls: 'lc-sq' })}${esc(r.ticket)}${r.line ? ` line ${r.line}` : ''}</a>` : Number.isFinite(r.expected) ? when(r.expected) : 'Nothing scheduled';
-    return `<span class="lx-wr"><span>${tagHtml(letter(j))}${esc(r.what)}</span><b>${right}</b>${r.resolves?.length ? `<em>Resolves: ${r.resolves.map(esc).join(', ')}</em>` : ''}</span>`;
+    const right = r.ticket ? `<a class="lx-wt" href="#/ticket/${esc(r.ticket)}" data-oc-go data-tk-link="${esc(r.ticket)}">${cellHtml(r.state ?? 'n', { cls: 'lc-sq' })}${esc(r.ticket)}${r.line ? ` line ${r.line}` : ''}</a>` : Number.isFinite(r.expected) ? when(r.expected) : '';
+    const what = r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.what)}</a>` : esc(r.what);
+    return `<span class="lx-wr"><span>${tagHtml(letter(j))}${what}</span><b>${right}</b>${r.resolves?.length ? `<em>Resolves: ${r.resolves.map(esc).join(', ')}</em>` : ''}</span>`;
   }).join('');
   const rv = reviewAt(card, w.rows);
   const foot = rv ? `<span class="lx-wr lx-wf"><span>Conditional outcome review</span><b>about ${when(rv.at)}</b><em>10 minutes after the first proof check past ${when(rv.due)}. This proof checks every ${esc(rv.every)}. Not run by the engine yet.</em></span>` : '';

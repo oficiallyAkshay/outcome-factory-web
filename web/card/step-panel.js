@@ -43,23 +43,39 @@ function reviewAt(card, rows) {
   const due = Math.max(...times);
   return { at: last + Math.ceil((due - last) / every) * every + 600_000, due, every: `${tr.every} ${tr.unit}` };
 }
+// The first proof check at or after a time, stepping from the last one by the proof's own frequency.
+function checkAfter(card, t) {
+  const tr = card.spec?.trigger, every = (tr?.every ?? 0) * (UNIT[tr?.unit] ?? 0), last = card.checkIns?.at(-1)?.made;
+  return every && Number.isFinite(last) ? last + Math.max(1, Math.ceil((t - last) / every)) * every : null;
+}
+const when = t => (new Date(t).toDateString() === new Date().toDateString() ? '' : `${new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, `) + clockAt(t);
+// The one answer first: when to look again, and why.
+function answerOf(card, rows) {
+  const times = rows.map(r => r.expected).filter(Number.isFinite), tickets = rows.filter(r => r.ticket).map(r => r.ticket);
+  if (times.length) { const due = Math.max(...times), at = checkAfter(card, due) ?? due; return [`Check back ${when(at)}`, `First proof check after the ${when(due)} event.`]; }
+  if (tickets.length) return ['No time yet', `It moves after ${tickets.join(', ')} closes.`];
+  if (card.waiting.blocked) return ['No time yet', 'Nothing with a known schedule will move it.'];
+  const at = checkAfter(card, Date.now());
+  return at ? [`Check back ${when(at)}`, 'The next proof check. Nothing else is known to be pending.'] : ['No time yet', 'This proof has no schedule.'];
+}
 function waitingHtml(card) {
-  const w = card.waiting;
-  if (!w?.rows?.length) return '';
+  const w = card?.waiting;
+  if (!w) return '';
+  const [head, why] = answerOf(card, w.rows);
   const rows = w.rows.map(r => {
-    const right = r.ticket ? `<a class="lx-wt" href="#/ticket/${esc(r.ticket)}" data-oc-go data-tk-link="${esc(r.ticket)}">${cellHtml(r.state ?? 'n', { cls: 'lc-sq' })}${esc(r.ticket)}</a>` : Number.isFinite(r.expected) ? clockAt(r.expected) : '';
+    const right = r.ticket ? `<a class="lx-wt" href="#/ticket/${esc(r.ticket)}" data-oc-go data-tk-link="${esc(r.ticket)}">${cellHtml(r.state ?? 'n', { cls: 'lc-sq' })}${esc(r.ticket)}</a>` : Number.isFinite(r.expected) ? when(r.expected) : '';
     return `<span class="lx-wr"><span>${esc(r.what)}</span><b>${right}</b>${r.resolves?.length ? `<em>Resolves: ${r.resolves.map(esc).join(', ')}</em>` : ''}</span>`;
   }).join('');
   const rv = reviewAt(card, w.rows);
-  const foot = rv ? `<span class="lx-wr lx-wf"><span>Conditional outcome review</span><b>about ${clockAt(rv.at)}</b><em>10 minutes after the first proof check past ${clockAt(rv.due)}. This proof checks every ${esc(rv.every)}. Not run by the engine yet.</em></span>` : '';
-  return `<span class="lc-sec lx-waiting" data-key="waiting"><span class="lx-wh">Waiting on</span>${rows}${foot}</span>`;
+  const foot = rv ? `<span class="lx-wr lx-wf"><span>Conditional outcome review</span><b>about ${when(rv.at)}</b><em>10 minutes after the first proof check past ${when(rv.due)}. This proof checks every ${esc(rv.every)}. Not run by the engine yet.</em></span>` : '';
+  return `<span class="lc-sec lx-waiting" data-key="waiting"><span class="lx-wa"><b>${esc(head)}</b><em>${esc(why)}</em></span>${rows ? `<span class="lx-wh">Waiting on</span>${rows}` : ''}${foot}</span>`;
 }
 // One order for every kind: the answer, when it was checked, the picture, then the words.
 function proofPane(p, pick, card = {}) {
   if (p.type === 'pick') return pickPanelHtml(pick) || `<span class="lc-sec lx-proof">${answerHtml(p.answer)}${p.pick.at ? `<span class="lx-meta"><span>You picked it ${rel(p.pick.at, 'sago')}</span></span>` : ''}</span>`;
   const chart = chartHtml(p.chart, p.title);
-  return `${waitingHtml(card)}<span class="lc-sec lx-proof"><span class="lx-hero">${answerHtml(p.answer)}${checkButtonHtml(p.act, p.can)}</span>`
-    + `${p.mark === 'locked' ? '' : metaHtml(p.meta, p.act)}${card.waiting && !card.waiting.rows?.length ? '<span class="lx-meta"><span>Waiting on nothing</span></span>' : ''}${alertHtml(p.alert)}${chart ? `<span class="lx-viz" data-key="viz">${chart}</span>` : ''}`
+  return `<span class="lc-sec lx-proof"><span class="lx-hero">${answerHtml(p.answer)}${checkButtonHtml(p.act, p.can)}</span>`
+    + `${p.mark === 'locked' ? '' : metaHtml(p.meta, p.act)}${alertHtml(p.alert)}${chart ? `<span class="lx-viz" data-key="viz">${chart}</span>` : ''}`
     + `<span class="lx-desc" data-key="desc"><span class="lc-say">${esc(p.goal)}</span>${p.detail ? `<span class="lx-full">${esc(p.detail)}</span>` : ''}</span>`
     + `${p.notes.length ? `<span class="lx-notes" data-key="notes">${p.notes.map(noteHtml).join('')}</span>` : ''}</span>`;
 }
@@ -73,5 +89,5 @@ export function stepPanelHtml(l, { check = null, tab = null, pick = null, chat =
   const pane = at === 'work' ? workPane(p, l) : at === 'proof' ? proofPane(p, pick, l.card) : timelinePane(p, icon);
   // Each tab's content has its own key, so a change of tab draws new nodes and a redraw of one tab keeps them.
   return `${headHtml({ ...p, icon, chat: p.type === 'plain' ? null : chat })}${tabsHtml({ tabs: p.tabs, selected: at, canEdit: p.can.edit })}`
-    + `<span class="lc-pane" id="lc-pane" role="tabpanel" aria-labelledby="lc-tab-${at}"><span class="lx-in" data-key="pane-${at}">${pane}</span></span>${editsHtml(p.edits)}`;
+    + `<span class="lc-pane" id="lc-pane" role="tabpanel" aria-labelledby="lc-tab-${at}"><span class="lx-in" data-key="pane-${at}">${at === 'timeline' ? '' : waitingHtml(l.card)}${pane}</span></span>${editsHtml(p.edits)}`;
 }

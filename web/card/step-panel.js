@@ -71,7 +71,7 @@ function waitingHtml(card) {
   if (!w) return '';
   const [head, why] = answerOf(card, w.rows);
   const rows = w.rows.map((r, j) => {
-    const right = r.ticket ? `<a class="lx-wt" href="#/ticket/${esc(r.ticket)}" data-oc-go data-tk-link="${esc(r.ticket)}">${cellHtml(r.state ?? 'n', { cls: 'lc-sq' })}${esc(r.ticket)}</a>` : Number.isFinite(r.expected) ? when(r.expected) : '';
+    const right = r.ticket ? `<a class="lx-wt" href="#/ticket/${esc(r.ticket)}" data-oc-go data-tk-link="${esc(r.ticket)}">${cellHtml(r.state ?? 'n', { cls: 'lc-sq' })}${esc(r.ticket)}${r.line ? ` line ${r.line}` : ''}</a>` : Number.isFinite(r.expected) ? when(r.expected) : 'Nothing scheduled';
     return `<span class="lx-wr"><span>${tagHtml(letter(j))}${esc(r.what)}</span><b>${right}</b>${r.resolves?.length ? `<em>Resolves: ${r.resolves.map(esc).join(', ')}</em>` : ''}</span>`;
   }).join('');
   const rv = reviewAt(card, w.rows);

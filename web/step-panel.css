@@ -28,6 +28,7 @@
 .lx-big.miss b { color:var(--bad-text) }
 .lx-meta { display:flex; flex-wrap:wrap; font-size:12px; line-height:18px; color:var(--muted); font-variant-numeric:tabular-nums }
 .lx-meta > span:not(:last-child)::after { content:"\2022"; margin:0 calc(var(--s1) + var(--s0)); color:var(--faint) }
+.lx-meta .lx-met { font-weight:560; color:var(--text) }
 .lx .lx-meta .lx-now { color:var(--acc) } .lx .lx-meta .lx-queued { color:var(--text) }
 .lx-alert { display:block; margin-top:var(--s2); font-size:12px; color:var(--bad-text) }
 .lx-notes { display:grid; gap:var(--s0); margin-top:var(--s2); font-size:12px; line-height:18px; color:var(--muted); font-variant-numeric:tabular-nums }

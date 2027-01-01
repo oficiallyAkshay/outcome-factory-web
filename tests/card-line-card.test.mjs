@@ -342,3 +342,10 @@ test('a read proof whose waiting answer is not written yet names its open ticket
     assert.doesNotMatch(none, /first answer/);
   } finally { setWaiting(null); }
 });
+
+test('a met proof says Met in words before when it was checked, and no other state does', () => {
+  const met = h => (h.match(/class="lx-met">Met</g) ?? []).length;
+  assert.equal(met(card(rec(LIVE.met)).line(2).h), 1);
+  assert.match(card(rec(LIVE.met)).line(2).h, /lx-met">Met<\/b><\/span><span>Checked/);
+  for (const k of ['locked', 'waiting', 'notMet']) assert.equal(met(card(rec(LIVE[k])).line(2).h), 0, k);
+});

@@ -86,5 +86,5 @@ export function stepPanelHtml(l, { check = null, tab = null, pick = null, chat =
   const pane = at === 'work' ? workPane(p, l) : at === 'proof' ? proofPane(p, pick, l.card) : timelinePane(p, icon);
   // Each tab's content has its own key, so a change of tab draws new nodes and a redraw of one tab keeps them.
   return `${headHtml({ ...p, icon, chat: p.type === 'plain' ? null : chat })}${tabsHtml({ tabs: p.tabs, selected: at, canEdit: p.can.edit })}`
-    + `<span class="lc-pane" id="lc-pane" role="tabpanel" aria-labelledby="lc-tab-${at}"><span class="lx-in" data-key="pane-${at}">${at === 'timeline' ? '' : waitingHtml(l.card)}${pane}</span></span>${editsHtml(p.edits)}`;
+    + `<span class="lc-pane" id="lc-pane" role="tabpanel" aria-labelledby="lc-tab-${at}"><span class="lx-in" data-key="pane-${at}">${at === 'timeline' ? '' : waitingHtml(l.card)}${at === 'proof' && l.card?.waiting?.rows?.length && ['Not checked yet', 'Waiting'].includes(p.answer?.num) ? '' : pane}</span></span>${editsHtml(p.edits)}`;
 }

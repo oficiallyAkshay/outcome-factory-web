@@ -41,7 +41,7 @@ export const markHtml = (l, ring = ringOf(l)) => {
 const TIMED = new Set(['clock', 'daily', 'due']);
 export const watchedAt = l => (!l.loose && l.proof === 'waiting' && TIMED.has(l.card?.next?.kind) && Number.isFinite(l.card.next.at) ? l.card.next.at : null);
 const GLASS = '<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M5 2h14v2h-2v3a5 5 0 0 1-2 4l-1.500 1 1.500 1a5 5 0 0 1 2 4v3h2v2H5v-2h2v-3a5 5 0 0 1 2-4l1.500-1L9 11a5 5 0 0 1-2-4V4H5z"/></svg>';
-const clockAt = t => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+const stamp = t => new Date(t).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 export const rowMarkHtml = (l, ticketCell = null) => {
   const w = l.card?.waiting;
   const found = checkBack(l.card), back = found?.at ?? null;
@@ -49,11 +49,13 @@ export const rowMarkHtml = (l, ticketCell = null) => {
   const tickets = back ? [] : [...new Map((w?.rows ?? []).filter(r => r.ticket).map(r => [r.ticket, r])).values()];
   if (tickets.length) {
     const shown = tickets.length > 3 ? tickets.slice(0, 2) : tickets;
-    return `<span class="oc-pill oc-wait oc-wt" role="img" aria-label="Waiting on ${tickets.map(r => r.ticket).join(', ')}">${GLASS}${shown.map(r => (r.cell && ticketCell ? ticketCell(r.cell) : cellHtml(r.state ?? 'n', { cls: 'lc-sq' }))).join('')}${tickets.length > shown.length ? `<span>+${tickets.length - shown.length}</span>` : ''}</span>`;
+    const cells = shown.map(r => (r.cell && ticketCell ? ticketCell(r.cell) : cellHtml(r.state ?? 'n', { cls: 'lc-sq' }))).join('');
+    const rest = tickets.length > shown.length ? `<span>+${tickets.length - shown.length}</span>` : '';
+    return `<span class="oc-pill oc-wait oc-wt" role="img" aria-label="Waiting on ${tickets.map(r => r.ticket).join(', ')}">${GLASS}${cells}${rest}</span>`;
   }
   if (back || w?.blocked) {
-    const label = back ? (found.exact ? '' : '~') + (back - Date.now() > 72_000_000 ? new Date(back).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : clockAt(back)) : null;
-    return `<span class="oc-pill oc-wait" role="img" aria-label="${label ? `Check back ${label}` : 'Waiting'}">${GLASS}${label ? `<span>${label}</span>` : ''}</span>`;
+    const about = back && !found.exact ? '~' : '';
+    return `<span class="oc-pill oc-wait" role="img" aria-label="${back ? `Check back ${about}${stamp(back)}` : 'Waiting'}">${GLASS}${back ? `<span>${about}${rel(back, 'when')}</span>` : ''}</span>`;
   }
   const at = watchedAt(l);
   return at == null ? markHtml(l) : `<span class="oc-pill">${markHtml(l)}${rel(at, 'left')}</span>`;

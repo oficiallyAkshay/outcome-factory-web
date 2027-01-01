@@ -34,24 +34,24 @@ function workPane(p, l) {
   const deps = p.needs.length || p.unlocks.length ? `<span class="lc-sec lx-deps">${depsHtml('Needs', p.needs)}${depsHtml('Unlocks', p.unlocks)}</span>` : '';
   return `${top}<span class="lc-sec">${rows ? `<span class="lc-tks">${rows}</span>` : '<span class="lc-nx">No tickets yet</span>'}</span>${deps}`;
 }
-const clockAt = t => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 const CLOCK = '<svg class="lx-clock" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" role="img" aria-label="Fixed schedule"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
 const every = t => (t?.type === 'clock' ? `every ${t.every} ${t.unit}` : null);
 // What is known about one time, as label and value pairs: shown when the time is hovered or focused.
 const facts = (r, trigger) => [
   ['Runs on', r.runsOn], ['Job', r.job], ['Schedule', r.schedule],
-  ['Next', `${r.exact ? '' : 'about '}${when(r.expected)}`],
-  ['Last run', Number.isFinite(r.lastRun) ? when(r.lastRun) : null],
+  ['Next', `${r.exact ? '' : 'about '}${stamp(r.expected)}`],
+  ['Last run', Number.isFinite(r.lastRun) ? stamp(r.lastRun) : null],
   ['Last result', r.lastError ? `failed, ${r.lastError}` : r.lastOk === true ? 'passed' : r.lastOk === false ? 'failed' : null],
   ['Proof reads', every(trigger)],
 ].filter(([, v]) => v);
-const timeHtml = (r, trigger) => `<span class="lx-when" tabindex="0" data-tip="${esc(JSON.stringify(facts(r, trigger)))}">${r.exact ? `${CLOCK} ${esc(when(r.expected))}` : `~${esc(when(r.expected))}`}</span>`;
-const when = t => (new Date(t).toDateString() === new Date().toDateString() ? '' : `${new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, `) + clockAt(t);
+const timeHtml = (r, trigger) => `<span class="lx-when" tabindex="0" data-tip="${esc(JSON.stringify(facts(r, trigger)))}">${r.exact ? `${CLOCK} ${rel(r.expected, 'when')}` : `~${rel(r.expected, 'when')}`}</span>`;
+// A fixed time for a hover's table; a time on the page is rel(t, 'when'), which the page's ticker fills.
+const stamp = t => new Date(t).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 // The one answer first: when to look again, and why.
 function answerOf(card, rows) {
   if (card.waiting.pending) return ['Being written', 'The first answer for this proof is not in yet.'];
   const back = checkBack(card);
-  if (back?.due) return [`Check back ${back.exact ? '' : '~'}${when(back.at)}`, `First proof check after ${letter(rows.findIndex(r => r.expected === back.due))}.`];
+  if (back?.due) return [`Check back ${back.exact ? '' : '~'}${rel(back.at, 'when')}`, `First proof check after ${letter(rows.findIndex(r => r.expected === back.due))}.`];
   return null; // no time to give: the rows below say what it waits on
 }
 const letter = i => String.fromCharCode(65 + i);
@@ -63,19 +63,35 @@ function lettered(chart, l) {
   if (!rows.length || !chart?.items?.length) return chart;
   return { ...chart, items: chart.items.map(i => { const tag = rows.map((r, j) => (r.resolves?.includes(i.name) ? letter(j) : '')).join(''); return { ...i, no: partId(l, chart.items, i.name), ...(tag && i.ok !== true ? { tag } : {}) }; }) };
 }
+// What a row waits on, at its right end: the ticket, or the time.
+function rightOf(r, card) {
+  if (!r.ticket) return Number.isFinite(r.expected) ? timeHtml(r, card.spec?.trigger) : '';
+  const cell = cellHtml(r.cell?.c ?? r.state ?? 'n', { cls: 'lc-sq' }), line = r.line ? ` line ${r.line}` : '';
+  return `<a class="lx-wt" href="#/ticket/${esc(r.ticket)}" data-oc-go data-tk-link="${esc(r.ticket)}">${cell}${esc(r.ticket)}${line}</a>`;
+}
+function resolved(l, items, name) {
+  const no = partId(l, items, name);
+  return no ? `<a class="lx-res" tabindex="0" data-part-link="${no}" title="${esc(name)}">${no}</a>` : esc(name);
+}
+// The answer's own hover: what is known about the time it names.
+function tipOf(card, rows) {
+  const at = checkBack(card)?.due, r = rows.find(x => x.expected === at);
+  return r ? ` tabindex="0" data-tip="${esc(JSON.stringify(facts(r, card.spec?.trigger)))}"` : '';
+}
 function waitingHtml(l, items) {
   const card = l.card, w = card?.waiting;
   if (!w) return '';
   const answer = answerOf(card, w.rows);
   const rows = w.rows.map((r, j) => {
-    const right = r.ticket ? `<a class="lx-wt" href="#/ticket/${esc(r.ticket)}" data-oc-go data-tk-link="${esc(r.ticket)}">${cellHtml(r.cell?.c ?? r.state ?? 'n', { cls: 'lc-sq' })}${esc(r.ticket)}${r.line ? ` line ${r.line}` : ''}</a>` : Number.isFinite(r.expected) ? timeHtml(r, card.spec?.trigger) : '';
     const what = r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.what)}</a>` : esc(r.what);
-    return `<span class="lx-wr lx-wl">${tagHtml(letter(j))}<span>${what}</span><b>${right}</b>${r.resolves?.length ? `<em>Resolves: ${r.resolves.map(name => { const no = partId(l, items, name); return no ? `<a class="lx-res" tabindex="0" data-part-link="${no}" title="${esc(name)}">${no}</a>` : esc(name); }).join(' ')}</em>` : ''}</span>`;
+    const res = r.resolves?.length ? `<em>Resolves: ${r.resolves.map(name => resolved(l, items, name)).join(' ')}</em>` : '';
+    return `<span class="lx-wr lx-wl">${tagHtml(letter(j))}<span>${what}</span><b>${rightOf(r, card)}</b>${res}</span>`;
   }).join('');
   // The review is listed only when it is the one thing left.
   const check = !w.pending && !w.rows.length ? checkBack(card)?.at : null;
-  const review = check ? `<span class="lx-wr"><span>Conditional outcome review</span><b>~${when(check)}</b><em>10 minutes after the next proof check. Not run by the engine yet.</em></span>` : '';
-  return `<span class="lc-sec lx-waiting" data-key="waiting">${answer ? `<span class="lx-wa"${(() => { const at = checkBack(card)?.due, r = w.rows.find(x => x.expected === at); return r ? ` tabindex="0" data-tip="${esc(JSON.stringify(facts(r, card.spec?.trigger)))}"` : ''; })()}><b>${esc(answer[0])}</b><em>${esc(answer[1])}</em></span>` : ''}${rows || review ? `<span class="lx-wh">Waiting on</span>${rows}${review}` : ''}</span>`;
+  const review = check ? `<span class="lx-wr"><span>Conditional outcome review</span><b>~${rel(check, 'when')}</b><em>10 minutes after the next proof check. Not run by the engine yet.</em></span>` : '';
+  const head = answer ? `<span class="lx-wa"${tipOf(card, w.rows)}><b>${answer[0]}</b><em>${esc(answer[1])}</em></span>` : '';
+  return `<span class="lc-sec lx-waiting" data-key="waiting">${head}${rows || review ? `<span class="lx-wh">Waiting on</span>${rows}${review}` : ''}</span>`;
 }
 // One order for every kind: the answer, when it was checked, the picture, then the words.
 function proofPane(p, pick, l) {
@@ -95,6 +111,9 @@ export function stepPanelHtml(l, { check = null, tab = null, pick = null, chat =
   const p = panelModel(l, { check }), at = tabOf(p, tab), icon = p.type === 'plain' ? markHtml(l) : null;
   const pane = at === 'work' ? workPane(p, l) : at === 'proof' ? proofPane(p, pick, l) : timelinePane(p, icon);
   // Each tab's content has its own key, so a change of tab draws new nodes and a redraw of one tab keeps them.
+  // The waiting rows stand above the tab's own content, and stand in for an answer that only says it is waiting.
+  const above = at === 'timeline' ? '' : waitingHtml(l, p.chart?.items ?? []);
+  const own = at === 'proof' && l.card?.waiting?.rows?.length && ['Not checked yet', 'Waiting'].includes(p.answer?.num) ? '' : pane;
   return `${headHtml({ ...p, icon, chat: p.type === 'plain' ? null : chat })}${tabsHtml({ tabs: p.tabs, selected: at, canEdit: p.can.edit })}`
-    + `<span class="lc-pane" id="lc-pane" role="tabpanel" aria-labelledby="lc-tab-${at}"><span class="lx-in" data-key="pane-${at}">${at === 'timeline' ? '' : waitingHtml(l, p.chart?.items ?? [])}${at === 'proof' && l.card?.waiting?.rows?.length && ['Not checked yet', 'Waiting'].includes(p.answer?.num) ? '' : pane}</span></span>${editsHtml(p.edits)}`;
+    + `<span class="lc-pane" id="lc-pane" role="tabpanel" aria-labelledby="lc-tab-${at}"><span class="lx-in" data-key="pane-${at}">${above}${own}</span></span>${editsHtml(p.edits)}`;
 }

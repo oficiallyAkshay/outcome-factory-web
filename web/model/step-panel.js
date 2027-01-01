@@ -92,10 +92,13 @@ function metaOf(sp, card, checkedAt) {
 }
 
 // ---- the answer: the big value and the words after it ----
-function answerOf({ mark, sp, card, last, baseline, items, itemsCut, form, waitsFor, open }) {
+// "only 3 of 4 releases have run yet": the count is known, so it is the headline until the number itself is there.
+const soFarOf = pending => { const m = /\bonly (\d+) of (\d+) ([^\n;]{1,40}?) (?:have|has)(?: been)? run\b/i.exec(pending ?? ''); return m ? { num: `${m[1]} of ${m[2]}`, unit: `${m[3]} so far`, all: m[2] } : null; };
+function answerOf({ mark, sp, card, last, soFar = null, baseline, items, itemsCut, form, waitsFor, open }) {
   const say = (num, unit, tone) => ({ num, unit, tone });
   // No reading yet: the same headline as a read proof, with a dash where the number will be.
   if (!last && mark !== 'met' && sp && card.checkIns !== null) {
+    if (soFar) return say(soFar.num, soFar.unit, 'wait');
     const t = sp.target, words = measureWords(sp);
     if (t === 'yes') return say('–', sp.measure ?? '', 'wait');
     const n = inUnit(t.number, t.unit), of = words ? `${n} ${words}` : n;
@@ -251,7 +254,7 @@ function timelineOf({ mark, cells, values, answer, checkedAt, pick }) {
 const workSub = cells => (cells.length ? `${doneOf(cells)} of ${cells.length} done` : 'No tickets');
 const tabsOf = list => list.map(([id, label, sub]) => ({ id, label, sub }));
 function proofSub(mark, form, answer, last, target) {
-  if (!last) return mark === 'met' ? 'Met' : answer.num === 'Waiting' ? 'Waiting' : 'Not checked';
+  if (!last) return mark === 'met' ? 'Met' : answer.num === 'Waiting' ? 'Waiting' : /^\d+ of \d+$/.test(answer.num) ? answer.num : 'Not checked';
   if (form === 'fall') return answer.num === '100%' ? '100%' : `${inUnit(last.value, target.unit)} left`;
   if (form === 'list' && /^of /.test(answer.unit)) return `${answer.num} ${answer.unit.replace(/ pass$/, '')}`;
   return answer.num;
@@ -275,9 +278,15 @@ export function panelModel(l, { check = null } = {}) {
   const waitsFor = card.waitsFor || openCount || 1;
   const checkedAt = checks.at(-1)?.made ?? null;
 
+  const unread = checks.at(-1)?.kind === 'unread' ? checks.at(-1) : null;
+  // A source that says its number is not there yet ("only 2 of 6 ... yet", or the engine's "not landed yet") is a wait, not a fault:
+  // the same wording the engine reads as pending (its src/option-refused.mjs SOURCE_PENDING). It is a note, never the red alert.
+  const pending = unread ? pendingOf(unread.reason ?? '') : null;
+  const soFar = last || mark === 'locked' ? null : soFarOf(pending);
+
   let answer;
   if (pick) answer = { num: 'You picked', unit: '', tone: 'ok' };
-  else if (sp) answer = answerOf({ mark, sp, card, last, baseline, items, itemsCut, form, waitsFor, open: openCount > 0 });
+  else if (sp) answer = answerOf({ mark, sp, card, last, soFar, baseline, items, itemsCut, form, waitsFor, open: openCount > 0 });
   else if (l.met) answer = { num: 'Met', unit: 'at review', tone: 'ok' };
   else answer = l.after ? { num: 'Not started', unit: l.after, tone: 'wait' } : { num: l.say ?? (cells.length ? `${doneOf(cells)} of ${cells.length} tickets done` : 'Not met yet'), unit: '', tone: 'wait' };
 
@@ -292,10 +301,6 @@ export function panelModel(l, { check = null } = {}) {
   tabs.push(['timeline', 'Timeline', since != null ? { text: 'Since', at: since } : pick ? { text: 'Picked', at: pick.at } : card.checkIns === null ? 'No check shown' : 'No check yet']);
 
   const what = card.what ?? '', question = sp?.source?.question ?? '';
-  const unread = checks.at(-1)?.kind === 'unread' ? checks.at(-1) : null;
-  // A source that says its number is not there yet ("only 2 of 6 ... yet", or the engine's "not landed yet") is a wait, not a fault:
-  // the same wording the engine reads as pending (its src/option-refused.mjs SOURCE_PENDING). It is a note, never the red alert.
-  const pending = unread ? pendingOf(unread.reason ?? '') : null;
   // A read running now turns the light on a met line too (the engine reads met lines on their own clock); its words stay as they are.
   const ring = RING[act.mode] ?? (type === 'proof' && mark !== 'locked' && phaseOf(card.next) === 'running' ? 'run' : null);
   return {
@@ -308,7 +313,7 @@ export function panelModel(l, { check = null } = {}) {
     goal: what ? stop(what) : sp ? (g => (goalRepeatsTitle(g, l.text) ? '' : g))(goalSentence(sp)) : type === 'plain' ? 'Needs no proof: met when its tickets merge.' : '',
     // The planner's question; with none, the target, when the step's own sentence stands above it.
     detail: stop(question) || (what && sp ? goalSentence(sp) : ''),
-    notes: type === 'proof' ? [...notesOf({ mark, sp, card, l, checks, last, waitsFor, openCount }), ...(pending ? [{ text: `Waiting for its number: ${pending}`, at: unread.made }] : [])] : [],
+    notes: type === 'proof' ? [...notesOf({ mark, sp, card, l, checks, last, waitsFor, openCount }).filter(n => !soFar || n.text !== WAITS['first-check']()), ...(soFar ? [{ text: `Its number comes when all ${soFar.all} are there` }] : pending ? [{ text: `Waiting for its number: ${pending}`, at: unread.made }] : [])] : [],
     alert: check?.msg ?? (unread && !pending ? `Could not read the source: ${unread.reason || 'no reason given'}` : null),
     can: { edit: !!sp, check: type === 'proof' && mark === 'waiting' },
     timeline,

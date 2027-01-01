@@ -178,7 +178,19 @@ test('an unread source that says its number is not there yet is a note, not the 
   assert.equal(panel('unread').alert, 'Could not read the source: the page answered 503');
   // The engine wraps the same sentence after a merge: only the source's own sentence is said.
   cases.landed = JSON.parse(JSON.stringify(cases.unread).replace('the page answered 503', "not landed yet: the first read after a merge found the source could not be read: /bin/sh exited 1: error: only 0 of 5 rehearsals have run on Railway yet; the proof's own clock reads it again"));
-  assert.ok(notes(panel('landed')).includes('Waiting for its number: only 0 of 5 rehearsals have run on Railway yet'));
+  assert.ok(notes(panel('landed')).includes('Waiting for its number: only 0 of 5 rehearsals have run on Railway yet'), 'an earlier value stays the headline');
+});
+
+test('a source that counts what is there so far puts that count in the headline and the tab, never a dash', () => {
+  cases.soFar = JSON.parse(JSON.stringify(cases.unread).replace('the page answered 503', 'the source could not be read: /bin/sh exited 1: only 3 of 4 releases have run yet'));
+  // No earlier number: only the unread readings stay.
+  const line = [cases.soFar, cases.soFar.card, cases.soFar.line, cases.soFar.typedProof, cases.soFar.line?.typedProof].find(x => Array.isArray(x?.checkIns));
+  line.checkIns = line.checkIns.filter(c => c.kind === 'unread');
+  const p = panel('soFar');
+  assert.deepEqual([p.answer.num, p.answer.unit, p.answer.tone, p.alert], ['3 of 4', 'releases so far', 'wait', null]);
+  assert.equal(p.tabs.find(t => t.id === 'proof').sub, '3 of 4');
+  assert.ok(notes(p).includes('Its number comes when all 4 are there'));
+  assert.ok(!notes(p).includes('Waits for its first check'), 'it was checked');
 });
 
 test('a measure that opens with the goal\'s unit and a comma says the unit once', () => {

@@ -154,8 +154,8 @@ function cutSince(sp, card, checks) {
 }
 function chartOf({ mark, sp, card, form, checks, cells, items, itemsCut, baseline, answer }) {
   const t = sp.target, points = pointsOf(t, checks, cells);
-  // A met or waiting proof with nothing read and no items has no picture: the answer says it.
-  if (!points.some(p => p.v != null) && !items.length && form !== 'list' && mark !== 'locked') return null;
+  // A proof met with nothing read and no items (met by a review) has no picture: the answer says it.
+  if (!points.some(p => p.v != null) && !items.length && form !== 'list' && mark === 'met') return null;
   const cut = cutSince(sp, card, checks);
   return { ...(cut != null ? { cutSince: cut } : {}), form, points, goal: t === 'yes' ? { comparison: '=', number: 1, unit: null } : { comparison: t.comparison, number: t.number, unit: t.unit ?? 'count' },
     // The unit after a value: the engine's own (the chart shortens it), else for a count the words the answer says.

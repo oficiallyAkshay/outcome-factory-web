@@ -742,3 +742,6 @@ button.sn:hover { color:var(--text) } button.sn:focus-visible { outline:2px soli
 
 .qd.qnn { margin:var(--s4) var(--s6) 0 } /* the Not now fold keeps the page's side margin */
 .center.calm.qshort { min-height:0; padding-bottom:var(--s4) } /* the quiet row sits right under the empty state, never over its button */
+/* Controls that show only on hover show a focus ring when a key reaches them. */
+.sn-add:focus-visible { outline:2px solid var(--text); outline-offset:-2px; display:block }
+.oc-tk.more:focus-within > .oc-all .oc-tk:focus-visible, .oc-all a:focus-visible { outline:2px solid var(--text); outline-offset:1px; visibility:visible }

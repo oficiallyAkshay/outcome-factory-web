@@ -187,7 +187,7 @@ function usageRows(D, now, hours) {
 }
 
 // Home before the first read: the same layout as a skeleton, so nothing moves when it fills.
-export const homeLoadingHtml = () => `<div class="wshome hx" aria-busy="true" data-state="loading">${glow()}<section class="hhero live">${title()}</section><section class="hx-panel unread" data-reading="the plan"><div class="skel"></div></section></div>`;
+export const homeLoadingHtml = () => `<div class="wshome hx" aria-busy="true" data-state="loading">${glow()}<section class="hhero live">${title()}<div class="hx-figures">${[0, 1, 2, 3].map(i => `<div class="hx-figure unread" data-reading="the figures"${i ? ' data-quiet' : ''}><b>&nbsp;</b><span>&nbsp;</span></div>`).join('')}</div></section><section class="hx-panel unread" data-reading="the plan"><div class="skel"></div></section></div>`;
 
 // The pace: work added each hour against what the slots can finish each hour (model/pace.js), over the last 7 days. Under it, a row to try another slot count.
 // The count tried lives in the page's state (ctl/home.js `ptry`), so a redraw keeps it; it changes this figure only.

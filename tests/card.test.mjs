@@ -64,7 +64,7 @@ test('hovering the review badge shows each review running now, with its live ste
   const html = cardHtml(cardModel(by.P, by));
   const tips = html.match(/<div class="oc-tips"[\s\S]*?<\/div>/)?.[0] ?? '';
   assert.doesNotMatch(tips, /Mission review|D <b/); // just the status line
-  assert.doesNotMatch(tips, /Reading the merged pull requests/, 'the agent\'s raw action is never shown');
+  assert.match(tips, /<span class="act">Reading the merged pull requests<\/span>/, 'what the review does now');
   assert.match(tips, /Judging the done-when lines/);
   assert.match(tips, /data-all="[^"]*Judging the done-when lines/);
 });
@@ -257,12 +257,12 @@ test('a long suggestion is matched by its first clause, not by a later optional 
   assert.deepEqual(o.map(x => x.suggested), [true, false, false]);
 });
 
-test('a running ticket shows its step label, and its status line only in its cell hover, never in the review badge', () => {
+test('a running ticket shows its step label, and a head\'s action shows in the review tooltip', () => {
   const ts = [T('P', null, 'running', { body: 'Done when\n- one\n', now: { label: 'Judging the done-when lines', act: 'Reading web/card.js' } }), T('a', 'P', 'running', { line: 1, now: { label: 'Build', act: 'Editing web/logic.js' } })];
   const by = Object.fromEntries(outcomes(ts, { now: 5 }).map(o => [o.id, o]));
   const html = cardHtml(cardModel(by.P, by));
   assert.match(html, /<span class="act">Editing web\/logic\.js<\/span>/);
-  assert.doesNotMatch(html, /Reading web\/card\.js/, 'the head\'s action is not in the badge');
+  assert.match(html, /<span class="act">Reading web\/card\.js<\/span>/);
   assert.match(html, /Build/);
   assert.match(html, /oc-badge rev[^>]*>[\s\S]*?<span>Judging the done-when lines</);
 });

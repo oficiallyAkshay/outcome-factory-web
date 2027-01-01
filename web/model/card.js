@@ -269,7 +269,10 @@ export function cardModel(o, outById = {}, { place = {}, depth = 0, ctx = noCtx(
   // A line the review marked met is checked on its own, apart from its tickets' ticks; a ticket still open on it (one that joined after
   // the verdict) reopens it, so the check goes.
   const row = (l, cells, n) => { const proof = proofNow(l), card = lineCard(o.lines, n);
-    if (proof && proof !== 'met' && !l.met) { const w = waitingFor(o.id, n);
+    if (proof && proof !== 'met' && !l.met) { let w = waitingFor(o.id, n);
+      // Until the line's own answer is written, its open tickets are what it waits on.
+      const left = w?.pending ? cells.filter(c => c.c !== 'd') : [];
+      if (left.length) w = { pending: false, blocked: false, rows: left.map(c => ({ what: c.title, url: null, ticket: c.id, line: null, expected: null, exact: false, resolves: [] })) };
       if (w) card.waiting = { ...w, rows: w.rows.map(r => { const k = r.ticket && lookup(r.ticket); return k ? { ...r, cell: cell(k) } : r; }).filter(r => r.cell?.c !== 'd')
         .sort((a, b) => !!a.ticket - !!b.ticket || (b.expected ?? 0) - (a.expected ?? 0)) }; }
     return { n, text: cap(l.label ?? plain(l.text)), met: l.met, ok: !!l.met && cells.every(c => c.c === 'd'), proof, cells, card, ...(cells.length ? {} : why(l)) }; };

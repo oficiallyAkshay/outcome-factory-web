@@ -49,7 +49,7 @@ const timeHtml = (r, trigger) => `<span class="lx-when" tabindex="0" data-tip="$
 const stamp = t => new Date(t).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 // The one answer first: when to look again, and why.
 function answerOf(card, rows) {
-  if (card.waiting.pending) return ['Being written', 'The first answer for this proof is not in yet.'];
+  if (card.waiting.pending) return ['Working out what is left', 'What this proof still waits on shows here in a few minutes.'];
   const back = checkBack(card);
   if (back?.due) return [`Check back ${back.exact ? '' : '~'}${rel(back.at, 'when')}`, `First proof check after ${letter(rows.findIndex(r => r.expected === back.due))}.`];
   return null; // no time to give: the rows below say what it waits on

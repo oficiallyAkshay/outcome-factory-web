@@ -326,3 +326,19 @@ test('the step panel head shows the line number above the title', () => {
   assert.match(h, /<span class="lc-n">Proof 2<\/span><b>Checkout opens/);
   assert.match(c.line(1).h, /<span class="lc-n">Proof 1<\/span>/);
 });
+
+test('a read proof whose waiting answer is not written yet names its open tickets, and never says its reading is missing', async () => {
+  const { setWaiting } = await import('../web/model/waiting.js');
+  setWaiting({});
+  try {
+    const open = card(rec(LIVE.waiting), [['done', 'AST-2', 'Load images when seen'], ['ready', 'AST-3', 'Shrink the script']]).line(2).h;
+    assert.match(open, /Waiting on/);
+    assert.match(open, /Shrink the script/);
+    assert.match(open, /data-tk-link="AST-3"/);
+    assert.doesNotMatch(open, /data-tk-link="AST-2"/, 'a done ticket is nothing to wait on');
+    assert.doesNotMatch(open, /Being written|first answer|Working out/);
+    const none = card(rec(LIVE.waiting)).line(2).h;
+    assert.match(none, /Working out what is left/);
+    assert.doesNotMatch(none, /first answer/);
+  } finally { setWaiting(null); }
+});

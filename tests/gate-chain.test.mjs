@@ -34,7 +34,7 @@ test('every check step of the gate still runs, in the gate job', () => {
   const g = jobs.gate;
   for (const piece of [
     'node scripts/leak-scan.mjs', 'gitleaks" dir .', 'sha256sum -c', 'allowlist-agree.mjs', 'base/scripts/pr-kind.mjs',
-    'base/scripts/new-controls.mjs', 'notes.json"', 'base/scripts/note-gate.mjs', 'front-end-check.mjs parts', 'scripts/mac-tested.sh',
+    'base/scripts/new-controls.mjs', 'outcome-factory/shipsheet@', 'front-end-check.mjs parts', 'scripts/mac-tested.sh',
     'path: engine', 'Note checks before tests',
   ]) assert.ok(g.includes(piece), `${piece} runs in gate`);
   assert.ok(g.indexOf('front-end-check.mjs parts') < g.indexOf('node --test'), 'the tests are the last step');

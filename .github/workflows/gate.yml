@@ -30,8 +30,7 @@ jobs:
           echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/gl.tgz" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/gl.tgz" -C "$RUNNER_TEMP" gitleaks
           "$RUNNER_TEMP/gitleaks" dir . --config .github/gitleaks.toml --redact --no-banner
-      # The engine's note rules (its scripts/pr-kind.mjs, plain-note.mjs and note-check.mjs), for tests/note-gate.test.mjs
-      # and the note check below.
+      # The engine's files that the tests and the allowlist check read.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ vars.PAGE_RELEASE_REPO || format('{0}/outcome-factory', github.repository_owner) }}
@@ -71,20 +70,20 @@ jobs:
         run: if [ -f base/scripts/new-controls.mjs ]; then BASE_DIR=base HEAD_DIR=. node base/scripts/new-controls.mjs; else echo "the base has no new-controls check yet"; fi
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
-      # A feature's note, held to the engine's rules so it reaches the engine's release whole: a title of 2 to 6 words, one
-      # plain sentence, a drawn .svg picture with no raster still or motion, and steps; then drawn in headless Chrome
-      # (scripts/note-gate.mjs). The check is the base's, as above; the pull request's files are read only for its picture.
+      # The notes are held to Shipsheet's rules (the change file or the Kind, Title, Note and Picture lines of the body: kind,
+      # wording, a unique title, a drawn picture, no private word). The step is pinned to a full commit; the same commit is
+      # checked out beside this one for tests/shipsheet-notes.test.mjs, which holds the two pins equal.
       - if: github.event_name == 'pull_request'
-        run: curl -fsSL -o "$RUNNER_TEMP/notes.json" "https://github.com/$ENGINE_REPO/releases/latest/download/notes.json" || echo "no notes feed yet"
-        env:
-          ENGINE_REPO: ${{ vars.PAGE_RELEASE_REPO || format('{0}/outcome-factory', github.repository_owner) }}
-      - if: github.event_name == 'pull_request'
-        run: if [ -f base/scripts/note-gate.mjs ]; then node base/scripts/note-gate.mjs; else echo "the base has no note check yet"; fi
-        env:
-          PR_BODY: ${{ github.event.pull_request.body }}
-          HEAD_DIR: .
-          NOTES_FEED: ${{ runner.temp }}/notes.json
-          OF_ENGINE_DIR: engine
+        uses: outcome-factory/shipsheet@3efd0b7962157cd5ed758afae704f46aa5d7a5b6 # v0.9.5
+        with:
+          mode: check
+          private-words: ${{ secrets.SHIPSHEET_PRIVATE_WORDS }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: outcome-factory/shipsheet
+          ref: 3efd0b7962157cd5ed758afae704f46aa5d7a5b6 # v0.9.5
+          path: shipsheet
+          persist-credentials: false
       # The limit also ends a whole test file, so it is no shorter than the longest limit a test sets itself (tests/test-limits.test.mjs).
       # One copy of each button, card, row, dialog and badge in each app: the number of second copies must be 0
       # (scripts/front-end-check.mjs parts; it prints 999 when it could not read an app or missed its own planted copy).
@@ -99,7 +98,7 @@ jobs:
           n="$(sed -n 's/^[ℹ#] tests //p' "$RUNNER_TEMP/out.txt" | tail -n 1)"
           [ "${n:-0}" -gt 0 ] || { echo "the suite ran no cases"; exit 1; }
           echo "cases: $n"
-        env: { OF_ENGINE_DIR: engine }
+        env: { OF_ENGINE_DIR: engine, SHIPSHEET_DIR: shipsheet }
       - name: Edited description
         if: ${{ github.event_name == 'pull_request' && github.event.action == 'edited' }}
         env:

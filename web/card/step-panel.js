@@ -39,7 +39,7 @@ const CLOCK = '<svg class="lx-clock" viewBox="0 0 24 24" width="11" height="11" 
 const every = t => (t?.type === 'clock' ? `every ${t.every} ${t.unit}` : null);
 // What is known about one time, as label and value pairs: shown when the time is hovered or focused.
 const facts = (r, trigger) => [
-  ['Waits on', r.what], ['Runs on', r.runsOn], ['Job', r.job], ['Schedule', r.schedule],
+  ['Runs on', r.runsOn], ['Job', r.job], ['Schedule', r.schedule],
   ['Next', `${r.exact ? '' : 'about '}${when(r.expected)}`],
   ['Last run', Number.isFinite(r.lastRun) ? when(r.lastRun) : null],
   ['Last result', r.lastError ? `failed, ${r.lastError}` : r.lastOk === true ? 'passed' : r.lastOk === false ? 'failed' : null],

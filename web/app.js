@@ -19,6 +19,7 @@ import { attachZoom } from './ui/zoom.js';
 import { restorePlace } from './ctl/recycle.js';
 import { load, restoreSnapshot, startClocks, startLive } from './ctl/load.js';
 import { startMeters } from './ctl/meters-read.js';
+import { startWaiting } from './ctl/waiting.js';
 import { applyRoute } from './ctl/nav.js';
 import { applyAccent } from './ctl/setup.js';
 import { wireCards } from './ctl/graph.js';
@@ -88,6 +89,7 @@ startClocks();
   settleRoute(); // the redirects that need the outcomes (an outcome to open, the oldest question), once they are read
   startLive(params);
   startMeters();
+  startWaiting();
   if (touring) startTour(params.get('tour')); // after the first read, so the sample is there
   else whatsNewBoot(); // What's new once after an update: it needs the engine's version from the first read
 })();

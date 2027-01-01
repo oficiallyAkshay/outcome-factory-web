@@ -1,5 +1,5 @@
-// A trial: what a proof line that is not met waits on. The rows come from waiting.json beside the page; the engine sends
-// none yet, so with no such file nothing here shows.
+// What a proof line that is not met waits on: the rows of the engine's GET /api/waiting (ctl/waiting.js). An engine older than the
+// route sends none, so nothing here shows.
 let lines = null;
 export const setWaiting = next => { lines = next ?? null; };
 // A line the file does not name yet is still being written; with no file there is nothing to say.

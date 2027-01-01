@@ -1,13 +1,19 @@
-import { invalidate } from '../core/store.js';
+import { optional } from '../core/api.js';
+import { invalidate, asleep } from '../core/store.js';
 import { setWaiting } from '../model/waiting.js';
 
+// What each proof line that is not met waits on: the engine's GET /api/waiting, read like every other engine route, on its own slow clock
+// apart from the full read. An engine older than the route answers 404 once and is not asked again (api.optional): nothing shows.
+// A failed read keeps the last rows. Nothing is read while the page is hidden or asleep.
+export const WAITING_MS = 30_000;
 let seen = '';
-async function read() {
-  try {
-    const text = await (await fetch(new URL(`../waiting.json?t=${Date.now()}`, import.meta.url))).text();
-    if (text === seen) return;
-    seen = text; setWaiting(JSON.parse(text).lines); invalidate('all');
-  } catch { /* no file yet */ }
+export async function readWaiting(doc = globalThis.document) {
+  if (doc?.visibilityState === 'hidden' || asleep()) return;
+  let got;
+  try { got = await optional('waiting', { poll: true }); } catch { return; }
+  const lines = got && typeof got.lines === 'object' ? got.lines : null, text = JSON.stringify(lines);
+  if (text === seen) return;
+  seen = text; setWaiting(lines); invalidate('all');
 }
 
 // A ticket hovered on a pill also lights its cell among the card's lines.
@@ -22,7 +28,8 @@ if (typeof document !== 'undefined') { document.addEventListener('mouseover', e 
 const lightPart = (e, on) => { const a = e.target.closest?.('[data-part-link]'); if (a) for (const el of document.querySelectorAll(`[data-part="${a.dataset.partLink}"]`)) el.classList.toggle('part-lit', on); };
 // Outside a page (a test that loads every controller) there is nothing to read or listen to.
 const page = typeof document !== 'undefined';
-if (page) { read(); setInterval(read, 30_000); }
+// Started by app.js after the first read (like the meters): a read at import ran before the demo or the engine setup, so it asked the wrong engine.
+export function startWaiting() { readWaiting(); return setInterval(readWaiting, WAITING_MS); }
 for (const [type, on] of [['mouseover', true], ['focusin', true], ['mouseout', false], ['focusout', false]]) if (page) document.addEventListener(type, e => lightPart(e, on));
 
 // A time with data-tip opens a small table of what is known about it, beside the pointer's element.

@@ -1,6 +1,6 @@
 process.env.TZ = 'America/New_York'; // the reader's own zone in these tests
 // The step panel: hovering or focusing a Done-when line opens one card beside the outcome card: the head, the tabs Work, Proof and
-// Timeline, the chosen tab, and the edits last. A step with a typed proof opens on Proof (on Work while locked); Proof says the answer,
+// Timeline, the chosen tab, and the edits last. A step with a typed proof opens on Proof, locked or not; Proof says the answer,
 // when it was checked, the chart, the goal and the quiet notes. Every case reads the engine's live shape
 // (tests/fixtures/typed-proof-live.json: typedView of GET /api/tickets/:id).
 import { test, after } from 'node:test';
@@ -57,22 +57,22 @@ test('the model takes the four states and the check-ins from the typed proof, an
   assert.doesNotMatch(src, /'needs proof'|'checking'|'late'|'failed or late'|fp-chk|pstate|\.samples\b/, 'no old proof state is left in the card or its model');
 });
 
-test('locked: the panel opens on Work with the tickets as links; Proof says what it waits for and what it proves after them', () => {
+test('locked: the panel opens on Proof, which says what it waits for and what it proves after that; Work has the tickets as links', () => {
   const { l } = card(rec(LIVE.locked), [['done', 'AST-2', 'Load images when seen'], ['running', 'AST-3', 'Cache the cart call'], ['ready', 'AST-4', 'Drop the old script']]).line(2);
-  const h = stepPanelHtml(l), p = on(l, 'proof');
-  assert.deepEqual(mark(h), ['fp-lock', 'Proof locked']);
-  assert.deepEqual(tabs(h).map(t => t.slice(0, 3)), [['work', true, '1 of 3 done'], ['proof', false, 'Locked'], ['timeline', false, 'No check yet']]);
+  const p = stepPanelHtml(l), h = on(l, 'work');
+  assert.deepEqual(mark(p), ['fp-lock', 'Proof locked']);
+  assert.deepEqual(tabs(h).map(t => t.slice(0, 3)), [['work', true, '1 of 3 done'], ['proof', false, 'Not checked'], ['timeline', false, 'No check yet']]);
   assert.deepEqual(links(h), ['AST-2', 'AST-3', 'AST-4'], 'each ticket is a link to it');
   assert.doesNotMatch(h, /lx-proof/, 'what it proves is on the Proof tab only');
-  assert.equal(answer(p), 'Locked waits for 2 tickets');
+  assert.equal(answer(p), '– • Limit 2 s');
   assert.match(text(p), /Goal: under 2 s|under 2 seconds/);
   assert.ok(notes(p).includes('Must hold for 7 days'));
   assert.equal(selected(p), 'proof');
-  assert.doesNotMatch(p + h, /data-pc|Next in|pcheck:run/, 'no check-in, no next check and no Check now while locked');
+  assert.doesNotMatch(p + h, /Next in|pcheck:run/, 'no next check and no Check now while locked');
   assert.doesNotMatch(p, /lc-tks/, 'the tickets show once, on Work');
 });
 
-test('Work shows the tickets at every stage; the panel opens on Proof unless the proof is locked; there is no Met tab', () => {
+test('Work shows the tickets at every stage; the panel opens on Proof; there is no Met tab', () => {
   for (const k of ['waiting', 'met', 'notMet']) {
     const { l } = card(rec(LIVE[k]), [['done', 'AST-2', 'Load images when seen'], ['ready', 'AST-3', 'Cache the cart call']]).line(2);
     const h = stepPanelHtml(l), w = on(l, 'work');
@@ -119,9 +119,9 @@ test('a proof the engine calls not met reads as waiting with a note, and the mis
 test('a yes target, an event trigger, a machine and no check-in yet read in words', () => {
   const proof = { target: 'yes', window: null, trigger: { type: 'event', event: 'pr-merged' }, source: { type: 'command', command: 'npm run probe', read: 'ok' }, readOn: 'mini' };
   const { h } = card(rec({ ...LIVE.waiting, proof, checkIns: [], next: { kind: 'event', event: 'pr-merged' } })).line(2);
-  assert.equal(answer(h), 'Not checked yet');
+  assert.equal(answer(h), '–');
   assert.match(h, /When a pull request merges/);
-  assert.equal(chart(h), null, 'no reading, no picture');
+  assert.deepEqual(chart(h).points, [], 'no reading: the frame and its goal only');
   assert.doesNotMatch(h, /npm run probe/, 'the source stays out');
   const yes = card(rec({ ...LIVE.met, proof, checkIns: [{ kind: 'value', value: true, made: d(18), counts: true }, { kind: 'value', value: false, made: d(17), counts: true }] })).line(2).h;
   assert.deepEqual([chart(yes).form, chart(yes).points.map(p => p.ok)], ['yesno', [true, false]]);
@@ -300,8 +300,8 @@ test('after a source change no check-in of the earlier source is drawn, and a ma
   const edits = [{ by: 'owner', at: d(18), changes: [{ field: 'source', from: { type: 'file', path: 'a.txt', read: 'n' }, to: proof.source }] }];
   const old = { kind: 'value', value: 1, made: d(17), counts: false }, oldManual = { kind: 'value', value: 1, made: d(17) + 60_000, counts: false, manual: true };
   const none = card(rec({ ...LIVE.waiting, proof, checkIns: [old, oldManual], edits })).line(2).h;
-  assert.equal(chart(none), null, 'no reading of the earlier source');
-  assert.equal(answer(none), 'Not checked yet');
+  assert.deepEqual(chart(none)?.points ?? [], [], 'no reading of the earlier source');
+  assert.equal(answer(none), '– of 3');
   const manual = { kind: 'value', value: 2, made: d(19), counts: false, manual: true };
   const h = card(rec({ ...LIVE.waiting, proof, checkIns: [old, manual], edits })).line(2).h;
   assert.deepEqual(chart(h).points.map(p => [p.v, p.manual]), [[2, true]], 'only the manual check of the present source');
@@ -325,4 +325,27 @@ test('the step panel head shows the line number above the title', () => {
   const { h } = c.line(2);
   assert.match(h, /<span class="lc-n">Proof 2<\/span><b>Checkout opens/);
   assert.match(c.line(1).h, /<span class="lc-n">Proof 1<\/span>/);
+});
+
+test('a read proof whose waiting answer is not written yet names its open tickets, and never says its reading is missing', async () => {
+  const { setWaiting } = await import('../web/model/waiting.js');
+  setWaiting({});
+  try {
+    const open = card(rec(LIVE.waiting), [['done', 'AST-2', 'Load images when seen'], ['ready', 'AST-3', 'Shrink the script']]).line(2).h;
+    assert.match(open, /Waiting on/);
+    assert.match(open, /Shrink the script/);
+    assert.match(open, /data-tk-link="AST-3"/);
+    assert.doesNotMatch(open, /data-tk-link="AST-2"/, 'a done ticket is nothing to wait on');
+    assert.doesNotMatch(open, /Being written|first answer|Working out/);
+    const none = card(rec(LIVE.waiting)).line(2).h;
+    assert.match(none, /Working out what is left/);
+    assert.doesNotMatch(none, /first answer/);
+  } finally { setWaiting(null); }
+});
+
+test('a met proof says Met in words before when it was checked, and no other state does', () => {
+  const met = h => (h.match(/class="lx-met">Met</g) ?? []).length;
+  assert.equal(met(card(rec(LIVE.met)).line(2).h), 1);
+  assert.match(card(rec(LIVE.met)).line(2).h, /lx-met">Met<\/b><\/span><span>Checked/);
+  for (const k of ['locked', 'waiting', 'notMet']) assert.equal(met(card(rec(LIVE[k])).line(2).h), 0, k);
 });

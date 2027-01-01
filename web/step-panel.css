@@ -20,7 +20,7 @@
 @media (hover:none) { .lx-editb { opacity:1 } }
 
 /* the Proof tab: the answer, when, the picture, the words */
-.lx .lx-proof { gap:0; padding:var(--s3) calc(var(--s3) + var(--s0)) calc(var(--s3) + var(--s0)) }
+.lx .lx-proof { grid-template-columns:minmax(0,1fr); gap:0; padding:var(--s3) calc(var(--s3) + var(--s0)) calc(var(--s3) + var(--s0)) }
 .lx-hero { display:flex; align-items:center; justify-content:space-between; gap:var(--s3) }
 .lx-icb { flex:none; width:var(--h-btn); height:var(--h-btn); margin-right:calc(-1 * (var(--s1) + var(--s0))); display:grid; place-items:center; padding:0; border:0; border-radius:var(--r-sm); background:none; color:var(--muted); cursor:pointer; transition:background var(--dur) var(--ease), color var(--dur) var(--ease) }
 .lx-icb:hover:not(:disabled) { background:var(--lift-120); color:var(--text) } .lx-icb:active:not(:disabled) { background:var(--lift-160) } .lx-icb:focus-visible { outline:2px solid var(--acc); outline-offset:-2px } .lx-icb:disabled { opacity:.35; cursor:default }
@@ -28,6 +28,7 @@
 .lx-big.miss b { color:var(--bad-text) }
 .lx-meta { display:flex; flex-wrap:wrap; font-size:12px; line-height:18px; color:var(--muted); font-variant-numeric:tabular-nums }
 .lx-meta > span:not(:last-child)::after { content:"\2022"; margin:0 calc(var(--s1) + var(--s0)); color:var(--faint) }
+.lx-meta .lx-met { font-weight:560; color:var(--text) }
 .lx .lx-meta .lx-now { color:var(--acc) } .lx .lx-meta .lx-queued { color:var(--text) }
 .lx-alert { display:block; margin-top:var(--s2); font-size:12px; color:var(--bad-text) }
 .lx-notes { display:grid; gap:var(--s0); margin-top:var(--s2); font-size:12px; line-height:18px; color:var(--muted); font-variant-numeric:tabular-nums }
@@ -96,6 +97,9 @@
 .oc-wait.oc-wt{padding:0 calc(var(--s1) + 1px)}
 .oc-wt .oc-tk:not(.more){--cell:10px}
 .oc-wt .lc-sq{width:11px;height:11px}
+/* A numbered cell holds two digits, and a pill of cells takes the wide mark column. */
+.oc-wt .oc-tk.n{--cell:16px;font-size:11px}
+.oc-rows:has(.oc-wt) .oc-row:not(.loose){grid-template-columns:96px minmax(0,1fr) max-content}
 .oc-tk.wt-lit{outline:2px solid var(--text);outline-offset:1px}
 .lx-wl .lx-tag{align-self:center;justify-self:end;height:17px;box-sizing:border-box}
 .lx-wl>*{align-self:center}

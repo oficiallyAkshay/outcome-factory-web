@@ -30,7 +30,7 @@ const depsHtml = (label, ls) => (ls.length ? `<span class="lc-dl">${label}</span
 function workPane(p, l) {
   // A step with no proof has no Proof tab: where it stands and why it needs none stand over its tickets.
   const top = p.type === 'plain' ? `<span class="lc-sec lx-proof">${answerHtml(p.answer)}<span class="lx-desc"><span class="lc-say">${esc(p.goal)}</span></span></span>` : '';
-  const rows = l.cells.map(c => ticketRow({ id: c.id, title: c.title, state: c.c })).join('');
+  const rows = l.cells.map(c => ticketRow({ id: c.id, title: c.title, state: c.c, holder: c.holder })).join('');
   const deps = p.needs.length || p.unlocks.length ? `<span class="lc-sec lx-deps">${depsHtml('Needs', p.needs)}${depsHtml('Unlocks', p.unlocks)}</span>` : '';
   return `${top}<span class="lc-sec">${rows ? `<span class="lc-tks">${rows}</span>` : '<span class="lc-nx">No tickets yet</span>'}</span>${deps}`;
 }
@@ -49,7 +49,7 @@ const timeHtml = (r, trigger) => `<span class="lx-when" tabindex="0" data-tip="$
 const stamp = t => new Date(t).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 // The one answer first: when to look again, and why.
 function answerOf(card, rows) {
-  if (card.waiting.pending) return ['Being written', 'The first answer for this proof is not in yet.'];
+  if (card.waiting.pending) return ['Working out what is left', 'What this proof still waits on shows here in a few minutes.'];
   const back = checkBack(card);
   if (back?.due) return [`Check back ${back.exact ? '' : '~'}${rel(back.at, 'when')}`, `First proof check after ${letter(rows.findIndex(r => r.expected === back.due))}.`];
   return null; // no time to give: the rows below say what it waits on
@@ -66,7 +66,7 @@ function lettered(chart, l) {
 // What a row waits on, at its right end: the ticket, or the time.
 function rightOf(r, card) {
   if (!r.ticket) return Number.isFinite(r.expected) ? timeHtml(r, card.spec?.trigger) : '';
-  const cell = cellHtml(r.cell?.c ?? r.state ?? 'n', { cls: 'lc-sq' }), line = r.line ? ` line ${r.line}` : '';
+  const cell = cellHtml(r.cell?.c ?? r.state ?? 'n', { cls: 'lc-sq', holder: r.cell?.holder }), line = r.line ? ` line ${r.line}` : '';
   return `<a class="lx-wt" href="#/ticket/${esc(r.ticket)}" data-oc-go data-tk-link="${esc(r.ticket)}">${cell}${esc(r.ticket)}${line}</a>`;
 }
 function resolved(l, items, name) {
@@ -98,7 +98,7 @@ function proofPane(p, pick, l) {
   if (p.type === 'pick') return pickPanelHtml(pick) || `<span class="lc-sec lx-proof">${answerHtml(p.answer)}${p.pick.at ? `<span class="lx-meta"><span>You picked it ${rel(p.pick.at, 'sago')}</span></span>` : ''}</span>`;
   const chart = chartHtml(lettered(p.chart, l), p.title);
   return `<span class="lc-sec lx-proof"><span class="lx-hero">${answerHtml(p.answer)}${checkButtonHtml(p.act, p.can)}</span>`
-    + `${p.mark === 'locked' ? '' : metaHtml(p.meta, p.act)}${alertHtml(p.alert)}${chart ? `<span class="lx-viz" data-key="viz">${chart}</span>` : ''}`
+    + `${p.mark === 'locked' ? '' : metaHtml({ ...p.meta, met: p.mark === 'met' && p.answer.num !== 'Met' }, p.act)}${alertHtml(p.alert)}${chart ? `<span class="lx-viz" data-key="viz">${chart}</span>` : ''}`
     + `<span class="lx-desc" data-key="desc"><span class="lc-say">${esc(p.goal)}</span>${p.detail ? `<span class="lx-full">${esc(p.detail)}</span>` : ''}</span>`
     + `${p.notes.length ? `<span class="lx-notes" data-key="notes">${p.notes.map(noteHtml).join('')}</span>` : ''}</span>`;
 }
@@ -113,7 +113,7 @@ export function stepPanelHtml(l, { check = null, tab = null, pick = null, chat =
   // Each tab's content has its own key, so a change of tab draws new nodes and a redraw of one tab keeps them.
   // The waiting rows stand above the tab's own content, and stand in for an answer that only says it is waiting.
   const above = at === 'timeline' ? '' : waitingHtml(l, p.chart?.items ?? []);
-  const own = at === 'proof' && l.card?.waiting?.rows?.length && ['Not checked yet', 'Waiting'].includes(p.answer?.num) ? '' : pane;
+  const own = pane; // the chart and the measure always show, under what the step waits on
   return `${headHtml({ ...p, icon, chat: p.type === 'plain' ? null : chat })}${tabsHtml({ tabs: p.tabs, selected: at, canEdit: p.can.edit })}`
     + `<span class="lc-pane" id="lc-pane" role="tabpanel" aria-labelledby="lc-tab-${at}"><span class="lx-in" data-key="pane-${at}">${above}${own}</span></span>${editsHtml(p.edits)}`;
 }

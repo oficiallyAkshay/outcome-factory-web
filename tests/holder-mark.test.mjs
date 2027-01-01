@@ -130,3 +130,24 @@ test('a logo stays at least 2 seconds, one turn of the light, before the next ho
   assert.equal(stickHolders([run('claude')], mem, 3601)[0].now.holder, 'claude', 'and starts fresh');
   const same = [run('claude', 'b')]; assert.equal(stickHolders(same, new Map(), 5), same, 'nothing to change: the same list');
 });
+
+test('a running ticket is the same cell on its card line, in the step panel (waiting row, Work, Timeline) and in the machine bar', async () => {
+  const { outcomes } = await import('../web/model/outcomes.js'), { cardModel, ticketCell, ticketNow } = await import('../web/model/card.js');
+  const { noCtx } = await import('../web/model/cells.js'), { tkHtml } = await import('../web/card/view.js'), { stepPanelHtml } = await import('../web/card/step-panel.js');
+  const { cellRows } = await import('../web/slot-cells.js'), { setWaiting } = await import('../web/model/waiting.js'), { ticketRow } = await import('./helpers/rows.mjs');
+  const live = JSON.parse(readFileSync(new URL('./fixtures/typed-proof-live.json', import.meta.url), 'utf8')).waiting;
+  const now = { step: 'build/make', holder: 'agent', agent: 'claude-code' };
+  const line = { line: 1, text: 'one', state: 'open', proof: live.proof, locked: false, waitsFor: 1, typedProof: live };
+  const ts = [ticketRow('P', null, 'ready', { body: 'Done when\n- one\n', lines: [line] }), ticketRow('P-1', 'P', 'running', { line: 1, now })];
+  const by = Object.fromEntries(outcomes(ts, { runs: [{ ticket: 'P-1', state: 'running' }] }).map(o => [o.id, o]));
+  setWaiting({});
+  try {
+    const l = cardModel(by.P, by, { ctx: noCtx() }).lines[0], same = (h, where) => assert.match(h, /class="c r h-claude/, where);
+    same(tkHtml(l.cells[0]), 'card line');
+    const proof = stepPanelHtml(l, { tab: 'proof' });
+    assert.match(proof, /data-tk-link="P-1"><i class="c r h-claude/, 'waiting row');
+    for (const tab of ['work', 'timeline']) { const h = stepPanelHtml(l, { tab }); for (const m of h.matchAll(/class="c r([^"]*)"/g)) assert.match(m[1], /h-claude/, tab); }
+    const cell = cellRows({ local: [{ ticket: 'P-1', title: 'x', step: 'build/land', since: 0 }], remote: [null] }, 1, null, id => ticketCell(id, by), id => ticketNow(id, by)).groups[0].cells[0];
+    assert.equal(cell.holder?.key, 'claude', 'machine bar');
+  } finally { setWaiting(null); }
+});

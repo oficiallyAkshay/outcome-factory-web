@@ -1,3 +1,4 @@
+import { checkAfter } from '../web/model/waiting.js';
 process.env.TZ = 'America/New_York'; // the reader's own zone in these tests
 // The step panel reads one object (model/step-panel.js), built from the engine's lines through the outcome and card models.
 // tests/fixtures/step-panel.json: invented lines in the shape of GET /api/tickets/:id (typedView), one for each case.
@@ -58,8 +59,8 @@ test('the head, the tabs and the words of a waiting proof', () => {
 
 test('every waitsOn says why it waits', () => {
   assert.deepEqual(notes(panel('firstCheck')), ['Waits for its first check']);
-  assert.equal(panel('firstCheck').answer.num, 'Not checked yet');
-  assert.equal(panel('firstCheck').chart, null);
+  assert.equal(panel('firstCheck').answer.num, '–');
+  assert.deepEqual(panel('firstCheck').chart?.points ?? [], []);
   assert.deepEqual(notes(panel('fall')), []);
   assert.deepEqual(panel('window').notes, [{ text: 'Must hold for 7 days' }, { text: 'Good since', at: T }, { text: 'Met if it stays good', at: T + 7 * D }]);
   assert.deepEqual(notes(panel('tickets')), ['Waits for 1 ticket']);
@@ -81,10 +82,11 @@ test('every act mode, and the ring that goes with it', () => {
 
 test('locked, met by a review, met by your pick, and no proof', () => {
   const locked = panel('locked');
-  assert.deepEqual([locked.mark, locked.first, locked.chart, locked.answer.unit, sub(locked, 'proof'), locked.can.check], ['locked', 'work', null, 'waits for 2 tickets', 'Locked', false]);
+  assert.deepEqual([locked.mark, locked.first, locked.chart?.points ?? [], sub(locked, 'proof'), locked.can.check], ['locked', 'proof', [], 'Not checked', false]);
   const review = panel('metReview');
   assert.deepEqual([review.mark, review.answer, review.can.check, review.notes], ['met', { num: 'Met', unit: 'by a review', tone: 'ok' }, false, [{ text: 'Met', at: review.notes[0]?.at }]]);
   assert.ok(Number.isFinite(review.notes[0].at), 'met by a review carries the day it was met');
+  assert.equal(review.chart, null, 'met by a review with no readings has no empty chart frame');
   const pick = panel('metPick');
   assert.deepEqual([pick.type, pick.mark, pick.first, pick.chart, pick.pick], ['pick', 'met', 'proof', null, { ticket: 'G-1', round: 2, at: T + D }]);
   const plain = panel('noProof');
@@ -174,6 +176,21 @@ test('an unread source that says its number is not there yet is a note, not the 
   assert.equal(p.alert, null);
   assert.ok(notes(p).includes('Waiting for its number: only 0 of 1 numbers for this line are in the status file yet'));
   assert.equal(panel('unread').alert, 'Could not read the source: the page answered 503');
+  // The engine wraps the same sentence after a merge: only the source's own sentence is said.
+  cases.landed = JSON.parse(JSON.stringify(cases.unread).replace('the page answered 503', "not landed yet: the first read after a merge found the source could not be read: /bin/sh exited 1: error: only 0 of 5 rehearsals have run on Railway yet; the proof's own clock reads it again"));
+  assert.ok(notes(panel('landed')).includes('Waiting for its number: only 0 of 5 rehearsals have run on Railway yet'), 'an earlier value stays the headline');
+});
+
+test('a source that counts what is there so far puts that count in the headline and the tab, never a dash', () => {
+  cases.soFar = JSON.parse(JSON.stringify(cases.unread).replace('the page answered 503', 'the source could not be read: /bin/sh exited 1: only 3 of 4 releases have run yet'));
+  // No earlier number: only the unread readings stay.
+  const line = [cases.soFar, cases.soFar.card, cases.soFar.line, cases.soFar.typedProof, cases.soFar.line?.typedProof].find(x => Array.isArray(x?.checkIns));
+  line.checkIns = line.checkIns.filter(c => c.kind === 'unread');
+  const p = panel('soFar');
+  assert.deepEqual([p.answer.num, p.answer.unit, p.answer.tone, p.alert], ['3 of 4', 'releases so far', 'wait', null]);
+  assert.equal(p.tabs.find(t => t.id === 'proof').sub, '3 of 4');
+  assert.ok(notes(p).includes('Its number comes when all 4 are there'));
+  assert.ok(!notes(p).includes('Waits for its first check'), 'it was checked');
 });
 
 test('a measure that opens with the goal\'s unit and a comma says the unit once', () => {
@@ -182,4 +199,11 @@ test('a measure that opens with the goal\'s unit and a comma says the unit once'
   const le = { comparison: '<=', number: 11, unit: 'minutes' };
   assert.equal(goal(le, 'minutes, the slowest of the last 3 drills to alert Slack'), 'Goal: at most 11 min, the slowest of the last 3 drills to alert Slack.');
   assert.equal(goal(le, 'the slowest of the last 3 drills, in minutes, to alert Slack'), 'Goal: at most 11 min the slowest of the last 3 drills, in minutes, to alert Slack.');
+});
+
+test('the next check after a time steps from the one the engine has set, not from the last reading', () => {
+  const card = { spec: { trigger: { every: 1, unit: 'hours' } }, checkIns: [{ made: 0 }], next: { kind: 'wait', at: 25 * 60_000 } };
+  assert.equal(checkAfter(card, 10 * 60_000), 25 * 60_000);
+  assert.equal(checkAfter(card, 26 * 60_000), 85 * 60_000);
+  assert.equal(checkAfter({ ...card, next: null }, 10 * 60_000), 60 * 60_000);
 });

@@ -199,7 +199,7 @@ export function findTickets(tickets = [], q = '', limit = 8, { ws = null, lanes 
   const away = t => (ws ? lane(t) !== ws : false);
   return tickets.filter(t => { const hay = `${t.id} ${t.title ?? ''}`.toLowerCase(); return words.every(w => hay.includes(w)); })
     .sort((a, b) => rank(a) - rank(b) || shut(a) - shut(b) || away(a) - away(b) || num(b) - num(a) || String(a.id).localeCompare(String(b.id)))
-    .slice(0, limit).map(t => ({ key: t.id, title: t.title ?? t.id, stage: t.stage, intent: t.intent ?? null, out: by.get(t.parent)?.title ?? null, ws: lane(t), priority: PRIORITY_WORD[t.priority] ?? null }));
+    .slice(0, limit).map(t => ({ key: t.id, title: t.title ?? t.id, stage: t.stage, intent: t.intent ?? null, out: by.get(t.parent)?.title ?? null, ws: lane(t), priority: PRIORITY_WORD[t.priority] ?? null, ...(t.now ? { now: t.now } : {}) }));
 }
 
 // The ids from the top of the tree down to a ticket: [top, ..., parent, id].

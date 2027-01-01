@@ -37,6 +37,7 @@ import './ctl/answer.js'; import './ctl/compare.js'; import './ctl/pcard.js'; im
 
 registerContracts(); // the chat contracts of the proof and question kinds, once, before any chat can open (chat-contracts.js)
 const params = new URLSearchParams(location.search);
+S.chatPlant = params.has('chatPlant'); // only the chat press sets it
 if (params.has('demo') || params.has('samples')) isolate(); // made-up data never writes, and never reads, what the real page keeps (core/persist.js)
 const touring = params.has('demo') && params.has('tour'); // ?demo&tour=<stop>: the tour, on the demo engine
 if (touring) tourBoot(); // the page stays hidden until the tour shows it as skeleton, so nothing real is seen for a frame

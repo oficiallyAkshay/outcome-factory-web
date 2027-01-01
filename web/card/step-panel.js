@@ -35,14 +35,6 @@ function workPane(p, l) {
 }
 const clockAt = t => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 const UNIT = { minutes: 60_000, hours: 3_600_000, days: 86_400_000 };
-// The first proof check past the last expected time, plus 10 minutes: the rule asked for. The engine does not run it yet.
-function reviewAt(card, rows) {
-  const times = rows.map(r => r.expected).filter(Number.isFinite), tr = card.spec?.trigger, every = (tr?.every ?? 0) * (UNIT[tr?.unit] ?? 0);
-  const last = card.checkIns?.at(-1)?.made;
-  if (!times.length || !every || !Number.isFinite(last)) return null;
-  const due = Math.max(...times);
-  return { at: last + Math.ceil((due - last) / every) * every + 600_000, due, every: tr.every === 1 ? tr.unit.replace(/s$/, '') : `${tr.every} ${tr.unit}` };
-}
 // The first proof check at or after a time, stepping from the last one by the proof's own frequency.
 function checkAfter(card, t) {
   const tr = card.spec?.trigger, every = (tr?.every ?? 0) * (UNIT[tr?.unit] ?? 0), last = card.checkIns?.at(-1)?.made;
@@ -55,7 +47,7 @@ function answerOf(card, rows) {
   const times = rows.map(r => r.expected).filter(Number.isFinite), tickets = rows.filter(r => r.ticket).map(r => r.ticket);
   if (times.length) { const due = Math.max(...times), at = checkAfter(card, due) ?? due; return [`Check back ${when(at)}`, `First proof check after the ${when(due)} event.`]; }
   if (tickets.length) return ['No time yet', `It moves after ${tickets.join(', ')} closes.`];
-  if (!rows.length) return ['No time yet', 'Nothing is filed or scheduled to move this proof.'];
+  if (!rows.length) { const at = checkAfter(card, Date.now()); return at ? [`Check back ${when(at + 600_000)}`, 'Nothing else is left to wait on.'] : ['No time yet', 'Nothing is filed or scheduled to move this proof.']; }
   if (card.waiting.blocked) return ['No time yet', 'Nothing with a known schedule will move it.'];
   return ['No time yet', 'What it waits on has no known schedule.'];
 }
@@ -76,9 +68,10 @@ function waitingHtml(card) {
     const what = r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.what)}</a>` : esc(r.what);
     return `<span class="lx-wr lx-wl"><span>${what}</span><b>${right}</b>${tagHtml(letter(j))}${r.resolves?.length ? `<em>Resolves: ${r.resolves.map(esc).join(', ')}</em>` : ''}</span>`;
   }).join('');
-  const rv = reviewAt(card, w.rows);
-  const foot = rv ? `<span class="lx-wr lx-wf"><span>Conditional outcome review</span><b>about ${when(rv.at)}</b><em>10 minutes after the first proof check past ${when(rv.due)}. This proof checks every ${esc(rv.every)}. Not run by the engine yet.</em></span>` : '';
-  return `<span class="lc-sec lx-waiting" data-key="waiting"><span class="lx-wa"><b>${esc(head)}</b><em>${esc(why)}</em></span>${rows ? `<span class="lx-wh">Waiting on</span>${rows}` : ''}${foot}</span>`;
+  // The review is listed only when it is the one thing left.
+  const check = !w.pending && !w.rows.length ? checkAfter(card, Date.now()) : null;
+  const review = check ? `<span class="lx-wr"><span>Conditional outcome review</span><b>about ${when(check + 600_000)}</b><em>10 minutes after the next proof check. Not run by the engine yet.</em></span>` : '';
+  return `<span class="lc-sec lx-waiting" data-key="waiting"><span class="lx-wa"><b>${esc(head)}</b><em>${esc(why)}</em></span>${rows || review ? `<span class="lx-wh">Waiting on</span>${rows}${review}` : ''}</span>`;
 }
 // One order for every kind: the answer, when it was checked, the picture, then the words.
 function proofPane(p, pick, card = {}) {

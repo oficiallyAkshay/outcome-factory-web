@@ -42,14 +42,14 @@ const TIMED = new Set(['clock', 'daily', 'due']);
 export const watchedAt = l => (!l.loose && l.proof === 'waiting' && TIMED.has(l.card?.next?.kind) && Number.isFinite(l.card.next.at) ? l.card.next.at : null);
 const GLASS = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 22h14M5 2h14M17 22v-4.2a2 2 0 0 0-.6-1.4L12 12l-4.4 4.4a2 2 0 0 0-.6 1.4V22M7 2v4.2a2 2 0 0 0 .6 1.4L12 12l4.4-4.4a2 2 0 0 0 .6-1.4V2"/></svg>';
 const clockAt = t => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-export const rowMarkHtml = l => {
+export const rowMarkHtml = (l, ticketCell = null) => {
   const w = l.card?.waiting;
   const back = checkBack(l.card)?.at ?? null;
   // Nothing with a time, only tickets: their cells say what it waits on; past three, two and the count of the rest.
   const tickets = back ? [] : [...new Map((w?.rows ?? []).filter(r => r.ticket).map(r => [r.ticket, r])).values()];
   if (tickets.length) {
     const shown = tickets.length > 3 ? tickets.slice(0, 2) : tickets;
-    return `<span class="oc-pill oc-wait oc-wt" role="img" aria-label="Waiting on ${tickets.map(r => r.ticket).join(', ')}">${shown.map(r => cellHtml(r.state ?? 'n', { cls: 'lc-sq' })).join('')}${tickets.length > shown.length ? `<span>+${tickets.length - shown.length}</span>` : ''}</span>`;
+    return `<span class="oc-pill oc-wait oc-wt" role="img" aria-label="Waiting on ${tickets.map(r => r.ticket).join(', ')}">${GLASS}${shown.map(r => (r.cell && ticketCell ? ticketCell(r.cell) : cellHtml(r.state ?? 'n', { cls: 'lc-sq' }))).join('')}${tickets.length > shown.length ? `<span>+${tickets.length - shown.length}</span>` : ''}</span>`;
   }
   if (back || w?.blocked) {
     const label = back ? (back - Date.now() > 72_000_000 ? new Date(back).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : clockAt(back)) : null;

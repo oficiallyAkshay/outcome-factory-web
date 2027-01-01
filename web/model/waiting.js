@@ -14,8 +14,8 @@ export function checkAfter(card, t) {
 export function checkBack(card) {
   const w = card?.waiting, times = (w?.rows ?? []).map(r => r.expected).filter(Number.isFinite);
   // Nothing else to wait on: the outcome review is what is left, 10 minutes after the next check.
-  if (w && !w.pending && !w.rows.length) { const at = checkAfter(card, Date.now()); return at ? { due: null, at: at + 600_000 } : null; }
+  if (w && !w.pending && !w.rows.length) { const at = checkAfter(card, Date.now()); return at ? { due: null, at: at + 600_000, exact: false } : null; }
   if (!times.length) return null;
   const due = Math.max(...times);
-  return { due, at: checkAfter(card, due) ?? due };
+  return { due, at: checkAfter(card, due) ?? due, exact: w.rows.filter(r => r.expected === due).every(r => r.exact) };
 }

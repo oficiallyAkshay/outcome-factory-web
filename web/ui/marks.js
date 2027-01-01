@@ -44,7 +44,7 @@ const GLASS = '<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColo
 const clockAt = t => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 export const rowMarkHtml = (l, ticketCell = null) => {
   const w = l.card?.waiting;
-  const back = checkBack(l.card)?.at ?? null;
+  const found = checkBack(l.card), back = found?.at ?? null;
   // Nothing with a time, only tickets: their cells say what it waits on; past three, two and the count of the rest.
   const tickets = back ? [] : [...new Map((w?.rows ?? []).filter(r => r.ticket).map(r => [r.ticket, r])).values()];
   if (tickets.length) {
@@ -52,7 +52,7 @@ export const rowMarkHtml = (l, ticketCell = null) => {
     return `<span class="oc-pill oc-wait oc-wt" role="img" aria-label="Waiting on ${tickets.map(r => r.ticket).join(', ')}">${GLASS}${shown.map(r => (r.cell && ticketCell ? ticketCell(r.cell) : cellHtml(r.state ?? 'n', { cls: 'lc-sq' }))).join('')}${tickets.length > shown.length ? `<span>+${tickets.length - shown.length}</span>` : ''}</span>`;
   }
   if (back || w?.blocked) {
-    const label = back ? (back - Date.now() > 72_000_000 ? new Date(back).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : clockAt(back)) : null;
+    const label = back ? (found.exact ? '' : '~') + (back - Date.now() > 72_000_000 ? new Date(back).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : clockAt(back)) : null;
     return `<span class="oc-pill oc-wait" role="img" aria-label="${label ? `Check back ${label}` : 'Waiting'}">${GLASS}${label ? `<span>${label}</span>` : ''}</span>`;
   }
   const at = watchedAt(l);

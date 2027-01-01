@@ -35,14 +35,16 @@ function workPane(p, l) {
   return `${top}<span class="lc-sec">${rows ? `<span class="lc-tks">${rows}</span>` : '<span class="lc-nx">No tickets yet</span>'}</span>${deps}`;
 }
 const clockAt = t => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+const CLOCK = '<svg class="lx-clock" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" role="img" aria-label="Fixed schedule"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+const timeHtml = r => (r.exact ? `${CLOCK} ${esc(when(r.expected))}` : `~${esc(when(r.expected))}`);
 const when = t => (new Date(t).toDateString() === new Date().toDateString() ? '' : `${new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, `) + clockAt(t);
 // The one answer first: when to look again, and why.
 function answerOf(card, rows) {
   if (card.waiting.pending) return ['Being written', 'The first answer for this proof is not in yet.'];
   const back = checkBack(card), tickets = rows.filter(r => r.ticket).map(r => r.ticket);
-  if (back?.due) return [`Check back ${when(back.at)}`, `First proof check after the ${when(back.due)} event.`];
+  if (back?.due) return [`Check back ${back.exact ? '' : '~'}${when(back.at)}`, `First proof check after the ${back.exact ? '' : '~'}${when(back.due)} event.`];
   if (tickets.length) return ['No time yet', `It moves after ${tickets.join(', ')} closes.`];
-  if (!rows.length) return back ? [`Check back ${when(back.at)}`, 'Nothing else is left to wait on.'] : ['No time yet', 'Nothing is filed or scheduled to move this proof.'];
+  if (!rows.length) return back ? [`Check back ~${when(back.at)}`, 'Nothing else is left to wait on.'] : ['No time yet', 'Nothing is filed or scheduled to move this proof.'];
   if (card.waiting.blocked) return ['No time yet', 'Nothing with a known schedule will move it.'];
   return ['No time yet', 'What it waits on has no known schedule.'];
 }
@@ -59,13 +61,13 @@ function waitingHtml(card) {
   if (!w) return '';
   const [head, why] = answerOf(card, w.rows);
   const rows = w.rows.map((r, j) => {
-    const right = r.ticket ? `<a class="lx-wt" href="#/ticket/${esc(r.ticket)}" data-oc-go data-tk-link="${esc(r.ticket)}">${cellHtml(r.cell?.c ?? r.state ?? 'n', { cls: 'lc-sq' })}${esc(r.ticket)}${r.line ? ` line ${r.line}` : ''}</a>` : Number.isFinite(r.expected) ? when(r.expected) : '';
+    const right = r.ticket ? `<a class="lx-wt" href="#/ticket/${esc(r.ticket)}" data-oc-go data-tk-link="${esc(r.ticket)}">${cellHtml(r.cell?.c ?? r.state ?? 'n', { cls: 'lc-sq' })}${esc(r.ticket)}${r.line ? ` line ${r.line}` : ''}</a>` : Number.isFinite(r.expected) ? timeHtml(r) : '';
     const what = r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.what)}</a>` : esc(r.what);
     return `<span class="lx-wr lx-wl"><span>${what}</span><b>${right}</b>${tagHtml(letter(j))}${r.resolves?.length ? `<em>Resolves: ${r.resolves.map(esc).join(', ')}</em>` : ''}</span>`;
   }).join('');
   // The review is listed only when it is the one thing left.
   const check = !w.pending && !w.rows.length ? checkBack(card)?.at : null;
-  const review = check ? `<span class="lx-wr"><span>Conditional outcome review</span><b>about ${when(check)}</b><em>10 minutes after the next proof check. Not run by the engine yet.</em></span>` : '';
+  const review = check ? `<span class="lx-wr"><span>Conditional outcome review</span><b>~${when(check)}</b><em>10 minutes after the next proof check. Not run by the engine yet.</em></span>` : '';
   return `<span class="lc-sec lx-waiting" data-key="waiting"><span class="lx-wa"><b>${esc(head)}</b><em>${esc(why)}</em></span>${rows || review ? `<span class="lx-wh">Waiting on</span>${rows}${review}` : ''}</span>`;
 }
 // One order for every kind: the answer, when it was checked, the picture, then the words.

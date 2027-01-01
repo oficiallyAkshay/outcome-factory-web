@@ -246,6 +246,7 @@
 .gfloat.gbar { height:auto }
 .gfloat.gbar { padding-block:calc((var(--bar-h) - 2px - var(--h-btn)) / 2) } /* rows of --h-btn fill --bar-h with no slack, so a second row (the Move cards hint) never moves the first */
 .gfloat .tbtn kbd { font:var(--t4) var(--mono); color:var(--faint); margin-left:var(--s1) }
+.gtitle.one .wssw, .gtitle.one .wset { display:contents } /* the stream's title with no picker: one row of name, pause, slots, as before */
 .gt-row { display:flex; flex-wrap:wrap; align-items:center; gap:var(--s2); min-width:0 } /* a held stream's words can make the slots wider than the float: they go under the name, never past its edge */
 .gt { font-size:var(--t2, 15px); font-weight:var(--w-semi); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 /* The title column, top left: the title card, and under it the beacon on its own float (the approved mock), so the beacon sits in the
@@ -759,37 +760,41 @@ button.sn:hover { color:var(--text) } button.sn:focus-visible { outline:2px soli
 .gbar .garr-m.on { background:var(--acc); border-color:var(--acc); color:var(--acc-ink); font-weight:var(--w-med) }
 .gbar:has(.gopt[open]) { z-index:var(--z-menu) }
 .mtr-flame { flex:none; color:var(--acc) }
-/* The ribbon (his Figma V1): the app header's surface, one line under it. Left: pause, then the workstream picker. Right: the slot cells and - / +. Edit layout sits on the canvas, top right. Wide windows with no pane open. */
+/* The ribbon (his Figma V1): the app header's surface, one line under it. Left: pause, then the workstream picker. Right: the slot cells and - / +. Edit layout floats over the canvas, top right. Wide windows, a pane open or not: the ribbon and Edit layout keep their places, and nothing moves when a state changes. */
 @media (min-width:761px) {
-  .graph:not(:has(~ .gside)) .gbody { padding-top:var(--bar-h) }
-  .graph:not(:has(~ .gside)) .gbody::before { content:""; position:absolute; left:0; right:0; top:0; height:var(--bar-h); box-sizing:border-box; background:var(--chrome); border-bottom:1px solid var(--line2); z-index:var(--z-ribbon); pointer-events:none }
-  .graph:not(:has(~ .gside)) .gleft { left:0; right:0; top:0; max-width:none }
-  .graph:not(:has(~ .gside)) .gtitle.ws { width:100%; height:var(--bar-h); min-height:var(--bar-h); box-sizing:border-box; flex-direction:row; align-items:center; gap:var(--s2); padding:0 var(--s4); background:none; border:0; border-radius:0; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; justify-content:flex-start }
-  .graph:not(:has(~ .gside)) .gtitle.ws .wset { display:contents }
-  .graph:not(:has(~ .gside)) .gtitle.ws .hstate { order:1 } .graph:not(:has(~ .gside)) .gtitle.ws .wssw { order:2; width:auto; flex:none; height:var(--h-btn); padding:0 var(--s2); background:var(--lift-70); border:1px solid var(--line2); border-radius:var(--r-sm) }
-  .graph:not(:has(~ .gside)) .gtitle.ws .wssw:hover { background:var(--lift-120); border-color:var(--line3) }
-  .graph:not(:has(~ .gside)) .gtitle.ws .wscells { order:3; margin-left:auto; flex:none; min-width:0 } .graph:not(:has(~ .gside)) .gtitle.ws .slstep { order:4; width:18px; height:18px; min-width:0; padding:0; background:var(--lift-90); border:1px solid var(--line2); border-radius:var(--r-xs); color:var(--text) }
-  .graph:not(:has(~ .gside)) .gtitle.ws .sn-add, .graph:not(:has(~ .gside)) .gtitle.ws .gh, .graph:not(:has(~ .gside)) .gtitle.ws .ghtip { order:5 }
-  .graph:not(:has(~ .gside)) .gtitle.ws .sn-add { left:0; right:0 } /* the ribbon row has no border, so the strip is as wide as the row, not wider */
-  .graph:not(:has(~ .gside)) .gfloat.gbar { top:calc(var(--bar-h) + var(--s3)); right:var(--s4); left:auto; background:none; border-color:transparent; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; padding:0 }
-  .graph:not(:has(~ .gside)) .gbar .gsplit { border:1px solid var(--line2); border-radius:var(--r-sm); background:var(--lift-70) } .graph:not(:has(~ .gside)) .gbar .gsplit button { font-size:var(--t4); color:var(--text) }
-  .graph:not(:has(~ .gside)) .gleft { overflow:hidden } /* the workstream's drag handles sit past the ribbon's edge: open item */
-  .graph:not(:has(~ .gside)) .gleft:has(.wsdd[open]) { overflow:visible } /* the open list hangs below the ribbon */
-  .graph:not(:has(~ .gside)) .gtitle.ws .wslist { right:auto; width:296px } /* the picker is only as wide as its name: the list keeps the card's width */
-  .graph:not(:has(~ .gside)) .gtitle.ws .wslist .hstate { order:0 } /* the ribbon's order is for its own pause: a row keeps pause, name, questions */
-  .graph:not(:has(~ .gside)) .gleft:has(> .gtitle.ws) { translate:none }
-  .graph:not(:has(~ .gside)) .gbody::before { left:var(--s2); right:var(--s2); border:1px solid var(--line2); border-top:0; border-radius:0 0 var(--r) var(--r); box-shadow:var(--shadow) }
-  .graph:not(:has(~ .gside)) .gleft { left:var(--s2); right:var(--s2) }
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gbody { padding-top:var(--bar-h) }
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gbody::before { content:""; position:absolute; left:0; right:0; top:0; height:var(--bar-h); box-sizing:border-box; background:var(--chrome); border-bottom:1px solid var(--line2); z-index:var(--z-ribbon); pointer-events:none }
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gleft { position:absolute; left:0; right:0; top:0; width:auto; max-width:none; margin:0; flex-direction:row }
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gtitle:is(.ws, .one) { width:100%; height:var(--bar-h); min-height:var(--bar-h); box-sizing:border-box; flex-direction:row; align-items:center; gap:var(--s2); padding:0 var(--s4); background:none; border:0; border-radius:0; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; justify-content:flex-start }
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gtitle:is(.ws, .one) .wset, .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gtitle.one > .gt-row { display:contents }
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gtitle:is(.ws, .one) .hstate { order:1 } .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gtitle:is(.ws, .one) .wssw { order:2; width:auto; flex:none; height:var(--h-btn); padding:0 var(--s2); background:var(--lift-70); border:1px solid var(--line2); border-radius:var(--r-sm) }
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gtitle:is(.ws, .one) .wssw:hover { background:var(--lift-120); border-color:var(--line3) }
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gtitle:is(.ws, .one) .wscells { order:3; margin-left:auto; flex:none; min-width:0 } .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gtitle:is(.ws, .one) .slstep { order:4; width:18px; height:18px; min-width:0; padding:0; background:var(--lift-90); border:1px solid var(--line2); border-radius:var(--r-xs); color:var(--text) }
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gtitle:is(.ws, .one) .sn-add, .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gtitle:is(.ws, .one) .gh, .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gtitle:is(.ws, .one) .ghtip { order:5 }
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gtitle:is(.ws, .one) .sn-add { left:0; right:0 } /* the ribbon row has no border, so the strip is as wide as the row, not wider */
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gfloat.gbar { position:absolute; margin:0; width:max-content; max-width:none; display:flex; flex-wrap:nowrap; top:calc(var(--bar-h) + var(--s3)); right:var(--s4); left:auto; background:none; border-color:transparent; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; padding:0 }
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gbar .gsplit { border:1px solid var(--line2); border-radius:var(--r-sm); background:var(--lift-70) } .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gbar .gsplit button { font-size:var(--t4); color:var(--text) }
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gleft { overflow:hidden } /* the workstream's drag handles sit past the ribbon's edge: open item */
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gleft:has(.wsdd[open]) { overflow:visible } /* the open list hangs below the ribbon */
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gtitle:is(.ws, .one) .wslist { right:auto; width:296px } /* the picker is only as wide as its name: the list keeps the card's width */
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gtitle:is(.ws, .one) .wslist .hstate { order:0 } /* the ribbon's order is for its own pause: a row keeps pause, name, questions */
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gleft:has(> .gtitle:is(.ws, .one)) { translate:none }
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gbody::before { left:var(--s2); right:var(--s2); border:1px solid var(--line2); border-top:0; border-radius:0 0 var(--r) var(--r); box-shadow:var(--shadow) }
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gleft { left:var(--s2); right:var(--s2) }
   .tb:has(+ #main .graph.home) { border-radius:var(--r) var(--r) 0 0; border-bottom:0 }
   .tb:has(+ #main .graph.home ~ .gside) { border-radius:var(--r); border-bottom:1px solid var(--line2) }
-  .graph:not(:has(~ .gside)) .gtitle.ws .slstep { width:28px; height:28px; padding:0; display:inline-flex; align-items:center; justify-content:center }
-  .graph:not(:has(~ .gside)) .gtitle.ws .wscells { height:28px; display:flex; align-items:center }
-  .in-app .graph:not(:has(~ .gside)) .gbody::before { left:0; right:0; border:0; border-bottom:1px solid var(--line2); border-radius:0; box-shadow:none }
-  .in-app .graph:not(:has(~ .gside)) .gleft { left:0; right:0 }
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gtitle:is(.ws, .one) .slstep { width:28px; height:28px; padding:0; display:inline-flex; align-items:center; justify-content:center }
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gtitle:is(.ws, .one) .wscells { height:28px; display:flex; align-items:center }
+  .in-app .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gbody::before { left:0; right:0; border:0; border-bottom:1px solid var(--line2); border-radius:0; box-shadow:none }
+  .in-app .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gleft { left:0; right:0 }
   .in-app .tb:has(+ #main .graph.home) { border-radius:0 }
-  .in-app .graph:not(:has(~ .gside)) .gtitle.ws { padding-inline:var(--bar-end) }
-  .graph:not(:has(~ .gside)) .gtitle.ws .wset { gap:var(--s2) }
-  .graph:not(:has(~ .gside)) .gtitle.ws .wscells, .graph:not(:has(~ .gside)) .gtitle.ws .wslots { padding:0 }
-  .graph:not(:has(~ .gside)) .gtitle.ws .wslots { gap:var(--s1) } .graph:not(:has(~ .gside)) .gtitle.ws .wslots em { margin:0 0 0 var(--s1); padding:0 }
-  .graph:not(:has(~ .gside)) .gtitle.ws .wscells, .graph:not(:has(~ .gside)) .gtitle.ws .wslots { width:auto; max-width:none; flex:none; overflow:visible }
+  .in-app .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gtitle:is(.ws, .one) { padding-inline:var(--bar-end) }
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gtitle:is(.ws, .one) .wset { gap:var(--s2) }
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gtitle:is(.ws, .one) .wscells, .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gtitle:is(.ws, .one) .wslots { padding:0 }
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gtitle:is(.ws, .one) .wslots { gap:var(--s1) } .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gtitle:is(.ws, .one) .wslots em { margin:0 0 0 var(--s1); padding:0 }
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gtitle:is(.ws, .one) .wscells, .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gtitle:is(.ws, .one) .wslots { width:auto; max-width:none; flex:none; overflow:visible }
+  /* A pane opens under the ribbon, never over it; the canvas still starts right under the ribbon; the pane's own first row is clear of Edit layout. */
+  .graph.home ~ .gside { top:var(--bar-h); padding-top:calc(var(--h-btn) + var(--s4)) } .graph.home ~ .gside .gside-tools { top:calc(var(--h-btn) + var(--s4) + var(--s3)) }
+  .graph.home:has(~ .gside) .gcanvas { inset:var(--bar-h) 0 0 0 }
+  .graph.home:has(~ .gside) .gfloat.gbar { z-index:var(--z-panetools) } /* Edit layout keeps its place over an open pane */
 }

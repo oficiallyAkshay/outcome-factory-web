@@ -10,7 +10,7 @@ import { cellHtml } from '../ui/cells.js';
 import { esc } from '../ui/html.js';
 import { pauseIconBtn } from '../ui/pause.js';
 import { outHref } from './shared.js';
-import { slotBtnsHtml, slotCellsHtml, slotStepHtml } from './slots.js';
+import { slotBtnsHtml, slotCellsHtml } from './slots.js';
 import { button, toolButton } from '../ui/parts.js';
 
 // Turn-on-or-off controls are switches, not buttons that say on or off.
@@ -55,7 +55,7 @@ export function arrangeHtml(arrange) {
 }
 
 // The graph's layout controls, top right, loose on the canvas (no card around them). They are stateful, in one place:
-//   off: [Frame selected cards, only with two or more cards selected] [Edit layout | v], the v opening the view options (Hide done, Order numbers, Meters).
+//   off: [Frame selected cards, only with two or more cards selected] [Edit layout | v], the v opening the view options (Hide done, Order numbers, Short card height).
 //   on:  [Frame selected cards, as above] [Reset layout] [Save layout]; the options menu is gone. Each move is kept as it is made, so Save layout ends the mode (Esc does the same).
 // Frame sits to the left of the others, never over a card; the row is anchored right, so showing it moves nothing else.
 export function editLayoutHtml(arrange, options) {
@@ -94,6 +94,9 @@ function streamNotesHtml(notes) {
 const slotsSay = ss => ss.held || `${ss.used} of ${ss.slots} slot${ss.slots === 1 ? '' : 's'} in use`;
 const asksHtml = n => (n ? `<span class="kq qn" title="${n} question${n === 1 ? '' : 's'} for you">${n} Q</span>` : '');
 const cellsHtml = ss => (ss ? slotCellsHtml(ss, 'wslots', slotsSay(ss), 8) : '');
+// The slots are not read yet: the ribbon still holds its places, two empty wells and a − and + that do nothing, so the parts never arrive later and push the rest.
+const waitingCells = '<span class="cells wslots" role="img" aria-label="Slots not read yet" title="Slots not read yet">' + cellHtml('n') + cellHtml('n') + '</span>';
+const waitingBtns = () => ['One fewer slot|−', 'One more slot|+'].map(x => toolButton('slstep', `aria-label="${x.split('|')[0]}" disabled`, x.split('|')[1])).join('');
 function workstreamMenu(streams, ws, { slotsOf, pause, pending, notes }) {
   const row = x => `<div class="wsr${x.off ? ' off' : ''}">${pauseButton({ id: x.id, off: x.off, label: wsName(x.id) })}
     <span class="wnm"><a class="wsn" href="${makeHash({ view: 'graph', ws: x.id })}">${esc(wsName(x.id))}</a>${cellsHtml(slotsOf(x.id))}</span>${asksHtml(x.questions)}</div>`;
@@ -159,11 +162,11 @@ export function zeroHtml({ ws, hideDone, anyDone, ownDone }) {
 const toolBtn = (act, label, key) => `${toolButton('', `data-act="${act}"${act === 'gfind' ? ' aria-label="Find a ticket or outcome"' : ''}`, `${label} <kbd>${key}</kbd>`)}`;
 
 // Options the caller may pass: sel, msg, sign (the Stop sign mode is on), wsSlots (the open work stream's slots: model/lanes.js streamSlots) and pending (the writes on their way), undo (the last change on the graph, which an Undo takes back), search, hits, findAt (the hit the arrow keys highlight), sheet, ws, wsPause, nums, meters (filter, filters, pieces, runsN, nest are accepted and ignored).
-export function graphHtml(data, { sel, msg = null, sign = false, search = null, hits = [], findAt = 0, sheet = '', ws = null, wsPause = null, wsSlots = null, slotsOf = null, pending = {}, tap = null, nums = true, meters = null, hideDone = null, arrange = null, undo = null, msgWhy = null, read = true, anyDone = false, ownDone = false, streamNotes = null }) {
+export function graphHtml(data, { sel, msg = null, sign = false, search = null, hits = [], findAt = 0, sheet = '', ws = null, wsPause = null, wsSlots = null, slotsOf = null, pending = {}, tap = null, nums = true, short = false, meters = null, hideDone = null, arrange = null, undo = null, msgWhy = null, read = true, anyDone = false, ownDone = false, streamNotes = null }) {
   const outsN = data.frames ? data.frames.map(f => ({ key: f.id, title: f.title, d: f.d, asks: 0 })) : data.nodes.filter(n => n.kind === 'outcome');
   const tix = data.nodes.filter(n => n.kind === 'ticket');
   const byT = data.frames; // counts come from the tickets on the canvas
-  const switches = (hideDone == null ? '' : sw('ghidedone', hideDone, 'Hide done')) + sw('gnums', nums, 'Order numbers');
+  const switches = (hideDone == null ? '' : sw('ghidedone', hideDone, 'Hide done')) + sw('gnums', nums, 'Order numbers') + sw('gheight', short, 'Short card height');
   const streams = data.streams ?? [];
   const wsMenu = ws && streams.length > 1 ? workstreamMenu(streams, ws, { slotsOf: slotsOf ?? (() => null), pause: wsPause, pending, notes: ws ? streamNotes : null }) : '';
   // With tickets on the canvas each one already shows its own question, so only the outcome view lists them here.
@@ -178,7 +181,7 @@ export function graphHtml(data, { sel, msg = null, sign = false, search = null, 
   const label = data.lanes ? 'Outcomes by workstream' : 'Outcomes';
   const titleHtml = wsMenu || `<b class="gt" title="${esc(gtitle)}">${esc(gtitle)}</b>`;
   // A work stream's slots, after its pause.
-  const openSlots = ws ? wsSlots : null, slots = slotStepHtml(openSlots, pending);
+  const openSlots = ws ? wsSlots : null;
   const st = wsMenu ? streams.find(x => x.id === ws) : null, handles = handlesHtml(st?.ins, 'in', tap) + handlesHtml(st?.outs, 'out', tap);
   const gmsg = msg ? `<span class="gmsg" role="alert" data-why="${esc(msgWhy ?? 'notice')}">${esc(msg)}</span>` : '';
   const bar = `<span class="gnav"><span class="garr" data-garr>${editLayoutHtml(arrange ?? { scope: '', on: false, has: false }, switches)}</span></span>`;
@@ -189,7 +192,7 @@ export function graphHtml(data, { sel, msg = null, sign = false, search = null, 
   const bare = !ws && empty && read; // nothing to find, fit or pause: the tools wait for the first outcome
   return `<div class="graph home"><h1 class="vh">Graph</h1>
     <div class="gbody"><div class="gcanvas" id="graph-canvas" data-own aria-label="${label}"></div>
-      ${bare ? '' : `<div class="gleft"><div class="gfloat gtools gtitle${wsMenu ? ' ws' : ''}">${wsMenu ? `${wsMenu}${gmsg}` : `<div class="gt-row">${titleHtml}${pauseButton(wsPause)}${slots}${gmsg}</div>${ws ? streamNotesHtml(streamNotes) + addNoteBtn(streamNotes) : ''}`}${handles}</div></div>
+      ${bare ? '' : `<div class="gleft"><div class="gfloat gtools gtitle${wsMenu ? ' ws' : ' one'}">${wsMenu ? `${wsMenu}${gmsg}` : `<div class="gt-row"><div class="wssw${wsPause?.off || wsPause?.factory ? ' off' : ''}">${titleHtml}</div><div class="wset">${pauseButton(wsPause)}<span class="wscells">${openSlots ? cellsHtml(openSlots) : waitingCells}</span>${openSlots ? slotBtnsHtml(openSlots, pending) : waitingBtns()}</div></div>${gmsg}${ws ? streamNotesHtml(streamNotes) + addNoteBtn(streamNotes) : ''}`}${handles}</div></div>
       <div class="gfloat gcam gbar" role="toolbar" aria-label="Graph tools">${bar}${strip}${findBox(search, hits, findAt)}</div>`}
       ${empty && read ? zeroHtml({ ws, hideDone: !!hideDone, anyDone, ownDone }) : graphSkeletonHtml()}
       ${bare ? findBox(search, hits, findAt) : ''}

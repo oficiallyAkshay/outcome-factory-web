@@ -39,7 +39,7 @@
   /* Type: four sizes, nothing under 12px. --t5 (keys and tab counters) is an alias of --t4. */
   --t1:20px; --t2:14px; --t3:13px; --t4:12px; --t5:var(--t4);
   /* Layers, low to high: the only stacking numbers in the CSS (tests/css-tokens.test.mjs fails on any other). The dialog (the keys, a confirm) is the top layer: it stacks above every pane and the wide ticket view. */
-  --z-under:-1; --z-back:0; --z-base:1; --z-lift:2; --z-raised:3; --z-bar:5; --z-over:6; --z-ribbon:7; --z-float:8; --z-open:9; --z-pane:20; --z-tip:21; --z-menu:50; --z-modal:60; --z-pop:64; --z-hover:66; --z-dialog:80;
+  --z-under:-1; --z-back:0; --z-base:1; --z-lift:2; --z-raised:3; --z-bar:5; --z-over:6; --z-ribbon:7; --z-float:8; --z-open:9; --z-pane:20; --z-panetools:21; --z-tip:21; --z-menu:50; --z-modal:60; --z-pop:64; --z-hover:66; --z-dialog:80;
   /* Space and radius */
   --s0:2px; --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:40px;
   --r:8px; --r-sm:6px; --r-xs:4px; --r-lg:12px; --r-pill:999px; --bar:40px; --vbar:44px;
@@ -568,7 +568,7 @@ html.rz-drag .gside { animation:none }
 .tb-cells-g:has(.fm:hover) > .tb-cells-pop, .tb-cells-g:has(.fm:focus-within) > .tb-cells-pop { display:none } /* over a figure, its own card shows instead */
 .tb-cells-g .tb-cells-sq { cursor:default }
 .fm, .fl { position:relative; cursor:default; border-radius:var(--r-pill) } .fm:focus-visible, .fl:focus-visible { outline:1.5px solid var(--acc); outline-offset:2px }
-.fm.hot { padding:2px var(--s2); background:color-mix(in srgb, var(--bad-text) 18%, transparent); color:var(--bad-text) } .fm.hot .fm-i, .fm.hot b { color:var(--bad-text) }
+.fm.hot { padding:2px var(--s2); background:color-mix(in srgb, var(--bad-text) 10%, transparent); color:var(--bad-text) } .fm.hot .fm-i, .fm.hot b { color:var(--bad-text) }
 .fm > .mc, .fl > .mc { top:auto; bottom:calc(100% + var(--s2)); left:0; right:auto }
 .fm:hover > .mc, .fm:focus-within > .mc, .fl:hover > .mc, .fl:focus-within > .mc { display:grid }
 
@@ -627,3 +627,9 @@ header.tb { border:1px solid var(--line2); border-radius:var(--r); box-shadow:va
 .foot .tb-cells { align-items:flex-start } .foot .tb-cells-g { align-self:flex-start; height:34px; align-content:start } .foot .tb-cells-lim { align-self:center }
 /* A figure keeps its 24 px hover pill, but the pill takes no room: the icon stands under the name and the padding is measured from what is seen. */
 .foot .tb-cells-g:has(.tb-cells-fig) { grid-template-rows:12px 14px; row-gap:var(--s2) } .foot .tb-cells-fig { height:14px; align-items:center; margin-left:calc(-1 * var(--s2)) }
+
+/* A machine group keeps the room its name, squares and figures need (it never shrinks under them, so one group's figures never run into the next); at 1000 px the gaps tighten instead. The Reading… word holds the place of the groups before the first read. */
+.foot .tb-cells-rd { align-self:center; color:var(--muted); font-size:var(--t4) }
+@media (min-width:761px) { .foot .tb-cells-g, .foot .tb-cells-fig, .foot .tb-cells-lim { flex:none } }
+@media (min-width:761px) and (max-width:1100px) { .foot { gap:var(--s4) } .foot .tb-cells { gap:var(--s5) } .foot .tb-cells-lim { gap:var(--s3) } }
+@media (max-width:760px) { .foot, .foot .tb-cells { flex-wrap:wrap } .foot .tb-cells-lim { gap:var(--s3) } } /* a phone: what does not fit goes to a second line, never past the window */

@@ -707,7 +707,7 @@
 @property --gn-bot { syntax:'<length>'; inherits:false; initial-value:0px } @property --gn-pr { syntax:'<length>'; inherits:false; initial-value:0px }
 @keyframes gn-fade { from { --gn-bot:14px; --gn-pr:var(--s2) } 92% { --gn-bot:14px } to { --gn-bot:0px; --gn-pr:var(--s2) } }
 .ntf { top:calc(var(--bar-h) + var(--s3)); left:var(--s4); pointer-events:auto }
-.ntf:not(.nt-card) { padding:0; background:none; border-color:transparent; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none }
+.ntf:not(.nt-card) { box-sizing:border-box; min-height:var(--bar-h); padding:calc((var(--bar-h) - 2px - var(--h-btn)) / 2) 0; background:none; border-color:transparent; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none }
 .nt-add { box-sizing:border-box; width:var(--h-btn); height:var(--h-btn); padding:0; justify-content:center; background:var(--lift-70); border:1px solid var(--line2); border-radius:var(--r-sm); color:var(--text) } .nt-add:hover, .nt-add:focus-visible { background:var(--lift-120); border-color:var(--line3) }
 .nt-card { box-sizing:border-box; width:320px; height:160px; flex-direction:column; align-items:stretch; gap:0; padding:0; overflow:hidden }
 .nt-card.edit { border-color:var(--acc) }

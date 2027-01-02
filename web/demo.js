@@ -579,7 +579,7 @@ export function installDemo({ mix = false } = {}) {
       const [, , , kind, item] = parts, l = layoutOf(b);
       if (!kind && method === 'GET') return json({ stream: b, ...l });
       if (!l[kind] || !item) return miss();
-      if (method === 'PUT') { const it = JSON.parse(init.body ?? 'null'); if (kind === 'notes' && [...(it?.text ?? '')].length > 80) return json({ error: 'a note is at most 80 characters', code: 'layout_refused', details: { problems: [], layout: { stream: b, ...l } } }, 409); l[kind][item] = it; }
+      if (method === 'PUT') { const it = JSON.parse(init.body ?? 'null'); if (kind === 'notes' && [...(it?.text ?? '')].length > (/^stream:\d+$/.test(item) ? 4000 : 80)) return json({ error: `a note is at most ${/^stream:\d+$/.test(item) ? 4000 : 80} characters`, code: 'layout_refused', details: { problems: [], layout: { stream: b, ...l } } }, 409); l[kind][item] = it; }
       else if (method === 'DELETE') delete l[kind][item];
       else return miss();
       return json({ stream: b, ...l });

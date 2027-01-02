@@ -92,14 +92,21 @@
 .lx-wl{grid-template-columns:1fr auto auto}
 .lx-it:has(.lx-tag){display:flex;width:100%;align-items:center}
 .lx-it .lx-tag{margin-left:auto}
-.oc-rows.pills:has(.oc-wait span) .oc-row:not(.loose){grid-template-columns:96px minmax(0,1fr) max-content}
+.oc-rows.pills:has(.oc-wait:not(.oc-wt) span) .oc-row:not(.loose){grid-template-columns:96px minmax(0,1fr) max-content}
 .pc-host .lx-it:has(.lx-tag){grid-template-columns:16px minmax(0,1fr) auto}
 .oc-wait.oc-wt{height:24px;border-radius:12px;padding:0 calc(var(--s1) + 1px)}
 .oc-wt .oc-tk:not(.more){--cell:14px}
 .oc-wt .lc-sq{width:14px;height:14px}
-/* A numbered cell holds two digits, and a pill of cells takes the wide mark column. */
+/* A numbered cell holds two digits. */
 .oc-wt .oc-tk.n{--cell:16px;font-size:11px;letter-spacing:-.04em}
-.oc-rows:has(.oc-wt) .oc-row:not(.loose){grid-template-columns:96px minmax(0,1fr) max-content}
+/* The mark column is as wide as the list's widest pill (one cell, two, or three and a count), so the words start right after it. A fingerprint or ring stands under the hourglasses. */
+.oc-rows:has(.oc-wt){--mark-w:44px}
+.oc-rows:has(.oc-wt > :nth-child(3)){--mark-w:64px}
+.oc-rows.pills:has(.oc-wt){--mark-w:64px}
+.oc-rows:has(.oc-wt > :nth-child(4)){--mark-w:92px}
+.oc-rows:has(.oc-wt) .oc-row:not(.loose){grid-template-columns:var(--mark-w) minmax(0,1fr) max-content;column-gap:calc(var(--s2) + var(--s0))}
+.oc-rows:has(.oc-wt) .oc-row > :is(.oc-ring,.oc-met,.oc-fp){justify-self:start;margin-left:calc(var(--s1) - 1px)}
+.oc-rows:has(.oc-wt) .oc-row > :is(.oc-ring,.oc-met){margin-left:calc(var(--s1) + 1px)}
 .oc-tk.wt-lit{outline:2px solid var(--text);outline-offset:1px}
 .lx-wl .lx-tag{align-self:center;justify-self:end;height:17px;box-sizing:border-box}
 .lx-wl>*{align-self:center}

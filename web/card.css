@@ -80,7 +80,7 @@
 .oc-tk.more { box-shadow:none; width:auto; min-width:var(--cell); padding:0 4px; background-color:var(--line2); color:var(--text); font-size:12px; font-weight:600; cursor:default }
 .oc-all { position:absolute; z-index:var(--z-tip); right:var(--tip-x); bottom:100%; padding-bottom:var(--tip-y); opacity:0; pointer-events:none; cursor:default }
 .oc-all::before { content:""; position:absolute; inset:0 0 var(--tip-y); background:var(--tip-bg); border:1px solid var(--tip-line); border-radius:var(--tip-r); box-shadow:var(--tip-shadow) }
-.oc-all .h, .oc-all .g { position:relative } .oc-all .h { display:block; padding:var(--c-gap) var(--c-pad) 0; font-size:12px; font-weight:400; color:var(--faint); text-align:left }
+.oc-all .h, .oc-all .g { position:relative } .oc-all .h { display:block; padding:var(--c-gap) var(--c-pad) 0; font-size:12px; font-weight:400; color:var(--muted); text-align:left }
 .oc-all .g { display:grid; grid-template-columns:repeat(8, var(--cell)); gap:var(--cell-gap); padding:var(--c-gap) var(--c-pad) var(--c-pad) }
 .oc-tk.more:hover > .oc-all, .oc-tk.more:focus-within > .oc-all, .oc-all:focus-within { opacity:1; pointer-events:auto } /* hidden by opacity, not visibility, so its links stay in the Tab order and show a ring when reached */
 

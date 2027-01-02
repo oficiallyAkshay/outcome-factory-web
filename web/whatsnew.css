@@ -61,3 +61,8 @@
 
 @media (max-width: 600px) { .wn-head, .wn-body { padding-left:var(--s4); padding-right:var(--s4) } .wn-thumb { display:none } }
 @media (prefers-reduced-motion:reduce) { .wn-corner, .wn-page, .wn-detail { animation:none } }
+/* A phone on Learning: the sheet's Keep, Change and Retire row sits low in the stacked page, so the card would lie over it until the page is scrolled. The card goes into the page flow after the app there, and the main column keeps no room for it. */
+@media (max-width:720px) {
+  html[data-view="learning"] .wn-corner { position:static; margin:var(--s3) var(--s4) var(--s4); max-width:none }
+  html[data-view="learning"] .app:has(~ #wn > .wn-corner) #main { margin-bottom:0 }
+}

@@ -52,3 +52,9 @@ test('no countdown while a ticket under the line is open', () => {
   open.typedProof.lock.waitsFor = 2;
   assert.doesNotMatch(card([open]), /oc-pill|oc-rows pills/);
 });
+
+test('a list of waiting pills gives its mark column the width of its widest pill', () => {
+  const css = readFileSync(new URL('../web/step-panel.css', import.meta.url), 'utf8');
+  assert.match(css, /\.oc-rows:has\(\.oc-wt\) \.oc-row:not\(\.loose\)\{grid-template-columns:var\(--mark-w\) /);
+  assert.deepEqual([...css.matchAll(/^\.oc-rows:has\(\.oc-wt[^{]*\{--mark-w:(\d+)px\}/gm)].map(m => +m[1]), [44, 64, 92], 'one cell, two, then three or a count');
+});

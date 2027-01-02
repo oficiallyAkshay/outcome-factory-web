@@ -58,7 +58,7 @@ export function holders(snapshotJson, top = 12) {
 async function main() {
   const hours = Number(process.argv[2] ?? 8), jobs = Number(process.argv[3] ?? 8), snaps = process.argv.includes('--snapshots');
   const exe = chromePath(); if (!exe) { console.error('no Chrome for Testing on this machine'); process.exit(2); }
-  const { chromium } = await import('playwright-core');
+  const { chromium } = await import('playwright');
   const { bigBoard } = await import('../tests/helpers/big-board.mjs');
   const board = bigBoard(), running = board.tickets.filter(t => t.stage === 'running').slice(0, jobs);
   const eng = await startEngine(board);

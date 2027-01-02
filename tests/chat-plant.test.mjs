@@ -62,3 +62,27 @@ test('with the flag on, the page goes from the closed planted question to the op
   assert.match(next, /data-chat-open/);
   assert.ok(!first.includes('data-chat-closed') && !next.includes('data-chat-closed'));
 });
+test('with the flag on, the graph with the engine lanes and a saved work stream still holds the planted card and opens its question', () => {
+  const vm0 = load(true);
+  S.laneCfg = { key: 'k', lanes: [{ id: 'web', mode: 'live', catchAll: false }, { id: 'api', mode: 'live', catchAll: false }] };
+  S.r = { view: 'graph', id: null, tab: null, ticket: null, ws: 'web' };
+  const vm = viewModel(S);
+  assert.ok(vm0 && vm.graph.nodes.some(n => n.key === 'planted-chat'), 'a planted node');
+  assert.equal(vm.overlay?.id, 'planted-chat-open');
+  S.laneCfg = null; S.r = { view: 'home', id: null, tab: null, ticket: null };
+});
+test('with the flag off, the engine lanes and a saved work stream draw no planted card', () => {
+  load(false);
+  S.laneCfg = { key: 'k', lanes: [{ id: 'web', mode: 'live', catchAll: true }] };
+  S.r = { view: 'graph', id: null, tab: null, ticket: null, ws: 'web' };
+  assert.ok(!viewModel(S).graph.nodes.some(n => n.key === 'planted-chat'));
+  S.laneCfg = null; S.r = { view: 'home', id: null, tab: null, ticket: null };
+});
+test('with the flag on and the ticket list not yet loaded, the Needs list already holds both planted questions', () => {
+  load(true);
+  S.tickets = null; S.tv = null;
+  derive(S);
+  const vm = viewModel(S);
+  assert.deepEqual(PLANTED_IDS.filter(id => !vm.asks.some(a => a.t.id === id)), []);
+  assert.match(html(vm, 'planted-chat-open'), /data-question="planted-chat-open"/);
+});

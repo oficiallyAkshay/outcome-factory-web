@@ -75,7 +75,10 @@ enum PageStore {
       return fail("page.json is not readable", notice: "The new page's description is not readable.")
     }
     guard PageDist.engine(Runtime.gateVersion, meets: meta.minEngineApi) else { Update.log("page \(meta.build) needs engine \(meta.minEngineApi); waiting"); return false }
-    guard let archive = get.map({ $0(found.archive) }) ?? fetch(found.archive) else { return fail("the download failed", notice: "The new page did not download.") }
+    guard let archive = get.map({ $0(found.archive) }) ?? fetch(found.archive) else {
+      // A download that got no answer is passing: the build is not remembered as failed, so the next look (5 minutes) tries it again.
+      Update.log("page \(found.build): the download failed"); refused = PageDist.downloadMissed; return false
+    }
     if let why = PageDist.refusal(meta, archive: archive, key: Runtime.pageKey) { return fail(why, notice: PageDist.refusalNotice(why)) }
     do { try install(archive, as: meta.build) } catch { return fail(error.localizedDescription, notice: "The new page could not be installed.") }
     failed = nil

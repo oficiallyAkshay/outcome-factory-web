@@ -941,6 +941,8 @@ do {
   eq(UpdateText.downloadFailure(status: 404, error: nil), "The download failed: the server answered 404.", "a download names the status")
   eq(UpdateText.downloadFailure(status: nil, error: "The Internet connection appears to be offline."), "The download failed: The Internet connection appears to be offline.", "a download names the network fault")
   check(UpdateText.failureReason(UpdateText.downloadFailure(status: 503, error: nil)) == .download, "a named download cause is still the download reason")
+  eq(PageDist.downloadMissed, "The download failed: no answer.", "a page download with no answer says so, and is tried again at the next look")
+  check(UpdateText.failureReason(PageDist.downloadMissed) == .download, "and reports the download reason")
   check(UpdateText.retriesDownload(status: nil) && UpdateText.retriesDownload(status: 503) && UpdateText.retriesDownload(status: 429), "a fault that may pass is retried")
   check(!UpdateText.retriesDownload(status: 404) && !UpdateText.retriesDownload(status: 403), "a missing file is not retried")
   check(UpdateText.skipsFailedBuild("7", failed: "7") && !UpdateText.skipsFailedBuild("8", failed: "7") && !UpdateText.skipsFailedBuild("7", failed: nil), "a failed build is skipped until a newer one is out")

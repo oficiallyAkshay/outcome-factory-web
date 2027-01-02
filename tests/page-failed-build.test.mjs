@@ -8,10 +8,14 @@ const update = readFileSync(new URL('../mac/update.swift', import.meta.url), 'ut
 
 test('each failing step records the build and sends its reason to the updater', () => {
   assert.match(store, /failed = found\.build; refused = notice/);
-  for (const why of ['page.json is not readable', 'the download failed', 'PageDist.refusal(meta', 'try install(archive']) {
+  for (const why of ['page.json is not readable', 'PageDist.refusal(meta', 'try install(archive']) {
     assert.ok(store.indexOf(why) > 0, why);
   }
-  assert.equal((store.match(/return fail\(/g) || []).length, 4);
+  assert.equal((store.match(/return fail\(/g) || []).length, 3);
+  // A download with no answer is passing: it is not remembered, so the next look tries it again, and it names the download.
+  const miss = store.split('guard let archive')[1].split('return false')[0];
+  assert.match(miss, /refused = PageDist\.downloadMissed/);
+  assert.doesNotMatch(miss, /failed = found/);
 });
 
 test('the skip is lifted only for Install now, and a good install clears it', () => {

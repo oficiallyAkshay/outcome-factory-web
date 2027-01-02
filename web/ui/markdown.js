@@ -52,7 +52,7 @@ function list(lines, i) {
   return [`<${tag}>${items.map(x => `<li>${inline(x.text)}${x.inner}</li>`).join('')}</${tag}>`, i];
 }
 
-function blocks(lines, depth = 0) {
+function blocks(lines, depth = 0, breaks = false) {
   let out = '';
   for (let i = 0; i < lines.length;) {
     const line = lines[i], fence = FENCE.exec(line), head = HEAD.exec(line);
@@ -74,15 +74,16 @@ function blocks(lines, depth = 0) {
     } else if (/^ {0,3}>/.test(line) && depth < 4) {
       const body = [];
       for (; i < lines.length && /^ {0,3}>/.test(lines[i]); i++) body.push(lines[i].replace(/^ {0,3}> ?/, ''));
-      out += `<blockquote>${blocks(body, depth + 1)}</blockquote>`;
+      out += `<blockquote>${blocks(body, depth + 1, breaks)}</blockquote>`;
     } else if (ITEM.test(line)) { const [html, next] = list(lines, i); out += html; i = next; }
     else {
       const body = [line.trim()];
       for (i++; i < lines.length && lines[i].trim() && !starts(lines, i); i++) body.push(lines[i].trim());
-      out += `<p>${inline(body.join(' '))}</p>`;
+      out += `<p>${breaks ? body.map(l => inline(l)).join('<br>') : inline(body.join(' '))}</p>`;
     }
   }
   return out;
 }
 
-export const markdown = text => blocks(String(text ?? '').replace(/\r\n?/g, '\n').split('\n'));
+// { breaks: true } keeps a single new line inside a paragraph as a line break; the default joins the lines (reports and files draw as before).
+export const markdown = (text, { breaks = false } = {}) => blocks(String(text ?? '').replace(/\r\n?/g, '\n').split('\n'), 0, breaks);

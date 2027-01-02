@@ -6,7 +6,7 @@ import { get, post, fail } from '../core/api.js';
 import { S, invalidate, pressed } from '../core/store.js';
 import { readLayout, writeLayout, layoutScopes, remove, KEYS, local, oldTextSizes, dropTextSizes } from '../core/persist.js';
 import { savedLayout } from '../core/model.js';
-import { streamOf, outcomeOf, isStreamNote, isEmpty, unframed, noteText, storedFrame, textSize, nodeScope, KEPT_W, toKept, fromKept } from '../model/stream-layout.js';
+import { streamOf, outcomeOf, isStreamNote, nextStreamNoteId, joinStreamNotes, streamNoteRaw, streamNoteLen, STREAM_NOTE_MAX, STREAM_NOTE_W, STREAM_NOTE_H, isEmpty, unframed, noteText, storedFrame, textSize, nodeScope, KEPT_W, toKept, fromKept } from '../model/stream-layout.js';
 import { CARD } from '../graph/layout.js';
 import { union } from '../model/frames.js';
 import { viewModel } from '../core/vm.js';
@@ -137,18 +137,24 @@ export function writeNote(scope, id, raw, size = null) {
   return true;
 }
 
-// A note about the whole work stream (`stream:<n>`): kept like a card's note but no change of the graph, so it is never on the undo
-// list. Says whether the engine kept it; a refusal leaves the typed text with the caller, and `why` is what the graph said.
-export async function writeStreamNote(ws, id, raw) {
-  const text = noteText(raw);
-  if (!ws || !isStreamNote(id) || !S.layouts[ws]) return { ok: false, why: '' };
-  if (text === (S.layouts[ws].notes[id]?.text ?? '')) return { ok: true };
-  const n = fails.get(ws) ?? 0;
-  untracked = true;
-  let p;
-  try { p = put(ws, 'notes', id, text ? { text, w: CARD.outcome, h: NOTE_H } : null); } finally { untracked = false; }
-  await p;
-  return (fails.get(ws) ?? 0) === n ? { ok: true } : { ok: false, why: S.linkErr ?? '' };
+// The note about the whole work stream: one text, kept in the first of its stored notes (`stream:<n>`, the lowest n; the next n when none is
+// stored). No change of the graph, so never on the undo list. Several stored notes show as one (joinStreamNotes); a save writes the joined
+// text to the first, then removes the others, in that order, so a save that stops half way loses no words. Cleared text is saved as empty
+// text, never deleted, so the size stays. Says whether the engine kept it; a refusal leaves the typed text with the caller, and `why` is
+// what the graph said. Text over STREAM_NOTE_MAX characters is refused with a reason, never cut.
+export const streamNoteIds = ws => Object.keys(S.layouts[ws]?.notes ?? {}).filter(isStreamNote).sort((a, b) => +a.slice(7) - +b.slice(7));
+export const streamNoteOf = ws => joinStreamNotes(streamNoteIds(ws).map(id => S.layouts[ws].notes[id]?.text));
+export async function writeStreamNote(ws, raw) {
+  if (!ws || !S.layouts[ws]) return { ok: false, why: '' };
+  const text = streamNoteRaw(raw), len = streamNoteLen(text);
+  if (len > STREAM_NOTE_MAX) return { ok: false, why: `The note is ${len - STREAM_NOTE_MAX} characters over the ${STREAM_NOTE_MAX} it can hold. Nothing was cut.` };
+  const ids = streamNoteIds(ws), first = ids[0] ?? nextStreamNoteId(S.layouts[ws].notes), body = text.trim() ? text : '';
+  if (!ids.length && !body) return { ok: true };
+  const n = fails.get(ws) ?? 0, bad = () => ((fails.get(ws) ?? 0) === n ? { ok: true } : { ok: false, why: S.linkErr ?? '' });
+  const quiet = (id, item) => { untracked = true; try { return put(ws, 'notes', id, item); } finally { untracked = false; } }; // untracked only while the write is queued
+  if (body !== (S.layouts[ws].notes[first]?.text ?? '')) { await quiet(first, { text: body, w: STREAM_NOTE_W, h: STREAM_NOTE_H }); if (!bad().ok) return bad(); }
+  for (const id of ids.slice(1)) { await quiet(id, null); if (!bad().ok) return bad(); }
+  return { ok: true };
 }
 
 // Cmd+Z on a graph level: the layout before each change (a card move, a frame made, moved, sized, named or removed, a note kept)

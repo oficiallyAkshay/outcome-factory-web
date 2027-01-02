@@ -1,5 +1,5 @@
 // Every other text box on the graph survives a redraw like the frame name does: the same box, every letter, the focus and the caret.
-// Checked: the note under a card, a work stream's header note (an earlier note goes), and Find (its rows change with each update).
+// Checked: the note under a card, the work stream's note card, and Find (its rows change with each update).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeDom } from './helpers/dom.mjs';
@@ -21,14 +21,13 @@ const outs = n => outcomes([t('P1', { job: 'outcome', title: 'First', lane: 'alp
   t('P2', { job: 'outcome', title: 'Second', lane: 'beta', repo: 'beta' }), t('P2-1', { parent: 'P2', repo: 'beta' })], { now: 2 + n });
 const gdata = n => graphData(outs(n), { filter: 'all', lanes, ws: 'alpha' });
 
-test('a work stream header note keeps its box, letters and focus through ten updates while an earlier note goes', () => {
-  const items = [{ id: 'n1', text: 'one' }, { id: 'n2', text: 'two' }, { id: 'n3', text: 'three' }];
-  const page = (n, its, edit) => setHtml(root, graphHtml(gdata(n), { ws: 'alpha', streamNotes: { items: its, edit } }));
-  page(0, items, { id: 'n3', text: 'three' });
+test('the work stream note card keeps its box, letters and focus through ten updates', () => {
+  const page = n => setHtml(root, graphHtml(gdata(n), { ws: 'alpha', streamNotes: { text: n % 2 ? 'three' : '', edit: { text: 'three' } } }));
+  page(0);
   const box = root.querySelector('.sn-in');
   box.focus(); box.value = 'Ideas'; box.setSelectionRange?.(5, 5);
   for (let i = 1; i <= 10; i++) {
-    page(i, i % 2 ? items.slice(1) : items.slice(2), { id: 'n3', text: 'three' });
+    page(i);
     const now = root.querySelector('.sn-in');
     assert.ok(now === box, `update ${i}: the same box`);
     assert.equal(now.value, 'Ideas', `update ${i}: every letter stays`);

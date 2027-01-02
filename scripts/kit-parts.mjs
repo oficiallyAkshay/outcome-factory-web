@@ -2,6 +2,8 @@
 // classes the CSS already holds, plus the selector of one real element that shows it in the running page (`pic`).
 // `owns` is a pattern over class names. scripts/kit.mjs lists every class the CSS defines that no part owns: that list must be empty.
 // A `pair` names two versions of one part that both stay as they are.
+// The work stream note (graph-chrome.js streamNoteHtml) is the Message lines part: ntf (the floating corner), nt-add (the Add note icon button),
+// nt-card and nt-read (the Markdown card), sn-in, sn-err, sn-foot and sn-left (typing, its reason, its hint and the characters left). It is not in the ribbon.
 const re = s => new RegExp(`^(?:${s})$`);
 export const PARTS = [
   // ---- chrome ----
@@ -18,7 +20,7 @@ export const PARTS = [
   { id: 'radio', kind: 'input', name: 'Radio and tick box', pic: '.radio', owns: re('radio|pmulti|pick|many|pc|plist|opw|opts|op|ot|ol|okey|okn|onds|tpick|tn|st-radio|ro|reorder|ordering|whit') },
   { id: 'dialog', kind: 'dialog', name: 'Dialog and scrim', pic: '.dialog', owns: re('dialog|scrim|tmodal|tv-h|tv-a|tv-redo|cap|wide|busy|long|nowrap|solo|open') },
   { id: 'proof-drawer', kind: 'dialog', name: 'Edit proof drawer', pic: '.ep-drawer', owns: re('ep-[a-z0-9]+') },
-  { id: 'toast', kind: 'text', name: 'Message lines', pic: '.msg-ok', owns: re('msg|msg-ok|msg-err|nw-msg|nw-err|st-note|st-pnote|sp-ask|calm|fy|fyi|hint|ghint|gnote|sn|sn-add|sn-err|sn-in|snotes|gmsg|gmtrs|ghtip|ghostw|glinkerr|wtip|wt|ptip|tipbox|oc-tip|oc-tk-tip|oc-tips|ug-tip|hx-tip|xws-tip|hx-err|us-never|us-empty') },
+  { id: 'toast', kind: 'text', name: 'Message lines', pic: '.msg-ok', owns: re('msg|msg-ok|msg-err|nw-msg|nw-err|st-note|st-pnote|sp-ask|calm|fy|fyi|hint|ghint|gnote|sn-err|sn-in|sn-foot|sn-left|sn-over|ntf|nt-card|nt-read|nt-add|gmsg|gmtrs|ghtip|ghostw|glinkerr|wtip|wt|ptip|tipbox|oc-tip|oc-tk-tip|oc-tips|ug-tip|hx-tip|xws-tip|hx-err|us-never|us-empty') },
   // ---- text and marks ----
   { id: 'text-marks', kind: 'text', name: 'Text marks', pic: '.m', owns: re('id|m|f|need|bad|ok|dim|dn|faint|lab|sub|h|b|t|n|d|e|w|x|s|mono|mc-note|nt|mk|rnd|why|quote|exp|val|met|tick|due|past|nil|level|lev|left|more|line|end|up|bent|moved|was|hold|held|free|ink|cool|hot|hatch|has|with|to|of|all|one|two|three|out|in|dw-dt|dw-f|dw-b|dw-t|dw-s|dw-x|dw|dwl|dw-b|done|good|idle|err|fin|r|a|c|g|p|q|o|l|u|v|y|z|k|rn|rt|rd|ro|rec|rr|rv|rq|ra|rch|rrow|rl') },
   { id: 'icon', kind: 'icon', name: 'Icon', pic: '.ico', owns: re('ico|mk|ofmark|blk|key|dmark|sign-oct|oc-sign|sign|signs|ring|signed|gsign|gsignz|hx-sign|hx-idea|sw|st-sw|wssw|gsw|gsws|wsdd|ws|wsn|wsr|wnm|wset|wscells|hstate|wslist|wslots|tlogo|tl|tmono|tmenu|trec|port|ghost|wring|wr|br|blk-lit') },

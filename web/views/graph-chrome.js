@@ -1,4 +1,4 @@
-// The graph page's chrome around the canvas drawn by graph/render.js: the title card top left (the workstream picker as the title, its pause), one tools bar top right, the beacon for
+// The graph page's chrome around the canvas drawn by graph/render.js: the title card top left (the workstream picker as the title, its pause), the work stream's note card under it (streamNoteHtml), one tools bar top right, the beacon for
 // what needs you at the top centre, the find box and the picked node's card. Pure: the page's "order numbers"
 // switch state comes in as `nums`, the Meters switch as `meters` (null: the engine has no meters).
 import { icon, signSvg } from '../ui/icons.js';
@@ -12,6 +12,8 @@ import { pauseIconBtn } from '../ui/pause.js';
 import { outHref } from './shared.js';
 import { slotBtnsHtml, slotCellsHtml } from './slots.js';
 import { button, toolButton } from '../ui/parts.js';
+import { markdown } from '../ui/markdown.js';
+import { STREAM_NOTE_MAX, STREAM_NOTE_NEAR, streamNoteLen } from '../model/stream-layout.js';
 
 // Turn-on-or-off controls are switches, not buttons that say on or off.
 const sw = (act, on, label) => `<button type="button" class="gsw" role="switch" aria-checked="${!!on}" data-act="${act}"><i aria-hidden="true"></i><span>${label}</span></button>`;
@@ -67,23 +69,26 @@ export function editLayoutHtml(arrange, options) {
   return `${frame}<span class="gsplit">${main}${menu}</span>`;
 }
 
-// The notes of the open work stream, under its name in the title card (replacing, for these notes only, "the header holds only the
-// picker and its pause"). Reading only: they change no plan, order or run. notes: { items: [{ id, text }], edit: { id, fresh, text?, err? } | null }.
-// Each note is a button that opens it in place; the list scrolls inside the card past a few lines. The Add note control is the card note's: it shows on hover or focus
-// as a strip joined to the card's bottom edge and takes no room, so a stream with no note takes no more room.
-export const STREAM_NOTE_MAX = 80;
-const addNoteBtn = notes => (notes ? '<button type="button" class="sn-add" data-act="snote" data-id="new" title="Add a note about this work stream">Add note</button>' : '');
-function streamNotesHtml(notes) {
+// The note of the open work stream: one Markdown card floating at the top left of the canvas, under the ribbon, mirroring Edit layout at the
+// top right (never part of the ribbon). notes: { text, edit: { text, err? } | null }. No text and not typing: an icon button, Add note, always
+// shown. Text: the card (STREAM_NOTE_W x STREAM_NOTE_H, a longer note scrolls inside it with a soft fade), drawn by ui/markdown.js with single new
+// lines kept; a click on it or Enter opens its raw text in the same card, at the same size. Typing: Enter is a new line, Cmd+Enter or a click
+// away saves, Esc drops; near the limit the card says how many characters are left; a refused save keeps the text with its reason in the card.
+// Under 761 px the card takes the page's width in the page flow (graph.css).
+const noteLeft = text => STREAM_NOTE_MAX - streamNoteLen(text);
+function streamNoteHtml(notes) {
   if (!notes) return '';
-  const { items, edit } = notes;
-  const box = e => `<div class="sn edit"><textarea class="sn-in" data-snote="${esc(e.id)}" maxlength="${STREAM_NOTE_MAX}" rows="2" placeholder="A note about this work stream" aria-label="Note about this work stream, at most ${STREAM_NOTE_MAX} characters">${esc(e.text ?? items.find(n => n.id === e.id)?.text ?? '')}</textarea>${e.err ? `<p class="sn-err" role="alert">${esc(e.err)}</p>` : ''}</div>`;
-  const rows = items.map(n => (edit?.id === n.id ? box(edit) : `<button type="button" class="sn" data-act="snote" data-id="${esc(n.id)}" title="Click to edit the note. Clear it to remove it.">${esc(n.text)}</button>`));
-  if (edit?.fresh) rows.push(box(edit));
-  return rows.length ? `<div class="snotes" role="list" aria-label="Notes about this work stream">${rows.join('')}</div>` : '';
+  const { text, edit } = notes;
+  if (edit) {
+    const left = noteLeft(edit.text), near = left <= STREAM_NOTE_NEAR;
+    return `<div class="gfloat ntf nt-card edit"><textarea class="sn-in" aria-label="Note about this work stream" placeholder="A note about this work stream. Markdown works.">${esc(edit.text ?? '')}</textarea>${edit.err ? `<p class="sn-err" role="alert">${esc(edit.err)}</p>` : ''}<p class="sn-foot"><span>Cmd+Enter saves, Esc drops</span><span class="sn-left${left < 0 ? ' sn-over' : ''}" data-left>${near ? (left < 0 ? `${-left} over` : `${left} left`) : ''}</span></p></div>`;
+  }
+  if (!text.trim()) return `<div class="gfloat ntf">${toolButton('nt-add', 'data-act="snote" aria-label="Add note" title="Add note"', icon('scroll-text', 16))}</div>`;
+  return `<div class="gfloat ntf nt-card"><div class="nt-read md" data-act="snote" tabindex="0" role="group" aria-label="Note about this work stream. Click or press Enter to edit.">${markdown(text, { breaks: true })}</div></div>`;
 }
 
 // Workstreams: the graph shows one at a time (or all, as rows). The title is the menu that picks which, so the name shows once
-//. The header holds the picker, its pause and the work stream's own notes: no count and no other line under it.
+//. The header holds the picker and its pause: no count, no note and no other line under it.
 // Each row: whether the workstream runs or is paused, its name with its open outcomes after a bullet and its slots as cells under
 // it (the ones in use lit), and its questions in the question cell of a child outcome row (none: no cell).
 // slotsOf: id => model/lanes.js streamSlots, or null (no slot model: no cells).
@@ -97,13 +102,13 @@ const cellsHtml = ss => (ss ? slotCellsHtml(ss, 'wslots', slotsSay(ss), 8) : '')
 // The slots are not read yet: the ribbon still holds its places, two empty wells and a − and + that do nothing, so the parts never arrive later and push the rest.
 const waitingCells = '<span class="cells wslots" role="img" aria-label="Slots not read yet" title="Slots not read yet">' + cellHtml('n') + cellHtml('n') + '</span>';
 const waitingBtns = () => ['One fewer slot|−', 'One more slot|+'].map(x => toolButton('slstep', `aria-label="${x.split('|')[0]}" disabled`, x.split('|')[1])).join('');
-function workstreamMenu(streams, ws, { slotsOf, pause, pending, notes }) {
+function workstreamMenu(streams, ws, { slotsOf, pause, pending }) {
   const row = x => `<div class="wsr${x.off ? ' off' : ''}">${pauseButton({ id: x.id, off: x.off, label: wsName(x.id) })}
     <span class="wnm"><a class="wsn" href="${makeHash({ view: 'graph', ws: x.id })}">${esc(wsName(x.id))}</a>${cellsHtml(slotsOf(x.id))}</span>${asksHtml(x.questions)}</div>`;
   const ss = slotsOf(ws);
   return `<div class="wssw${pause?.off || pause?.factory ? ' off' : ''}"><details class="wsdd" data-keep-open><summary class="wsn" title="Pick a workstream">${esc(wsName(ws))}</summary>
       <div class="wslist">${streams.filter(x => x.id !== ws).map(row).join('')}</div></details>${asksHtml(streams.find(x => x.id === ws)?.questions)}${icon('chevron-down', 14)}</div>
-    <div class="wset">${pauseButton(pause)}<span class="wscells">${cellsHtml(ss)}</span>${slotBtnsHtml(ss, pending)}</div>${streamNotesHtml(notes)}${addNoteBtn(notes)}`;
+    <div class="wset">${pauseButton(pause)}<span class="wscells">${cellsHtml(ss)}</span>${slotBtnsHtml(ss, pending)}</div>`;
 }
 // One pause for the whole workstream graph (every outcome in it); "all" when no single workstream is open. Home's pause icon,
 // on the title card; the factory pause shows it paused and held, with where to lift it in its tooltip.
@@ -168,7 +173,7 @@ export function graphHtml(data, { sel, msg = null, sign = false, search = null, 
   const byT = data.frames; // counts come from the tickets on the canvas
   const switches = (hideDone == null ? '' : sw('ghidedone', hideDone, 'Hide done')) + sw('gnums', nums, 'Order numbers') + sw('gheight', short, 'Short card height');
   const streams = data.streams ?? [];
-  const wsMenu = ws && streams.length > 1 ? workstreamMenu(streams, ws, { slotsOf: slotsOf ?? (() => null), pause: wsPause, pending, notes: ws ? streamNotes : null }) : '';
+  const wsMenu = ws && streams.length > 1 ? workstreamMenu(streams, ws, { slotsOf: slotsOf ?? (() => null), pause: wsPause, pending }) : '';
   // With tickets on the canvas each one already shows its own question, so only the outcome view lists them here.
   const pick = sel && data.nodes.find(n => n.key === sel);
   const picked = pickedHtml(pick);
@@ -192,8 +197,8 @@ export function graphHtml(data, { sel, msg = null, sign = false, search = null, 
   const bare = !ws && empty && read; // nothing to find, fit or pause: the tools wait for the first outcome
   return `<div class="graph home"><h1 class="vh">Graph</h1>
     <div class="gbody"><div class="gcanvas" id="graph-canvas" data-own aria-label="${label}"></div>
-      ${bare ? '' : `<div class="gleft"><div class="gfloat gtools gtitle${wsMenu ? ' ws' : ' one'}">${wsMenu ? `${wsMenu}${gmsg}` : `<div class="gt-row"><div class="wssw${wsPause?.off || wsPause?.factory ? ' off' : ''}">${titleHtml}</div><div class="wset">${pauseButton(wsPause)}<span class="wscells">${openSlots ? cellsHtml(openSlots) : waitingCells}</span>${openSlots ? slotBtnsHtml(openSlots, pending) : waitingBtns()}</div></div>${gmsg}${ws ? streamNotesHtml(streamNotes) + addNoteBtn(streamNotes) : ''}`}${handles}</div></div>
-      <div class="gfloat gcam gbar" role="toolbar" aria-label="Graph tools">${bar}${strip}${findBox(search, hits, findAt)}</div>`}
+      ${bare ? '' : `<div class="gleft"><div class="gfloat gtools gtitle${wsMenu ? ' ws' : ' one'}">${wsMenu ? `${wsMenu}${gmsg}` : `<div class="gt-row"><div class="wssw${wsPause?.off || wsPause?.factory ? ' off' : ''}">${titleHtml}</div><div class="wset">${pauseButton(wsPause)}<span class="wscells">${openSlots ? cellsHtml(openSlots) : waitingCells}</span>${openSlots ? slotBtnsHtml(openSlots, pending) : waitingBtns()}</div></div>${gmsg}`}${handles}</div></div>
+      <div class="gfloat gcam gbar" role="toolbar" aria-label="Graph tools">${bar}${strip}${findBox(search, hits, findAt)}</div>${ws ? streamNoteHtml(streamNotes) : ''}`}
       ${empty && read ? zeroHtml({ ws, hideDone: !!hideDone, anyDone, ownDone }) : graphSkeletonHtml()}
       ${bare ? findBox(search, hits, findAt) : ''}
       ${card}${undo ? `<div class="gfloat gundo" role="status"><span>${esc(undo)}</span>${toolButton('', `data-act="gundo"`, `Undo`)}</div>` : ''}</div></div>`;

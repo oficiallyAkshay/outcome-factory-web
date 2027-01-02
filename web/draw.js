@@ -29,6 +29,7 @@ import { esc } from './ui/html.js';
 import { send, TYPES, inApp, canGrab, canDictate, canVoice } from './core/bridge.js';
 import { attachKey } from './views/attach.js';
 import { call } from './core/dispatch.js';
+import { joinStreamNotes } from './model/stream-layout.js';
 import { S } from './core/store.js';
 import { isAway } from './core/awayflag.js';
 import { base } from './core/api.js';
@@ -280,10 +281,12 @@ const graphEdits = g => (S.gnest || !g ? {} : { onUnlink: l => call('graph:unlin
 // The files waiting in the answer and goal boxes (views/attach.js), as the views read them.
 // voice: the app can record a voice note; rec: the box recording one; play: the note that plays (views/voice.js).
 const attachView = () => ({ items: S.attach, menu: S.attachMenu, drag: S.attachDrag, msg: S.attachMsg, grab: canGrab(), voice: canVoice(), rec: S.voice, play: S.play, now: Date.now() });
-// The open work stream's notes for its graph header, null where the engine keeps none (no layout route, or the layout not read yet).
+// The open work stream's note for its card on the graph, null where the engine keeps none (no layout route, or the layout not read yet).
 function streamNotesView() {
   const l = savedLayout(gscope());
-  return l.ws ? { items: l.streamNotes, edit: S.snote } : null;
+  if (!l.ws) return null;
+  if (S.snote && S.snote.ws !== l.ws) call('graph:snote-flush'); // typed for another work stream: saved there, never shown here
+  return { text: joinStreamNotes(l.streamNotes.map(n => n.text)), edit: S.snote?.ws === l.ws ? S.snote : null };
 }
 function graphOpts(vm) {
   const { selO } = vm.graphView;

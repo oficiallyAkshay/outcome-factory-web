@@ -47,6 +47,22 @@ export const textSize = v => (TEXT_SIZES.includes(v) ? v : 'M');
 // spaces evened, cut at 80 characters (counted as the engine counts them, so an emoji is one). Empty: the note is removed.
 export const NOTE_MAX = 80;
 export const noteText = raw => [...String(raw ?? '').replace(/\s+/g, ' ').trim()].slice(0, NOTE_MAX).join('').trim();
+// The note of a whole work stream is one Markdown text of at most STREAM_NOTE_MAX characters (counted as the engine counts them, so an emoji is
+// one), new lines and spaces kept as typed: it never goes through noteText, which flattens and cuts. Its card is STREAM_NOTE_W x STREAM_NOTE_H.
+export const STREAM_NOTE_MAX = 4000, STREAM_NOTE_W = 320, STREAM_NOTE_H = 160, STREAM_NOTE_NEAR = 200;
+export const streamNoteLen = text => [...String(text ?? '')].length;
+export const streamNoteRaw = raw => String(raw ?? '').replace(/\r\n?/g, '\n');
+// A stream with several stored notes shows them as one, in the order added, each on its own line. A later note whose whole text is already
+// a block of lines of what came before it (a joining save that stopped half way) is left out, so no words show twice.
+export function joinStreamNotes(texts) {
+  let out = '';
+  for (const raw of texts) {
+    const t = streamNoteRaw(raw);
+    if (!t.trim() || `\n${out}\n`.includes(`\n${t}\n`)) continue;
+    out = out ? `${out}\n${t}` : t;
+  }
+  return out;
+}
 // The stored cards no frame holds: the ones Reset layout puts back in their automatic spots.
 export const looseOf = ({ saved, frames }) => Object.keys(saved).filter(id => !frames.some(f => f.members.includes(id)));
 export const isEmpty = l => !['cards', 'frames', 'notes'].some(k => Object.keys(l?.[k] ?? {}).length);

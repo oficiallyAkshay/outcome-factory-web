@@ -10,7 +10,7 @@ import { step } from '../model/lists.js';
 import { KEYS, set as keep, setJson, writeLayout, local } from '../core/persist.js';
 import { writeSaved, writeNote, writeStreamNote, writeNoteSize, sendFrame, rememberLayout, restoreLayout } from './layout.js';
 import { makeFrame, moveFrame, resizeFrame, dropCard, union } from '../model/frames.js';
-import { streamOf, textSize, nodeScope, nextStreamNoteId } from '../model/stream-layout.js';
+import { streamOf, textSize, nodeScope, joinStreamNotes, streamNoteLen, STREAM_NOTE_MAX, STREAM_NOTE_NEAR } from '../model/stream-layout.js';
 import { rowOf } from '../model/lanes.js';
 import { fitFrames, CARD } from '../graph/layout.js';
 import { COPIED_MS, LINK_ERR_MS, UNDO_MS, EDIT_HOLD_MS, GRAPH_FLY_DELAY_MS, FIND_RING_MS } from '../core/timing.js';
@@ -452,27 +452,42 @@ export function keepNote(el) {
   drawNow();
 }
 register('cnote', ({ e, data }) => { e.preventDefault(); openNote(data.id); });
-// A note about the work stream, in its graph header: a click on it (or on Add note) opens it for typing in place; Enter keeps it,
-// Esc drops what was typed, and an empty one is removed. A save the engine refuses keeps the text open with the reason under it.
-export function openStreamNote(id) {
+// The note about the work stream, a card on the graph (views/graph-chrome.js streamNoteHtml): Add note, a click on the card or Enter on it opens
+// its raw text in the same card; Enter is a new line, Cmd+Enter or a click away saves, Esc drops what was typed. Cleared text is saved as empty
+// text (the button comes back). A save the engine refuses, or text over the limit, keeps the text open with the reason in the card.
+// S.snote: { ws, text, err?, saving? } while it is open; the text is kept as typed so a redraw, a live update or a switch of work stream loses none.
+export function openStreamNote() {
   const ws = savedLayout(gscope()).ws;
-  if (!ws || S.r.view !== 'graph') return;
-  S.snote = { id: id === 'new' ? nextStreamNoteId(S.layouts[ws].notes) : id, fresh: id === 'new' };
+  if (!ws || S.r.view !== 'graph' || S.snote) return;
+  S.snote = { ws, text: joinStreamNotes(savedLayout(gscope()).streamNotes.map(n => n.text)) };
   drawNow();
   focusAfterPaint(() => document.querySelector('.sn-in'), { end: true });
 }
-export async function keepStreamNote(el) {
-  const id = el?.dataset.snote, cur = S.snote;
-  if (!id || cur?.id !== id) return;
-  const ws = savedLayout(gscope()).ws, text = el.value;
-  S.snote = null; // shut at once, so Enter and the click away save once
-  const r = await writeStreamNote(ws, id, text);
-  if (!r.ok) S.snote = { id, fresh: cur.fresh, text, err: r.why || 'The note was not saved.' };
+async function saveStreamNote(note) {
+  if (note.saving) return;
+  note.saving = true;
+  const r = await writeStreamNote(note.ws, note.text);
+  if (S.snote !== note) return;
+  if (r.ok) S.snote = null; else { note.saving = false; note.err = r.why || 'The note was not saved.'; }
   drawNow();
 }
-register('snote', ({ e, data }) => { e.preventDefault(); openStreamNote(data.id); });
-on('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && e.target.classList?.contains('sn-in')) { e.preventDefault(); keepStreamNote(e.target); } });
-on('focusout', e => { if (e.target.classList?.contains('sn-in')) keepStreamNote(e.target); });
+export const keepStreamNote = el => { const n = S.snote; if (n && !n.saving) { if (el) n.text = el.value; return saveStreamNote(n); } };
+// Typed for one work stream and the graph now shows another (or none): that text is saved to its own work stream, and the card closes.
+register('graph:snote-flush', () => { const n = S.snote; if (n && !n.saving) { S.snote = null; writeStreamNote(n.ws, n.text); } }, 'call');
+register('snote', ({ e, el }) => {
+  if (e.target.closest?.('a')) return false; // a link opens the link
+  if (!e.target.closest?.('.nt-add') && String(window.getSelection?.() ?? '')) return false; // words selected to copy do not open the text
+  e.preventDefault(); openStreamNote();
+});
+const inNote = e => e.target.classList?.contains('sn-in');
+on('keydown', e => {
+  if (e.key === 'Enter' && !e.metaKey && !e.ctrlKey && !e.shiftKey && e.target.classList?.contains('nt-read')) { e.preventDefault(); openStreamNote(); return; }
+  if (!inNote(e)) return;
+  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); keepStreamNote(e.target); }
+  else if (e.key === 'Escape') { e.preventDefault(); S.snote = null; drawNow(); }
+});
+on('input', e => { const n = S.snote; if (!n || !inNote(e)) return; n.text = e.target.value; const c = e.target.closest('.nt-card')?.querySelector('[data-left]'), left = STREAM_NOTE_MAX - streamNoteLen(n.text); if (c) { c.textContent = left > STREAM_NOTE_NEAR ? '' : left < 0 ? `${-left} over` : `${left} left`; c.classList.toggle('sn-over', left < 0); } });
+on('focusout', e => { if (inNote(e) && S.snote) keepStreamNote(e.target); });
 // A kept note's text size (S, M, L or XL), picked under its card on hover.
 export function sizeNote(id, sz) { writeNoteSize(gscope(), id, sz); invalidate(); }
 register('nsize', ({ e, args: [sz], data }) => { e.preventDefault(); sizeNote(data.id, sz); });

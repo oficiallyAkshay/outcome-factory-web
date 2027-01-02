@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 384" width="640" height="384" role="img" aria-label="A note card at the top left of a graph, with a header, a line and a list">
+<title>A note card at the top left of a graph, with a header, a line and a list</title>
+<defs><pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="rgba(255,255,255,.08)"/></pattern></defs>
+<rect width="640" height="384" fill="#0D1117"/><rect width="640" height="384" fill="url(#dots)"/>
+<g font-family="Inter, -apple-system, Segoe UI, sans-serif" fill="#A4A9B2">
+<rect x="64" y="64" width="320" height="160" rx="10" fill="#141516" stroke="#E0A458"/>
+<text x="88" y="104" font-size="20" font-weight="600" fill="#E6E8EB">Plan</text>
+<text x="88" y="138" font-size="14">Check the sandbox keys first</text>
+<text x="88" y="162" font-size="14">then the rest</text>
+<circle cx="94" cy="186" r="3" fill="#E0A458"/><text x="108" y="191" font-size="14">Keys</text>
+<circle cx="94" cy="208" r="3" fill="#E0A458"/><text x="108" y="213" font-size="14">Sandbox</text>
+</g></svg>

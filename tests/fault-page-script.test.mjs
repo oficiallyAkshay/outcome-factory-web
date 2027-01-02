@@ -67,3 +67,10 @@ test('an anonymous frame is named from its source line', () => {
   listeners.error({ error: err('TypeError', '@of-app://app/ui/marks.js:2:9') });
   assert.equal(posts[1].function, 'go');
 });
+
+test('a frame with no name in the graph input file posts a function or a line, never neither', () => {
+  const [p] = run(l => l.error({ error: err('TypeError', '@of-app://app/graph/input.js:10:3') }));
+  assert.equal(p.line, 10);
+  assert.ok(p.function, 'a function is named');
+  assert.equal(p.origin, 'ours');
+});

@@ -11,6 +11,7 @@ import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { isMain } from './is-main.mjs';
+import { clean, scan } from './release-clean.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -46,11 +47,14 @@ export function newKeyPair() {
            privateKey: privateKey.export({ format: 'der', type: 'pkcs8' }).toString('base64') };
 }
 
-export function pack(out, seconds, privateKey = process.env.OF_PAGE_SIGNING_KEY) {
+export function pack(out, seconds, privateKey = process.env.OF_PAGE_SIGNING_KEY, src = join(root, 'web')) {
   const info = pageInfo(seconds);
   const stage = mkdtempSync(join(tmpdir(), 'page-'));
   try {
-    cpSync(join(root, 'web'), stage, { recursive: true });
+    cpSync(src, stage, { recursive: true });
+    clean(stage); // no picture metadata, machine leftovers or home paths go in the archive
+    const left = scan(stage);
+    if (Object.values(left).some(n => n > 0)) throw new Error(`the page still holds private text: ${JSON.stringify(left)}`);
     writeFileSync(join(stage, 'page.json'), JSON.stringify(info) + '\n');
     mkdirSync(out, { recursive: true });
     const archive = join(out, `page-${info.build}.tar.gz`);

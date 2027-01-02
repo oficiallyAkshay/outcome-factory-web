@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // The front-end check: does the page look and act the same as it did when it was recorded?
 //   node scripts/front-end-check.mjs same [result.json]      prints ONE number: the differences counted, and nothing else
-//   node scripts/front-end-check.mjs same --pair [before.json after.json]   prints ONE number: the differences between one fixed pair of recordings (the screens before this
-//                                                           outcome's first change and at its last merge, kept as the release front-end-pair), never the newest result of main
+//   node scripts/front-end-check.mjs same --pair [before.json after.json]   prints ONE number: the differences summed over one pair of recordings for each merge of this
+//                                                           outcome (kept in the release front-end-pair), less the screens settled in scripts/front-end-settled.json, never the newest result of main
 //   node scripts/front-end-check.mjs parts                  prints ONE number: the second copies of a button, card, row, dialog or badge in the page and the Mac app
 //                                                           (reads the sources, under a second); 999 when it cannot read an app or a planted restyled copy of any part is not counted
 //   node scripts/front-end-check.mjs audit [result.json]     prints ONE number: the files-and-topics of the structure audit that hold a finding
@@ -150,11 +150,10 @@ export function readApp(app, root = fileURLToPath(new URL('../', import.meta.url
   walk(app.dir); return out;
 }
 
-// ---- the fixed pair: this outcome's own screens, not the merges of other outcomes ----
-// The release `front-end-pair` keeps two recordings (model.json files of the record step): before.json is the page just before the shared-parts merge
-// and after.json the page at it; each file names its `commit`, and a pair with the same bytes or the same or a missing commit reads 999. `gh` finds the repository from GH_REPO (a fresh copy of main has no git folder to read it from). `same --pair` counts their differences, so a later merge of another outcome never moves the number.
+// ---- the pairs: this outcome's own screens, not the merges of other outcomes ----
+// The release `front-end-pair` keeps recordings (model.json files of the record step). Each file names its `commit`, and a pair with the same bytes or the same or a missing commit reads 999. `gh` finds the repository from GH_REPO (a fresh copy of main has no git folder to read it from). A later merge of another outcome never moves the number.
 // One pair for each merge of this outcome that changed screens: <before commit 12>-<merge commit 12>.before.json and .after.json. `same --pair` sums their differences.
-export const PAIR = { release: 'front-end-pair', files: ['before.json', 'after.json'] };
+export const PAIR = { release: 'front-end-pair' };
 // Differences settled with a reason: scripts/front-end-settled.json lists, for the merge commit (12 characters) of a pair, the screens ("size/screen") whose
 // differences are the merge's intended change, each with its reason. A settled screen is left out of the count; every other screen still counts.
 export const SETTLED = (() => { try { return JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'front-end-settled.json'), 'utf8')); } catch { return {}; } })();

@@ -75,3 +75,8 @@ test('the settled file gives each screen a reason, for both merges of the pair',
   assert.deepEqual(Object.keys(settled).sort(), ['77ae7ee60b6e', 'f9a8ac2eb332']);
   for (const cells of Object.values(settled)) for (const [k, why] of Object.entries(cells)) { assert.match(k, /^(desktop|phone|mac)\/\w+$/); assert.ok(why.length > 20); }
 });
+
+test('PAIR names the release alone: the recordings are one pair for each merge', async () => {
+  const { PAIR } = await import('../scripts/front-end-check.mjs');
+  assert.deepEqual(PAIR, { release: 'front-end-pair' });
+});

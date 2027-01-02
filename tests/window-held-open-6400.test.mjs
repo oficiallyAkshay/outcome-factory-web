@@ -21,7 +21,9 @@ test('a graph page held open in a real browser while rows arrive keeps few, flat
   const { chrome } = await import('./helpers/chart-page.mjs');
   const exe = chromePath() ?? chrome;
   if (!exe) return t.skip('no Chrome on this machine');
-  const { chromium } = await import('playwright');
+  const pw = await import('playwright').catch(() => null); // the whole-suite job holds no browser driver: the test runs where one is installed
+  if (!pw) return t.skip('no playwright package here');
+  const { chromium } = pw;
   const board = bigBoard(), eng = await startEngine(board);
   const browser = await chromium.launch({ executablePath: exe, headless: true });
   try {

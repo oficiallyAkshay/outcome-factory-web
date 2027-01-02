@@ -1417,6 +1417,29 @@ do {
   check(L.problem("app_fault", ["kind": "slow", "message": "x"]) != nil, "a field outside the list is refused")
   check(L.problem("app_fault", ["kind": "slow", "path": "/a/b"]) != nil, "a path field is refused")
   check(L.problem("daily_usage", ["diag_schema": 1]) == nil, "the daily event takes diag_schema")
+  // An update failure report carries one fixed reason word and never the failure text.
+  do {
+    let cases: [(String, UpdateText.FailureReason)] = [
+      ("The download failed.", .download), ("The update feed is not readable.", .download),
+      ("The download does not match its checksum.", .verify), ("The new app's signature is not valid.", .verify),
+      ("Could not open the disk image.", .install), ("Could not replace the app: denied", .install),
+      ("The engine update was refused.", .engine), ("Something odd happened", .other),
+    ]
+    eq(Set(cases.map { $0.1 }), Set(UpdateText.FailureReason.allCases), "each of the 5 reason classes is covered")
+    for (text, want) in cases {
+      var got: [[String: Any]] = []
+      let uf = Faults(limits: limits, sharing: { true },
+                      make: { Telemetry.event($0, $1, installId: ID, appVersion: "0.3.0", osVersion: "15.1") }, send: { got.append($0) })
+      let up = CodePlace.swift("main/update.swift", 205, "autoFailed(_:)", type: "Updater")
+      let e = uf.report("update", up, ["reason": UpdateText.failureReason(text).rawValue])
+      let p = e?["properties"] as? [String: Any] ?? [:]
+      eq(p["reason"] as? String, want.rawValue, "\(want.rawValue) reaches the report as a fixed word")
+      eq(L.problem("app_fault", p), nil, "the \(want.rawValue) report is on the allowlist")
+      check(!"\(p)".contains(text), "the failure text never reaches the report")
+      check(got.count == 1, "one report is sent for \(want.rawValue)")
+    }
+    check(L.problem("app_fault", ["kind": "update", "reason": "The download failed."]) != nil, "the allowlist refuses a failure text as a reason")
+  }
   check(f.report("shown", nil, ["problem": "Fix the login page"]) == nil, "a field that is a title refuses the report")
 
   sharing = false

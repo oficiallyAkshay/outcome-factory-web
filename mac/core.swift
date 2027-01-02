@@ -2118,6 +2118,20 @@ enum UpdateText {
     return String(t.prefix(300))
   }
 
+  /// The fixed reason word of a failed update, sent with its fault report in place of the failure text.
+  enum FailureReason: String, CaseIterable { case download, verify, install, engine, other }
+  /// Sorts a failure text into one reason word: a download (feed, fetch), a verify (checksum, signature, trust),
+  /// an install (disk image, copy, replace), the engine's own update, or other. Only the word leaves the Mac.
+  static func failureReason(_ why: String) -> FailureReason {
+    let t = why.lowercased()
+    func has(_ words: [String]) -> Bool { words.contains { t.contains($0) } }
+    if has(["checksum", "signature", "signed", "does not accept"]) { return .verify }
+    if has(["download", "feed", "updates come from", "release"]) { return .download }
+    if has(["engine"]) { return .engine }
+    if has(["disk image", "copy", "replace", "folder", "bundle", "temporary"]) { return .install }
+    return .other
+  }
+
   /// A failed automatic update is retried every 5 minutes with the same cause: report and show it once for each cause.
   static func shouldReportFailure(_ why: String, last: String?) -> Bool { why != last }
   /// True while the feed still names the build whose install failed: it is not downloaded again until a newer build is out.

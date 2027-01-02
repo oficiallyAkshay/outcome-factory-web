@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { samePair, sumPairs, FAIL } from '../scripts/front-end-check.mjs';
@@ -59,4 +59,24 @@ test('sumPairs adds the differences of every pair and needs each before to be th
   assert.equal(sumPairs([{ before: text(model('aaa111')), after: text(model('ddd444')) }], { parentOf }), FAIL);
   assert.equal(sumPairs([], { parentOf }), FAIL); // no pair at all
   assert.equal(sumPairs(ok, { parentOf: () => { throw new Error('gh down'); } }), FAIL); // a missing commit
+});
+
+test('a screen settled with a reason for the merge is left out of the count; another screen still counts, and a reason that is too short does not count', () => {
+  const moved = model('bbb222'); moved.sizes.phone.home.controls[0].y += 60; moved.sizes.desktop.home.controls[0].x += 60;
+  const reason = 'The phone home moves its button down because the shared parts add a row above it.';
+  assert.equal(samePair(text(model('aaa111')), text(moved), { settled: { bbb222: { 'phone/home': reason } } }), 1);
+  assert.equal(samePair(text(model('aaa111')), text(moved), { settled: { bbb222: { 'phone/home': reason, 'desktop/home': reason } } }), 0);
+  assert.equal(samePair(text(model('aaa111')), text(moved), { settled: { bbb222: { 'phone/home': 'short' } } }), 2);
+  assert.equal(samePair(text(model('aaa111')), text(moved), { settled: { ccc333: { 'phone/home': reason } } }), 2);
+});
+
+test('the settled file gives each screen a reason, for both merges of the pair', () => {
+  const settled = JSON.parse(readFileSync(new URL('../scripts/front-end-settled.json', import.meta.url), 'utf8'));
+  assert.deepEqual(Object.keys(settled).sort(), ['77ae7ee60b6e', 'f9a8ac2eb332']);
+  for (const cells of Object.values(settled)) for (const [k, why] of Object.entries(cells)) { assert.match(k, /^(desktop|phone|mac)\/\w+$/); assert.ok(why.length > 20); }
+});
+
+test('PAIR names the release alone: the recordings are one pair for each merge', async () => {
+  const { PAIR } = await import('../scripts/front-end-check.mjs');
+  assert.deepEqual(PAIR, { release: 'front-end-pair' });
 });

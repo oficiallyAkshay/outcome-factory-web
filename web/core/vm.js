@@ -9,7 +9,7 @@
 // Rules: pure of the DOM, the clock (vm.now is the one time of the build) and storage. Only S in, a plain object out.
 import { S, version } from './store.js';
 import { asks, openQuestion, askShown } from '../model/questions.js';
-import { PLANTED_OUTCOME } from '../model/chat-plant.js';
+import { PLANTED_OUTCOME, withPlantedLane } from '../model/chat-plant.js';
 import { isPutOff } from '../model/not-now.js';
 import { settings } from '../model/owner-settings.js';
 import { ownedIds } from '../model/tree.js';
@@ -152,7 +152,8 @@ export function buildViewModel(s) {
     // The all-outcomes graph's data: outcomes as cards, or (with tickets) each outcome as a frame holding its tickets.
     graph: () => {
       counts.graph++;
-      return graphData(s.outs ?? [], { place: vm.place, filter: s.gfilter, hideDone: !!s.hideDone[s.r.ws ?? ''], show: s.gshow, now, nest: s.gnest, lanes: s.laneCfg, ws: s.r.ws ?? null, ctx: vm.ctx });
+      // The press's graph shows every lane, so a saved work stream never hides its planted card.
+      return graphData(s.outs ?? [], { place: vm.place, filter: s.gfilter, hideDone: !!s.hideDone[s.r.ws ?? ''], show: s.gshow, now, nest: s.gnest, lanes: withPlantedLane(s.laneCfg, s.chatPlant), ws: s.chatPlant ? null : s.r.ws ?? null, ctx: vm.ctx });
     },
     // The Plan tab draws the same graph component, focused on the open outcome.
     planGraph: () => (s.outs && s.r.id ? graphData(s.outs, { focus: s.r.id, now, ctx: vm.ctx }) : null),

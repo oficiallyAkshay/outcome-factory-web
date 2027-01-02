@@ -1362,6 +1362,7 @@ do {
   eq(limits.value("slow", "seconds", 0), 5, "the app's slow is app_slow, not the engine's slow")
   eq(limits.value("crash", "count", 0), 1, "a kind only the app's copy has comes from it")
   for k in Faults.kinds { check(limits.kinds["app_" + k] != nil, "the thresholds file has app_\(k)") }
+  for k in Faults.kinds { check(Faults.causes[k] != nil, "the kind \(k) has a cause word") }
 
   var sharing = true
   var sent: [[String: Any]] = []

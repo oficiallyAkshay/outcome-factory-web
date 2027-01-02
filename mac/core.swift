@@ -817,6 +817,10 @@ struct FaultLimits {
 /// `sharing` says whether usage sharing is on now. Not thread safe: call it on one queue (the main one).
 final class Faults {
   static let kinds = ["crash", "engine_crash", "uncaught", "shown", "onboarding", "slow", "update"]
+  /// The cause word of each kind, from the allowlist's fixed `cause` list: every report holds one, and a report
+  /// with none is refused. A caller may give a finer word of the same list in `extra["cause"]`.
+  static let causes: [String: String] = ["crash": "crash-signal", "engine_crash": "engine-restarted", "uncaught": "script-error",
+    "shown": "alert-shown", "onboarding": "setup-stuck", "slow": "main-thread-slow", "update": "update-failed"]
   let limits: FaultLimits
   var sharing: () -> Bool
   var make: (String, [String: Any]) -> [String: Any]?
@@ -849,6 +853,8 @@ final class Faults {
     guard on || (!told && FaultNotice.seen.contains(kind)) else { return nil }
     var p = extra
     p["kind"] = kind
+    if p["cause"] == nil { p["cause"] = Faults.causes[kind] }
+    guard p["cause"] != nil else { return nil }
     if p["origin"] == nil { p["origin"] = place == nil ? "none" : "ours" }
     if let place { p["file"] = place.file; p["line"] = place.line; if let f = place.function { p["function"] = f } }
     let key = Faults.faultClass(kind, place)

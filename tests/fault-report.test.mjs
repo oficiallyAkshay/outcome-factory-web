@@ -12,7 +12,7 @@ const SWIFT = read('mac/core.swift');
 const unesc = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 const page = () => setupHtml({ page: 'privacy', stats: {}, config: {}, roles: [], pending: {}, app: { perms: [], notes: [], updates: true, metrics: true, allowlist: LIST } }, {});
 const shown = () => [...page().matchAll(/data-fields="([^"]*)"/g)].flatMap(m => unesc(m[1]).split(' ').filter(Boolean));
-const row = properties => ({ event: 'app_fault', properties: { $lib: 'outcome-factory-mac', ...properties } });
+const row = properties => ({ event: 'app_fault', properties: { $lib: 'outcome-factory-mac', cause: 'main-thread-slow', ...properties } });
 const found = rows => audit(rows, LIST).findings.map(f => `${f.field}: ${f.problem}`);
 
 test('a fault event holds only its listed fields: a cause class, a code place and fixed words', () => {
@@ -24,6 +24,7 @@ test('a fault event holds only its listed fields: a cause class, a code place an
   }
   assert.deepEqual(found([row({ kind: 'slow', file: 'mac/main.swift', line: 4, function: 'run', origin: 'ours' })]), []);
   assert.deepEqual(found([row({ kind: 'slow' })]), []);
+  assert.deepEqual(LIST.events.app_fault.required, ['cause']);
 });
 
 test('a message, a path or a name in a fault event is refused', () => {
@@ -60,4 +61,18 @@ test('the privacy page lists the fault event and diag_schema, and matches the co
 test('the reference says what a fault report holds and how often', () => {
   const ref = read('docs/reference.md');
   assert.ok(ref.includes('`diag_schema`') && ref.includes('code place') && ref.includes('`diag_schema`') && ref.includes('at most one for each cause class in an hour'));
+});
+
+test('every kind of fault report the app makes holds a cause word of the fixed list, and a report with none is refused', () => {
+  const kinds = [...SWIFT.match(/static let kinds = \[([^\]]*)\]/)[1].matchAll(/"([a-z_]+)"/g)].map(m => m[1]);
+  const table = Object.fromEntries([...SWIFT.slice(SWIFT.indexOf('static let causes')).split('\n\n')[0].matchAll(/"([a-z_]+)": "([a-z-]+)"/g)].map(m => [m[1], m[2]]));
+  assert.ok(kinds.length >= 7);
+  assert.match(SWIFT, /if p\["cause"\] == nil \{ p\["cause"\] = Faults\.causes\[kind\] \}\n\s+guard p\["cause"\] != nil else \{ return nil \}/);
+  for (const kind of kinds) {
+    assert.ok(LIST.events.app_fault.fields.cause.values.includes(table[kind]), `${kind} has a cause word on the list`);
+    assert.deepEqual(found([row({ kind, cause: table[kind] })]), [], kind);
+  }
+  const none = found([{ event: 'app_fault', properties: { $lib: 'outcome-factory-mac', kind: 'slow' } }]);
+  assert.deepEqual(none, ['cause: missing: every report holds it']);
+  assert.equal(found([row({ kind: 'slow', cause: 'because' })]).length, 1, 'a word off the list');
 });

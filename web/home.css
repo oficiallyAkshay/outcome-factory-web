@@ -47,7 +47,7 @@ button.hstate:disabled { cursor:default; opacity:.55 } button.hstate:disabled:ho
 .hx-more.lit { border-style:solid; border-color:var(--info); background:color-mix(in srgb, var(--info) 14%, var(--surf)) }
 .hx-panel.dim .hx-slot { opacity:.4 } .hx-panel.dim .hx-slot.lit { opacity:1; border-color:var(--acc-line) }
 /* The Home page (views/home.js): the timeline panel and the factory's slots. Tokens only. */
-.hx { justify-content:flex-start; padding-top:var(--s6); padding-bottom:var(--s6); --cell:14px; --cell-min:14px; --r-cell:2px }
+.hx { justify-content:flex-start; padding-top:var(--s6); padding-bottom:var(--s6); --cell:18px; --cell-min:18px; --r-cell:3px }
 .hx .hhero { max-width:1080px; padding-bottom:var(--s6); gap:var(--s5) } .hx .htitle { padding-bottom:.1em; margin-bottom:-.1em }
 .hx .lcells { display:inline-flex; flex-wrap:nowrap; gap:var(--s1) } .hx-row .hstate { color:var(--muted) } .hx-row.paused .hstate { color:var(--text) }
 /* The three figures: one size, so none is buried. */
@@ -68,8 +68,8 @@ button.hstate:disabled { cursor:default; opacity:.55 } button.hstate:disabled:ho
 .hx-plot { position:relative; height:112px; margin:calc(var(--s5) + var(--s2)) 0 0 var(--s6); border-bottom:1px solid var(--line2) } .hx-plot svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible } .hx-plot .line { fill:none; stroke:var(--acc); stroke-width:2; stroke-linejoin:round; vector-effect:non-scaling-stroke }
 .hx-hit { position:absolute; inset-block:0 } .hx-hit:hover { background:linear-gradient(var(--faint), var(--faint)) center / 1px 100% no-repeat } .hx-hit:hover::after { content:attr(data-v); position:absolute; bottom:8px; left:calc(50% + 8px); z-index:var(--z-base); padding:var(--s1) var(--s2); border-radius:var(--r-sm); background:var(--float-bg-solid); border:1px solid var(--line2); color:var(--text); font-size:var(--t4); font-style:normal; white-space:nowrap; pointer-events:none } .hx-hit.left:hover::after { left:auto; right:calc(50% + 8px) }
 /* Timeline */
-.hx-row { position:relative; display:grid; grid-template-columns:var(--h-inp) calc(max(116px, var(--hx-slots, 4) * 16px) + 80px) minmax(0,1fr) 80px; align-items:center; column-gap:var(--s3); height:56px }
-.hx-name { min-width:0; display:grid; gap:var(--s1); --cell:12px; --cell-min:12px } .hx-name .hname { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.hx-row { position:relative; display:grid; grid-template-columns:var(--h-inp) calc(max(116px, var(--hx-slots, 4) * 20px) + 80px) minmax(0,1fr) 80px; align-items:center; column-gap:var(--s3); height:56px }
+.hx-name { min-width:0; display:grid; gap:var(--s1); --cell:16px; --cell-min:16px } .hx-name .hname { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 .hx-row:not(.hx-units) > .hx-name { grid-template-columns:minmax(0,1fr) auto; column-gap:var(--s2) } .hx-wsteps { grid-area:1 / 2 / 3 / 3; align-self:center; display:flex }
 .hx-wstep { width:24px; height:28px; padding:0; border:0; border-radius:var(--r-xs); background:none; color:var(--faint); font:inherit; font-size:var(--t3); cursor:pointer } .hx-wstep:hover:not(:disabled) { background:var(--lift-80); color:var(--text) } .hx-wstep:focus-visible { outline:2px solid var(--text); outline-offset:-2px } .hx-wstep:disabled { opacity:.35; cursor:default }
 .hx-row .hstate { width:28px; height:28px; justify-self:center; background:var(--lift-90) } .hx-row button.hstate:hover:not(:disabled) { background:var(--lift-160) } .hx-row .hstate svg { width:14px; height:14px }
@@ -157,7 +157,7 @@ small.hx-when { display:block; margin:0; text-align:left; white-space:normal; co
 .hx-row:not(.hx-units) > .hx-work em { display:block; font-style:normal; font-size:var(--t4); line-height:1.35; color:var(--muted) }
 /* The name cell: a stream's name shows in full, or is cut only where its own cell ends. The cell is wide enough for the name's
    least room beside the most marks a row can hold (two stop signs, Add work, ideas, an urgent chip), so no chip is cut or pushed out. */
-.hx-row { grid-template-columns:var(--h-inp) calc(max(116px, var(--hx-slots, 4) * 16px) + 270px) minmax(0,1fr) 80px }
+.hx-row { grid-template-columns:var(--h-inp) calc(max(116px, var(--hx-slots, 4) * 20px) + 270px) minmax(0,1fr) 80px }
 .hx-nm > .hname { min-width:min(100%, 14ch) } .hx-nm > :not(.hname) { flex:none } .hx-nm .hx-room > span { overflow:visible }
 .hx-nm .ug-hchip { padding:0 var(--s2); gap:var(--s1) }
 /* A narrow window has no more room: the marks go on a line under the name, and the row grows by that line. */

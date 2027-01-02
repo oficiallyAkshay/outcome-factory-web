@@ -22,7 +22,7 @@ const STEPS = { 'build/make': 'Making the change', 'build/push': 'Pushing the br
   'design/brief': 'Writing the design brief', 'design/draw': 'Drawing the look', 'design/review': 'Reviewing the drawing', 'design/seal': 'Saving the reviewed pictures', 'design/ask': 'Asking you',
   'design/build': 'Building the picked look', 'design/check': 'Running the checks', 'design/match': 'Checking the built page', 'design/matched': 'Comparing the page with the look', 'design/look': 'Waiting for your look',
   'design/land': 'Getting the change merged', 'design/landed': 'Checking the merge', 'design/deployed': 'Waiting for the deploy', 'design/report': 'Writing the report',
-  'audit/read': 'Reading the repository', 'audit/report': 'Writing the report' };
+  'proof-check/read': 'Reading the proof', 'proof-check/why': 'Finding why the proof is not met', 'proof-check/explain': 'Finding why the proof is not met', 'audit/read': 'Reading the repository', 'audit/report': 'Writing the report' };
 export const stepName = id => (id ? STEPS[id] ?? String(id).split('/').pop().replace(/^./, c => c.toUpperCase()) : null);
 // A step that says no more than "Running" does: once the agent says what it does this moment, that takes its place.
 const PLAIN_STEP = STEPS['build/make'];

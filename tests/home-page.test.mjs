@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { homePlan, HOURS } from '../web/model/home-plan.js';
 import { atSlots } from '../web/model/pace.js';
-import { unitsAhead, creditAhead, refillLabels, UNITS_PER_HOUR, GRANT_USD } from '../web/model/usage-plan.js';
+import { unitsAhead, creditAhead, refillLabels, UNITS_PER_HOUR, GRANT_USD, stepped, leftAt } from '../web/model/usage-plan.js';
 import { demoData, liveData, livePlaces, localSet, whatIf, DEMO } from '../web/model/home-data.js';
 import { homeData } from '../web/model/home.js';
 import { homeHtml, homeLoadingHtml } from '../web/views/home.js';
@@ -260,7 +260,7 @@ test('an 11-slot stream shows its cells and +1 in one nowrap row, and Home pause
   assert.match(css, /\.hx-row \.hstate \{ color:var\(--muted\) \}/, 'a running stream pause is the muted grey');
   assert.match(css, /\.hx-row \.hstate \{[^}]*background:var\(--lift-90\)/, 'on the grey button of the graph card');
   assert.doesNotMatch(css, /\.hx-row \.hstate \{ color:var\(--acc\)/, 'no amber pause');
-  assert.match(css, /--hx-slots, 4\) \* 16px\) \+ 80px\)/, 'the name column holds the +N mark');
+  assert.match(css, /--hx-slots, 4\) \* 20px\) \+ 80px\)/, 'the name column holds the +N mark');
   const html = homeHtml(demoData(), {}, now);
   assert.ok(/<span class="cells lcells"/.test(html), 'cells render');
 });
@@ -290,4 +290,13 @@ test('the Home carries state, group and region markers, and the dev hook loads o
   const win = { location: { search: '?debug=1' }, document: { querySelector: () => null } };
   assert.equal(installDevHooks(win), true);
   assert.equal(win.__homeInfo(), null);
+});
+
+test('a chart of what is left jumps at each refill, and its hover says what the line shows at that hour', () => {
+  const pts = stepped({ points: [[0, 212], [6, 152], [24, 144], [30, 244]], refills: [{ at: 28, add: 100 }] });
+  assert.deepEqual(pts, [[0, 212], [6, 152], [24, 144], [28, 144], [28, 244], [30, 244]], 'level up to the refill, then the jump');
+  assert.equal(leftAt(pts, 3), 182, 'halfway down a slope is halfway between its ends'); assert.notEqual(leftAt(pts, 2), leftAt(pts, 4));
+  assert.equal(leftAt(pts, 27), 144); assert.equal(leftAt(pts, 28), 244); assert.equal(leftAt(pts, 99), 244);
+  assert.deepEqual(stepped({ points: [[0, 50], [2, 40], [2, 100], [4, 90]], refills: [{ at: 2, add: 60 }] }), [[0, 50], [2, 40], [2, 100], [4, 90]], 'jumps it already has stay as they are');
+  assert.deepEqual(stepped({ points: [[0, 50], [10, 20]], expires: [{ at: 5, lost: 30 }], refills: [] }), [[0, 50], [5, 50], [5, 20], [10, 20]], 'credit that expires drops at once');
 });

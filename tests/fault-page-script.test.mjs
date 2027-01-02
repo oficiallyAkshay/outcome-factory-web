@@ -50,3 +50,20 @@ test('no error object sends origin none and no class', () => {
   const [q] = run(l => l.unhandledrejection({ reason: 'plain private text' }));
   assert.deepEqual([q.origin, q.error_name], ['none', undefined]);
 });
+
+test('an anonymous frame is named from its source line', () => {
+  const src = 'a\nconst go = () => {\n  items.forEach(x => x.y.z);\n};\n';
+  const posts = [], listeners = {};
+  const ctx = {
+    webkit: { messageHandlers: { fault: { postMessage: m => posts.push(m) } } },
+    addEventListener: (n, f) => { listeners[n] = f; },
+    document: { querySelectorAll: () => [], documentElement: { getAttribute: () => '' } },
+    MutationObserver: class { observe() {} }, WeakSet,
+    XMLHttpRequest: class { open() {} send() { this.responseText = src; } },
+  };
+  vm.runInNewContext(body, ctx);
+  listeners.error({ error: err('TypeError', '@of-app://app/ui/marks.js:3:9') });
+  assert.equal(posts[0].function, 'forEach');
+  listeners.error({ error: err('TypeError', '@of-app://app/ui/marks.js:2:9') });
+  assert.equal(posts[1].function, 'go');
+});

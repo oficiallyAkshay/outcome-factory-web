@@ -176,3 +176,5 @@ small.hx-when { display:block; margin:0; text-align:left; white-space:normal; co
 .hx-parked.unread { width:min(644px, 100%); height:18px; min-height:0; margin-inline:auto; background-image:none }
 .hx-cap.unread { display:block; min-height:126px }
 @media (max-width:760px) { .hx-parked.unread { height:36px } .hx-cap.unread { min-height:199px } }
+/* On a phone the axis is about 100 px wide: the end chip goes under the axis line, so it never covers the Now label. The panel's held box takes the new height. */
+@media (max-width:760px) { .hx-row.hx-axis { min-height:58px } .hx-axis strong { left:0 !important; top:calc(100% + 4px); transform:none } .hx-panel.unread { min-height:669px } }

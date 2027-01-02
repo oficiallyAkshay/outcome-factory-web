@@ -17,6 +17,8 @@
    narrow window, whose whole page scrolls, keeps the window's height meanwhile, so the page scrolls above the card, not under it. */
 .app:has(~ #wn > .wn-corner) { height:100vh }
 .app:has(~ #wn > .wn-corner) #main { margin-bottom:calc(112px * 10 / 16 + 2 * var(--s2) + 2px + 2 * var(--s4)) }
+/* A control scrolled into view by a key or a focus stops above the card, never under it: the page and the main column keep the card's height clear at their bottom edge. */
+:root:has(#wn > .wn-corner), .app:has(~ #wn > .wn-corner) #main { scroll-padding-bottom:calc(112px * 10 / 16 + 2 * var(--s2) + 2px + 2 * var(--s4)) }
 
 /* ---- the page ---- */
 .wn-page { position:fixed; inset:var(--bar) 0 0 0; z-index:var(--z-pane); display:flex; flex-direction:column; background:var(--win); overflow:auto; scrollbar-width:thin; animation:wn-in var(--dur2) var(--ease) }

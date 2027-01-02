@@ -152,7 +152,8 @@ export function buildViewModel(s) {
     // The all-outcomes graph's data: outcomes as cards, or (with tickets) each outcome as a frame holding its tickets.
     graph: () => {
       counts.graph++;
-      return graphData(s.outs ?? [], { place: vm.place, filter: s.gfilter, hideDone: !!s.hideDone[s.r.ws ?? ''], show: s.gshow, now, nest: s.gnest, lanes: withPlantedLane(s.laneCfg, s.chatPlant), ws: s.chatPlant ? null : s.r.ws ?? null, ctx: vm.ctx }); // the press's graph shows every lane, so a saved work stream never hides its planted card
+      // The press's graph shows every lane, so a saved work stream never hides its planted card.
+      return graphData(s.outs ?? [], { place: vm.place, filter: s.gfilter, hideDone: !!s.hideDone[s.r.ws ?? ''], show: s.gshow, now, nest: s.gnest, lanes: withPlantedLane(s.laneCfg, s.chatPlant), ws: s.chatPlant ? null : s.r.ws ?? null, ctx: vm.ctx });
     },
     // The Plan tab draws the same graph component, focused on the open outcome.
     planGraph: () => (s.outs && s.r.id ? graphData(s.outs, { focus: s.r.id, now, ctx: vm.ctx }) : null),

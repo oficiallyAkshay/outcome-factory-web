@@ -637,7 +637,7 @@
 /* The question fits its pane at any width: nothing in it is wider than the box, a long command wraps, and the footer buttons stay in view. */
 .dq, .qbody, .qbody > *, .dq > * { min-width:0; max-width:100% } .dq h1 { overflow-wrap:anywhere }
 .qcmds { display:grid; gap:var(--s2); margin:var(--s2) 0 } .qcmds .qcmd { margin:0; min-width:0 }
-.qcmd .qcode { flex:1; min-width:0; margin:0; white-space:pre-wrap; overflow-wrap:anywhere; font-family:var(--mono, ui-monospace, Menlo, monospace); font-size:var(--t4); padding:var(--s2) var(--s3); background:var(--win); border:1px solid var(--line2); border-radius:var(--r-sm) }
+.qcmd .qcode { flex:1; min-width:0; margin:0; cursor:text; -webkit-user-select:all; user-select:all; /* the macOS app reads only the prefixed one */ white-space:pre-wrap; overflow-wrap:anywhere; font-family:var(--mono, ui-monospace, Menlo, monospace); font-size:var(--t4); padding:var(--s2) var(--s3); background:var(--win); border:1px solid var(--line2); border-radius:var(--r-sm) }
 .qcmd .qcopy { flex:none }
 .qft, .qsubmit { flex-wrap:wrap; min-width:0 } .op, .plist .op.many { min-width:0; max-width:100% } .op .t, .plist .op .ol { flex-wrap:wrap }
 .phead .strip { text-decoration:none; cursor:pointer; display:inline-flex }

@@ -149,7 +149,7 @@ export function attachInput(box) {
   // Drag to pan (a drag on a card too: cards move only in the Move cards mode, above), scroll to zoom at the pointer, click to
   // pick, double-click to open (on a card's note: to edit it). On an outcome graph a click on a line removes it.
   box.addEventListener('pointerdown', e => {
-    if (e.button || e.defaultPrevented || e.target.closest('.gmini, a, .oc-sign, .gfr-head') || !g()) return; // the sign on a card is its own button; a frame's name and Remove are their own
+    if (e.button || e.defaultPrevented || e.target.closest('.gmini, a, .oc-sign, .gfr-head, .qcode') || !g()) return; // the sign on a card is its own button; a frame's name and Remove are their own
     const node = e.target.closest('.gn'), group = groupOf(box, node?.dataset.id);
     drag = { x: e.clientX, y: e.clientY, v: { ...g().cam.st.view }, moved: false, node, wire: wireAt(docOf(box), e.clientX, e.clientY), cam: g().cam, shift: e.shiftKey, group: group && { ids: group }, note: !!e.target.closest('.gnote') };
   });

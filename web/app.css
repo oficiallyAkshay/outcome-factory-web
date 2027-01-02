@@ -420,7 +420,7 @@ b, strong, th { font-weight:var(--w-med) }
 .lsrc { list-style:none; margin:0; padding:0; display:grid; gap:var(--s1) }
 .lsrc li { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:var(--s3); align-items:baseline; padding:var(--s2) var(--s3); border:1px solid var(--line); border-radius:var(--r-sm); font-size:var(--t3) }
 .lsrc a, .lsrc li > span:first-child { color:var(--text); text-decoration:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
-.lsrc a:hover { color:var(--acc) } .lsrc .ni { color:var(--muted); margin-right:var(--s1) } .lsrc .f { font-size:var(--t4); white-space:nowrap }
+.lsrc a:hover { color:var(--acc) } .lsrc .ni { color:var(--muted); opacity:1; margin-right:var(--s1) } .lsrc .f { font-size:var(--t4); white-space:nowrap }
 /* The graph's outcome pane: the Outcomes pane, on the right of the graph. */
 .full { position:relative }
 .gside { position:absolute; top:0; right:0; bottom:0; width:var(--w-gside, min(860px, 62%)); z-index:var(--z-pane); display:flex; flex-direction:column; overflow:auto; background:var(--win); border-left:1px solid var(--line2); box-shadow:-24px 0 60px -30px var(--shade-700); animation:gs-in .16s ease-out }

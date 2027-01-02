@@ -162,7 +162,7 @@ function homePage(vm) {
   const tally = vm.laneCfg && vm.outs ? homeData(vm.outs, { laneCfg: vm.laneCfg }).streams : [];
   const input = { tickets: S.tickets, asking: S.asking, laneCfg: vm.laneCfg, cells: H.cells, meters: H.meters, now: vm.now, paused: !!vm.config?.paused, tally, first: (H.first ??= {}) };
   // The figures come from the engine's one read; the page plays its own plan only for the what-ifs, and for an engine that has no such read.
-  let d = demo ? demoData() : isWhatIf(q) || H.tp === null ? liveData({ ...input, slots: q.get('slots'), block: q.get('block'), pace: H.tp?.factory?.pace }) : throughputData({ ...input, tp: H.tp });
+  let d = demo ? (q.has('slow') && !vm.outs ? null : demoData()) : isWhatIf(q) || H.tp === null ? liveData({ ...input, slots: q.get('slots'), block: q.get('block'), pace: H.tp?.factory?.pace }) : throughputData({ ...input, tp: H.tp });
   if (d && !demo && (H.tp?.selfFiled || H.runs)) { d.self = H.tp?.selfFiled ?? selfFiled(S.tickets, H.runs, vm.now); d = withExpectedWork(d, vm, H); }
   return d ? homeHtml(d, { now: vm.now, tab: H.tab, pending: S.pending, msg: S.hmsg, moving: S.hdrag?.id ?? null, busy: H.busy, slotErr: H.slotErr, urgent: vm.urgent, when: demo || isWhatIf(q) ? null : whenOf(H.tp), live: S.live, tryN: H.try, width: globalThis.innerWidth }) : homeLoadingHtml();
 }

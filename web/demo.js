@@ -721,6 +721,8 @@ export function installDemo({ mix = false } = {}) {
     return json(list.concat(extra));
   };
 
+  // ?demo&slow=<ms>: every answer waits that long (60 s at most), so the reading states of Home and Learning can be looked at.
+  const slow = Math.min(60000, Math.max(0, Number(new URLSearchParams(globalThis.location?.search ?? '').get('slow')) || 0));
   useFetch((input, init) => {
     let url;
     try { url = new URL(typeof input === 'string' ? input : input?.url ?? String(input), globalThis.location?.href ?? 'http://localhost/'); }
@@ -728,7 +730,8 @@ export function installDemo({ mix = false } = {}) {
     if (!url.pathname.startsWith('/api/')) return realFetch(input, init);
     const method = String(init?.method ?? (typeof input === 'object' ? input?.method : undefined) ?? 'GET').toUpperCase();
     const bodyText = init?.body;
-    return mix ? merged(input, init, url, method, bodyText) : handle(url, { method, body: bodyText });
+    const answer = () => (mix ? merged(input, init, url, method, bodyText) : handle(url, { method, body: bodyText }));
+    return slow ? new Promise(r => setTimeout(r, slow)).then(answer) : answer();
   });
   return { now };
 }

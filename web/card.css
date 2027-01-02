@@ -283,3 +283,9 @@ body.no-nums .oc-tk.n { font-size:0 } body.no-nums .oc-tk.n .oc-tip { font-size:
 :is(.oc-kid, .wssw) .kq:is(.qn, .mg)::after, .oc-kid .kdone::after { content:''; position:absolute; inset:-4px }
 .oc-kid canvas.kq.rv { box-sizing:content-box; padding:3px; margin:-3px }
 @media (max-width:600px) { .oc, .oc-pop, .oc-tk-tip { --cell:24px } } /* a touch target is 24 px at least: the ticket cells grow on a phone */
+/* A phone: a Done-when line keeps the whole width for its words, and the status words stack under them, so no line ends in an ellipsis beside them. */
+@media (max-width:480px) {
+  .oc-row:not(.loose) { grid-template-columns:18px minmax(0,1fr); row-gap:var(--s0); padding-block:var(--s2) }
+  .oc-row:not(.loose) > :is(.oc-ring, .oc-met, .oc-fp) { grid-row:1 / span 2; align-self:start }
+  .oc-row:not(.loose) > .tks { grid-column:2; justify-self:start }
+}

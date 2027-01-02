@@ -2137,6 +2137,18 @@ enum UpdateText {
     return .other
   }
 
+  /// The text of a failed download with its real cause: the status the server answered, else what the network said.
+  static func downloadFailure(status: Int?, error: String?) -> String {
+    if let status, status != 200 { return "The download failed: the server answered \(status)." }
+    if let e = error, !e.isEmpty { return "The download failed: \(e)" }
+    return "The download failed: no answer."
+  }
+  /// True when trying the download again can help: no answer, a network fault, a busy server or a rate limit.
+  static func retriesDownload(status: Int?) -> Bool {
+    guard let status else { return true }
+    return status == 429 || status == 408 || status >= 500
+  }
+
   /// A failed automatic update is retried every 5 minutes with the same cause: report and show it once for each cause.
   static func shouldReportFailure(_ why: String, last: String?) -> Bool { why != last }
   /// True while the feed still names the build whose install failed: it is not downloaded again until a newer build is out.

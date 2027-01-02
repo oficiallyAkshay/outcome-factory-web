@@ -56,8 +56,8 @@ test('every holder has a mark in the stylesheet', () => {
   for (const [, key] of CASES) assert.match(css, new RegExp(`\\.c\\.r\\.h-${key} \\{`));
 });
 
-// A running cell with a holder is the holder's real logo on its own tile: no tint, no ring, nothing on top; its light turns outside the logo.
-const TILES = { claude: '%23D97757', codex: '%23fff', gemini: '%23fff', github: '%238250DF', spillproof: '%23123c35', poolshark: '%230e2a33', of: '%23F2EFE9' };
+// A running cell with a holder is the holder's real logo on its own tile: no tint, no ring, nothing on top; its light turns on the tile, inside its edge.
+const TILES = { claude: '%23D97757', codex: '%23fff', gemini: '%23fff', github: '%238250DF', spillproof: '%23123c35', poolshark: '%230e2a33', of: '%230d0c0a' };
 for (const [key, tile] of Object.entries(TILES)) {
   test(`${key}: a running cell is its logo tile, with no tint or ring`, async () => {
     const { cellHtml } = await import('../web/ui/cells.js');
@@ -65,7 +65,7 @@ for (const [key, tile] of Object.entries(TILES)) {
     assert.match(html, /class="trace"/, 'the light turns around the logo');
     const css = readFileSync(new URL('../web/cells.css', import.meta.url), 'utf8');
     const rule = css.match(new RegExp(`\\.c\\.r\\.h-${key} \\{([^}]*)\\}`))[1];
-    assert.match(rule, new RegExp(`--cell-bg:var\\(--hold-${key}\\) center/100% 100%`), 'the tile fills the cell');
+    assert.match(rule, new RegExp(`--cell-bg:${tile.replace('%23', '#')} var\\(--hold-${key}\\) center/`), 'the tile colour fills the cell, under the light too');
     assert.match(rule, /--cell-ring:inset 0 0 0 0 transparent/, 'no ring');
     assert.doesNotMatch(rule, /acc/, 'no accent tint');
     const tileDef = css.match(new RegExp(`--hold-${key}:url\\("data:image/svg\\+xml,([^"]*)"\\)`))[1];
@@ -86,23 +86,15 @@ test('the Outcome Factory mark fills the middle of its tile, as the other logos 
   assert.ok(box[3] - box[2] > 15 && box[3] - box[2] < 17.5, 'the size of the other marks (0.66 of the tile)');
 });
 
-test('the light of a logo cell turns round the logo: a 2 px line that touches it, with no gap', () => {
+test('the light of every running cell turns inside its edge: a 2 px line, and no rule moves it outside', () => {
   const css = readFileSync(new URL('../web/cells.css', import.meta.url), 'utf8');
-  const rule = css.match(/\.c\.r\[class\*="h-"\] > \.trace rect \{([^}]*)\}/)?.[1];
-  assert.ok(rule, 'a rule for the light of a logo cell');
-  assert.match(rule, /x:-\.5px/); assert.match(rule, /y:-\.5px/);
-  assert.match(rule, /width:calc\(100% \+ 1px\)/); assert.match(rule, /height:calc\(100% \+ 1px\)/);
-  assert.match(rule, /rx:calc\(var\(--r-cell\) \+ \.5px\)/);
-  assert.doesNotMatch(css, /stroke-width:(?!2px)\d/, 'the line stays 2 px');
-  assert.match(css, /--trace-room:3px/);
+  assert.match(css, /\.c > \.trace rect \{ x:1px; y:1px; width:calc\(100% - 2px\); height:calc\(100% - 2px\)/);
+  assert.equal(css.match(/\.trace rect \{[^}]*\bx:/g).length, 1, 'one place for the light');
+  assert.doesNotMatch(css, /stroke-width:(?!2px)\d+(\.\d+)?px/, 'the line stays 2 px');
 });
 
-test('rows that hide overflow leave 3 px of room and the narrow Home row keeps 4 px between cells', () => {
-  const app = readFileSync(new URL('../web/app.css', import.meta.url), 'utf8');
-  const graph = readFileSync(new URL('../web/graph.css', import.meta.url), 'utf8');
+test('the narrow Home row keeps 4 px between cells', () => {
   const home = readFileSync(new URL('../web/home.css', import.meta.url), 'utf8');
-  assert.match(app, /\.cells \{[^}]*padding:var\(--trace-room\)[^}]*margin:calc\(-1 \* var\(--trace-room\)\)/);
-  assert.match(graph, /\.wscells \{[^}]*padding:var\(--trace-room\)/);
   assert.doesNotMatch(home, /\.hx-name \.hx-cells, \.hx-name \.lcells \{ gap:var\(--s0\) \}/);
   assert.match(home, /\.hx-name \.hx-cells, \.hx-name \.lcells \{ gap:var\(--s1\) \}/);
 });

@@ -22,6 +22,7 @@ import { S, asleep } from './core/store.js';
 import { localSet } from './model/home-data.js';
 import { cellHtml, syncTracesSoon } from './ui/cells.js';
 import { morph } from './core/morph.js';
+import { reduced } from './ui/motion.js';
 
 const ago = (since, now) => {
   const t = typeof since === 'number' ? since : Date.parse(since ?? '');
@@ -41,6 +42,11 @@ export function meterLine(m) {
 // way to running: a cell in use never looks free. A question, an answer being read and a wait on GitHub stay.
 const busyMark = (c, cellFor) => { const l = c.ticket ? cellFor?.(c.ticket) : null; return !l || 'nxd'.includes(l) || (l === 'p' && c.step) ? 'r' : l; };
 
+// What a cell checks, when it makes no change: 'proof' (a proof's own check) or 'review' (the outcome review), from the step its run is on; else null.
+// Its square shows that mark (the fingerprint or the infinity sign) in place of who works on it, in the running colour with the same light.
+const CHECKS = { 'proof-check': 'proof', review: 'review' }, CHECK_WORD = { proof: 'Proof check', review: 'Outcome review' };
+const checkOf = c => CHECKS[String(c?.step ?? '').split('/')[0]] ?? null;
+
 // The strip as data: null when there is nothing to tell apart (no remote cells), else
 // { groups: [{ id, name, used, total, held, meter, cells: [{ label, state: 'free' | 'busy' | 'held' | 'starting', line, ticket?, mark?, what?, info?, act? }] }] }.
 // A remote cell is 'held' when it is free and the engine places no run there now (its last job was not taken).
@@ -59,8 +65,8 @@ export function cellRows(data, now = Date.now(), meters = null, cellFor = null, 
       const n = c.ticket ? nowFor?.(c.ticket) : null, same = n && c.step && n.step === c.step ? n : null;
       const info = [c.step ? same?.label || stepName(c.step) : 'Between steps', ago(c.since, now), same?.who].filter(Boolean).join(' · ');
       const act = same?.act && same.act !== FAR ? same.act : null;
-      const urgent = !!(c.ticket && urgentIds?.has(c.ticket)), letter = busyMark(c, cellFor);
-      return { label, state: 'busy', ...(urgent ? { urgent } : {}), ...(c.ticket ? { ticket: c.ticket } : {}), mark: letter, ...(letter === 'r' && n?.holder ? { holder: n.holder } : {}), what: [c.ticket, title].filter(Boolean).join(' ') || 'A run', info,
+      const urgent = !!(c.ticket && urgentIds?.has(c.ticket)), check = checkOf(c), letter = check ? 'r' : busyMark(c, cellFor);
+      return { label, state: 'busy', ...(urgent ? { urgent } : {}), ...(c.ticket ? { ticket: c.ticket } : {}), mark: letter, ...(check ? { check } : letter === 'r' && n?.holder ? { holder: n.holder } : {}), what: [c.ticket, title].filter(Boolean).join(' ') || 'A run', info,
         ...(act ? { act } : {}), line: [[c.ticket, cut].filter(Boolean).join(' ') || 'A run', info].join(' · ') };
     });
     return { id, name, used: cells.filter(c => c.state === 'busy').length, total: cells.length, held: !!mark, meter: meterLine(meter), cells };
@@ -99,10 +105,13 @@ export function freeLine(e, data = {}) {
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = localTimes(text); return n; };
 // A row's words: the ticket on the first line; then the step, its time and who works on it (or what it waits for), and what it does now. Those wrap and are never cut.
 const words = (what, info, act) => { const box = el('span', 'tb-cells-t'); if (what) box.append(el('span', 'tb-cells-what', what)); for (const t of [info, act]) if (t) box.append(el('span', 'tb-cells-info', t)); return box; };
-// One square: a busy cell is the page's one cell with its ticket's letter; a free or held cell is the strip's own well.
+// A busy cell's word: what it checks, or its ticket's state.
+const markWord = c => CHECK_WORD[c.check] ?? cellWord(c.mark);
+// One square: a busy cell is the page's one cell with its ticket's letter; a free or held cell is the strip's own well. An urgent fix is named on hover
+// and in the list, never by a second ring round the light.
 const square = c => {
   if (c.state !== 'busy') return el('i', `tb-cell ${c.state}`);
-  const box = document.createElement('span'); box.innerHTML = cellHtml(c.mark, { label: cellWord(c.mark), cls: `tb-cell busy${c.urgent ? ' urgent' : ''}`, holder: c.holder });
+  const box = document.createElement('span'); box.innerHTML = cellHtml(c.mark, { label: markWord(c), cls: `tb-cell busy${c.check ? ` k-${c.check}` : ''}`, holder: c.holder });
   return box.firstChild;
 };
 
@@ -118,6 +127,25 @@ export function lightSlot(host, ticket = lit) {
 // The ticket of the card cell under the pointer or the focus: a cell on a card, or a ticket's row on the card's step panel.
 export const slotTicket = t => { const c = t?.closest?.('.oc-tk[data-tk], [data-tk-link]'); return c?.dataset.tk ?? c?.dataset.tkLink ?? null; };
 
+// A square whose look changes (another logo, a mark, free to busy) dissolves into the new one: a copy of the old look fades out over the square while
+// the new look fades in. Only opacity moves. A redraw that changes no look fades nothing, and reduced motion swaps at once.
+const FADE = { duration: 220, easing: 'ease-in-out' };
+const look = c => c.className.replace(/ (?:lit|urgent)\b/g, '');
+const squares = host => [...host.querySelectorAll('.tb-cells-sq > .tb-cell:not(.was)')];
+function dissolve(host, draw) {
+  if (reduced.matches || !globalThis.Element?.prototype?.animate) return draw();
+  const old = new Map(squares(host).map(c => [c, { look: look(c), copy: c.cloneNode(true) }]));
+  draw();
+  for (const c of squares(host)) {
+    const o = old.get(c) ?? null;
+    if (!o || o.look === look(c)) continue;
+    const was = o.copy; was.classList.add('was'); was.removeAttribute('title'); was.removeAttribute('role'); was.removeAttribute('aria-label'); was.removeAttribute('data-slot-of'); was.setAttribute('aria-hidden', 'true');
+    was.style.left = `${c.offsetLeft}px`; was.style.top = `${c.offsetTop}px`; c.parentNode.append(was);
+    c.animate([{ opacity: 0 }, { opacity: 1 }], FADE);
+    was.animate([{ opacity: 1 }, { opacity: 0 }], { ...FADE, fill: 'forwards' }).finished.then(() => was.remove(), () => was.remove());
+  }
+}
+
 // The strip is patched in place: a cell that stays keeps its node, so its light turns on through a redraw (a running time in the list changes
 // the strip's data every minute for each run). The groups and the list have keys, so a third group leaves the others and the open list alone.
 export function drawCells(host, rows) {
@@ -131,8 +159,8 @@ export function drawCells(host, rows) {
     if (g.id === 'remote' && figs.one && !g.cells.some(c => c.state === 'busy' || c.state === 'held')) return;
     const part = el('span', `tb-cells-g${g.held ? ' held' : ''}`); part.dataset.key = `cells-${g.id}`;
     const list = el('div', 'tb-cells-pop'); list.dataset.key = `cells-list-${g.id}`; // each machine's list shows only its own cells
-    const top = el('span', 'tb-cells-sq');
-    for (const c of g.cells) { const sq = square(c); sq.title = localTimes(`${c.label}: ${c.urgent ? 'Urgent fix · ' : ''}${c.mark ? `${cellWord(c.mark)} · ` : ''}${c.line}`); if (c.ticket) sq.dataset.slotOf = c.ticket; top.append(sq); }
+    const top = el('span', 'tb-cells-sq'); if (g.id === 'burst') top.setAttribute('style', `--half:${Math.ceil(g.cells.length / 2)}`);
+    for (const c of g.cells) { const sq = square(c); sq.title = localTimes(`${c.label}: ${c.urgent ? 'Urgent fix · ' : ''}${c.mark ? `${markWord(c)} · ` : ''}${c.line}`); if (c.ticket) sq.dataset.slotOf = c.ticket; top.append(sq); }
     const low = el('span', 'tb-cells-lo'); low.append(el('span', 'tb-cells-n', `${g.name}${g.id === 'burst' ? '' : ':'}`));
     const raw = g.id === 'local' ? figs.machine : g.id === 'remote' ? figs.remote : null;
     const mine = raw && !raw.length ? [word('Not read')] : raw ?? [];
@@ -152,7 +180,10 @@ export function drawCells(host, rows) {
     box.append(part);
   });
   if (figs.limits.length) { const lim = el('span', 'tb-cells-lim'); lim.innerHTML = figs.limits.join(''); box.append(lim); }
-  morph(host, box.innerHTML);
+  // How many squares share the width, in one row and with Railway's in two (app.css sizes a square from it, so the strip always fits the window).
+  const count = f => rows.groups.reduce((a, g) => a + f(g), 0);
+  host.style?.setProperty?.('--n', count(g => g.cells.length)); host.style?.setProperty?.('--n2', count(g => (g.id === 'burst' ? Math.ceil(g.cells.length / 2) : g.cells.length)));
+  dissolve(host, () => morph(host, box.innerHTML));
   lightSlot(host);
   syncTracesSoon(host.ownerDocument);
 }

@@ -44,7 +44,7 @@
   --s0:2px; --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:40px;
   --r:8px; --r-sm:6px; --r-xs:4px; --r-lg:12px; --r-pill:999px; --bar:40px; --vbar:44px;
   /* Control heights: button 28 (small 24), chip 24, input 32 */
-  --cell:12px; --cell-min:6px; --r-cell:2px; --h-btn:28px; --h-sm:24px; --h-inp:32px; --h-lg:36px; --bar-h:40px;
+  --cell:16px; --cell-min:8px; --r-cell:2px; --h-btn:28px; --h-sm:24px; --h-inp:32px; --h-lg:36px; --bar-h:40px;
   /* Literals the page used inline, named by role (tests/css-colors.test.mjs: no colour literal outside :root) */
   --acc-pale:#f6d7a8; --edge-hi:#767A82; --float-bg:rgba(41,42,45,.82); --float-bg-solid:rgba(41,42,45,.96); --info-pale:#D3E1F8; --ink-4:#4A4D53; --ink-media:#E8EAED; --lift-120:rgba(255,255,255,.12); --lift-160:rgba(255,255,255,.16); --lift-25:rgba(255,255,255,.025); --lift-30:rgba(255,255,255,.03); --lift-35:rgba(255,255,255,.035); --lift-40:rgba(255,255,255,.04); --lift-50:rgba(255,255,255,.05); --lift-55:rgba(255,255,255,.055); --lift-70:rgba(255,255,255,.07); --lift-80:rgba(255,255,255,.08); --lift-90:rgba(255,255,255,.09); --media-bg:#0D1117; --portal-chip:rgba(111,143,184,.18); --portal-head:rgba(47,63,85,.75); --portal-line:rgba(156,195,230,.55); --portal-line-soft:rgba(156,195,230,.25); --portal-wash:rgba(111,143,184,.06); --scrim-modal:rgba(12,13,15,.62); --shade-250:rgba(0,0,0,.25); --shade-350:rgba(0,0,0,.35); --shade-380:rgba(0,0,0,.38); --shade-400:rgba(0,0,0,.4); --shade-450:rgba(0,0,0,.45); --shade-500:rgba(0,0,0,.5); --shade-550:rgba(0,0,0,.55); --shade-600:rgba(0,0,0,.6); --shade-650:rgba(0,0,0,.65); --shade-700:rgba(0,0,0,.7); --text-fade:rgba(247,248,248,.55); --hue-wheel:conic-gradient(#E0A458, #E6D36A, #78B778, #5FC4BE, #8FB4F0, #B59CF0, #E58FB4, #E0A458);
 }
@@ -119,7 +119,7 @@ textarea.inp { resize:vertical; height:auto; min-height:56px; padding:var(--s2) 
 .id { color:var(--faint); font-size:var(--t4) } .m { color:var(--muted) } .f { color:var(--faint) } .need { color:var(--acc) } .bad { color:var(--bad-text) }
 .lab { font-size:var(--t2); font-weight:var(--w-med); color:var(--text); display:flex; gap:var(--s2); align-items:baseline } .lab span { color:var(--faint); font-weight:400; font-size:var(--t4) }
 /* A row of cells, one square per ticket; the cell itself is in cells.css. */
-.cells { display:flex; flex-wrap:nowrap; gap:var(--s1); align-items:center; min-width:0; overflow:hidden; padding:var(--trace-room); margin:calc(-1 * var(--trace-room)) } /* the room round the cells holds the light of a logo cell; the margin keeps the row where it was */ .cells em { flex:none; font-style:normal; font-size:var(--t4); color:var(--faint); margin-left:var(--s1) }
+.cells { display:flex; flex-wrap:nowrap; gap:var(--s1); align-items:center; min-width:0; overflow:hidden; } .cells em { flex:none; font-style:normal; font-size:var(--t4); color:var(--faint); margin-left:var(--s1) }
 :root { --wait-mark:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 3.5h11M6.5 20.5h11'/%3E%3Cpath d='M8 3.5c0 4.5 4 5.5 4 8.5s-4 4-4 8.5M16 3.5c0 4.5-4 5.5-4 8.5s4 4 4 8.5'/%3E%3C/svg%3E"); --chk:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E"); --qmark:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8.5 8.5a3.5 3.5 0 0 1 6.8 1.2c0 2.3-3.3 2.8-3.3 5'/%3E%3Cpath d='M12 18.5h.01'/%3E%3C/svg%3E"); --gh-mark:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='black' d='M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z'/%3E%3C/svg%3E"); --bubble:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 4.5h16v11H10.5L6 19.5v-4H4z'/%3E%3C/svg%3E"); --bang:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 6v8'/%3E%3Cpath d='M12 18h.01'/%3E%3C/svg%3E"); }
 .cells .c { height:auto; aspect-ratio:1 } /* cells shrink to a minimum but stay square */
 /* A review runs one light round its card border (an outline drawn as an svg rect, 100 units round, 4 s a lap). */
@@ -513,7 +513,7 @@ html.rz-drag .gside { animation:none }
 /* A card's cell is hovered: the slot its ticket runs in stands out, the others fade (slot-cells.js lightSlot). */
 .tb-cells.finding .tb-cells-g > .tb-cell:not(.lit) { opacity:.3 } .tb-cells-g > .tb-cell.lit { outline:2px solid var(--text); outline-offset:1px }
 .tb-cells-g { display:flex; align-items:center; gap:var(--s1) } .tb-cells-n { margin-right:var(--s1) }
-.tb-cells { --cell:12px; --cell-min:12px; --r-cell:2px }
+.tb-cells { --cell:22px; --cell-min:22px; --r-cell:4px }
 .tb-cell { width:var(--cell); height:var(--cell); border-radius:var(--r-cell); border:1px solid var(--line3); box-sizing:border-box; flex:none; display:inline-block }
 .tb-cell.busy { border:0; display:inline-grid } .tb-cell.held { border-style:dashed; border-color:var(--bad) } /* a busy cell is the page's one cell (.c, cells.css): its ticket's state */
 .tb-cells-pop { display:none; position:absolute; top:calc(100% + var(--s2)); right:0; z-index:var(--z-menu); width:520px; max-width:90vw; padding:var(--s3); background:var(--surf); border:1px solid var(--line2); border-radius:6px; white-space:normal; -webkit-user-select:text; user-select:text }
@@ -539,7 +539,6 @@ html.rz-drag .gside { animation:none }
 .foot { grid-row:3; position:sticky; bottom:0; z-index:var(--z-bar); display:flex; align-items:center; gap:var(--s4); min-height:var(--bar-h); box-sizing:border-box; padding:0 var(--s4); background:var(--bg); border-top:1px solid var(--sep); min-width:0 }
 .foot:not(:has(> :not([hidden]))) { display:none }
 .foot .tb-cells-pop { top:auto; bottom:calc(100% + var(--s2)); right:auto; left:0 }
-.tb-cell.urgent { outline:1.5px solid var(--acc); outline-offset:1px } /* a cell that runs an urgent fix */
 
 /* The footer (his Figma V1): each group is its cells over its name and figures; the limits sit at the right edge. */
 .foot { gap:var(--s5); padding-block:var(--s2); min-height:var(--bar) }
@@ -616,17 +615,30 @@ header.tb { border:1px solid var(--line2); border-radius:var(--r); box-shadow:va
 .foot .tb-cells-lim { gap:var(--s4) }
 
 /* His footer layout: per machine, row 1 is the name then its squares, row 2 is its figures under the name; Railway has row 1 only. */
-.foot .tb-cells-g { display:grid; grid-template-columns:max-content 1fr; grid-template-rows:12px 24px; column-gap:var(--s2); row-gap:var(--s1); align-items:center; justify-content:start; height:auto; align-self:center }
+.foot .tb-cells-g { display:grid; grid-template-columns:max-content 1fr; grid-template-rows:var(--cell) 24px; column-gap:var(--s2); row-gap:var(--s1); align-items:center; justify-content:start; height:auto; align-self:center }
 .foot .tb-cells-lo { display:contents }
-.foot .tb-cells-n { grid-row:1; grid-column:1; padding:0; line-height:12px }
-.foot .tb-cells-sq { grid-row:1; grid-column:2; height:12px }
+.foot .tb-cells-n { grid-row:1; grid-column:1; padding:0; line-height:var(--cell) }
+.foot .tb-cells-sq { grid-row:1; grid-column:2; height:var(--cell); gap:var(--sq-gap) }
 .foot .tb-cells-fig { grid-row:2; grid-column:1 / span 2; display:flex; gap:var(--s1) }
-.foot .tb-cells-g:not(:has(.tb-cells-fig)) { grid-template-rows:12px }
+.foot .tb-cells-g:not(:has(.tb-cells-fig)) { grid-template-rows:var(--cell) 14px; row-gap:var(--s2) }
 .foot .tb-cells-pop { grid-column:1 / -1 }
 
-.foot .tb-cells { align-items:flex-start } .foot .tb-cells-g { align-self:flex-start; height:34px; align-content:start } .foot .tb-cells-lim { align-self:center }
+.foot .tb-cells { align-items:flex-start } .foot .tb-cells-g { align-self:flex-start; align-content:start } .foot .tb-cells-lim { align-self:center }
 /* A figure keeps its 24 px hover pill, but the pill takes no room: the icon stands under the name and the padding is measured from what is seen. */
-.foot .tb-cells-g:has(.tb-cells-fig) { grid-template-rows:12px 14px; row-gap:var(--s2) } .foot .tb-cells-fig { height:14px; align-items:center; margin-left:calc(-1 * var(--s2)) }
+.foot .tb-cells-g:has(.tb-cells-fig) { grid-template-rows:var(--cell) 14px; row-gap:var(--s2) } .foot .tb-cells-fig { height:14px; align-items:center; margin-left:calc(-1 * var(--s2)) }
+
+/* A square is 22 px, so a fingerprint and an infinity sign read at a glance; squares stand 8 px apart. First the gap gives way (to 4 px), then the square (to 12 px), before the squares would push the limits out of the window
+   (--n and --n2: how many share the width, slot-cells.js; 680 px is the names, figures, limits and gaps). Row 1 is as tall as a square. */
+.foot .tb-cells { --share:calc((100vw - 680px) / var(--n, 1)); --cell:clamp(12px, calc(var(--share) - var(--s1)), 22px); --cell-min:var(--cell); --sq-gap:clamp(var(--s1), calc(var(--share) - 22px), var(--s2)) }
+.foot .tb-cells-pop { --cell:22px }
+.tb-cell.was { position:absolute; pointer-events:none } /* the old look of a square, while it fades out */
+/* Under 1300 px Railway's squares stand in two rows, in the room its missing figures leave. */
+@media (max-width:1300px) {
+  .foot .tb-cells { --share:calc((100vw - 680px) / var(--n2, 1)); --cell:clamp(12px, calc(var(--share) - var(--s1)), 18px) } /* 18 px: two rows are then as tall as a square with its figures */
+  .foot .tb-cells-sq[style] { grid-row:1 / span 2; align-self:start; height:auto; flex-wrap:wrap; row-gap:var(--s1); width:calc(var(--half) * (var(--cell) + var(--sq-gap)) - var(--sq-gap)) }
+}
+/* Even by eye: the figure icons end 2 px above their box, so the top takes those 2 px too. */
+.foot { padding-top:calc(var(--s4) + 2px) }
 
 /* A machine group keeps the room its name, squares and figures need (it never shrinks under them, so one group's figures never run into the next); at 1000 px the gaps tighten instead. The Reading… word holds the place of the groups before the first read. */
 .foot .tb-cells-rd { align-self:center; color:var(--muted); font-size:var(--t4) }

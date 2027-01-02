@@ -227,3 +227,12 @@ test('what comes and goes in the top bar sits left of the cell strip, so the str
   for (const id of ['miss', 'live', 'slots']) assert.ok(at(id) > 0 && at(id) < at('cells'), id);
   assert.ok(html.indexOf('class="sp"') < at('miss'), 'the bar\'s space takes up the change');
 });
+
+test('a cell on a proof check shows the fingerprint, one on an outcome review the infinity sign, and neither shows a holder or a ring for an urgent fix', () => {
+  const run = (ticket, step) => ({ ticket, step, runbook: 'build', urgent: true });
+  const r = cellRows({ local: [run('A-1', 'proof-check/read'), run('A-2', 'review/review'), run('A-3', 'design/review')], remote: [], burst: {}, limits: { local: 3, remote: 0 }, free: [], waiting: [] });
+  const cs = r.groups.find(g => g.id === 'local').cells;
+  assert.deepEqual(cs.map(c => c.check ?? null), ['proof', 'review', null]);
+  assert.ok(cs.slice(0, 2).every(c => c.mark === 'r' && !c.holder));
+  assert.doesNotMatch(readFileSync(new URL('../web/app.css', import.meta.url), 'utf8'), /\.tb-cell\.urgent/);
+});

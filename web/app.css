@@ -124,7 +124,7 @@ textarea.inp { resize:vertical; height:auto; min-height:56px; padding:var(--s2) 
 .cells .c { height:auto; aspect-ratio:1 } /* cells shrink to a minimum but stay square */
 /* A review runs one light round its card border (an outline drawn as an svg rect, 100 units round, 4 s a lap). */
 .cd.rv > .trace { position:absolute; inset:-1px; width:calc(100% + 2px); height:calc(100% + 2px); overflow:visible; pointer-events:none; z-index:var(--z-lift) }
-.cd.rv > .trace rect { x:1px; y:1px; width:calc(100% - 2px); height:calc(100% - 2px); rx:var(--r); fill:none; stroke:var(--acc); stroke-width:2px; stroke-linecap:round; stroke-dasharray:18 82; animation:trace 4s linear infinite }
+.cd.rv > .trace rect { x:1px; y:1px; width:calc(100% - 2px); height:calc(100% - 2px); rx:var(--r); fill:none; stroke:var(--acc); stroke-width:2px; stroke-linecap:round; stroke-dasharray:18 82; animation:trace 8s linear infinite }
 .cd.rv { position:relative }
 @keyframes trace { from { stroke-dashoffset:0 } to { stroke-dashoffset:-100 } }
 @media (prefers-reduced-motion:reduce) { .cd.rv > .trace rect { animation:none } }

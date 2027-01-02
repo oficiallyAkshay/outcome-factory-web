@@ -340,7 +340,13 @@ final class Updater {
     do { try fm.createDirectory(at: mnt, withIntermediateDirectories: true) } catch { return .failed("No temporary folder.") }
 
     let dmg = tmp.appendingPathComponent("OutcomeFactory.dmg")
-    guard download(feed.dmgURL, to: dmg, progress: progress) else { return .failed("The download failed.") }
+    var got = download(feed.dmgURL, to: dmg, progress: progress)
+    for _ in 1..<3 where !got.ok && UpdateText.retriesDownload(status: got.status) {
+      Thread.sleep(forTimeInterval: 5)
+      try? fm.removeItem(at: dmg)
+      got = download(feed.dmgURL, to: dmg, progress: progress)
+    }
+    guard got.ok else { return .failed(UpdateText.downloadFailure(status: got.status, error: got.error)) }
     guard let data = try? Data(contentsOf: dmg, options: .mappedIfSafe) else { return .failed("The download is not readable.") }
     let digest = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
     guard digest == feed.sha256 else { return .failed("The download does not match its checksum.") }
@@ -442,20 +448,22 @@ final class Updater {
     return out
   }
 
-  private func download(_ url: URL, to dest: URL, progress: ((Double) -> Void)? = nil) -> Bool {
+  private func download(_ url: URL, to dest: URL, progress: ((Double) -> Void)? = nil) -> (ok: Bool, status: Int?, error: String?) {
     let sem = DispatchSemaphore(value: 0)
-    var ok = false
+    var ok = false, status: Int?, error: String?
     var req = URLRequest(url: url, timeoutInterval: 120)
     req.cachePolicy = .reloadIgnoringLocalCacheData
-    let task = URLSession.shared.downloadTask(with: req) { tmp, r, _ in
-      if let tmp, (r as? HTTPURLResponse)?.statusCode == 200 { ok = (try? FileManager.default.moveItem(at: tmp, to: dest)) != nil }
+    let task = URLSession.shared.downloadTask(with: req) { tmp, r, e in
+      status = (r as? HTTPURLResponse)?.statusCode
+      error = e?.localizedDescription
+      if let tmp, status == 200 { ok = (try? FileManager.default.moveItem(at: tmp, to: dest)) != nil }
       sem.signal()
     }
     let watch = progress.map { p in task.progress.observe(\.fractionCompleted) { pr, _ in p(pr.fractionCompleted) } }
     task.resume()
     sem.wait()
     watch?.invalidate()
-    return ok
+    return (ok, status, error)
   }
 
   private func shell(_ exe: String, _ args: [String]) -> (status: Int32, output: String) {

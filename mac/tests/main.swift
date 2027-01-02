@@ -938,6 +938,11 @@ do {
   check(UpdateText.shouldReportFailure("The download failed.", last: nil), "the first failure is reported")
   check(!UpdateText.shouldReportFailure("The download failed.", last: "The download failed."), "the same failure again is not")
   check(UpdateText.shouldReportFailure("The update feed is not readable.", last: "The download failed."), "another cause is")
+  eq(UpdateText.downloadFailure(status: 404, error: nil), "The download failed: the server answered 404.", "a download names the status")
+  eq(UpdateText.downloadFailure(status: nil, error: "The Internet connection appears to be offline."), "The download failed: The Internet connection appears to be offline.", "a download names the network fault")
+  check(UpdateText.failureReason(UpdateText.downloadFailure(status: 503, error: nil)) == .download, "a named download cause is still the download reason")
+  check(UpdateText.retriesDownload(status: nil) && UpdateText.retriesDownload(status: 503) && UpdateText.retriesDownload(status: 429), "a fault that may pass is retried")
+  check(!UpdateText.retriesDownload(status: 404) && !UpdateText.retriesDownload(status: 403), "a missing file is not retried")
   check(UpdateText.skipsFailedBuild("7", failed: "7") && !UpdateText.skipsFailedBuild("8", failed: "7") && !UpdateText.skipsFailedBuild("7", failed: nil), "a failed build is skipped until a newer one is out")
 }
 

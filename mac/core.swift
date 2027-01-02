@@ -2029,6 +2029,8 @@ enum PageDist {
   /// The keys in the app's key text: one or more base64 keys separated by white space or commas.
   static func keys(_ text: String) -> [String] { text.split(whereSeparator: { $0 == " " || $0 == "," || $0.isNewline || $0 == "\t" }).map(String.init) }
 
+  /// The notice of a page download that got no answer; the build is tried again at the next look.
+  static let downloadMissed = UpdateText.downloadFailure(status: nil, error: nil)
   /// What the owner reads when the app refuses a page release: the reason in plain words and what to do.
   static func refusalNotice(_ why: String) -> String {
     "A new front end is out, but this app does not accept it: \(why). Install the newest app to get it."

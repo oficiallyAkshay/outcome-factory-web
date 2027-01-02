@@ -39,13 +39,21 @@ test('a ticket with two blockers gets a wire from each, and its tip names both',
   assert.doesNotMatch(tip, /Starts when/, 'each blocker is named once');
 });
 
-test('a ticket held only because its outcome waits shows that hold: a dashed well, a lead into it, and the outcome\'s blocker in its tip', () => {
+test('a ticket whose only wait is its outcome\'s is a queued ticket, not a blocked one: no well, no lead, no wait line', () => {
   const ts = [T('A', null, 'running', { body: 'Done when\n- a\n' }), T('a1', 'A', 'running', { line: 1 }),
     T('Q', null, 'ready', { body: 'Done when\n- q\n', blockers: ['a1'] }), T('q1', 'Q', 'ready', { line: 1 })];
   const html = card(ts, 'Q');
-  assert.deepEqual(wires(html), [[null, 'q1']], 'the blocker is not on this card: a lead with no start cell');
+  assert.deepEqual(wires(html), [], 'no lead into it');
+  assert.doesNotMatch(cellOf(html, 'q1'), /\bwait\b|data-waits/);
+  assert.doesNotMatch(cellOf(html, 'q1'), /Its outcome waits/);
+});
+
+test('a ticket with a blocker of its own under a waiting outcome is still drawn as blocked', () => {
+  const ts = [T('A', null, 'running', { body: 'Done when\n- a\n' }), T('a1', 'A', 'running', { line: 1 }),
+    T('Q', null, 'ready', { body: 'Done when\n- q\n', blockers: ['a1'] }), T('q0', 'Q', 'running', { line: 1 }), T('q1', 'Q', 'ready', { line: 1, blockers: ['q0'] })];
+  const html = card(ts, 'Q');
   assert.match(cellOf(html, 'q1'), /class="c n oc-tk wait"/);
-  assert.match(cellOf(html, 'q1'), /Its outcome waits for <b[^>]*>a1<\/b><\/span><span class="bt">Title a1<\/span><span class="cks"><span>Running/);
+  assert.match(cellOf(html, 'q1'), /Waits for <b[^>]*>q0<\/b>/);
 });
 
 test('the tip of a held cell names each blocker by number, title and stage; a blocker on another outcome too', () => {

@@ -23,6 +23,7 @@ export const makeState = () => ({
   stats: null, // the stats route: slots, pause, machine, claim-to-done
   meters: null, // the meters route: the engine's machine, null before the first read or with an engine that has none
   meterHist: [], // the last two minutes of those reads, for the charts (model/meters.js)
+  chatPlant: false, // the page was opened by the chat press (?chatPlant): it draws two planted questions (model/chat-plant.js)
   qrows: null, // the engine's open questions (rows), null when the route is missing
   config: undefined, // the config route: undefined not read yet, null missing
   roles: undefined, // the roles route (Setup): undefined not read yet, null missing
@@ -92,6 +93,7 @@ export const makeState = () => ({
   hideDone: getJson(KEYS.hideDone, {}), // { workstream: true } each workstream's graph that hides its done outcomes, kept per workstream
   gnest: false, // outcomes drawn as frames holding their tickets
   nums: kept(KEYS.cellNums) !== '0', // the cards show their run-order numbers
+  short: kept(KEYS.cardShort) === '1', // the cards draw their ticket rows shorter
   meterRemote: kept(KEYS.meterRemote) || '', // the other machine's name in the last read, '' with one machine
   lightRows: kept(KEYS.light) === '1' || globalThis.ofLight === true, // the app sets ofLight only while its guard holds a passed trial record; closed tickets are read as short rows; one opened or searched is read in full (ctl/load.js). Off by default
   meterOn: kept(KEYS.meters) !== '0', // the graph shows the machine meters (and reads them)
@@ -189,9 +191,9 @@ export const onDraw = fn => { drawer = fn; };
 // The next frame, or 100 ms, whichever comes first: a covered or hidden window gets no frames, and the page (and the tour on it) still
 // draws on real time.
 const frame = fn => {
-  let done = false; const go = () => { if (!done) { done = true; fn(); } };
+  let done = false, t = null; const go = () => { if (!done) { done = true; clearTimeout(t); fn(); } }; // the frame that comes first takes the 100 ms timer away: one timer for each draw is not left to wait
   (globalThis.requestAnimationFrame ?? (f => setTimeout(f, 16)))(go);
-  const t = setTimeout(go, 100); t.unref?.();
+  t = setTimeout(go, 100); t.unref?.();
 };
 // A draw never happens while the pointer is down: a redraw that swaps or moves the pressed element between the press and the release
 // loses the click, and the control looks dead. The waiting draw runs after the release (or after HOLD_MAX_MS, if no release arrives).

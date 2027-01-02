@@ -64,7 +64,7 @@ test('hovering the review badge shows each review running now, with its live ste
   const html = cardHtml(cardModel(by.P, by));
   const tips = html.match(/<div class="oc-tips"[\s\S]*?<\/div>/)?.[0] ?? '';
   assert.doesNotMatch(tips, /Mission review|D <b/); // just the status line
-  assert.doesNotMatch(tips, /Reading the merged pull requests/, 'the agent\'s raw action is never shown');
+  assert.match(tips, /<span class="act">Reading the merged pull requests<\/span>/, 'what the review does now');
   assert.match(tips, /Judging the done-when lines/);
   assert.match(tips, /data-all="[^"]*Judging the done-when lines/);
 });
@@ -257,12 +257,12 @@ test('a long suggestion is matched by its first clause, not by a later optional 
   assert.deepEqual(o.map(x => x.suggested), [true, false, false]);
 });
 
-test('a running ticket shows its step label, and its status line only in its cell hover, never in the review badge', () => {
+test('a running ticket shows its step label, and a head\'s action shows in the review tooltip', () => {
   const ts = [T('P', null, 'running', { body: 'Done when\n- one\n', now: { label: 'Judging the done-when lines', act: 'Reading web/card.js' } }), T('a', 'P', 'running', { line: 1, now: { label: 'Build', act: 'Editing web/logic.js' } })];
   const by = Object.fromEntries(outcomes(ts, { now: 5 }).map(o => [o.id, o]));
   const html = cardHtml(cardModel(by.P, by));
   assert.match(html, /<span class="act">Editing web\/logic\.js<\/span>/);
-  assert.doesNotMatch(html, /Reading web\/card\.js/, 'the head\'s action is not in the badge');
+  assert.match(html, /<span class="act">Reading web\/card\.js<\/span>/);
   assert.match(html, /Build/);
   assert.match(html, /oc-badge rev[^>]*>[\s\S]*?<span>Judging the done-when lines</);
 });
@@ -327,7 +327,7 @@ test('a ticket that waits on a ticket of another outcome is blocked until that o
 test('the tickets right under a compound outcome carry their queue place, not a count among themselves', () => {
   const ts = [T('P', null, 'ready', { body: 'Done when\n- a\n' }), T('C1', 'P', 'ready', { body: 'Done when\n- x\n' }), T('k1', 'C1', 'ready'), T('C2', 'P', 'ready', { body: 'Done when\n- y\n' }), T('k2', 'C2', 'ready'), T('loose', 'P', 'ready')];
   const by = byOf(ts), m = cardModel(by.P, by, { place: { loose: 6, k1: 2, k2: 3 } });
-  assert.deepEqual(m.lines[0].cells.map(c => [c.id, c.place]), [['loose', 6]]);
+  assert.deepEqual(m.lines.find(l => l.cells.length).cells.map(c => [c.id, c.place]), [['loose', 6]]);
 });
 
 test('a child card opens on the left when the chain would leave the window, and on the right otherwise', async () => {
@@ -388,7 +388,8 @@ test('an outcome that holds outcomes puts its own tickets on the lines that name
   const outs = outcomes(ts), by = Object.fromEntries(outs.map(o => [o.id, o]));
   const m = cardModel(by['OSS-1'], by);
   assert.ok(m.kids?.length, 'child outcome row stays');
-  assert.deepEqual(m.lines.map(l => [l.text, l.cells.map(c => c.id)]), [['Checks fail closed', ['OSS-3']], ['Not tied to a line', ['OSS-4']]]);
+  assert.deepEqual(m.lines.filter(l => l.cells.length).map(l => [l.text, l.cells.length]), [['Checks fail closed', 1], ['Not tied to a line', 1]]);
+  assert.equal(m.lines.length, 3, 'every line shows, then one row for the loose ticket');
 });
 
 test('a card that holds outcomes keeps its own lines out of the always-shown child block', () => {
@@ -486,9 +487,9 @@ test('a card is never made transparent, and no card or cell takes a focus ring',
 
 test('one quiet grey done look on the rail cell, child tick, chip and circle', () => {
   const css = readFileSync(new URL('../web/card.css', import.meta.url), 'utf8'), app = readFileSync(new URL('../web/app.css', import.meta.url), 'utf8');
-  for (const re of [/\.oc-kid \.kdone \{[^}]*background:var\(--done\); color:var\(--done-ink\)/, /\.oc \.chk \{[^}]*background:var\(--done\); color:var\(--done-ink\)/, /\.oc-tk\.more\.done \{[^}]*background-color:var\(--done\); color:var\(--done-ink\)/]) assert.match(css, re);
+  for (const re of [/\.oc-met \{[^}]*background:var\(--done\); color:var\(--done-ink\)/, /\.oc \.chk \{[^}]*background:var\(--done\); color:var\(--done-ink\)/, /\.oc-tk\.more\.done \{[^}]*background-color:var\(--done\); color:var\(--done-ink\)/]) assert.match(css, re);
   assert.match(readFileSync(new URL('../web/cells.css', import.meta.url), 'utf8'), /\.c\.d \{ --cell-bg:var\(--done\);[^}]*--cell-mark:var\(--done-ink\)/);
-  assert.doesNotMatch(css, /\.c\.d[^{]*\{[^}]*var\(--ok\)|\.mk\.d \{[^}]*var\(--ok\)|\.kdone \{[^}]*var\(--ok\)|\.chk \{[^}]*var\(--ok\)/, 'no bright green done mark');
+  assert.doesNotMatch(css, /\.c\.d[^{]*\{[^}]*var\(--ok\)|\.mk\.d \{[^}]*var\(--ok\)|\.oc-met \{[^}]*var\(--ok\)|\.chk \{[^}]*var\(--ok\)/, 'no bright green done mark');
 });
 
 test('the Merging mark rolls up from a ticket two outcomes down and from a nested outcome head', () => {
@@ -546,11 +547,11 @@ test('every child outcome row shows its tickets as cells, or a word that says it
   const html = cardHtml(cardModel(by.P, by, { place: { n: 3 } }));
   const rows = html.split('<div class="oc-kid').slice(1).map(r => r.split('<div class="oc-rows')[0]);
   assert.equal(rows.length, 7);
-  for (const r of rows) assert.ok(/class="c [a-z][^"]*oc-tk/.test(r) || /class="kw[^"]*">[^<]+</.test(r) || /class="kdone"/.test(r), `a row with neither cells nor a state word: ${r.slice(0, 120)}`);
+  for (const r of rows) assert.ok(/class="c [a-z][^"]*oc-tk/.test(r) || /class="kw[^"]*">[^<]+</.test(r) || /class="oc-met"/.test(r), `a row with neither cells nor a state word: ${r.slice(0, 120)}`);
   const row = id => rows.find(r => r.includes(`data-kid-id="${id}"`));
   const word = id => row(id).match(/class="kw[^"]*">([^<]+)</)?.[1] ?? null;
   assert.deepEqual(['Run', 'Queued', 'Held', 'Free', 'Done', 'Gone', 'Fail'].map(word), [null, '#3 in line', 'Waits on r', 'Ready', null, 'Not filed', null]);
-  assert.match(row('Done'), /class="kdone"/);
+  assert.match(row('Done'), /class="oc-met"/);
   for (const r of rows) assert.doesNotMatch(r.match(/<a class="kl"[\s\S]*?<\/a>/)[0].slice(2), /<a /, 'no link inside the row link');
   assert.match(row('Run'), /<\/a><span class="tks"><a class="c r oc-tk"[^>]*href="[^"]*r"[^>]*data-tk="r" data-oc-go/);
 });
@@ -564,7 +565,7 @@ test('a Done-when line the review marks met shows its own check beside its ticke
   assert.deepEqual(m.lines.map(l => !!l.ok), [true, false, false, true], 'met and no open ticket: checked; a new open ticket or a not-met verdict: unchecked');
   assert.equal((html.match(/class="oc-met"/g) ?? []).length, 2, 'one check mark on each proven row');
   assert.match(html, /<span class="oc-met" role="img" aria-label="Met at review">[\s\S]*?<\/span><span class="lb">Proven line/, 'the mark sits before the line words, apart from the ticket cells');
-  assert.match(html, /<div class="oc-row m" data-line tabindex="0"><span class="oc-ring" role="img" aria-label="Not met yet"><\/span><span class="lb">Reopened by a ticket/, 'a reopened line is back to its ring');
+  assert.match(html, /<div class="oc-row m" data-line data-proof="P:2" tabindex="0"><span class="oc-ring" role="img" aria-label="Not met yet"><\/span><span class="lb">Reopened by a ticket/, 'a reopened line is back to its ring');
   assert.match(readFileSync(new URL('../web/card.css', import.meta.url), 'utf8'), /\.oc-row:not\(\.loose\) \{ grid-template-columns:18px /, 'a line row gives its mark its own column');
 });
 
@@ -589,27 +590,27 @@ test('each Done-when line draws one mark from the line state the engine returns,
   assert.match(css, /\.oc-fp\.fp-bad \{ border-radius:50%; background:var\(--bad\)/, 'not met sits on a red disc');
 });
 
-test('under its title a card says how many lines wait for proof, how many are not met, and the next check in Eastern', () => {
+test('under its title an open card says how long until the next outcome review', () => {
   const proof = { target: 'yes' }, at = Date.UTC(2026, 11, 18, 10, 35), tp = state => ({ proof, state, lock: { locked: false, waitsFor: 0 }, checkIns: [] });
-  const card = recs => {
+  const line = (head, recs) => {
     const body = `Done when\n${recs.map((_, i) => `- Line ${i + 1}`).join('\n')}\n`;
-    const by = byOf([T('P', null, 'ready', { body, lines: recs.map((r, i) => ({ line: i + 1, text: `Line ${i + 1}`, ...r })) })]);
-    return cardHtml(cardModel(by.P, by)).match(/<div class="oc-tt">P<\/div>(<div class="oc-pw">[\s\S]*?<\/div>)?/)[1] ?? null;
+    const by = byOf([T('P', null, 'ready', { body, ...head, lines: recs.map((r, i) => ({ line: i + 1, text: `Line ${i + 1}`, ...r })) })]);
+    return cardHtml(cardModel(by.P, by)).match(/<div class="oc-pw">([\s\S]*?)<\/div>/)?.[1] ?? null;
   };
-  const plain = { state: 'not met' }, waiting = { proof, typedProof: tp('waiting'), nextCheck: at }, met = { state: 'met', proof, typedProof: tp('met'), nextCheck: null };
-  assert.equal(card([plain, waiting, { proof, mark: null, nextCheck: at + 3600e3 }, met]),
-    '<div class="oc-pw">2 of 4 lines wait for proof · next check Dec 18, 5:35 AM</div>', 'waiting only: no failed count, the soonest check');
-  assert.equal(card([plain, waiting, { proof, typedProof: tp('not met'), nextCheck: null }, met]),
-    '<div class="oc-pw">2 of 4 lines wait for proof · <b>1 not met</b> · next check Dec 18, 5:35 AM</div>', 'one not met: its count in red');
-  assert.equal(card([{ proof, typedProof: tp('waiting') }, plain]), '<div class="oc-pw">1 of 2 lines waits for proof</div>', 'no check due: no time');
-  const placed = (hereLine, recs) => { const body = 'Done when\n- Line 1\n'; const by = byOf([T('P', null, 'ready', { body, hereLine, lines: recs })]); return cardHtml(cardModel(by.P, by)).match(/<div class="oc-pw">[\s\S]*?<\/div>/)?.[0] ?? null; };
-  const wl = [{ line: 1, text: 'Line 1', proof, typedProof: tp('waiting') }];
-  assert.equal(placed({ job: 'proof-check', place: 3 }, wl), '<div class="oc-pw">1 of 1 lines waits for proof · Proof check is #3 in line</div>', 'a proof check in line says its place');
-  assert.equal(placed({ job: 'review', place: 3 }, wl), '<div class="oc-pw">1 of 1 lines waits for proof</div>', 'a review place is not a proof check place');
-  assert.equal(placed(undefined, wl), '<div class="oc-pw">1 of 1 lines waits for proof</div>', 'no field: as before');
-  assert.equal(card([plain, met, met]), null, 'all proof lines met: no line');
-  assert.equal(card([plain, { state: 'met' }]), null, 'no line needs proof: no line');
-  assert.match(readFileSync(new URL('../web/card.css', import.meta.url), 'utf8'), /\.oc-pw b \{ color:var\(--bad-text\)/, 'the not met count is red');
+  const waiting = { proof, typedProof: tp('waiting'), nextCheck: at }, bad = { proof, typedProof: tp('not met') }, met = { state: 'met', proof, typedProof: tp('met') };
+  const nextReview = { at, why: 'watch' }, here = { job: 'review', place: 3 }, set = `Next Outcome Review: <span class="tm" data-since="${at}" data-mode="left"></span>`;
+  assert.equal(line({ nextReview }, [waiting]), set);
+  assert.equal(line({ nextReview }, [bad, waiting]), set, 'no count of the lines not met');
+  assert.equal(line({ nextReview, hereLine: here }, [waiting]), 'Outcome Review: #3 in line');
+  assert.equal(line({ nextReview: null, hereLine: here }, [waiting]), 'Outcome Review: #3 in line');
+  assert.equal(line({ nextReview, hereLine: here, explain: 'Watching until 2026-12-29 20:00 UTC' }, [waiting]), 'Outcome Review: #3 in line', 'a place comes before a time');
+  assert.equal(line({ nextReview, hereLine: here, explain: 'running now' }, [waiting]), 'Outcome Review: running');
+  assert.equal(line({ nextReview, hereLine: { job: 'proof-check', place: 3 } }, [waiting]), set, 'no proof-check place');
+  assert.equal(line({ nextReview: null }, [bad]), null, 'none planned: no line');
+  assert.equal(line({ hereLine: here, explain: 'running now' }, [bad]), null, 'an engine that sends no field: no line');
+  assert.equal(line({ stage: 'done', nextReview }, [met]), null, 'closed: no line');
+  assert.equal(timeText(at, 'left', at - 600e3), '10m');
+  assert.equal(timeText(at, 'left', at + 1), 'due', 'its time is past');
 });
 
 test('a card with a line that waits for proof shows its lines without a hover, whatever its tickets do', () => {

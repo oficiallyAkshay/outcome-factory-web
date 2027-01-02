@@ -116,6 +116,7 @@ function needsCard(o, detail, now, side = false) {
 // engine's line state only), lines nest under their parents with the card's guides, and its hover opens the card's line card
 // (card/hover.js), so the Proof and After rows never show here.
 function lineWord(o, l, rel, rd) {
+  if (l.held && !l.met) return 'Needs refiling';
   if (o.ongoing) return l.met ? 'Holding' : 'Slipped';
   return l.met ? 'Met' : l.watch ? 'Watched' : rel.length ? `${rd} of ${rel.length}` : 'Not met';
 }
@@ -158,7 +159,7 @@ function lineCard(o, l, i, metrics, byOut, tree) {
   const d = bareDetail(l.detail), detail = d ? `<p class="dw-d">${esc(d)}</p>` : '';
   const sayP = say ? `<p><b>${l.met ? 'Evidence' : 'Gap'}.</b> ${esc(say)}</p>` : '';
   const mark = markHtml({ proof: proofNow(l), ok: !!l.met && rel.every(k => k.stage === 'done') });
-  return `<details class="dw ${state}${tree ? ' tree' : ''}"${tree ? ` style="--d:${tree.d}"` : ''} ${open}><summary class="dw-r" data-of="${esc(o.id)}" data-line="${i + 1}">${guides(tree)}${mark}${label}${lineValue(l, m)}${lineDate(l)}<span class="dw-s">${esc(lineWord(o, l, rel, rd))}</span></summary>
+  return `<details class="dw ${state}${tree ? ' tree' : ''}"${tree ? ` style="--d:${tree.d}"` : ''} ${open}><summary class="dw-r" data-of="${esc(o.id)}" data-line="${i + 1}" data-proof="${esc(o.id)}:${i + 1}">${guides(tree)}${mark}${label}${lineValue(l, m)}${lineDate(l)}<span class="dw-s">${esc(lineWord(o, l, rel, rd))}</span></summary>
       <div class="dw-b">${detail}${lineWatch(l)}${sayP}${lineChart(o, m)}${lineTickets(o, rel)}</div></details>`;
 }
 const lineCards = (o, metrics, byOut) => {

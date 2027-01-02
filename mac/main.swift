@@ -124,8 +124,8 @@ final class Engine {
   func start(_ done: @escaping (String?) -> Void) {
     if running { return done(nil) }
     if adoption.holds() { return done(nil) } // another engine runs and is busy: wait for it, start none
-    if Health.startBlocked(starting: starting, since: startingSince) { return done(nil) }
-    if starting { Update.log("an earlier start has hung for more than \(Int(Health.startLimit)) s; starting again", as: "engine") }
+    if Health.startBlocked(starting: starting, since: startingSince, fetching: healing != nil) { return done(nil) }
+    if starting { Update.log("an earlier start has hung for more than \(Int(Health.startLimit(fetching: healing != nil))) s; starting again", as: "engine") }
     starting = true; startingSince = Date(); startGen += 1
     let gen = startGen
     Update.log("starting the engine", as: "engine")
@@ -269,7 +269,7 @@ final class Engine {
   /// Stops and starts it again, and forgets earlier crashes.
   func restart(_ done: @escaping (String?) -> Void) {
     restartTimer?.cancel(); crashes = []; lastExit = nil; shortRun = 0; adoption.answered()
-    if running { stopping = true; process?.terminate(); process?.waitUntilExit() }
+    if running { stopping = true; process?.terminate(); process?.waitForEnd() }
     start(done)
   }
 
@@ -943,7 +943,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
   // Closing the window keeps the app in the menu bar; the Dock icon or the menu brings the window back.
   func applicationShouldTerminateAfterLastWindowClosed(_ app: NSApplication) -> Bool { false }
   func applicationShouldHandleReopen(_ app: NSApplication, hasVisibleWindows: Bool) -> Bool { if !hasVisibleWindows { showWindow() }; return true }
-  func applicationWillTerminate(_ n: Notification) { engine.stop(); whisper.cancel() }
+  func applicationWillTerminate(_ n: Notification) {
+    if Health.leavesEngineOnQuit(startEngine: Settings.startEngine) { engine.leaveRunning = true } // the next app takes it over
+    engine.stop(); whisper.cancel()
+  }
 }
 
 CleanData.enter() // --clean-data: the home is moved before anything reads it

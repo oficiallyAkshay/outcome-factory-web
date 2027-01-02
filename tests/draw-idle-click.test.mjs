@@ -3,14 +3,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { bootBig, bigBoard } from './helpers/big-board.mjs';
-import { clicked, heldRows, clearRows } from '../web/core/times.js';
+import { clicked, heldRows, clearRows, configureTimes } from '../web/core/times.js';
+import { TIMES_CLICK_IDLE_MS } from '../web/core/timing.js';
 
 test('an idle click does not time a later page draw', { timeout: 60000 }, async () => {
   const b = await bootBig(bigBoard());
   try {
+    // The test owns the clock and the idle timer: no real wait, so a busy machine cannot change what is timed.
+    let t = 1000; const idle = [];
+    configureTimes({ now: () => t, after: (f, ms) => { if (ms === TIMES_CLICK_IDLE_MS) idle.push(f); else setTimeout(f, ms).unref?.(); return { unref() {} }; } });
     clearRows();
     clicked(); // a click that changes nothing
-    for (const t0 = performance.now(); performance.now() - t0 < 150;) await new Promise(r => setImmediate(r));
+    t += 150; // the page sat idle for 150 ms
+    while (idle.length) idle.shift()(); // the idle look fires (twice: it re-arms once), so the click drops
     await b.go('#/setup');
     const rows = heldRows().filter(r => r.kind === 'draw');
     assert.equal(rows.length, 1, JSON.stringify(rows));

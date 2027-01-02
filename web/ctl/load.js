@@ -1,6 +1,7 @@
 // Reading the engine: the full read (load), the per-ticket reads (details, checks, why), the live stream's wiring and the
 // saved snapshot. The only place that reads the engine for the page, and it changes S and asks for a redraw; it never draws.
 import { get, optional, allTickets, noteEngine, base, streamUrl, dataGen } from '../core/api.js';
+import { trimReports } from './reports.js';
 import { S, invalidate, asleep, pressed, touch } from '../core/store.js';
 import { derive } from '../core/model.js';
 import { send as toApp, TYPES } from '../core/bridge.js';
@@ -13,8 +14,7 @@ import { asCancelled, withLineReads } from '../model/tickets.js';
 import { finished } from '../model/report.js';
 import { splitWaits, withOpenQuestions, openQuestion } from '../model/questions.js';
 import { snapPack, snapUnpack, snapFits, snapSmall, madeUp } from '../model/status.js';
-import { normalizeLanes, inOrder } from '../model/lanes.js';
-import { nameStreams } from '../model/words.js';
+import { normalizeLanes, inOrder } from '../model/lanes.js'; import { nameStreams } from '../model/words.js';
 import { lanesDirty } from '../model/setup.js';
 import { viewModel } from '../core/vm.js';
 import { deepKids } from '../model/tree.js';
@@ -183,7 +183,7 @@ function placeRows(raw) {
 // row that differs from its database) puts a missed row right, so the window checks nothing itself. The tickets are read in full again
 // at the start, when the engine starts again, when the window wakes, and after a gap (a `board` or `reset` event, a stream that drops or
 // opens again): the held board is then not whole. Runs, stats, questions and lanes are read as before. An older engine uses the full read alone.
-const board = heldBoard();
+const board = heldBoard(); export const holdReads = board.newer;
 const holding = () => canHold(S.engine);
 const holdsWhole = () => holding() && board.whole() && (!live || live.connected()) && S.tickets !== null;
 export function applyHeld(row) {
@@ -305,9 +305,11 @@ export async function loadDetails() {
   // Only a ticket whose row changed (or that has no read yet) is read; the ticket on screen is read every time. A long list is read a few at a time.
   const reads = [...want].filter(id => id === r.ticket || stale(id, whole));
   for (let i = 0; i < reads.length; i += SHORT_BATCH) await Promise.all(reads.slice(i, i + SHORT_BATCH).map(readDetail));
+  if (reads.length && holdReads(Object.fromEntries(reads.map(id => [id, S.detail[id]])))) { placeRows(board.rows); derive(); }
   for (const id of shut) if (S.detail[id] && id !== r.ticket) S.detail[id] = slimDetail(S.detail[id]);
   fillShort();
-  pruneDetail(want);
+  // A closed outcome filled from its read is no longer short, so it is not in `want`: its slim read stays too, or the next load finds the row short and reads it again.
+  pruneDetail(new Set([...want, ...Object.keys(S.detail).filter(id => S.detail[id]?.slim)]));
   // Its pull request and checks, read from GitHub through the engine: the ticket in view, and the waiting cards drawn on the graph. Home and the other pages ask for none.
   const ciWant = [r.ticket, ...(r.view !== 'graph' ? [] : S.tickets.filter(t => (t.stage === 'waiting' || t.stage === 'held') && !(S.asking?.has(t.id))).slice(0, 40).map(t => t.id))].filter(Boolean);
   // Read again only when older than a minute, as the metrics below are: two full reads close together ask once (the ticket on screen is read every time).
@@ -349,7 +351,7 @@ export async function loadDetails() {
 // the last report it had. The last report stays on screen while a new read runs.
 export async function readReport(id) {
   const current = begin(`report:${id}`), had = S.reports[id]?.data ?? null;
-  S.reports[id] = { state: 'loading', data: had }; invalidate();
+  delete S.reports[id]; S.reports[id] = { state: 'loading', data: had }; trimReports(id); invalidate(); // the newest read goes last, so the oldest go first
   let next;
   try { next = { state: 'ok', data: await get(`reports/${encodeURIComponent(id)}`) }; } catch (e) {
     next = e.status === 404 ? { state: 'none', data: null } : { state: 'error', data: had, error: e.message };

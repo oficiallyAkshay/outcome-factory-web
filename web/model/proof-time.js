@@ -19,5 +19,6 @@ export function lineProof(l, now, building) {
   const until = engineTime(l.mark?.reason, 'until ', now);
   if (until != null) return { at: Math.max(0, (until - now) / H) };
   const hold = l.proof.window ? l.proof.window.count * MS[l.proof.window.unit] / H : 0;
+  if (hold >= 24 * 365) return { after: 0 }; // it must hold a year or more: it never ends, so no plan waits for it
   return building && l.mark?.state !== 'waiting' ? { after: hold } : { at: nextCheck(l.proof.trigger, l.at, now) + hold };
 }

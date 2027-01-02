@@ -91,6 +91,7 @@ const CLICKS = {
   '.ep-chip span': 'the label of a choice of the Edit proof drawer (ctl/proof)', '.ep-btn': 'data-act pedit:save, pedit:close, pedit:keep or pedit:discard (ctl/proof)',
   '.hx-sign': 'data-act opause: remove the sign (views/home.js, ctl/pause)', '.hx-idea': 'a link to the workstream\'s ideas', '.tabs [role=tab]': 'data-act rtab: a question round tab (ctl/answer)', '.hx-panel [role=tab]': 'data-act hxtab: the Timeline and Slots tabs (ctl/home)', '.hx-wstep': 'data-act lslot or dslot: one fewer or one more slot (ctl/lanes, ctl/home)',
   '.hx-tryn': 'data-act ptry:now: the pace figure goes back to the slots on now (ctl/home)',
+  '.oc-ghost': 'data-act gsignadd: a hover + puts a stop sign under the outcome (graph/render signGhost, ctl/pause)',
   '.oc-sign': 'data-act opause: the sign comes off (ctl/pause)', '.gcanvas.signing .gn.ocn': 'canvas pick in the Stop sign mode puts the sign there (ctl/pause signPick)',
 };
 test('every selector with a pointer cursor is a known control', () => {

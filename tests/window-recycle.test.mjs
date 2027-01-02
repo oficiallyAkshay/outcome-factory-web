@@ -43,3 +43,10 @@ test('a page that grows past its ceiling is reloaded once the person leaves it, 
   assert.match(src, /_webProcessIdentifier/);
   assert.match(src, /proc_pid_rusage/);
 });
+
+test('a page whose web process passes a hard ceiling is reloaded even while it is in use', () => {
+  const core = read('mac/core.swift');
+  assert.match(core, /hardCeiling: UInt64 = 600 << 20/);
+  assert.match(core, /f >= hardCeiling/);
+  assert.match(read('mac/tests/main.swift'), /keyWindow: true, idle: 5\), "a page past the hard ceiling is reloaded/);
+});

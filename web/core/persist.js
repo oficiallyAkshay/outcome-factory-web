@@ -12,6 +12,7 @@ export const KEYS = Object.freeze({
   accent: 'of.accent', // the owner's accent colour, when not the default
   name: 'of.name', // the owner's name for their factory
   cellNums: 'of.cellnums', // '0' hides the numbers in the cells
+  cardShort: 'of.cardshort', // '1' draws the cards with shorter ticket rows
   light: 'of.light',
   meters: 'of.meters', // '0' hides the machine meters on the graph
   meterRemote: 'of.meterremote', // the other machine's name, when the last read of the meters had one: its row is held before the first read

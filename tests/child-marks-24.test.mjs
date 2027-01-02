@@ -46,10 +46,10 @@ async function scan(hash, width, probe) {
 const PROBE = `(() => {
   document.body.insertAdjacentHTML('beforeend', '<div id="probe" style="position:fixed;top:60px;left:20px;width:520px;z-index:99999"><div class="oc"><div class="oc-card"><div class="oc-rows kids">'
     + '<div class="oc-kid"><a class="kl" href="#/outcomes/X"><span class="kt">Title</span><canvas class="oc-anim kq rv" role="img" aria-label="Review running"></canvas><span class="kq mg" role="img" aria-label="Merging"></span><span class="kq qn">2 Q</span></a><span class="tks"><a class="c d oc-tk" href="#/ticket/A"></a><a class="c r oc-tk" href="#/ticket/B"></a></span></div>'
-    + '<div class="oc-kid all"><a class="kl" href="#/outcomes/Y"><span class="kt">Done</span><span class="kdone" role="img" aria-label="Done"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-9"/></svg></span></a></div>'
+    + '<div class="oc-kid all"><a class="kl" href="#/outcomes/Y"><span class="oc-met" role="img" aria-label="Done"></span><span class="kt">Done</span></a></div>'
     + '</div></div></div></div>');
   const h = 11, bad = [], seen = [];
-  for (const sel of ['canvas.kq.rv', '.kq.mg', '.kq.qn', '.kdone', '.oc-tk']) {
+  for (const sel of ['canvas.kq.rv', '.kq.mg', '.kq.qn', '.oc-tk']) {
     const e = document.querySelector('#probe ' + sel); if (!e) { bad.push(sel + ' missing'); continue; }
     const r = e.getBoundingClientRect(), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
     const hit = (x, y) => { const t = document.elementFromPoint(x, y); return !!t && (t === e || e.contains(t)); };
@@ -61,7 +61,7 @@ const PROBE = `(() => {
 for (const width of [1440, 700]) {
   test(`child row marks at ${width} px: each has a click area of at least 24 px`, { skip: !chrome && 'no Chrome here', timeout: 120000 }, async () => {
     const r = await scan('#/', width, PROBE);
-    assert.equal(r.seen, 5);
+    assert.equal(r.seen, 4);
     assert.deepEqual(r.bad, []);
   });
 }

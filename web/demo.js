@@ -10,7 +10,7 @@ const MIN = 6e4, HOUR = 36e5, DAY = 864e5;
 
 // installDemo() answers every /api route from memory. installDemo({ mix: true }) keeps the real engine and adds
 // the sample outcomes on top: sample tickets and runs join the real lists (tagged source 'sample'), sample ids
-// are answered here, and routes the engine does not have yet (lessons, integrations, metrics, planner) fall back here.
+// are answered here, and routes the engine does not have yet (lessons, integrations, metrics, planner, waiting) fall back here.
 export function installDemo({ mix = false } = {}) {
   const now = Date.now();
   const ago = (ms) => now - ms;
@@ -597,6 +597,7 @@ export function installDemo({ mix = false } = {}) {
         free: [{ kind: 'local', code: 'no-ready', why: 'No ready ticket fits this slot' }, { kind: 'remote', code: 'no-ready', why: 'No ready ticket fits this slot' }],
         waiting: [{ ticket: 'DEMO-12', title: 'Add a page', code: 'pr-turn', why: 'Waits its turn to open a pull request' }] }); // idle cells: Settings and New outcome no longer show a missing-route pill on the demo
       if (a === 'stats' && !b) return json(stats());
+      if (a === 'waiting' && !b) return json({ made: ago(4 * MIN), lines: null }); // the demo names no waits
       if (a === 'lessons' && !b) return json(lessons);
       if (a === 'integrations' && !b) return json(integrations);
       if (a === 'config' && !b) return json({ ...config });
@@ -702,7 +703,7 @@ export function installDemo({ mix = false } = {}) {
     return miss();
   };
 
-  const OPTIONAL = new Set(['lessons', 'integrations', 'metrics', 'planner', 'config', 'roles', 'statuses']);
+  const OPTIONAL = new Set(['lessons', 'integrations', 'metrics', 'planner', 'config', 'roles', 'statuses', 'waiting']);
   const merged = async (input, init, url, method, bodyText) => {
     const [a, b] = url.pathname.replace(/^\/api\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
     const mine = b && tickets.has(b);

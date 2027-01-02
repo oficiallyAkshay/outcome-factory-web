@@ -72,6 +72,7 @@ test('the card says when the final review runs, or what holds it', () => {
   assert.match(says({ explain: 'Watching until 2026-12-29 20:00 UTC' }), /Final review set for Dec (29|30)/);
   assert.ok(says({ explain: 'running now' }).includes('Final review runs now'));
   assert.ok(!says({ stage: 'done' }).includes('Final review'));
+  assert.ok(!says({ nextReview: { at: Date.UTC(2099, 0, 1), why: 'watch' } }).includes('utcome review'), 'the two never show together');
 });
 
 test('a review waiting for a slot says its place; running and set win, no field changes nothing', () => {

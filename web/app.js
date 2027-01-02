@@ -19,6 +19,7 @@ import { attachZoom } from './ui/zoom.js';
 import { restorePlace } from './ctl/recycle.js';
 import { load, restoreSnapshot, startClocks, startLive } from './ctl/load.js';
 import { startMeters } from './ctl/meters-read.js';
+import { startWaiting } from './ctl/waiting.js';
 import { applyRoute } from './ctl/nav.js';
 import { applyAccent } from './ctl/setup.js';
 import { wireCards } from './ctl/graph.js';
@@ -32,9 +33,12 @@ import * as tourViews from './views/tour.js';
 useTourViews(tourViews);
 import { startCells } from './slot-cells.js';
 import { installDevHooks } from './ui/dev-hooks.js';
-import './ctl/answer.js'; import './ctl/compare.js'; import './ctl/pcard.js'; import './ctl/preview.js'; import './ctl/npm.js'; import './ctl/pagepress.js'; import './ctl/signin.js'; import './ctl/notes.js'; import './ctl/new.js'; import './ctl/lanes.js'; import './ctl/home.js'; import './ctl/statuses.js'; import './ctl/pause.js'; import './ctl/lessons.js'; import './ctl/chrome.js'; import './ctl/keys.js'; import './ctl/proof.js'; import './ctl/pchat.js'; import './ctl/qchat.js'; import './ctl/push.js';
+import { registerContracts } from './chat-contracts.js';
+import './ctl/waiting.js'; import './ctl/answer.js'; import './ctl/compare.js'; import './ctl/pcard.js'; import './ctl/preview.js'; import './ctl/npm.js'; import './ctl/pagepress.js'; import './ctl/signin.js'; import './ctl/notes.js'; import './ctl/new.js'; import './ctl/lanes.js'; import './ctl/home.js'; import './ctl/statuses.js'; import './ctl/pause.js'; import './ctl/lessons.js'; import './ctl/chrome.js'; import './ctl/keys.js'; import './ctl/proof.js'; import './ctl/pchat.js'; import './ctl/qchat.js'; import './ctl/push.js';
 
+registerContracts(); // the chat contracts of the proof and question kinds, once, before any chat can open (chat-contracts.js)
 const params = new URLSearchParams(location.search);
+S.chatPlant = params.has('chatPlant'); // only the chat press sets it
 if (params.has('demo') || params.has('samples')) isolate(); // made-up data never writes, and never reads, what the real page keeps (core/persist.js)
 const touring = params.has('demo') && params.has('tour'); // ?demo&tour=<stop>: the tour, on the demo engine
 if (touring) tourBoot(); // the page stays hidden until the tour shows it as skeleton, so nothing real is seen for a frame
@@ -85,6 +89,7 @@ startClocks();
   settleRoute(); // the redirects that need the outcomes (an outcome to open, the oldest question), once they are read
   startLive(params);
   startMeters();
+  startWaiting();
   if (touring) startTour(params.get('tour')); // after the first read, so the sample is there
   else whatsNewBoot(); // What's new once after an update: it needs the engine's version from the first read
 })();

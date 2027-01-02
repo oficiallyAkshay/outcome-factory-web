@@ -94,4 +94,6 @@ export async function pauseLane(how, id) {
 
 register('opause', ({ e, args: [id, how] }) => { e.preventDefault(); e.stopPropagation(); return outcomePause(id, how); });
 register('gsign', ({ e }) => { e.preventDefault(); signMode(); });
+// The plus a card shows under the pointer puts its sign on at once; the click opens nothing (justSigned says so to the graph's pick and open).
+register('gsignadd', ({ e, args: [id] }) => { e.preventDefault(); e.stopPropagation(); signedAt = performance.now(); return outcomePause(id, 'on'); });
 register('ws', ({ e, args: [how, id] }) => { e.preventDefault(); return how === 'all' ? pauseAll(id) : pauseLane(how, id); });

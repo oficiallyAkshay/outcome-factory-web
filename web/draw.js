@@ -8,7 +8,6 @@ import { slotsText, heatNote } from './model/tickets.js';
 import { streamSlots } from './model/lanes.js';
 import { settingsBarHtml, tabsHtml, missingHtml, liveHtml, machineMenuHtml, pausedHtml, loadingHtml, paneLoadingHtml, tooOldHtml, noOutcomesHtml } from './views/status.js';
 import { helpHtml } from './views/help.js';
-import { meterHtml, popHtml } from './views/urgent.js';
 import { whatsNewHtml } from './views/whatsnew.js';
 import { updateHtml } from './views/update.js';
 import { newestVersion } from './model/update.js';
@@ -42,6 +41,7 @@ import { store as chatStore } from './chatpanel.js';
 export const chatOf = id => ({ open: S.qchat?.id === id, has: (chatStore.get('question', id).messages?.length ?? 0) > 0 });
 import { syncTracesSoon } from './ui/cells.js';
 import { drawGraph } from './graph/render.js';
+import { releaseGraph } from './graph/camera.js';
 import { planTabHtml } from './views/plan.js';
 import { homeData } from './model/home.js';
 import { selfFiled } from './model/self-filed.js';
@@ -110,13 +110,14 @@ export function drawBar() {
   const inSettings = S.r.view === 'setup';
   setHtml($('tabs'), inSettings ? settingsBarHtml(makeHash({ view: 'outcomes', id: S.lastOut })) : tabsHtml(S.r.view, vm.needsN, S.tabRoutes, S.needsFrom));
   setHtml($('miss'), missingHtml(S.missing));
-  { const sm = vm.slots; const sl = $('slots'), u = vm.urgent; sl.hidden = !u && (!sm || !sm.total);
-    // With an urgent fix running the bar's slot figure is the meter (views/urgent.js), on every view; with none it is the plain figure.
-    if (u) { setHtml(sl, meterHtml(u, S.ug)); sl.removeAttribute('title'); } else if (sm?.total) { setText(sl, slotsText(sm)); sl.title = heatNote(sm) || 'Slots in use now, of all slots'; }
-    if (S.r.view === 'home' && !u) sl.hidden = true; // Home says the slots itself
-    const ug = $('ug'); if (ug) setHtml(ug, u && S.ug ? popHtml(u) : ''); if (ug && u && S.ug) fillTimes(ug); }
+  { const sm = vm.slots, sl = $('slots'); // the footer's slot figure; the urgent fixes are marked on the cells, not drawn as a second meter
+    sl.hidden = true; // the footer's cells say it; the count is no longer a second statement
+    if (sm?.total) { setText(sl, slotsText(sm)); sl.title = heatNote(sm) || 'Slots in use now, of all slots'; }
+    if (S.r.view === 'home') sl.hidden = true; // Home says the slots itself
+    const ug = $('ug'); if (ug) setHtml(ug, ''); }
   drawMeters(vm);
   refreshCells(); // the header's cells: a busy cell's mark is its ticket's card cell, so it follows the board
+  document.body.classList.toggle('short-cards', !!S.short); // the card-height switch (S.short): shorter ticket rows
   document.body.classList.toggle('no-nums', !S.nums); // the order-numbers switch (S.nums) as the page class the card styles read
   const shown = shownState(S.live, isAway());
   setHtml($('live'), liveHtml(shown, S.lastOk || null, S.error, S.runsOld, S.cut));
@@ -211,6 +212,7 @@ function drawPage() {
   requestAnimationFrame(() => {
     drawn({ view: S.r.view, placeholder: !!main.querySelector('[aria-busy="true"]') }); // a click's page is drawn: its time stops (core/times.js)
     drawCharts(main);
+    releaseGraph(); // a page that is not the graph lets go of the graph it drew
     document.dispatchEvent(new Event('qchatplace')); // the question's chat panel follows its box
     mountChats(main); // the Chat tab's island: a fresh session in a new box, and one whose box left the page ends
     if (S.r.view === 'outcomes' && S.r.tab === 'plan' && outs && S.r.id) // the Plan tab draws the same graph component as home
@@ -285,7 +287,7 @@ function streamNotesView() {
 }
 function graphOpts(vm) {
   const { selO } = vm.graphView;
-  return { sel: S.r.ticket, msg: S.gmsg, msgWhy: S.gmsgWhy, sign: S.gsign, search: S.gfind ?? null, hits: vm.hits, findAt: S.gfindAt, ws: S.r.ws ?? null, wsPause: vm.pause, wsSlots: S.r.ws ? streamSlots(S.laneCfg, S.r.ws, S.stats) : null, slotsOf: id => streamSlots(S.laneCfg, id, S.stats), pending: S.pending, tap: S.ghTap, nums: S.nums, hideDone: !!S.hideDone[S.r.ws ?? ''], read: S.readDone, anyDone: vm.outs.some(o => o.reached), ownDone: S.r.ws && S.laneCfg?.lanes ? vm.outs.some(o => o.reached && rowOf(S.laneCfg, { lane: o.head?.lane ?? null }) === S.r.ws) : vm.outs.some(o => o.reached), meters: S.missing.has('meters') ? null : S.meterOn, arrange: arrangeOf(gscope()), undo: S.gundo?.text ?? null,
+  return { sel: S.r.ticket, msg: S.gmsg, msgWhy: S.gmsgWhy, sign: S.gsign, search: S.gfind ?? null, hits: vm.hits, findAt: S.gfindAt, ws: S.r.ws ?? null, wsPause: vm.pause, wsSlots: S.r.ws ? streamSlots(S.laneCfg, S.r.ws, S.stats) : null, slotsOf: id => streamSlots(S.laneCfg, id, S.stats), pending: S.pending, tap: S.ghTap, nums: S.nums, short: S.short, hideDone: !!S.hideDone[S.r.ws ?? ''], read: S.readDone, anyDone: vm.outs.some(o => o.reached), ownDone: S.r.ws && S.laneCfg?.lanes ? vm.outs.some(o => o.reached && rowOf(S.laneCfg, { lane: o.head?.lane ?? null }) === S.r.ws) : vm.outs.some(o => o.reached), meters: S.missing.has('meters') ? null : S.meterOn, arrange: arrangeOf(gscope()), undo: S.gundo?.text ?? null,
     streamNotes: S.r.ws ? streamNotesView() : null,
     sheet: S.r.ticket && !selO && !vm.outById[S.r.ticket] ? sheetFor(S.r.ticket, false, vm) : '' };
 }

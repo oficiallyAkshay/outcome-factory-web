@@ -59,3 +59,11 @@
 
 @media (max-width: 600px) { .wn-head, .wn-body { padding-left:var(--s4); padding-right:var(--s4) } .wn-thumb { display:none } }
 @media (prefers-reduced-motion:reduce) { .wn-corner, .wn-page, .wn-detail { animation:none } }
+
+/* A phone: the card joins the page after the footer instead of floating over it, so the machines card and What's new
+   never cover each other and the page needs no reserved gap; both stay whole and readable at 390 px. */
+@media (max-width:760px) {
+  .wn-corner { position:static; margin:0 var(--s2) var(--s2); max-width:none }
+  .app:has(~ #wn > .wn-corner) { height:auto; min-height:100vh }
+  .app:has(~ #wn > .wn-corner) #main { margin-bottom:0 }
+}

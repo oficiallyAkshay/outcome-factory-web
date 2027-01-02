@@ -17,7 +17,7 @@ const found = rows => audit(rows, LIST).findings.map(f => `${f.field}: ${f.probl
 
 test('a fault event holds only its listed fields: a cause class, a code place and fixed words', () => {
   const fields = Object.keys(LIST.events.app_fault.fields).sort();
-  assert.deepEqual(fields, ['cause', 'connector', 'error_code', 'error_name', 'exit_code', 'file', 'function', 'kind', 'line', 'origin', 'problem', 'step']);
+  assert.deepEqual(fields, ['cause', 'connector', 'error_code', 'error_name', 'exit_code', 'file', 'function', 'kind', 'line', 'origin', 'problem', 'reason', 'step']);
   for (const [name, f] of Object.entries(LIST.events.app_fault.fields)) {
     assert.ok(['word', 'number', 'app_source', 'symbol'].includes(f.type), `${name} is a word, a number or a code place`);
     assert.ok(f.type !== 'word' || Array.isArray(f.values), `${name} is a fixed list of words`);

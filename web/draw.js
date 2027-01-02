@@ -164,7 +164,7 @@ function homePage(vm) {
   // The figures come from the engine's one read; the page plays its own plan only for the what-ifs, and for an engine that has no such read.
   let d = demo ? (q.has('slow') && !vm.outs ? null : demoData()) : isWhatIf(q) || H.tp === null ? liveData({ ...input, slots: q.get('slots'), block: q.get('block'), pace: H.tp?.factory?.pace }) : throughputData({ ...input, tp: H.tp });
   if (d && !demo && (H.tp?.selfFiled || H.runs)) { d.self = H.tp?.selfFiled ?? selfFiled(S.tickets, H.runs, vm.now); d = withExpectedWork(d, vm, H); }
-  return d ? homeHtml(d, { now: vm.now, tab: H.tab, pending: S.pending, msg: S.hmsg, moving: S.hdrag?.id ?? null, busy: H.busy, slotErr: H.slotErr, urgent: vm.urgent, when: demo || isWhatIf(q) ? null : whenOf(H.tp), live: S.live, tryN: H.try, width: globalThis.innerWidth }) : homeLoadingHtml();
+  return d ? homeHtml(d, { now: vm.now, tab: H.tab, pending: S.pending, msg: S.hmsg, moving: S.hdrag?.id ?? null, busy: H.busy, slotErr: H.slotErr, urgent: vm.urgent, reading: !!H.reading || (demo && q.has('reading')), when: demo || isWhatIf(q) ? null : whenOf(H.tp), live: S.live, tryN: H.try, width: globalThis.innerWidth }) : homeLoadingHtml();
 }
 
 function drawPage() {
@@ -183,7 +183,7 @@ function drawPage() {
   else if (S.r.view === 'needs') html = !vm.loaded ? loadingHtml() : needsHtml(vm.asks, { sel: S.r.ticket, detail: vm.detail, pick: pickOf(S.r.ticket), draft: S.draft[S.r.ticket] ?? '', note: !!S.noteOpen[S.r.ticket], sent: S.sent?.id === S.r.ticket ? S.sent : null, answered: vm.answered, api: base(), now: vm.now, copied: S.copied, browse: vm.openIds, docs: S.docs, tabs: S.roundTab, attach: attachView(), mic: micFor('p-ans'), preview: S.preview, fcard: S.fcard, pcard: pcardOf(S.r.ticket), notNow: notNowOf(vm), chat: chatOf });
   else if (S.r.view === 'home') html = homePage(vm);
   else if (S.r.view === 'graph') html = outs ? graphHtml(vm.graph, graphOpts(vm)) + graphSideHtml(vm) : graphLoadingHtml();
-  else if (S.r.view === 'learning') html = S.missing.has('lessons') ? tooOldHtml('lessons', S.engine) : learningHtml(vm.lessons, { sel: S.lesson, now: vm.now, tab: S.ltab, scope: S.lscope, edit: S.ledit, msg: S.lmsg, busy: S.lbusy, run: runOf });
+  else if (S.r.view === 'learning') html = S.missing.has('lessons') ? tooOldHtml('lessons', S.engine) : learningHtml(vm.lessons, { sel: S.lesson, now: vm.now, tab: S.ltab, scope: S.lscope, edit: S.ledit, msg: S.lmsg, busy: S.lbusy, run: runOf, reading: !!S.lbusy || (q => q.has('demo') && q.has('reading'))(new URLSearchParams(globalThis.location?.search ?? '')) });
   else if (S.r.view === 'setup') html = setupHtml({ page: S.setup, stats: vm.stats, config: vm.config, cells: S.cells, cellsWant: S.cellsWant, roles: vm.roles, integrations: vm.integrations, name: savedName(), accent: savedAccent(), pending: S.pending, msg: S.smsg, app: S.app ?? null, shareOpen: !!S.shareOpen, now: vm.now, laneCfg: vm.laneCfg, lanesRead: !!S.tickets, ldraft: S.ldraft, statuses: S.statuses, sdraft: S.sdraft, whisperSetup: S.whisperSetup, push: S.push });
   const modal = S.tmodal && S.r.ticket; // the wide ticket view is part of the one string, so a skipped write never doubles or strands it
   const changed = html != null && setHtml(main, html + (modal ? ticketModalHtml(sheetFor(S.r.ticket, true, vm)) : ''));

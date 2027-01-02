@@ -29,3 +29,4 @@
 .full > .lrn { flex:1 1 0; min-height:0 }
 /* Phone: one column (the tree, the lessons, the sheet), each at the full width, so a lesson reads as a line and not a word a line. */
 @media (max-width:720px) { .full > .lrn { flex:none } .lrn { grid-template-columns:minmax(0,1fr); grid-template-rows:auto; height:auto } .ltree { border-right:0; border-bottom:1px solid var(--sep) } .lmain { overflow:visible } .lsheet { grid-column:auto } }
+.lsheet.unread, .ltree.unread { position:relative } /* the held box keeps its rail and its word: the sheet is static otherwise */

@@ -346,6 +346,9 @@ export function drawGraph(root, data, { scope = 'all', sel = null, onPick, onOpe
   box.append(mm);
   const cam = { st, pos, size, bb, W, H, world, box, ms, vw: mm.querySelector('.vw'), zoom: root.querySelector('[data-zoom]'), pinH: [...world.querySelectorAll('.lhead')], t: graphState.cam?.box === box ? graphState.cam.t : 0, overlayNode: overlay?.kind === 'ask' ? overlay.node : null, frames: shownFrames }; // frames: as drawn, which the frame rules judge (ctl/graph.js)
   graphState.cam = cam;
+  // The cards sit in the page in the order the eye reads them (top to bottom, then left to right), so the Tab key follows the picture.
+  { const gns = [...world.children].filter(e => e.classList?.contains('gn')), at = e => [parseFloat(e.style.top) || 0, parseFloat(e.style.left) || 0], want = [...gns].sort((a, b) => at(a)[0] - at(b)[0] || at(a)[1] - at(b)[1]);
+    if (want.some((e, n) => e !== gns[n])) { const marks = gns.map(e => { const m = document.createComment(''); e.before(m); return m; }); want.forEach((e, n) => marks[n].replaceWith(e)); } }
   apply(cam);
   // A question box the outcome pane covers (a new box, or the pane just opened beside it) glides left of the pane with its card,
   // so the box shows whole and the pane sits beside it, never over it. A box the eye already sees whole stays where it is.

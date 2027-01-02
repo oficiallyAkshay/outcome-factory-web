@@ -689,18 +689,16 @@
    graph/layout.js), under the real tools. A drawn canvas (.painted) takes its place. Still under reduced motion (app.css .skel). */
 .gskel { position:absolute; inset:0; overflow:hidden; padding-top:calc(var(--bar-h) + 96px); display:grid; align-content:start; background:var(--win); z-index:var(--z-raised); pointer-events:none }
 .gcanvas.painted ~ .gskel { display:none }
-.gsk-lane { display:flex; gap:var(--s4); align-items:flex-start; padding:var(--s4); border-top:1px solid var(--line) }
-.gsk-h { flex:none; width:168px; display:grid; gap:var(--s2) }
-.gsk-cards { display:flex; flex-wrap:wrap; gap:var(--s5); min-width:0 }
+.gsk-cards { display:flex; flex-wrap:wrap; gap:var(--s5); min-width:0; box-sizing:border-box; padding:var(--s4) }
 .gsk-c { box-sizing:border-box; width:420px; max-width:100%; height:132px; padding:var(--s3); display:grid; align-content:start; gap:var(--s2); border:1px solid var(--line); border-radius:var(--r); background-color:var(--bg) }
 .gsk-t { width:46%; height:14px } .gsk-l { width:84%; height:10px } .gsk-l.s { width:56% } .gsk-title { width:140px; height:18px; display:block }
 
-@media (max-width:900px) { .gsk-lane { flex-direction:column } .gsk-h { width:100% } }
+@media (max-width:900px) { .gsk-c { width:100% } }
 .gempty h2 { margin:0 0 var(--s2); font-size:var(--t2); color:var(--text); font-weight:var(--w-med) } .gempty p { margin:0 0 var(--s3); max-width:46ch }
 .gempty .btn + .btn { margin-left:var(--s2) }
 /* Notes about the open work stream, under its name in the title card. Reading only. Long text wraps; past a few lines the list scrolls inside the card. */
-.sn-add { --sn-h:28px; min-height:var(--sn-h); z-index:var(--z-base); position:absolute; top:100%; left:-1px; right:-1px; box-sizing:border-box; display:none; margin:0; padding:var(--s1) var(--s3); background:var(--float-bg); border:1px solid var(--line2); border-top:0; border-radius:0 0 var(--r) var(--r); color:var(--faint); font:inherit; font-size:12px; text-align:left; cursor:pointer; white-space:nowrap }
-.gtitle:is(:hover, :focus-within) > .sn-add { display:block } .sn-add:hover, .sn-add:focus-visible { color:var(--text) }
+.sn-add { --sn-h:28px; min-height:var(--sn-h); z-index:var(--z-base); position:absolute; top:100%; left:-1px; right:-1px; box-sizing:border-box; display:block; opacity:0; pointer-events:none; margin:0; padding:var(--s1) var(--s3); background:var(--float-bg); border:1px solid var(--line2); border-top:0; border-radius:0 0 var(--r) var(--r); color:var(--faint); font:inherit; font-size:12px; text-align:left; cursor:pointer; white-space:nowrap }
+.gtitle:is(:hover, :focus-within) > .sn-add { opacity:1; pointer-events:auto } .sn-add:hover, .sn-add:focus-visible { color:var(--text) }
 .gtitle { --sn-h:28px } .gtitle:is(:hover, :focus-within):has(> .sn-add) { border-bottom-color:transparent; border-bottom-left-radius:0; border-bottom-right-radius:0 } /* the card squares its bottom corners and the strip carries them: one outline, straight down both sides, curved at the foot */
 .gtitle.ws:is(:hover, :focus-within):has(> .sn-add) > .gmsg { top:calc(100% + var(--sn-h) + var(--s1)) } /* the message hangs under the strip, never over it */
 .wscells { overflow:hidden; padding:var(--trace-room); margin:calc(-1 * var(--trace-room)) 0 calc(-1 * var(--trace-room)) calc(var(--s2) - var(--trace-room)) } .wscells > .wslots { flex-wrap:wrap }
@@ -743,6 +741,6 @@ button.sn:hover { color:var(--text) } button.sn:focus-visible { outline:2px soli
 .qd.qnn { margin:var(--s4) var(--s6) 0 } /* the Not now fold keeps the page's side margin */
 .center.calm.qshort { min-height:0; padding-bottom:var(--s4) } /* the quiet row sits right under the empty state, never over its button */
 /* Controls that show only on hover show a focus ring when a key reaches them. */
-.sn-add:focus-visible { outline:2px solid var(--text); outline-offset:-2px; display:block }
-.oc-tk.more:focus-within > .oc-all .oc-tk:focus-visible, .oc-all a:focus-visible { outline:2px solid var(--text); outline-offset:1px; visibility:visible }
+.sn-add:focus-visible { outline:2px solid var(--text); outline-offset:-2px; opacity:1; pointer-events:auto }
+.oc-tk.more:focus-within > .oc-all .oc-tk:focus-visible, .oc-all a:focus-visible { outline:2px solid var(--text); outline-offset:1px }
 .gn[data-off], .gn[data-off] * { visibility:hidden } /* a phone: a card wholly outside the canvas is not drawn, so its text does not lie behind the docked tools (camera.js apply) */

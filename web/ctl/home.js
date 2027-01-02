@@ -58,7 +58,8 @@ export function readHome() {
   if (asleep() || globalThis.document?.hidden) { H.stale = true; return Promise.resolve(); }
   if (inflight) { again = true; return inflight; }
   H.stale = false;
-  inflight = (async () => { do { again = false; await readOnce(); } while (again); })().finally(() => { inflight = null; });
+  if (H.tp) { H.reading = true; invalidate(); } // figures are on the page: they stay, a rail sweeps the hero until the read lands (app.css .reading)
+  inflight = (async () => { do { again = false; await readOnce(); } while (again); })().finally(() => { inflight = null; H.reading = false; invalidate(); });
   return inflight;
 }
 // The stream said the board changed (its `throughput` message), or it came back from a drop: read at once on Home, else on the next visit.

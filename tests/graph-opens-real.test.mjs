@@ -77,8 +77,8 @@ const outcome = (i, extra = {}) => ({ id: `o:${i}`, kind: 'outcome', key: `O-${i
 test('before the first card the graph shows the shape of the graph with its tools, marked busy, and no made-up title', () => {
   const loading = graphLoadingHtml();
   assert.match(loading, /class="gskel" role="status" aria-busy="true"/);
-  assert.equal((loading.match(/class="gsk-c unread"/g) ?? []).length, 6, 'outcome card placeholders in three workstream rows');
-  assert.equal((loading.match(/class="gsk-lane"/g) ?? []).length, 3);
+  assert.equal((loading.match(/class="gsk-c unread" data-reading="an outcome"/g) ?? []).length, 3, 'three held boxes, each with its own Reading word');
+  assert.doesNotMatch(loading, /gsk-lane/, 'no lane placeholders: held boxes only');
   assert.match(loading, /role="toolbar" aria-label="Graph tools"/);
   assert.doesNotMatch(loading.replace(/<kbd>.*?<\/kbd>/g, '').replace(/<[^>]+>/g, ' '), /OF-|\d/, 'no title, number or state is made up');
   // The read is not finished and nothing is drawn yet: placeholders, never an empty-board line.

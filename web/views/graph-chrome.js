@@ -130,9 +130,8 @@ function findBox(search, hits, at = 0) {
 // width), under the real tools. Nothing here names a ticket, a number or a state. It stays until the canvas has drawn its first card
 // (graph.css hides it behind a drawn canvas), so the tools never sit over an empty page, and a card that arrives takes the place of a placeholder.
 // A held box for each card still being read (app.css .unread): the place of a card with its bars, and the word Reading on the first only.
-const skelCard = quiet => `<div class="gsk-c unread"${quiet ? ' data-quiet' : ' data-reading="the graph"'} aria-hidden="true"></div>`;
-const skelLane = (n, first) => `<div class="gsk-lane" aria-hidden="true"><div class="gsk-h"><div class="skel gsk-t"></div><div class="skel gsk-l s"></div></div><div class="gsk-cards">${Array.from({ length: n }, (_, i) => skelCard(!(first && i === 0))).join('')}</div></div>`;
-export const graphSkeletonHtml = () => `<div class="gskel" role="status" aria-busy="true" aria-label="Reading the graph">${skelLane(2, true)}${skelLane(3)}${skelLane(1)}</div>`;
+const skelCard = () => `<div class="gsk-c unread" data-reading="an outcome" aria-hidden="true"></div>`;
+export const graphSkeletonHtml = () => `<div class="gskel" role="status" aria-busy="true" aria-label="Reading the graph"><div class="gsk-cards">${skelCard()}${skelCard()}${skelCard()}</div></div>`;
 // The whole graph page while no outcome is read yet: the same page as the drawn one, so the first cards take its place with no move.
 export const graphLoadingHtml = () => `<div class="graph home"><h1 class="vh">Graph</h1>
     <div class="gbody"><div class="gcanvas" id="graph-canvas" data-own aria-label="Outcomes"></div>

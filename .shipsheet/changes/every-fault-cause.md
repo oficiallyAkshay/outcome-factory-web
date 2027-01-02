@@ -4,4 +4,4 @@ kind: fix
 
 Every app fault report now holds one cause word from a fixed list, and a report with none is not sent.
 
-The Mac reporter sets a cause for each kind (crash, engine crash, uncaught error, shown alert, setup step, slow main thread and failed update), which also covers reports from the pages. The telemetry audit flags a stored fault report with no cause.
+The Mac reporter sets a cause for each kind (its own kind word: crash, engine crash, uncaught error, shown alert, setup step, slow main thread or failed update), which also covers reports from the pages. The telemetry audit flags a stored fault report with no cause.

@@ -819,8 +819,7 @@ final class Faults {
   static let kinds = ["crash", "engine_crash", "uncaught", "shown", "onboarding", "slow", "update"]
   /// The cause word of each kind, from the allowlist's fixed `cause` list: every report holds one, and a report
   /// with none is refused. A caller may give a finer word of the same list in `extra["cause"]`.
-  static let causes: [String: String] = ["crash": "crash-signal", "engine_crash": "engine-restarted", "uncaught": "script-error",
-    "shown": "alert-shown", "onboarding": "setup-stuck", "slow": "main-thread-slow", "update": "update-failed"]
+  static let causes: [String: String] = Dictionary(uniqueKeysWithValues: kinds.map { ($0, $0) })
   let limits: FaultLimits
   var sharing: () -> Bool
   var make: (String, [String: Any]) -> [String: Any]?

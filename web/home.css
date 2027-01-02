@@ -172,3 +172,7 @@ small.hx-when { display:block; margin:0; text-align:left; white-space:normal; co
 .hbg { opacity:.5; -webkit-mask-image:linear-gradient(var(--text) 0, var(--text) 60px, transparent 200px); mask-image:linear-gradient(var(--text) 0, var(--text) 60px, transparent 200px) }
 .hx-figure.unread { min-height:143px } .hx-panel.unread { min-height:650px } .hhero:has(.hx-figure.unread) { min-height:328px } .hhero:has(.hx-figure.unread) .hx-figures { flex:none; align-self:flex-start; height:auto } .hhero:has(.hx-figure.unread) { align-content:start } /* the boxes hold the height the drawn figures and panel take, so nothing moves when the read lands */
 @media (max-width:760px) { .hx-figure.unread:nth-child(-n+2) { min-height:87px } .hx-figure.unread:nth-child(n+3) { min-height:170px } .hx-panel.unread { min-height:667px } .hhero:has(.hx-figure.unread) { min-height:459px } }
+/* The held boxes of the lines under the figures and of the slots bar, at the sizes of the drawn ones. */
+.hx-parked.unread { width:min(644px, 100%); height:18px; min-height:0; margin-inline:auto; background-image:none }
+.hx-cap.unread { display:block; min-height:126px }
+@media (max-width:760px) { .hx-parked.unread { height:36px } .hx-cap.unread { min-height:199px } }

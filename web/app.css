@@ -509,7 +509,7 @@ html.rz-drag .gside { animation:none }
 /* A card's cell is hovered: the slot its ticket runs in stands out, the others fade (slot-cells.js lightSlot). */
 .tb-cells.finding .tb-cells-g > .tb-cell:not(.lit) { opacity:.3 } .tb-cells-g > .tb-cell.lit { outline:2px solid var(--text); outline-offset:1px }
 .tb-cells-g { display:flex; align-items:center; gap:var(--s1) } .tb-cells-n { margin-right:var(--s1) } .tb-cells-c { margin-left:var(--s1) }
-.tb-cells { --cell:12px; --cell-min:12px; --r-cell:2px }
+.tb-cells.unread { width:245px; height:24px; min-height:0; background-image:none; border-radius:var(--r-sm) } .tb-cells { --cell:12px; --cell-min:12px; --r-cell:2px }
 .tb-cell { width:var(--cell); height:var(--cell); border-radius:var(--r-cell); border:1px solid var(--line3); box-sizing:border-box; flex:none; display:inline-block }
 .tb-cell.busy { border:0; display:inline-grid } .tb-cell.held { border-style:dashed; border-color:var(--bad) } /* a busy cell is the page's one cell (.c, cells.css): its ticket's state */
 .tb-cells-pop { display:none; position:absolute; top:calc(100% + var(--s2)); right:0; z-index:var(--z-menu); width:520px; max-width:90vw; padding:var(--s3); background:var(--surf); border:1px solid var(--line2); border-radius:6px; white-space:normal; -webkit-user-select:text; user-select:text }
@@ -537,7 +537,7 @@ html.rz-drag .gside { animation:none }
 @keyframes reading-sweep { from { background-position:-40% 0 } to { background-position:140% 0 } }
 .unread > * { visibility:hidden } .unread > [data-keep] { visibility:visible }
 .unread { background-image:linear-gradient(to bottom, transparent 0 34px, var(--lift-160) 34px 46px, transparent 46px 60px, var(--lift-160) 60px 72px, transparent 72px 86px, var(--lift-160) 86px 98px, transparent 98px); background-size:62% 100%; background-repeat:no-repeat; background-position:var(--s3) 0; min-height:104px }
-.unread::before { content:''; position:absolute; inset:0; pointer-events:none; background-image:linear-gradient(100deg, transparent 30%, var(--lift-90) 50%, transparent 70%); background-size:50% 100%; background-repeat:no-repeat; animation:reading-sweep 1.6s var(--ease) infinite }
+.unread::before { content:''; position:absolute; inset:0; pointer-events:none; border-radius:inherit; -webkit-mask-image:linear-gradient(to bottom, transparent, var(--text) 22%, var(--text) 78%, transparent), linear-gradient(90deg, transparent, var(--text) 12%, var(--text) 88%, transparent); -webkit-mask-composite:source-in; mask-image:linear-gradient(to bottom, transparent, var(--text) 22%, var(--text) 78%, transparent), linear-gradient(90deg, transparent, var(--text) 12%, var(--text) 88%, transparent); mask-composite:intersect; background-image:linear-gradient(100deg, transparent 30%, var(--lift-90) 50%, transparent 70%); background-size:50% 100%; background-repeat:no-repeat; animation:reading-sweep 1.6s var(--ease) infinite }
 .unread::after { content:'Reading ' attr(data-reading); position:absolute; left:var(--s3); top:var(--s2); font-size:var(--t4); color:var(--muted); pointer-events:none; white-space:nowrap; max-width:calc(100% - var(--s5)); overflow:hidden; text-overflow:ellipsis }
 .unread:not([data-reading])::after { content:'Reading' } .unread[data-quiet]::after { content:none }
 @media (prefers-reduced-motion:reduce) { .reading::before, .unread::before { animation:none; background-image:none } }

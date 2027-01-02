@@ -113,7 +113,7 @@ export function lightSlot(host, ticket = lit) {
 export const slotTicket = t => { const c = t?.closest?.('.oc-tk[data-tk], [data-tk-link]'); return c?.dataset.tk ?? c?.dataset.tkLink ?? null; };
 
 export function drawCells(host, rows) {
-  host.hidden = !rows;
+  host.hidden = !rows; host.classList.remove('unread'); host.removeAttribute('data-quiet'); // the held box gives way to the read strip
   host.replaceChildren();
   if (!rows) return;
   const list = el('div', 'tb-cells-pop');

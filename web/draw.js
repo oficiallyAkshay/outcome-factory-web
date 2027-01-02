@@ -54,6 +54,7 @@ import { setupHtml } from './views/setup.js';
 import { makeHash } from './model/route.js';
 import { fullPageError } from './model/status.js';
 import { ownedIds } from './model/tree.js';
+import { streamOf } from './model/stream-layout.js';
 import { askState, pickOf, gscope, nameShown, savedName, savedAccent, runOf, hasLayout, savedLayout } from './core/model.js';
 import { viewModel } from './core/vm.js';
 import { flipCheck } from './card/steps.js';
@@ -138,7 +139,7 @@ let railDone = 0; // the rail-follow request this draw already scrolled for
 const groupTo = scope => (moves, sizes) => call('graph:group', scope, moves, sizes);
 // Notes go under the outcome cards of a work stream's graph only (its layout is kept in the engine): `noted`, and `note` the card typed in.
 // framing: a work stream's graph, where frames are made.
-export const arrangeOf = scope => { const { ws, saved, frames, notes, noteSizes } = savedLayout(scope); return { scope, on: !!S.garr.on && S.garr.scope === scope, has: hasLayout(scope), saved, frames, notes, noteSizes, noted: !!ws, note: ws ? S.cnote : null, framing: !!ws }; };
+export const arrangeOf = scope => { const { ws, saved, frames, notes, noteSizes } = savedLayout(scope); return { scope, on: !!S.garr.on && S.garr.scope === scope, has: hasLayout(scope), saved, frames, notes, noteSizes, noted: !!ws, note: ws ? S.cnote : null, framing: !!ws || !!streamOf(scope) || !S.laneCfg?.lanes?.length }; }; // the layout comes later than the address: the bar keeps the Frame button the drawn page has
 
 // Home: the loading skeleton until the board and the machines are read. ?demo draws sample data; ?slots=18 and ?block=a:b play the queue
 // on other counts and other waits and change no setting.
@@ -164,7 +165,7 @@ function homePage(vm) {
   // The figures come from the engine's one read; the page plays its own plan only for the what-ifs, and for an engine that has no such read.
   let d = demo ? (q.has('slow') && !vm.outs ? null : demoData()) : isWhatIf(q) || H.tp === null ? liveData({ ...input, slots: q.get('slots'), block: q.get('block'), pace: H.tp?.factory?.pace }) : throughputData({ ...input, tp: H.tp });
   if (d && !demo && (H.tp?.selfFiled || H.runs)) { d.self = H.tp?.selfFiled ?? selfFiled(S.tickets, H.runs, vm.now); d = withExpectedWork(d, vm, H); }
-  return d ? homeHtml(d, { now: vm.now, tab: H.tab, pending: S.pending, msg: S.hmsg, moving: S.hdrag?.id ?? null, busy: H.busy, slotErr: H.slotErr, urgent: vm.urgent, reading: !!H.reading || (demo && q.has('reading')), when: demo || isWhatIf(q) ? null : whenOf(H.tp), live: S.live, tryN: H.try, width: globalThis.innerWidth }) : homeLoadingHtml();
+  return d ? homeHtml(d, { now: vm.now, tab: H.tab, pending: S.pending, msg: S.hmsg, moving: S.hdrag?.id ?? null, busy: H.busy, slotErr: H.slotErr, urgent: vm.urgent, reading: !!H.reading || S.vread === 'home' || (demo && q.has('reading')), when: demo || isWhatIf(q) ? null : whenOf(H.tp), live: S.live, tryN: H.try, width: globalThis.innerWidth }) : homeLoadingHtml();
 }
 
 function drawPage() {
@@ -183,7 +184,7 @@ function drawPage() {
   else if (S.r.view === 'needs') html = !vm.loaded ? loadingHtml() : needsHtml(vm.asks, { sel: S.r.ticket, detail: vm.detail, pick: pickOf(S.r.ticket), draft: S.draft[S.r.ticket] ?? '', note: !!S.noteOpen[S.r.ticket], sent: S.sent?.id === S.r.ticket ? S.sent : null, answered: vm.answered, api: base(), now: vm.now, copied: S.copied, browse: vm.openIds, docs: S.docs, tabs: S.roundTab, attach: attachView(), mic: micFor('p-ans'), preview: S.preview, fcard: S.fcard, pcard: pcardOf(S.r.ticket), notNow: notNowOf(vm), chat: chatOf });
   else if (S.r.view === 'home') html = homePage(vm);
   else if (S.r.view === 'graph') html = outs ? graphHtml(vm.graph, graphOpts(vm)) + graphSideHtml(vm) : graphLoadingHtml();
-  else if (S.r.view === 'learning') html = S.missing.has('lessons') ? tooOldHtml('lessons', S.engine) : learningHtml(vm.lessons, { sel: S.lesson, now: vm.now, tab: S.ltab, scope: S.lscope, edit: S.ledit, msg: S.lmsg, busy: S.lbusy, run: runOf, reading: !!S.lbusy || (q => q.has('demo') && q.has('reading'))(new URLSearchParams(globalThis.location?.search ?? '')) });
+  else if (S.r.view === 'learning') html = S.missing.has('lessons') ? tooOldHtml('lessons', S.engine) : learningHtml(vm.lessons, { sel: S.lesson, now: vm.now, tab: S.ltab, scope: S.lscope, edit: S.ledit, msg: S.lmsg, busy: S.lbusy, run: runOf, reading: !!S.lbusy || S.vread === 'learning' || (q => q.has('demo') && q.has('reading'))(new URLSearchParams(globalThis.location?.search ?? '')) });
   else if (S.r.view === 'setup') html = setupHtml({ page: S.setup, stats: vm.stats, config: vm.config, cells: S.cells, cellsWant: S.cellsWant, roles: vm.roles, integrations: vm.integrations, name: savedName(), accent: savedAccent(), pending: S.pending, msg: S.smsg, app: S.app ?? null, shareOpen: !!S.shareOpen, now: vm.now, laneCfg: vm.laneCfg, lanesRead: !!S.tickets, ldraft: S.ldraft, statuses: S.statuses, sdraft: S.sdraft, whisperSetup: S.whisperSetup, push: S.push });
   const modal = S.tmodal && S.r.ticket; // the wide ticket view is part of the one string, so a skipped write never doubles or strands it
   const changed = html != null && setHtml(main, html + (modal ? ticketModalHtml(sheetFor(S.r.ticket, true, vm)) : ''));
@@ -283,7 +284,7 @@ function streamNotesView() {
 }
 function graphOpts(vm) {
   const { selO } = vm.graphView;
-  return { sel: S.r.ticket, msg: S.gmsg, msgWhy: S.gmsgWhy, sign: S.gsign, search: S.gfind ?? null, hits: vm.hits, findAt: S.gfindAt, ws: S.r.ws ?? null, wsPause: vm.pause, wsSlots: S.r.ws ? streamSlots(S.laneCfg, S.r.ws, S.stats) : null, slotsOf: id => streamSlots(S.laneCfg, id, S.stats), pending: S.pending, tap: S.ghTap, nums: S.nums, hideDone: !!S.hideDone[S.r.ws ?? ''], read: S.readDone, anyDone: vm.outs.some(o => o.reached), ownDone: S.r.ws && S.laneCfg?.lanes ? vm.outs.some(o => o.reached && rowOf(S.laneCfg, { lane: o.head?.lane ?? null }) === S.r.ws) : vm.outs.some(o => o.reached), meters: S.missing.has('meters') ? null : S.meterOn, arrange: arrangeOf(gscope()), undo: S.gundo?.text ?? null,
+  return { reading: S.vread === 'graph', sel: S.r.ticket, msg: S.gmsg, msgWhy: S.gmsgWhy, sign: S.gsign, search: S.gfind ?? null, hits: vm.hits, findAt: S.gfindAt, ws: S.r.ws ?? null, wsPause: vm.pause, wsSlots: S.r.ws ? streamSlots(S.laneCfg, S.r.ws, S.stats) : null, slotsOf: id => streamSlots(S.laneCfg, id, S.stats), pending: S.pending, tap: S.ghTap, nums: S.nums, hideDone: !!S.hideDone[S.r.ws ?? ''], read: S.readDone, anyDone: vm.outs.some(o => o.reached), ownDone: S.r.ws && S.laneCfg?.lanes ? vm.outs.some(o => o.reached && rowOf(S.laneCfg, { lane: o.head?.lane ?? null }) === S.r.ws) : vm.outs.some(o => o.reached), meters: S.missing.has('meters') ? null : S.meterOn, arrange: arrangeOf(gscope()), undo: S.gundo?.text ?? null,
     streamNotes: S.r.ws ? streamNotesView() : null,
     sheet: S.r.ticket && !selO && !vm.outById[S.r.ticket] ? sheetFor(S.r.ticket, false, vm) : '' };
 }

@@ -136,7 +136,7 @@ export const graphSkeletonHtml = () => `<div class="gskel" role="status" aria-bu
 export const graphLoadingHtml = () => {
   // The same title card and tools as the drawn page, so each keeps its size and place; the bar is inert until the read lands.
   const switches = sw('ghidedone', false, 'Hide done') + sw('gnums', true, 'Order numbers');
-  const tools = `${toolButton('gsign', 'data-act="gsign" aria-pressed="false"', `${signSvg()}Stop sign`)}${toolBtn('gfind', 'Find', '/')}${toolBtn('gfit', 'Fit', '0')}<span class="gz" data-zoom></span>`;
+  const tools = `${toolButton('gsign', 'data-act="gsign" aria-pressed="false"', `${signSvg()}Stop sign`)}${toolBtn('gfind', 'Find', '/')}${toolBtn('gfit', 'Fit', '0')}<span class="gz" data-zoom>100%</span>`;
   const bar = `<span class="gsws">${switches}</span><span class="gnav">${sep}${tools}${sep}<span class="garr" data-garr>${arrangeHtml({ scope: 'all', on: false, has: false, framing: true })}</span></span>`;
   return `<div class="graph home"><h1 class="vh">Graph</h1>
     <div class="gbody"><div class="gcanvas" id="graph-canvas" data-own aria-label="Outcomes"></div>
@@ -153,7 +153,7 @@ export function zeroHtml({ ws, hideDone, anyDone, ownDone }) {
 const toolBtn = (act, label, key) => `${toolButton('', `data-act="${act}"${act === 'gfind' ? ' aria-label="Find a ticket or outcome"' : ''}`, `${label} <kbd>${key}</kbd>`)}`;
 
 // Options the caller may pass: sel, msg, sign (the Stop sign mode is on), wsSlots (the open work stream's slots: model/lanes.js streamSlots) and pending (the writes on their way), undo (the last change on the graph, which an Undo takes back), search, hits, findAt (the hit the arrow keys highlight), sheet, ws, wsPause, nums, meters (filter, filters, pieces, runsN, nest are accepted and ignored).
-export function graphHtml(data, { sel, msg = null, sign = false, search = null, hits = [], findAt = 0, sheet = '', ws = null, wsPause = null, wsSlots = null, slotsOf = null, pending = {}, tap = null, nums = true, meters = null, hideDone = null, arrange = null, undo = null, msgWhy = null, read = true, anyDone = false, ownDone = false, streamNotes = null }) {
+export function graphHtml(data, { reading = false, sel, msg = null, sign = false, search = null, hits = [], findAt = 0, sheet = '', ws = null, wsPause = null, wsSlots = null, slotsOf = null, pending = {}, tap = null, nums = true, meters = null, hideDone = null, arrange = null, undo = null, msgWhy = null, read = true, anyDone = false, ownDone = false, streamNotes = null }) {
   const outsN = data.frames ? data.frames.map(f => ({ key: f.id, title: f.title, d: f.d, asks: 0 })) : data.nodes.filter(n => n.kind === 'outcome');
   const tix = data.nodes.filter(n => n.kind === 'ticket');
   const byT = data.frames; // counts come from the tickets on the canvas
@@ -187,7 +187,7 @@ export function graphHtml(data, { sel, msg = null, sign = false, search = null, 
   const empty = !data.nodes.length && !data.frames?.length;
   const bare = !ws && empty && read; // nothing to find, fit or pause: the tools wait for the first outcome
   return `<div class="graph home"><h1 class="vh">Graph</h1>
-    <div class="gbody"><div class="gcanvas" id="graph-canvas" data-own aria-label="${label}"></div>
+    <div class="gbody${reading ? ' reading' : ''}"><div class="gcanvas" id="graph-canvas" data-own aria-label="${label}"></div>
       ${bare ? '' : `<div class="gleft"><div class="gfloat gtools gtitle${wsMenu ? ' ws' : ''}">${wsMenu ? `${wsMenu}${gmsg}` : `<div class="gt-row">${titleHtml}${pauseButton(wsPause)}${slots}${gmsg}</div>${ws ? streamNotesHtml(streamNotes) + addNoteBtn(streamNotes) : ''}`}${handles}</div></div>
       <div class="gfloat gcam gbar" role="toolbar" aria-label="Graph tools">${bar}${hint}${strip}${findBox(search, hits, findAt)}</div>`}
       ${empty && read ? zeroHtml({ ws, hideDone: !!hideDone, anyDone, ownDone }) : graphSkeletonHtml()}

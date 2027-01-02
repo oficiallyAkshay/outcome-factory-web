@@ -13,6 +13,7 @@ import { readMeters } from './meters-read.js';
 import { ensureLayout } from './layout.js';
 import { loadStatuses } from './statuses.js';
 import { readCells } from '../slot-cells.js';
+import { tabRead } from './tab-read.js';
 
 // The one place S.r is assigned. Called when the address changes (hashchange, popstate, go, replace) and at start.
 // The Outcomes page is gone: its addresses open the same outcome's pane on the graph. Only the tour still
@@ -49,7 +50,9 @@ export function applyRoute() {
   if ((S.garr.on || S.garr.undo.length) && (r.view !== S.r.view || r.id !== S.r.id || r.ws !== S.r.ws)) S.garr = { scope: null, on: false, undo: [] }; // Move cards belongs to the level it was turned on for
   const toGraph = r.view === 'graph' && S.r.view !== 'graph';
   if (r.view !== 'needs' && ['home', 'graph', 'learning'].includes(r.view)) S.needsFrom = r.view;
+  const from = S.r.view;
   S.r = r; if (r.view === 'graph') keepWs(r.ws); // the workstream a bare graph address opens next time
+  if (from && from !== r.view) tabRead(r.view); // a tab click: the page keeps its values and a rail sweeps it while it is read again
   if (toGraph) readMeters(); // the strip does not wait for the next tick
   if (r.view === 'graph') ensureLayout(r.ws); // a work stream's graph reads its layout from the engine, once
   S.tabRoutes = keepRoute(r, S.tabRoutes); // the tabs remember their page; a reload keeps this one

@@ -80,7 +80,7 @@ test('before the first card the graph shows the shape of the graph with its tool
   assert.equal((loading.match(/class="gsk-c unread" data-reading="an outcome"/g) ?? []).length, 3, 'three held boxes, each with its own Reading word');
   assert.doesNotMatch(loading, /gsk-lane/, 'no lane placeholders: held boxes only');
   assert.match(loading, /role="toolbar" aria-label="Graph tools"/);
-  assert.doesNotMatch(loading.replace(/<kbd>.*?<\/kbd>/g, '').replace(/<[^>]+>/g, ' '), /OF-|\d/, 'no title, number or state is made up');
+  assert.doesNotMatch(loading.replace(/<span class="gz"[^>]*>.*?<\/span>/, '').replace(/<kbd>.*?<\/kbd>/g, '').replace(/<[^>]+>/g, ' '), /OF-|\d/, 'no title, number or state is made up');
   // The read is not finished and nothing is drawn yet: placeholders, never an empty-board line.
   const html = graphHtml({ nodes: [], links: [], columns: [] }, { read: false });
   assert.match(html, /class="gskel"/);

@@ -163,6 +163,7 @@ export const makeState = () => ({
   lscope: 'all', // the lessons scope
   ledit: null, // the lesson being edited: { id, text }
   lmsg: null, // the result of the last lesson change
+  vread: null, // the page a tab click is reading again: home, graph or learning (ctl/tab-read.js)
   lbusy: null, // the lesson whose keep, retire or change is being sent
 
   // ---- ui: New outcome -------------------------------------------------------------------------------------

@@ -819,8 +819,8 @@ struct FaultLimits {
 final class Faults {
   static let kinds = ["crash", "engine_crash", "uncaught", "shown", "onboarding", "slow", "update"]
   /// The cause of each kind of fault, a word of the allowlist's cause list: used when the fault names none of its own.
-  static let causes = ["crash": "app-crash", "engine_crash": "engine-restart", "uncaught": "page-error", "shown": "error-shown",
-                       "onboarding": "setup-stuck", "slow": "main-slow", "update": "update-failed"]
+  static let causes = ["crash": "crash", "engine_crash": "engine_crash", "uncaught": "uncaught", "shown": "shown",
+                       "onboarding": "onboarding", "slow": "slow", "update": "update"]
   let limits: FaultLimits
   var sharing: () -> Bool
   var make: (String, [String: Any]) -> [String: Any]?

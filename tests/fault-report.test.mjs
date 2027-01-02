@@ -69,7 +69,7 @@ test('every fault report carries a cause from its kind\'s row, never unknown, an
   const kinds = SWIFT.match(/static let kinds = \[([^\]]*)\]/)[1].match(/"(\w+)"/g).map(s => s.slice(1, -1));
   assert.ok(kinds.length > 0);
   for (const k of kinds) {
-    const w = new RegExp(`"${k}":\\s*"([a-z-]+)"`).exec(table)?.[1];
+    const w = new RegExp(`"${k}":\\s*"([a-z_-]+)"`).exec(table)?.[1];
     assert.ok(w && w !== 'unknown' && cause.values.includes(w), `${k} has a cause row`);
   }
   assert.match(SWIFT, /if p\["cause"\] == nil \{ p\["cause"\] = Faults\.causes\[kind\] \}/);

@@ -65,8 +65,9 @@ for (const [key, tile] of Object.entries(TILES)) {
     assert.match(html, /class="trace"/, 'the light turns around the logo');
     const css = readFileSync(new URL('../web/cells.css', import.meta.url), 'utf8');
     const rule = css.match(new RegExp(`\\.c\\.r\\.h-${key} \\{([^}]*)\\}`))[1];
-    assert.match(rule, new RegExp(`--cell-bg:${tile.replace('%23', '#')} var\\(--hold-${key}\\) center/`), 'the tile colour fills the cell, under the light too');
-    assert.match(rule, /--cell-ring:inset 0 0 0 0 transparent/, 'no ring');
+    assert.match(rule, new RegExp(`--cell-bg:var\\(--cell-track\\) var\\(--hold-${key}\\) center/calc\\(100% - 4px\\)`), 'the tile stands inside the edge the light runs on');
+    assert.match(rule, /--cell-ring:inset 0 0 0 2px var\(--cell-track\)/, 'one dark edge for every logo');
+    assert.doesNotMatch(rule, /--cell-light/, 'one colour of light for every cell');
     assert.doesNotMatch(rule, /acc/, 'no accent tint');
     const tileDef = css.match(new RegExp(`--hold-${key}:url\\("data:image/svg\\+xml,([^"]*)"\\)`))[1];
     assert.ok(tileDef.includes(tile), `tile colour ${tile}`);

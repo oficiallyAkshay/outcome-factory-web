@@ -513,7 +513,7 @@ html.rz-drag .gside { animation:none }
 /* A card's cell is hovered: the slot its ticket runs in stands out, the others fade (slot-cells.js lightSlot). */
 .tb-cells.finding .tb-cells-g > .tb-cell:not(.lit) { opacity:.3 } .tb-cells-g > .tb-cell.lit { outline:2px solid var(--text); outline-offset:1px }
 .tb-cells-g { display:flex; align-items:center; gap:var(--s1) } .tb-cells-n { margin-right:var(--s1) }
-.tb-cells { --cell:22px; --cell-min:22px; --r-cell:4px }
+.tb-cells { --cell:18px; --cell-min:18px; --r-cell:3px }
 .tb-cell { width:var(--cell); height:var(--cell); border-radius:var(--r-cell); border:1px solid var(--line3); box-sizing:border-box; flex:none; display:inline-block }
 .tb-cell.busy { border:0; display:inline-grid } .tb-cell.held { border-style:dashed; border-color:var(--bad) } /* a busy cell is the page's one cell (.c, cells.css): its ticket's state */
 .tb-cells-pop { display:none; position:absolute; top:calc(100% + var(--s2)); right:0; z-index:var(--z-menu); width:520px; max-width:90vw; padding:var(--s3); background:var(--surf); border:1px solid var(--line2); border-radius:6px; white-space:normal; -webkit-user-select:text; user-select:text }
@@ -627,14 +627,14 @@ header.tb { border:1px solid var(--line2); border-radius:var(--r); box-shadow:va
 /* A figure keeps its 24 px hover pill, but the pill takes no room: the icon stands under the name and the padding is measured from what is seen. */
 .foot .tb-cells-g:has(.tb-cells-fig) { grid-template-rows:var(--cell) 14px; row-gap:var(--s2) } .foot .tb-cells-fig { height:14px; align-items:center; margin-left:calc(-1 * var(--s2)) }
 
-/* A square is 22 px, so a fingerprint and an infinity sign read at a glance; squares stand 8 px apart. First the gap gives way (to 4 px), then the square (to 12 px), before the squares would push the limits out of the window
+/* A square is 18 px at most, no larger than a card's cell on the canvas at its usual zoom, so a fingerprint and an infinity sign read at a glance; squares stand 8 px apart. First the gap gives way (to 4 px), then the square (to 12 px), before the squares would push the limits out of the window
    (--n and --n2: how many share the width, slot-cells.js; 680 px is the names, figures, limits and gaps). Row 1 is as tall as a square. */
-.foot .tb-cells { --share:calc((100vw - 680px) / var(--n, 1)); --cell:clamp(12px, calc(var(--share) - var(--s1)), 22px); --cell-min:var(--cell); --sq-gap:clamp(var(--s1), calc(var(--share) - 22px), var(--s2)) }
-.foot .tb-cells-pop { --cell:22px }
+.foot .tb-cells { --share:calc((100vw - 680px) / var(--n, 1)); --cell:clamp(12px, calc(var(--share) - var(--s1)), 18px); --cell-min:var(--cell); --sq-gap:clamp(var(--s1), calc(var(--share) - 18px), var(--s2)) }
+.foot .tb-cells-pop { --cell:18px }
 .tb-cell.was { position:absolute; pointer-events:none } /* the old look of a square, while it fades out */
 /* Under 1300 px Railway's squares stand in two rows, in the room its missing figures leave. */
 @media (max-width:1300px) {
-  .foot .tb-cells { --share:calc((100vw - 680px) / var(--n2, 1)); --cell:clamp(12px, calc(var(--share) - var(--s1)), 18px) } /* 18 px: two rows are then as tall as a square with its figures */
+  .foot .tb-cells { --share:calc((100vw - 680px) / var(--n2, 1)) }
   .foot .tb-cells-sq[style] { grid-row:1 / span 2; align-self:start; height:auto; flex-wrap:wrap; row-gap:var(--s1); width:calc(var(--half) * (var(--cell) + var(--sq-gap)) - var(--sq-gap)) }
 }
 /* Even by eye: the figure icons end 2 px above their box, so the top takes those 2 px too. */

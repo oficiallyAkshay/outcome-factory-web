@@ -9,8 +9,8 @@ const broken = { getItem() { throw new Error('blocked'); }, setItem() { throw ne
 
 test('the stored key strings are the ones users already have', () => {
   assert.deepEqual({ ...KEYS, seen: KEYS.seen('A-1'), layout: KEYS.layout('all') }, {
-    snapshot: 'of:snapshot', route: 'of.route', tabRoutes: 'of.tabroutes', accent: 'of.accent', name: 'of.name', cellNums: 'of.cellnums',
-    hideDone: 'of.hidedone', meters: 'of.meters', meterRemote: 'of.meterremote', paneW: 'of.paneW', lastVersion: 'of.lastversion', light: 'of.light', seen: 'of.seen.A-1', layout: 'of.layout:all', textSizes: 'of.textsizes', lastWs: 'of.lastws', tourFrom: 'of.tour.from', pauseAll: 'of.pauseall', windowTimes: 'of.window-times', saveQueue: 'of.savequeue', roundTab: 'of.roundtab',
+    snapshot: 'of:snapshot', route: 'of.route', tabRoutes: 'of.tabroutes', accent: 'of.accent', name: 'of.name', cellNums: 'of.cellnums', cardShort: 'of.cardshort',
+    hideDone: 'of.hidedone', meters: 'of.meters', meterRemote: 'of.meterremote', paneW: 'of.paneW', lastVersion: 'of.lastversion', light: 'of.light', seen: 'of.seen.A-1', layout: 'of.layout:all', textSizes: 'of.textsizes', lastWs: 'of.lastws', tourFrom: 'of.tour.from', pauseAll: 'of.pauseall', windowTimes: 'of.window-times', saveQueue: 'of.savequeue', roundTab: 'of.roundtab', kept: 'of.kept',
   });
   assert.ok(Object.isFrozen(KEYS));
 });

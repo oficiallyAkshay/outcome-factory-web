@@ -29,7 +29,7 @@ export function openChat(id) {
   const el = document.createElement('aside'); el.id = 'qchat'; el.className = 'oc-chatp'; el.setAttribute('role', 'complementary'); el.setAttribute('aria-label', 'Chat about this question');
   el.innerHTML = `${head(id, 'qchat:close')}<div class="pc-body" data-pc-body></div>`;
   el.popover = 'manual'; document.body.append(el); try { el.showPopover(); } catch { /* a browser without popovers keeps the fixed place the style gives it */ }
-  off = mountPanel(el.querySelector('[data-pc-body]'), 'question', id);
+  off = mountPanel(el.querySelector('[data-pc-body]'), 'question', id, { place: boxOf(id)?.matches('.qnode') ? 'graph' : 'needs' });
   invalidate(); // the answer is drawn locked
   requestAnimationFrame(() => { place(); root()?.querySelector('[data-cp-text]')?.focus(); });
   place();

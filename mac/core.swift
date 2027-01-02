@@ -4,6 +4,25 @@
 import Foundation
 import CryptoKit
 
+// ---- When the window page is reloaded to free its memory ---------------------------------------------------------
+
+enum PageMemory {
+  /// A page open for an hour that nobody uses is reloaded; so is a page whose web process holds this much, once nobody uses it.
+  static let recycleAfter: TimeInterval = 3600, ceiling: UInt64 = 150 << 20
+  /// Past this the web process is reloaded even while the person uses the window (the same keep call saves the drafts and the route first),
+  /// so a window left open on a busy board all day stays bounded.
+  static let hardCeiling: UInt64 = 600 << 20
+  /// "Unused": the window is not the key window, or the person has sent no key or click for `quiet` seconds.
+  static let quiet: TimeInterval = 300, minAge: TimeInterval = 300
+  static func due(age: TimeInterval, footprint: UInt64?, keyWindow: Bool, idle: TimeInterval) -> Bool {
+    let unused = !keyWindow || idle >= quiet
+    if age >= recycleAfter && !keyWindow { return true }
+    guard age >= minAge, let f = footprint else { return false }
+    if f >= hardCeiling { return true }
+    return unused && f >= ceiling
+  }
+}
+
 // ---- What the engine says ------------------------------------------------------------------------------------
 
 struct Ticket: Equatable {
@@ -52,6 +71,7 @@ struct Snapshot: Equatable {
   var errorCode: Int? = nil // the engine answered with this HTTP error code (not up), and its `error` text
   var errorReason: String? = nil
   var totals: NSDictionary? = nil // the engine's lifetime counts (`GET /api/stats`); nil from an engine too old to give them
+  var pullRequests: NSDictionary? = nil // the engine's pull request counts (`GET /api/stats`); nil from an engine that gives none
 }
 
 /// Reads a list the engine serves in pages: it takes one page after another while the last page was full and `wantsMore`
@@ -366,6 +386,17 @@ enum Metrics {
     return n % 2 == 1 ? s[n / 2] : (s[n / 2 - 1] + s[n / 2]) / 2
   }
 
+  /// The engine's pull request counts, each only when it is a whole number zero or above: a count the engine does not give
+  /// is unknown, never 0.
+  static func pullRequests(_ v: NSDictionary?) -> [String: Int] {
+    var out: [String: Int] = [:]
+    for k in ["opened", "merged", "open"] {
+      guard let n = v?[k] as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID(), let i = Int(exactly: n.doubleValue), i >= 0 else { continue }
+      out[k] = i
+    }
+    return out
+  }
+
   /// The tools an install is set up with, read from the engine's config. Only the words listed here can leave; any
   /// other tracker or agent reads "other", so a private tool's name stays on the machine.
   static func setup(_ config: Data?, memoryBytes: UInt64) -> [String: Any] {
@@ -432,6 +463,8 @@ enum Metrics {
     if let a = installAgeDays { out["install_age_days"] = a }
     if let setup { out["setup"] = setup }
     if let t = s.totals as? [String: Any] { out["totals"] = t }
+    let pulls = pullRequests(s.pullRequests)
+    if !pulls.isEmpty { out["pull_requests"] = pulls }
     return out
   }
 
@@ -1692,6 +1725,11 @@ enum Health {
     startEngine && !processAlive && !handingOver && lastExit == nil && startError == nil
   }
 
+  /// Quitting the app with "Keep Outcome Factory running" on leaves the engine running, as an update's restart does: its
+  /// jobs go on, and the app opened next takes the engine over at once instead of waiting for a slow stop (about 30 seconds).
+  /// With the switch off, the quit stops the engine as before.
+  static func leavesEngineOnQuit(startEngine: Bool) -> Bool { startEngine }
+
   /// The engine is gone: nothing answers and no engine process runs (the app's own, or the one engine.json names).
   /// Checked on every read, but acts at most once per gap: 15 seconds after the outage began, then 30, 60, 120 and up to 300
   /// while starts keep failing. Never when the owner stopped it (the "Keep running" switch off) or paused it, or while a
@@ -1725,10 +1763,12 @@ enum Health {
     }
   }
 
-  /// A start (the check for a missing runtime, then the launch) that has run this long is taken as hung: the next try goes on.
-  static let startLimit: TimeInterval = 90
-  static func startBlocked(starting: Bool, since: Date?, now: Date = Date()) -> Bool {
-    starting && since.map { now.timeIntervalSince($0) < startLimit } ?? false
+  /// A start (the check for a missing runtime, then the launch) that has run this long is taken as hung: the next try goes on. The check
+  /// takes under a second, so it gets 20 seconds; a start that fetches the engine or Node gets 90.
+  static let startLimit: TimeInterval = 20, fetchLimit: TimeInterval = 90
+  static func startLimit(fetching: Bool) -> TimeInterval { fetching ? fetchLimit : startLimit }
+  static func startBlocked(starting: Bool, since: Date?, fetching: Bool = false, now: Date = Date()) -> Bool {
+    starting && since.map { now.timeIntervalSince($0) < startLimit(fetching: fetching) } ?? false
   }
 
   /// The exit code an engine ends with when another engine already runs or starts (its engine.lock is held by a live process).
@@ -2011,7 +2051,7 @@ enum PageDist {
       p.executableURL = URL(fileURLWithPath: "/usr/bin/git"); p.arguments = ["-C", src] + args
       p.standardOutput = out; p.standardError = FileHandle.nullDevice
       guard (try? p.run()) != nil else { return (-1, "") }
-      let data = out.fileHandleForReading.readDataToEndOfFile(); p.waitUntilExit()
+      let data = out.fileHandleForReading.readDataToEndOfFile(); p.waitForEnd()
       return (p.terminationStatus, String(decoding: data, as: UTF8.self))
     }
     for ref in ["origin/main", "main"] where git(["rev-parse", "-q", "--verify", ref]).0 == 0 {
@@ -2313,3 +2353,51 @@ struct SSEParser {
   }
 }
 
+
+// ---- Commands -----------------------------------------------------------------------------------------------
+
+extension Process {
+  /// Waits until the program has ended. Foundation's own wait can miss the end and then never return, also when the program is long gone
+  /// (once in a few hundred short commands, two at a time): a start of the engine waited behind it for up to 4.5 minutes (2026-12-30).
+  func waitForEnd() {
+    var nap: UInt32 = 1_000
+    while isRunning { usleep(nap); nap = min(nap * 2, 50_000) }
+  }
+}
+
+/// One command, run to its end, with its output. It always answers: a command past `timeout` is ended, and `grace` seconds later it is
+/// killed and the answer is given, even when a program it left behind still holds its output open.
+enum Command {
+  private final class State: @unchecked Sendable {
+    private let lock = NSLock(); private var answered = false, late = false
+    var timedOut: Bool { get { lock.lock(); defer { lock.unlock() }; return late } set { lock.lock(); late = newValue; lock.unlock() } }
+    func first() -> Bool { lock.lock(); defer { lock.unlock() }; if answered { return false }; answered = true; return true }
+  }
+  static func run(_ tool: String, _ args: [String], in dir: String, stdin: String? = nil, env: [String: String]? = nil, timeout: Double, grace: Double = 3) async -> (code: Int32, out: String, timedOut: Bool) {
+    await withCheckedContinuation { done in
+      let p = Process(), out = Pipe(), state = State()
+      p.executableURL = URL(fileURLWithPath: tool); p.arguments = args
+      if let env { p.environment = env }
+      p.currentDirectoryURL = URL(fileURLWithPath: (dir as NSString).expandingTildeInPath)
+      p.standardOutput = out; p.standardError = out
+      let input = Pipe(); p.standardInput = stdin == nil ? FileHandle.nullDevice : input
+      do { try p.run() } catch { done.resume(returning: (127, error.localizedDescription, false)); return }
+      if let stdin { input.fileHandleForWriting.write(Data(stdin.utf8)); try? input.fileHandleForWriting.close() }
+      let force = DispatchWorkItem {
+        if p.isRunning { kill(p.processIdentifier, SIGKILL) }
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.5) { if state.first() { done.resume(returning: (124, "", true)) } }
+      }
+      let end = DispatchWorkItem {
+        state.timedOut = true
+        if p.isRunning { p.terminate() }
+        DispatchQueue.global().asyncAfter(deadline: .now() + grace, execute: force)
+      }
+      DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: end)
+      DispatchQueue.global().async {
+        let data = out.fileHandleForReading.readDataToEndOfFile()
+        p.waitForEnd(); end.cancel(); force.cancel()
+        if state.first() { done.resume(returning: (p.terminationStatus, String(decoding: data, as: UTF8.self), state.timedOut)) }
+      }
+    }
+  }
+}

@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chartHtml } from '../web/card/proof-chart.js';
 import { amount } from '../web/card/proof-chart-parts.js';
+import { briefText } from '../web/model/words.js';
 import { FORMS, chart, pt, unread, d } from './helpers/charts.mjs';
 
 const data = h => JSON.parse(h.match(/data-pc="([^"]*)"/)[1].replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'));
@@ -37,14 +38,15 @@ test('cells, bars and lists stand whole in the markup; an unread or cut reading 
   assert.equal(list.match(/2 more not shown/g).length, 1);
   assert.doesNotMatch(chartHtml({ ...FORMS.list, items: [{ name: '<b>', ok: true, url: 'javascript:alert(1)' }] }), /href=|<b>/);
   assert.match(chartHtml(chart('share', [pt(20, 90), unread(21)])), /Newest reading: Unread • Dec 21, 9:00 AM • the page answered 503/);
-  assert.match(chartHtml(chart('fall', [unread(21)])), /Newest reading: Unread/);
+  // Only unread: the frame and its goal stay, and the panel's own note says why.
+  assert.match(chartHtml(chart('fall', [unread(21)])), /No reading yet\. Goal/);
   assert.match(chartHtml(chart('fall', [])), /No reading yet/);
   assert.match(chartHtml({ ...FORMS.fall, cutSince: d(12) }), /Earlier readings are not shown/);
 });
 
 test('a yes or no with one answer has no picture; a list with no items invents none', () => {
   assert.equal(chartHtml(chart('yesno', [pt(20, false)])), '');
-  assert.equal(chartHtml(chart('yesno', [])), '');
+  assert.match(chartHtml(chart('yesno', [])), /No reading yet\./);
   assert.match(chartHtml(chart('yesno', [unread(20)])), /the page answered 503/);
   for (const form of ['list', 'streak']) {
     const bare = chartHtml(chart(form, [pt(20, 3), pt(21, 2)]));
@@ -56,6 +58,8 @@ test('a yes or no with one answer has no picture; a list with no items invents n
 
 test('a value is said with its unit', () => {
   assert.deepEqual([amount(16, 'files left'), amount(41, 'seconds'), amount(94, 'percent'), amount(2048, 'bytes'), amount(5, 'count'), amount(true)], ['16 files left', '41 s', '94%', '2 KB', '5', 'Yes']);
+  assert.deepEqual([amount(158.75498944444445, 'hours'), amount(7.891234, 'hours'), amount(99.95, 'percent'), amount(1234, 'count'), amount(1234.5678, 'count')], ['159 h', '7.89 h', '99.95%', '1234', '1235']);
+  assert.deepEqual(['7.780043000', '7.780043 h', '1.6 s', '12 of 14', '1.2.3456', 'v2', null].map(briefText), ['7.78', '7.78 h', '1.6 s', '12 of 14', '1.2.3456', 'v2', null], 'a value that is text, in a proof row');
 });
 
 test('a yes or no chart draws at most 3 manual readings and keeps the counted ones', () => {

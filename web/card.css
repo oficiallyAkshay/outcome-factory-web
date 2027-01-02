@@ -1,7 +1,7 @@
 /* The outcome card (web/card/*.js), after the graph card study. One colour, the accent the owner picks in Settings
    (--acc); red only for what failed. Values are the study's defaults. */
 .oc, .oc-pop, .oc-tk-tip { --c-gap:var(--s2); --c-pad:var(--s3); --row-h:32px; --c-pt:14px; --c-px:14px; --c-r:4px; --cell:18px; --r-cell:2px; --cell-gap:6px; --badge-h:33px; --badge-x:8px; --port-top:20px; --tip-bg:var(--surf2); --tip-line:var(--line3); --tip-r:var(--c-r); --tip-shadow:0 6px 18px var(--shade-500); --tip-x:-6px; --tip-y:8px }
-.oc-tip .act { display:block; margin-top:var(--s1); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color:var(--muted) }
+.oc-tip .act { display:block; margin-top:var(--s1); padding:0; border:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; color:var(--muted) }
 .gn.ocn { background:none; border:0; box-shadow:none; padding:0; overflow:visible }
 /* An outcome card's notches are big handles, as in Miro's graph: 14px on screen at every zoom (camera.js sets --gk, the
    zoom, and the scale undoes it), and the one under the pointer grows to 20px. The ::after grab ring scales with it. */
@@ -21,9 +21,8 @@
 .oc .oc-hd { padding:var(--c-pt) var(--c-px); background:var(--lift-35); border-radius:calc(var(--c-r) - 1px) }
 .oc .oc-id { font-size:12px; line-height:1; color:var(--faint); font-variant-numeric:tabular-nums; letter-spacing:.02em }
 .oc .oc-tt { color:var(--text); margin-top:7px; font-size:15px; font-weight:520; line-height:1.4; letter-spacing:-.006em; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
-/* While lines wait for proof: one quiet line under the title; only the not met count is red */
+/* One quiet line under the title: the outcome review */
 .oc .oc-pw { font-size:12px; color:var(--muted); margin-top:2px }
-.oc-pw b { color:var(--bad-text); font-weight:inherit }
 .oc.has-badge.review .oc-hd { padding-top:max(var(--c-pt), calc(var(--badge-h) / 2 + var(--c-gap))) }
 
 /* the badge: on the top-right corner, clear of the ID; it never moves */
@@ -111,7 +110,7 @@
 /* A ticket's pull request in its hover: the name, then one line a check. The mark's shape says the state, the word says it too. */
 /* A cell's hover: the top names the ticket, the darker part under it says what matters now. Groups keep 16px between them, lines of a group 2 to 6. */
 .oc-tk-tip:not(.oc-lt) { width:340px; padding:0; gap:0; overflow:hidden } .oc-tip .th { display:grid; gap:2px; padding:var(--s3) 14px } .oc-tip .tb { display:grid; gap:var(--s4); padding:14px; background:var(--surf); font-size:12px; line-height:1.45; color:var(--muted); font-variant-numeric:tabular-nums; overflow-wrap:anywhere }
-.oc-tk-tip .th .n { font-size:15px; font-weight:500; line-height:1.35 } .oc-tip .tb .act { margin-top:calc(var(--s2) - var(--s4)) }
+.oc-tk-tip .th .n { font-size:15px; font-weight:500; line-height:1.35 } .oc-tip .tb .act { margin-top:0; color:var(--text) } .oc-tip .tb .m + .act { margin-top:calc(var(--s2) - var(--s4)) }
 .oc-tip .mw { display:grid; gap:6px } .oc-tip .mr { display:grid; grid-template-columns:32px minmax(0,1fr); gap:var(--s2) } .oc-tip .mr i { font-style:normal; color:var(--dim) } .oc-tip .mr span { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:4; overflow:hidden }
 .oc-tip .m.one { overflow:hidden; text-overflow:ellipsis; white-space:nowrap } .oc-tip :is(.prb, .blk) { display:grid; gap:2px } .oc-tip :is(.prn, .bt) { font-size:14px; font-weight:500; line-height:1.35; color:var(--text) } .oc-tip .cks { display:grid; gap:6px } .oc-tip .blk .cks { margin-top:6px } .oc-tip .blk + .blk { margin-top:var(--s2) }
 .oc-tip .ck { display:grid; grid-template-columns:14px minmax(0,1fr) auto; gap:var(--s2); align-items:center } .oc-tip .ck span { overflow-wrap:anywhere } .oc-tip .ck em { font-style:normal }
@@ -132,8 +131,7 @@
 .oc-kid.all .kt { color:var(--muted) }
 :is(.oc-kid, .wssw) .kq { flex:none; font-size:12px; font-weight:560 }
 :is(.oc-kid, .wssw) .kq.qn { height:18px; padding:0 6px; border-radius:4px; background:var(--acc); color:var(--acc-ink); display:inline-flex; align-items:center; font-size:12px; font-weight:700 }
-.oc-kid .kdone { flex:none; width:22px; height:22px; border-radius:50%; background:var(--done); color:var(--done-ink); display:grid; place-items:center }
-.oc-kid .kdone svg { width:14px; height:14px; stroke:currentColor; fill:none; stroke-width:3; stroke-linecap:round; stroke-linejoin:round }
+.oc-kid .kl > :is(.oc-ring, .oc-met) { flex:none } /* the status mark before the title, as on a line */
 .oc .chk svg { width:11px; height:11px; stroke:currentColor; fill:none; stroke-width:3; stroke-linecap:round; stroke-linejoin:round }
 .oc-rows.kids.focusing .oc-kid:not(.focus) { color:var(--faint); background:var(--win) }
 .oc-kid.focus { background:color-mix(in srgb, var(--ask-ink) 5%, var(--surf)); border-color:color-mix(in srgb, var(--acc) 55%, transparent) }
@@ -277,3 +275,11 @@ body.no-nums .oc-tk.n { font-size:0 } body.no-nums .oc-tk.n .oc-tip { font-size:
 .oc-tip .wts, .ptip .wts { display:grid; gap:var(--s0) }
 .oc-tip .wt, .ptip .wt { font-size:12px; color:var(--muted); line-height:1.4 } :is(.oc-tip, .ptip) .wt b { color:var(--text); font-weight:500 } :is(.oc-tip, .ptip) .wt i { font-style:normal; color:var(--faint) }
 
+
+/* A click area of at least 24 x 24 px for the small marks of a child row, the look unchanged: a transparent ::after reaches past the mark, and the review canvas takes padding its negative margin gives back. */
+:is(.oc-kid, .wssw) .kq:is(.qn, .mg) { position:relative }
+:is(.oc-kid, .wssw) .kq:is(.qn, .mg)::after { content:''; position:absolute; inset:-4px }
+.oc-kid canvas.kq.rv { box-sizing:content-box; padding:3px; margin:-3px }
+
+/* The card-height switch in the Edit layout menu: shorter ticket rows (the graph measures the cards again on the switch). */
+.short-cards .oc, .short-cards .oc-pop { --row-h:24px }

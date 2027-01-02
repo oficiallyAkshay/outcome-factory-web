@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { get, post, optional, getText, postFile, configure, sendTimes } from '../web/core/api.js';
 import { configureTimes, heldRows, clearRows, clicked, drawn, LEFT_OUT, leftOut, routeOf, flushTimes, sendFaults, cleanRow } from '../web/core/times.js';
 import { send, retryNow, closeWindow } from '../web/core/save.js';
+import { savedFetch } from '../web/core/saved.js';
 import { scan } from '../scripts/api-routes.mjs';
 
 // A clock the test moves, a store that is a map, a fetch that answers after the clock has moved by `took`.
@@ -87,16 +88,17 @@ test('a read that fails to reach the engine is ok false, held in storage, and se
   assert.equal(up.rows().length, 0, 'sent rows leave the storage');
 });
 
-test('a save made while the engine process is gone is a restart row; a save to an engine that hung keeps its full time as a save', async () => {
+test('a save made while the engine process is gone or restarting is a save row, never a restart row; a save to an engine that hung keeps its full time', async () => {
   const r = rig({ fail: { 'config': new TypeError('refused') } });
   await assert.rejects(post('config', {}));
-  assert.deepEqual(r.rows().map(x => [x.kind, x.ok]), [['restart', false]]);
+  assert.deepEqual(r.rows().map(x => [x.kind, x.ok]), [['save', false]]);
   const busy = rig({ took: { 'lanes': 20000 }, fail: { 'lanes': new TypeError('hung up') } });
   await assert.rejects(post('lanes', {}, 'PUT'));
   assert.deepEqual(busy.rows().map(x => [x.kind, x.ms, x.ok]), [['save', 20000, false]]);
   const restarting = rig({ status: { 'config': 503 } });
   await assert.rejects(post('config', {}));
-  assert.equal(restarting.rows()[0].kind, 'restart');
+  assert.equal(restarting.rows()[0].kind, 'save');
+  assert.equal(restarting.rows().filter(x => x.kind === 'restart').length, 0);
 });
 
 test('a read stopped by a page change is left out when young and failed when old', async () => {
@@ -168,7 +170,7 @@ test('a save carries the jobs running when it was made; a refused or failed save
   await assert.rejects(post('lanes', {}, 'PUT'));
   await assert.rejects(post('jobs', {}));
   assert.deepEqual(heldRows().map(x => [x.kind, x.ok, x.jobs, Object.keys(x).sort().join()]), [
-    ['save', true, 4, 'at,jobs,kind,ms,ok,what'], ['save', false, 0, 'at,jobs,kind,ms,ok,what'], ['restart', false, 0, 'at,jobs,kind,ms,ok,what']]);
+    ['save', true, 4, 'at,jobs,kind,ms,ok,what'], ['save', false, 0, 'at,jobs,kind,ms,ok,what'], ['save', false, 0, 'at,jobs,kind,ms,ok,what']]);
 });
 
 test('a burst of reads never pushes a save out of the rows the window holds', async () => {
@@ -227,7 +229,8 @@ test('a save that waits for the engine and then lands is timed from the click to
   r.tick(900); retryNow();
   await p;
   const saves = heldRows().filter(x => x.kind === 'save');
-  assert.deepEqual(saves.map(x => [x.ms, x.ok]), [[1040, true]], 'the whole wait is in the time of the one save row');
+  assert.deepEqual(saves.map(x => [x.ms, x.ok]), [[100, false], [1040, true]], 'the held try is a save row, the whole wait is in the time of the confirmed one');
+  assert.equal(heldRows().filter(x => x.kind === 'restart').length, 0, 'a held save is never a restart row');
   closeWindow(); configureTimes({ jobs: () => 0 });
 });
 
@@ -307,4 +310,28 @@ test('a click row and a first-card row name the page in a form the engine takes,
     const m = cleanRow({ at: 1, kind: 'draw', ms: 5, jobs: 4, ok: true, what: old });
     assert.equal(m.what, now); assert.match(m.what, ENGINE_WHAT);
   }
+});
+
+test('a send keeps every save and thins the reads, so a burst of reads never pushes saves out of the engine file', async () => {
+  rig();
+  const rows = [];
+  for (let i = 0; i < 300; i++) rows.push({ at: 1000 + i, kind: i % 10 === 0 ? 'poll' : 'read', ms: 5 + (i % 7), jobs: 12, ok: true, what: 'GET tickets/{id}' });
+  rows.push({ at: 2000, kind: 'save', ms: 80, jobs: 12, ok: true, what: 'POST tickets/{id}/comments' }, { at: 2001, kind: 'draw', ms: 40, jobs: 12, ok: true, what: 'page/home' });
+  rows.push({ at: 2002, kind: 'read', ms: 9000, jobs: 12, ok: true, what: 'GET cells' });
+  const store = new Map([['of.window-times', JSON.stringify(rows)]]);
+  configureTimes({ store: () => ({ getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: k => store.delete(k) }) });
+  const sent = [];
+  assert.equal(await flushTimes(async b => { sent.push(...b); return true; }), true);
+  assert.equal(sent.filter(r => r.kind === 'save').length, 1);
+  assert.equal(sent.filter(r => r.kind === 'draw').length, 1);
+  assert.ok(sent.filter(r => r.kind === 'read' || r.kind === 'poll').length <= 30);
+  assert.ok(sent.some(r => r.ms === 9000), 'the slowest read goes');
+  assert.ok(sent.length < 40);
+});
+
+test('a save that builds its own request (a chat action or press) is a save row, ok false when refused, and ids stay out of the route', async () => {
+  const r = rig({ took: { 'chat-presses': 300 }, status: { 'tickets/OF-3/accept': 409 } });
+  await savedFetch('/api/chat-presses', { method: 'POST', body: '{}' });
+  await savedFetch('/api/tickets/OF-3/accept', { method: 'POST', body: '{}' });
+  assert.deepEqual(r.rows().map(x => [x.kind, x.what, x.ms, x.ok]), [['save', 'POST chat-presses', 300, true], ['save', 'POST tickets/{id}/accept', 0, false]]);
 });

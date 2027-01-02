@@ -38,7 +38,8 @@ export async function slotsWrite(id, n) {
     if (S.r.view === 'setup') S.smsg = { id: 'lanes', text: `${msg.replace(/[.\s]+$/, '')}.`, err: true };
     else { S.gmsg = msg; S.gmsgWhy = 'slots_failed'; setTimeout(() => { if (S.gmsg === msg) { S.gmsg = null; invalidate(); } }, NOTICE_MS); }
   }
-  delete S.pending[key]; await load(); invalidate();
+  delete S.pending[key]; invalidate(); // the button is free once the engine has answered; the full read that follows can take long on a big board
+  await load(); invalidate();
 }
 
 register('lslot', ({ e, args }) => { e.preventDefault(); const n = Number(args.at(-1)); return slotsWrite(args.slice(0, -1).join(':'), n); });

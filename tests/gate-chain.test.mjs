@@ -20,7 +20,7 @@ test('the required gate check sits behind at most 2 serial jobs, so a pull reque
 });
 
 test('every tests/*.test.mjs file is run by a gate job, whole, with a limit for each test', () => {
-  const runs = [...yml.matchAll(/^\s*node --test --test-timeout=\d+ ([^|\n]*)/gm)].map(m => m[1].replace(/ 2>&1/, '').trim());
+  const runs = [...yml.matchAll(/^\s*node --test --test-timeout=\d+ ([^|\n]*)/gm)].map(m => m[1].replace(/ 2>&1/, '').replace(/^--test-concurrency=\S+ /, '').trim());
   assert.ok(runs.length >= 1);
   const files = readdirSync(new URL('../tests/', import.meta.url)).filter(f => f.endsWith('.test.mjs'));
   assert.ok(files.length > 100);
@@ -34,7 +34,7 @@ test('every check step of the gate still runs, in the gate job', () => {
   const g = jobs.gate;
   for (const piece of [
     'node scripts/leak-scan.mjs', 'gitleaks" dir .', 'sha256sum -c', 'allowlist-agree.mjs', 'base/scripts/pr-kind.mjs',
-    'base/scripts/new-controls.mjs', 'notes.json"', 'base/scripts/note-gate.mjs', 'front-end-check.mjs parts', 'scripts/mac-tested.sh',
+    'base/scripts/new-controls.mjs', 'outcome-factory/shipsheet@', 'front-end-check.mjs parts', 'scripts/mac-tested.sh',
     'path: engine', 'Note checks before tests',
   ]) assert.ok(g.includes(piece), `${piece} runs in gate`);
   assert.ok(g.indexOf('front-end-check.mjs parts') < g.indexOf('node --test'), 'the tests are the last step');

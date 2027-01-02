@@ -124,8 +124,8 @@ final class Engine {
   func start(_ done: @escaping (String?) -> Void) {
     if running { return done(nil) }
     if adoption.holds() { return done(nil) } // another engine runs and is busy: wait for it, start none
-    if Health.startBlocked(starting: starting, since: startingSince) { return done(nil) }
-    if starting { Update.log("an earlier start has hung for more than \(Int(Health.startLimit)) s; starting again", as: "engine") }
+    if Health.startBlocked(starting: starting, since: startingSince, fetching: healing != nil) { return done(nil) }
+    if starting { Update.log("an earlier start has hung for more than \(Int(Health.startLimit(fetching: healing != nil))) s; starting again", as: "engine") }
     starting = true; startingSince = Date(); startGen += 1
     let gen = startGen
     Update.log("starting the engine", as: "engine")
@@ -269,7 +269,7 @@ final class Engine {
   /// Stops and starts it again, and forgets earlier crashes.
   func restart(_ done: @escaping (String?) -> Void) {
     restartTimer?.cancel(); crashes = []; lastExit = nil; shortRun = 0; adoption.answered()
-    if running { stopping = true; process?.terminate(); process?.waitUntilExit() }
+    if running { stopping = true; process?.terminate(); process?.waitForEnd() }
     start(done)
   }
 
@@ -299,6 +299,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
   var pendingRoute: String?
   var retry: DispatchWorkItem?
   var pageUp = false
+  var pageLoadedAt = Date()
   var startError: String?
   var pageWaiting = false               // a newer page is in place; show it when the window is not in use
   var pageWatch: DispatchWorkItem?
@@ -376,6 +377,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     connect()
     Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in self?.monitor.read() }
     Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in self?.engine.rotateLog() }
+    Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in self?.recycleIfIdle() }
     monitor.read()
     monitor.watch()
     if Onboarding.dryRun && ProcessInfo.processInfo.arguments.contains("--replay") { settings.onReplay?() } // debug: Settings › Replay the introduction
@@ -484,6 +486,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     pageUp = false
     web.load(URLRequest(url: AppPage.home))
   }
+  /// A page open for hours holds memory only a new page frees. Every minute the app asks PageMemory.due: a page older than an hour that the
+  /// person is not using, or a page whose web process holds 150 MB or more once the person has left it alone for five minutes, keeps its
+  /// drafts and loads again on the same route. Nothing is reloaded while a recording, upload or send is under way (the page says no to keep).
+  func webFootprint() -> UInt64? {
+    guard let pid = (web.value(forKey: "_webProcessIdentifier") as? NSNumber)?.int32Value, pid > 0 else { return nil }
+    var info = rusage_info_v4()
+    let ok = withUnsafeMutablePointer(to: &info) { $0.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(pid, RUSAGE_INFO_V4, $0) } }
+    return ok == 0 ? info.ri_phys_footprint : nil
+  }
+  func recycleIfIdle() {
+    guard pageUp else { return }
+    let idle = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: CGEventType(rawValue: ~0)!)
+    guard PageMemory.due(age: Date().timeIntervalSince(pageLoadedAt), footprint: webFootprint(), keyWindow: window.isKeyWindow, idle: idle) else { return }
+    web.evaluateJavaScript("window.of?.keep()") { [weak self] ok, _ in
+      guard let self, ok as? Bool == true, self.pageUp else { return }
+      self.reloadPage()
+    }
+  }
   func windowDidResignKey(_ n: Notification) { if pageWaiting { reloadPage() } }
 
   /// A downloaded page reports its bar once it has drawn. One that says nothing for 15 seconds is broken:
@@ -504,6 +524,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 
   func webView(_ w: WKWebView, didFinish n: WKNavigation!) {
     pageUp = w.url?.scheme == AppPage.scheme
+    if pageUp { pageLoadedAt = Date() }
     if pageUp, let r = pendingRoute { pendingRoute = nil; js("location.hash = \(Self.jsString(r))") }
     if pageUp, let u = pendingUpdate { showUpdate(u) }
     if pageUp { testGrab(); testVoice(); testChatProbe() }
@@ -922,7 +943,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
   // Closing the window keeps the app in the menu bar; the Dock icon or the menu brings the window back.
   func applicationShouldTerminateAfterLastWindowClosed(_ app: NSApplication) -> Bool { false }
   func applicationShouldHandleReopen(_ app: NSApplication, hasVisibleWindows: Bool) -> Bool { if !hasVisibleWindows { showWindow() }; return true }
-  func applicationWillTerminate(_ n: Notification) { engine.stop(); whisper.cancel() }
+  func applicationWillTerminate(_ n: Notification) {
+    if Health.leavesEngineOnQuit(startEngine: Settings.startEngine) { engine.leaveRunning = true } // the next app takes it over
+    engine.stop(); whisper.cancel()
+  }
 }
 
 CleanData.enter() // --clean-data: the home is moved before anything reads it

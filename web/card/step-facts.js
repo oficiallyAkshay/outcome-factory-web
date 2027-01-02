@@ -15,9 +15,9 @@ const DOING = {
   asked: a => `<span class="lx-now">Running your check${since(a.since)}</span>`,
   none: () => '',
 };
-// meta: { checkedAt, every, event }. What holds a held check is said last, in the engine's own words.
+// meta: { met, checkedAt, every, event }. What holds a held check is said last, in the engine's own words.
 export function metaHtml(meta, act) {
-  const items = [meta.checkedAt != null && `Checked ${rel(meta.checkedAt, 'sago')}`, meta.every && esc(meta.every), meta.event && esc(meta.event),
+  const items = [meta.met && '<b class="lx-met">Met</b>', meta.checkedAt != null && `Checked ${rel(meta.checkedAt, 'sago')}`, meta.every && esc(meta.every), meta.event && esc(meta.event),
     DOING[act.mode]?.(act), act.why && esc(act.why)].filter(Boolean);
   return items.length ? `<span class="lx-meta">${items.map(i => `<span>${i}</span>`).join('')}</span>` : '';
 }

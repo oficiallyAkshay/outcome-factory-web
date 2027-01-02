@@ -87,6 +87,7 @@ function disk(m) {
 
 function thermal(t, { slots, guard }) {
   if (!t.state) return unread('thermal', 'Heat', 'machine', t.error);
+  if (t.state !== 'hot') return null; // a machine is taken as cool: Heat shows only while it is hot
   const hot = t.state === 'hot', word = hot ? 'Hot' : 'Cool';
   const rows = t.since ? [[`${word} for${t.exact ? '' : ' at least'}`, { since: t.since, mode: 'for' }]] : [];
   if (slots?.total) rows.push(['Slots now', `${slots.used} of ${slots.total}`]);
@@ -94,7 +95,7 @@ function thermal(t, { slots, guard }) {
   if (guard) rows.push(['New runs wait', String(guard)]);
   const head = t.from === 'engine' ? (hot ? 'Hot: no new run starts' : 'Cool: new runs can start') : word;
   return {
-    key: 'thermal', label: 'Heat', group: 'machine', value: word, dot: t.state, tone: hot ? 'warn' : '', since: t.since, exact: !!t.exact,
+    key: 'thermal', label: 'Heat', group: 'machine', value: word, flame: true, tone: 'warn', // the time it has been hot is on the hover card, not in the strip
     card: { head, tables: rows.length ? [{ rows }] : [], note: t.from === 'engine' ? 'The load guard of Outcome Factory decides.' : '' },
   };
 }
@@ -135,7 +136,7 @@ function credit(c) {
   };
 }
 
-const MACHINE = [['cpu', 'CPU'], ['load', 'Load'], ['ram', 'RAM'], ['disk', 'Disk free'], ['thermal', 'Heat']];
+const MACHINE = [['load', 'Load'], ['ram', 'RAM'], ['disk', 'Disk free'], ['thermal', 'Heat']];
 export const LOCAL_NAME = 'This Mac', REMOTE_NAME = 'Remote Mac'; // the other machine's own name comes from the engine (remote.name)
 // A figure of the other machine: the same figure under its own key and group, so the two rows never share a key.
 const far = x => ({ ...x, key: `remote-${x.key}`, group: 'remote' });
@@ -145,11 +146,10 @@ const far = x => ({ ...x, key: `remote-${x.key}`, group: 'remote' });
 // machine too, so its row is held as well.
 export const metersReading = (two = false) => [
   ...MACHINE.map(([k, l]) => unread(k, l, 'machine')), ...(two ? MACHINE.map(([k, l]) => far(unread(k, l, 'machine'))) : []),
-  unread('units', 'Units left', 'limits'), unread('credit', 'API credit', 'limits')];
+  unread('units', 'Units left', 'limits'), unread('credit', 'API credit', 'limits')].filter(x => x.key !== 'thermal' && x.key !== 'remote-thermal');
 
 // One machine's five figures in strip order; a figure it does not send is left out.
 const machine = (m, hist, more) => [
-  m.cpu && has(m.cpu.busy) ? cpu(m, hist) : null,
   has(m.load?.one) ? load(m, hist) : null,
   m.memory?.total ? ram(m, hist) : null,
   m.disk?.total ? disk(m) : null,

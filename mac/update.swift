@@ -421,7 +421,7 @@ final class Updater {
     p.executableURL = URL(fileURLWithPath: "/usr/bin/open")
     p.arguments = ["-n", path.path]
     do { try p.run() } catch { Update.log("could not start the new app: \(error.localizedDescription)"); return }
-    p.waitUntilExit()
+    p.waitForEnd()
     DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { NSApp.terminate(nil) }
   }
 
@@ -466,7 +466,7 @@ final class Updater {
     p.standardOutput = pipe; p.standardError = pipe
     do { try p.run() } catch { return (-1, "") }
     let data = pipe.fileHandleForReading.readDataToEndOfFile()
-    p.waitUntilExit()
+    p.waitForEnd()
     return (p.terminationStatus, String(decoding: data, as: UTF8.self))
   }
 }

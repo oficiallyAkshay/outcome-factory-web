@@ -45,7 +45,7 @@ const marks = s => ((s.signs?.length ?? 0) > SIGNS ? `<a class="hx-sign" href="$
 // in the engine (PUT /api/lanes/order, ctl/lanes.js) and the graph's workstream picker lists the streams in it too.
 const grip = s => `<button type="button" class="hgrip" id="hgrip-${esc(s.id)}" data-act="hmove" data-id="${esc(s.id)}" aria-label="Move ${esc(s.name)}: drag, or press the up or down arrow" title="Drag to reorder">${shareIcon('grip', 16)}</button>`;
 const title = () => `<h1 class="htitle">${rel(0, 'greet')}</h1>`;
-const glow = () => `<div class="hbg" aria-hidden="true">${['a', 'b', 'c', 'd'].map(k => `<div class="hglow ${k}"></div>`).join('')}</div>`;
+const glow = () => `<div class="hbg" aria-hidden="true">${['a', 'b', 'c', 'd'].map(k => `<div class="hglow hg-${k}"></div>`).join('')}</div>`;
 // The factory's slots: a bar of its own under the panel, the machines one below the other, one square for each slot, with − and +.
 const step = (p, n, sign, label, ok) => `${toolButton('slstep', `data-act="mslot:${p.id}:${n}" aria-label="${label} on ${esc(p.name)}" title="${label}"${ok && !ctx.busy ? '' : ' disabled'}`, `${sign}`)}`;
 // A slot is null (free), 'wait' (added, the engine has not confirmed it: the grey hourglass square) or a running slot [workstream, minutes, title]

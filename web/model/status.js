@@ -13,6 +13,9 @@ export const factoryName = s => String(s ?? '').trim().slice(0, NAME_MAX) || 'Ou
 export const errorCode = error => /HTTP (\d{3})/.exec(error ?? '')?.[1] ?? null;
 export const errorReason = error => /HTTP \d{3}: (.+)$/s.exec(error ?? '')?.[1]?.trim() || null;
 
+// A read the engine refused (core/away.js) makes the bar say so at once, even while the stream still says it is connecting.
+export const shownState = (live, away) => (away ? 'offline' : live);
+
 export function liveLine(state, age, code = null) {
   if (state === 'loading') return { tone: 'neutral', word: 'Connecting', text: 'Reading Outcome Factory…' };
   if (state === 'live') return { tone: 'ok', word: 'Live', text: '' };

@@ -3,18 +3,18 @@
 .pc-host { display:block; min-width:0; border-radius:var(--r-sm); outline:none; font-size:12px; line-height:16px; color:var(--muted); font-variant-numeric:tabular-nums }
 .pc-host:focus-visible { box-shadow:0 0 0 2px var(--acc) }
 .pc-host .pc-plot { display:block; position:relative }
-.pc-host .pc-wait { display:block; height:124px }
+.pc-host .pc-wait { display:block; height:154px }
 .pc-host .lx-c { display:block; max-width:100%; height:auto; overflow:visible; font-family:var(--ui) }
 .pc-host .lx-ch { touch-action:pan-y; cursor:crosshair }
 .pc-host .lx-cx, .pc-host .lx-cd, .pc-host .lx-ct2 { position:absolute; opacity:0; pointer-events:none; transition:opacity var(--dur) var(--ease) }
 .pc-host .pc-plot.on > :is(.lx-cx, .lx-cd, .lx-ct2) { opacity:1 }
-.pc-host .lx-cx { top:4px; bottom:8px; width:1px; background:var(--lift-160) }
+.pc-host .lx-cx { top:4px; bottom:20px; width:1px; background:var(--lift-160) }
 .pc-host .lx-cd { width:8px; height:8px; margin:calc(-1 * var(--s1)) 0 0 calc(-1 * var(--s1)); border-radius:50%; background:var(--text); box-shadow:0 0 0 2.5px var(--surf2) }
 .pc-host .lx-cd.miss { background:var(--bad) }
 .pc-host .lx-cd.gap { visibility:hidden } /* a check with no value is marked by its own sign, never by a dot */
 .pc-host .lx-ct2 { top:100%; left:0; margin-top:1px; z-index:var(--z-raised); box-sizing:border-box; width:max-content; max-width:100%; padding:var(--s0) var(--s2); border-radius:var(--r-sm); background:var(--float-bg-solid); box-shadow:var(--elev2); color:var(--text); overflow-wrap:anywhere }
 .pc-host .lx-axis { display:block; margin-top:var(--s1) }
-.pc-host .lx-ends { display:flex; justify-content:space-between; gap:var(--s2) } .pc-host .lx-ends > :last-child { margin-left:auto }
+.pc-host .lx-ends { display:flex; justify-content:space-between; gap:var(--s2); white-space:nowrap } .pc-host .lx-ends > :last-child { margin-left:auto }
 .pc-host .lx-note, .pc-host .lx-none-yet { display:block; margin-top:var(--s1); overflow-wrap:anywhere }
 .pc-host .lx-days { display:flex; gap:var(--s1) }
 .pc-host .lx-days i { flex:1; min-width:0; height:28px; display:grid; place-items:center; border-radius:var(--r-xs); background:var(--line3); font-style:normal; font-weight:700 }
@@ -32,6 +32,7 @@
 .pc-host .lx-dl.was i { background:var(--line3) }
 .pc-host .lx-dg { grid-column:2; position:relative; height:16px; margin-top:calc(-1 * var(--s1)) } .pc-host .lx-dg > span { position:absolute; white-space:nowrap }
 .pc-host .lx-steps { display:grid; gap:var(--s1) }
+.pc-host .pc-rows { display:block; margin-top:var(--s2) } /* a line's named items, under its chart and its time axis */
 .pc-host .lx-it { display:grid; grid-template-columns:16px minmax(0,1fr); gap:var(--s2); align-items:start; font-size:13px; line-height:18px; color:var(--dim); overflow-wrap:anywhere }
 .pc-host .lx-it a { color:inherit; text-decoration:underline; text-decoration-color:var(--line3); text-underline-offset:3px } .pc-host .lx-it a:hover { color:var(--text); text-decoration-color:currentColor }
 .pc-host .lx-it.wait { color:var(--muted) }

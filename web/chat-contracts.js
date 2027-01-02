@@ -1,5 +1,6 @@
 // The contracts of the kinds that mount the one chat panel (chatpanel.js). A kind is a route and its words; the panel names none of them.
 import { base, authedFetch } from './core/api.js';
+import { savedFetch } from './core/saved.js';
 import { registerContract } from './model/chatpanel.js';
 import { panelLib } from './chatpanel.js';
 
@@ -27,7 +28,7 @@ function routed(kind, words = {}) {
       if (!found?.route) throw new Error('The action failed (this chat has no such action)');
       const [method, path] = found.route.split(' ');
       const body = method === 'GET' ? undefined : JSON.stringify({ ...(found.body ?? {}), ...(action.reason ? { reason: action.reason } : {}) });
-      const r = await authedFetch(`${base()}${path}`, { method, headers: json, body });
+      const r = await (method === 'GET' ? authedFetch : savedFetch)(`${base()}${path}`, { method, headers: json, body });
       if (!r.ok) throw new Error(`The action failed (${r.status})`);
     },
     press: async body => {
@@ -35,9 +36,9 @@ function routed(kind, words = {}) {
       if (body?.event === 'end') {
         const start = await pressIds.get(key); pressIds.delete(key);
         if (!start) return { ok: false, status: 0 };
-        return authedFetch(`${base()}/api/chat-presses/${encodeURIComponent(start)}/end`, { method: 'POST', headers: json, body: JSON.stringify({ outcome: body.ready === false ? 'failed' : 'ready' }) });
+        return savedFetch(`${base()}/api/chat-presses/${encodeURIComponent(start)}/end`, { method: 'POST', headers: json, body: JSON.stringify({ outcome: body.ready === false ? 'failed' : 'ready' }) });
       }
-      const sent = authedFetch(`${base()}/api/chat-presses`, { method: 'POST', headers: json, body: JSON.stringify({ kind, id, place: body?.place ?? 'needs', version: body?.version }) });
+      const sent = savedFetch(`${base()}/api/chat-presses`, { method: 'POST', headers: json, body: JSON.stringify({ kind, id, place: body?.place ?? 'needs', version: body?.version }) });
       pressIds.set(key, sent.then(r => (r.ok ? r.json().then(j => j.id) : null), () => null));
       return sent;
     },
@@ -46,7 +47,9 @@ function routed(kind, words = {}) {
 // The kinds and the routes each one answers: the case list (tests/chat-cases/cases.mjs) is built from these, so a new one with no test shows at once.
 export const CONTRACT_KINDS = ['question', 'proof'];
 export const CONTRACT_ROUTES = ['history', 'send', 'act', 'press'];
+let registered = false;
 export const registerContracts = () => {
+  if (registered) return; registered = true;
   registerContract('question', routed('question'));
   registerContract('proof', routed('proof', { neverText: 'Ask about this proof. The reply comes from a separate agent that only reads.' }));
 };

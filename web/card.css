@@ -1,6 +1,6 @@
 /* The outcome card (web/card/*.js), after the graph card study. One colour, the accent the owner picks in Settings
    (--acc); red only for what failed. Values are the study's defaults. */
-.oc, .oc-pop, .oc-tk-tip { --c-gap:var(--s2); --c-pad:var(--s3); --row-h:32px; --c-pt:14px; --c-px:14px; --c-r:4px; --cell:18px; --r-cell:2px; --cell-gap:6px; --badge-h:33px; --badge-x:8px; --port-top:20px; --tip-bg:var(--surf2); --tip-line:var(--line3); --tip-r:var(--c-r); --tip-shadow:0 6px 18px var(--shade-500); --tip-x:-6px; --tip-y:8px }
+.oc, .oc-pop, .oc-tk-tip { --c-gap:var(--s2); --c-pad:var(--s3); --row-h:32px; --c-pt:14px; --c-px:14px; --c-r:4px; --cell:22px; --r-cell:3px; --cell-gap:6px; --badge-h:33px; --badge-x:8px; --port-top:20px; --tip-bg:var(--surf2); --tip-line:var(--line3); --tip-r:var(--c-r); --tip-shadow:0 6px 18px var(--shade-500); --tip-x:-6px; --tip-y:8px }
 .oc-tip .act { display:block; margin-top:var(--s1); padding:0; border:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; color:var(--muted) }
 .gn.ocn { background:none; border:0; box-shadow:none; padding:0; overflow:visible }
 /* An outcome card's notches are big handles, as in Miro's graph: 14px on screen at every zoom (camera.js sets --gk, the
@@ -86,7 +86,7 @@
 /* cells: one per ticket. Filled done, numbered to do, a turning edge while running, accent when it asks, red stopped */
 .oc-tk { width:var(--cell); height:var(--cell); border-radius:var(--r-cell); position:relative; display:grid; place-items:center; flex:none; font-style:normal; text-decoration:none; font-size:12px; font-weight:560; font-variant-numeric:tabular-nums; line-height:1; cursor:pointer }
 .oc-tk:hover { outline:1.5px solid var(--text); outline-offset:-3px }
-/* A 24 px hit area round the 18 px cell: a transparent 3 px border and an equal negative margin. The fill and the ring stay on the padding box, so the look and the spacing hold. */
+/* A 28 px hit area round the 22 px cell: a transparent 3 px border and an equal negative margin. The fill and the ring stay on the padding box, so the look and the spacing hold. */
 .oc-tk { border-width:3px; border-style:solid; border-color:transparent; margin:-3px; background-clip:padding-box; box-sizing:border-box }
 .oc-tk:not(.more) { width:calc(var(--cell) + 6px); height:calc(var(--cell) + 6px); border-radius:calc(var(--r-cell) + 3px) } /* the 3 px border is taken off the corner, so the fill keeps --r-cell */
 .oc-tk.more { height:calc(var(--cell) + 6px); border-inline-width:0; margin-inline:0; border-radius:var(--r-cell) / calc(var(--r-cell) + 3px) }
@@ -96,7 +96,7 @@
 .oc-tk .od { position:absolute; left:50%; top:50%; width:6px; height:6px; margin:-3px 0 0 -3px; border-radius:50%; background:var(--text); pointer-events:none } /* his next step: the only glyph in the square, centred */
 .oc-tk.to-you::before { content:""; position:absolute; inset:14%; background:var(--ask); -webkit-mask:var(--qmark) center/contain no-repeat; mask:var(--qmark) center/contain no-repeat; pointer-events:none } /* running, and it ends with a question for him */
 .oc-tk.n3 { font-size:12px; letter-spacing:-.02em } .oc-tk:not(.more) { min-width:var(--cell); max-width:var(--cell); padding:0; box-sizing:border-box }
-.oc-tk:not(.more) { min-width:calc(var(--cell) + 6px); max-width:calc(var(--cell) + 6px) } /* the hit area above: 18 px painted, 24 px to press */
+.oc-tk:not(.more) { min-width:calc(var(--cell) + 6px); max-width:calc(var(--cell) + 6px) } /* the hit area above: 22 px painted, 28 px to press */
 
 /* a cell's hover: its ID and state, its title, what it does now */
 .oc-tip { position:absolute; z-index:var(--z-pane); right:var(--tip-x); bottom:calc(100% + var(--tip-y)); width:260px; padding:var(--c-gap) var(--c-pad); background:var(--tip-bg); border:1px solid var(--tip-line); border-radius:var(--tip-r); box-shadow:var(--tip-shadow); visibility:hidden; pointer-events:none; text-align:left; display:grid; gap:4px; font-weight:400; cursor:default }

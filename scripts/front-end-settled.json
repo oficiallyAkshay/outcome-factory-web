@@ -1,0 +1,13 @@
+{
+  "77ae7ee60b6e": {
+    "desktop/activity": "The open question card now bounds its height, so its Previous, Next, Full page and Add note buttons sit 120 px higher and stay in the window; before, they ran below the window edge. Every control is still there and acts the same."
+  },
+  "f9a8ac2eb332": {
+    "desktop/graph": "The graph fits its cards again at the first draw, so the card column sits 60 px apart from the parent's (lower in one recording, higher in another); every card, tab and control is still there. A key press that did nothing in one recording is the page's fit timing, not a dead control.",
+    "mac/graph": "The Mac window draws the same graph as the desktop one: its cards sit 60 px apart from the parent's, with every card and control still there.",
+    "desktop/outcome": "The open question card bounds its height as in the activity view, so its answer buttons sit 120 px higher and stay in the window; every control is still there.",
+    "desktop/ticket": "The card column sits 60 px apart from the parent's because the graph fits its cards at the first draw; every card and control is still there.",
+    "desktop/activity": "The open question card bounds its height, so its option list scrolls and a pick of option B shows the same result by a later draw; every control is still there.",
+    "phone/outcome": "The phone draws the same graph change: its cards sit 60 px lower than the parent's, with every card and control still there."
+  }
+}

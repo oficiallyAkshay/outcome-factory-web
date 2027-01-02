@@ -12,7 +12,7 @@ import { makeHash } from '../model/route.js';
 import { laneHtml, hotChip } from './urgent.js';
 import { fixesWord, ticketsWord } from '../model/urgent.js';
 import { view } from '../ui/timescale.js';
-import { refillLabels, UNITS_PER_HOUR } from '../model/usage-plan.js';
+import { refillLabels, stepped, leftAt, UNITS_PER_HOUR } from '../model/usage-plan.js';
 import { atSlots } from '../model/pace.js';
 import { button, toolButton } from '../ui/parts.js';
 
@@ -148,16 +148,15 @@ const whenLine = (when, live) => (when ? `<p class="hx-when">${timesHtml(when.at
 const sourceWhen = id => { const s = ctx.when?.sources.find(x => x.id === id); return s ? `<small class="hx-when" data-source="${esc(id)}">${timesHtml(s.at, s.next)}</small>` : ''; };
 
 // ---- What is left ahead: a chart for the usage units and a thin line for the API credit ----------------------------------------------
-const at0 = (points, h) => { let v = points[0][1]; for (const p of points) { if (p[0] > h + 1e-6) break; v = p[1]; } return v; };
 // A line over `hours` from now, scaled to what it does in them. A step up is a refill, a step down credit that expires. One account's
 // refill is a plain step; more at once show a tiny dot on it for each one past the first. Pointing at the line reads that hour.
 function lineHtml(plan, { hours, say }) {
-  const seen = [...plan.points.filter(p => p[0] <= hours), [hours, at0(plan.points, hours)]], v = seen.map(p => p[1]), least = Math.min(...v), most = Math.max(...v), room = Math.max(most - least, most * .1, 1);
+  const points = stepped(plan), seen = [...points.filter(p => p[0] <= hours), [hours, leftAt(points, hours)]], v = seen.map(p => p[1]), least = Math.min(...v), most = Math.max(...v), room = Math.max(most - least, most * .1, 1);
   const X = h => h / hours * 100, Y = x => 50 - (x - (least + most) / 2) / room * 90;
   const groups = []; for (const r of plan.refills.filter(r => r.at <= hours)) { const g = groups.at(-1); if (g && X(r.at - g.at) < .5) { g.n++; g.add += r.add; } else groups.push({ at: r.at, n: 1, add: r.add }); }
-  const dots = groups.flatMap(g => { const top = at0(plan.points, g.at); return Array.from({ length: g.n - 1 }, (_, i) => `<u style="left:${X(g.at).toFixed(2)}%;top:${Y(top - g.add * (i + 1) / g.n).toFixed(2)}%"></u>`); }).join('');
+  const dots = groups.flatMap(g => { const top = leftAt(points, g.at); return Array.from({ length: g.n - 1 }, (_, i) => `<u style="left:${X(g.at).toFixed(2)}%;top:${Y(top - g.add * (i + 1) / g.n).toFixed(2)}%"></u>`); }).join('');
   const n = Math.min(560, Math.round(56 * view.z)), w = 100 / n;
-  const hits = Array.from({ length: n }, (_, i) => { const h = (i + .5) * hours / n; return `<i class="hx-hit${(i / n * view.z - view.x) > .5 ? ' left' : ''}" style="left:${(i * w).toFixed(2)}%;width:${w.toFixed(2)}%" data-v="${esc(say(h))}"></i>`; }).join('');
+  const hits = Array.from({ length: n }, (_, i) => { const h = (i + .5) * hours / n; return `<i class="hx-hit${(i / n * view.z - view.x) > .5 ? ' left' : ''}" style="left:${(i * w).toFixed(2)}%;width:${w.toFixed(2)}%" data-v="${esc(say(h, leftAt(points, h)))}"></i>`; }).join('');
   return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="line" d="${seen.map(([h, x], i) => `${i ? 'L' : 'M'}${X(h).toFixed(2)} ${Y(x).toFixed(2)}`).join('')}"/></svg>${dots}${hits}`;
 }
 const n0 = v => String(Math.round(v)), usd = v => `$${Math.round(v)}`;
@@ -166,13 +165,13 @@ const n0 = v => String(Math.round(v)), usd = v => `$${Math.round(v)}`;
 // page opened; it shows once a count has changed and goes when the counts are back.
 function unitsRow(D, now, hours, hour) {
   const u = D.unitsPlan, was = D.unitsWas, total = D.units.total, X = h => h / hours * 100, Y = v => 100 - Math.min(1, Math.max(0, v / total)) * 100;
-  const path = pl => [...pl.points.filter(p => p[0] <= hours), [hours, at0(pl.points, hours)]].map(([h, v], i) => `${i ? 'L' : 'M'}${X(h).toFixed(3)} ${Y(v).toFixed(2)}`).join('');
+  const points = stepped(u), path = pts => [...pts.filter(p => p[0] <= hours), [hours, leftAt(pts, hours)]].map(([h, v], i) => `${i ? 'L' : 'M'}${X(h).toFixed(3)} ${Y(v).toFixed(2)}`).join('');
   const px = ctx.width <= 760 ? ctx.width - 232 : Math.min(ctx.width, 1600) - 520;
   const marks = !Number.isFinite(u.unused) ? '' : refillLabels(u.refills, hours, Math.max(120, px)).map(g => `<em class="hx-lost${g.left ? ' left' : ''}" style="left:${X(g.at).toFixed(3)}%" title="${esc(`Refill ${hour(g.at)}: +${n0(g.add)}, ${n0(g.lost)} wiped unused`)}">${g.text}</em>`).join('');
-  const n = Math.min(560, Math.round(56 * view.z)), w = 100 / n, hits = Array.from({ length: n }, (_, i) => `<i class="hx-hit${(i / n * view.z - view.x) > .5 ? ' left' : ''}" style="left:${(i * w).toFixed(3)}%;width:${w.toFixed(3)}%" data-v="${esc(`${hour((i + .5) * hours / n)} • ${n0(at0(u.points, (i + .5) * hours / n))} units left`)}"></i>`).join('');
-  const told = Number.isFinite(u.unused), line = path(u), diff = was ? Math.round(u.unused - was.unused) : 0, by = new Date(now + u.by * H).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const n = Math.min(560, Math.round(56 * view.z)), w = 100 / n, hits = Array.from({ length: n }, (_, i) => `<i class="hx-hit${(i / n * view.z - view.x) > .5 ? ' left' : ''}" style="left:${(i * w).toFixed(3)}%;width:${w.toFixed(3)}%" data-v="${esc(`${hour((i + .5) * hours / n)} • ${n0(leftAt(points, (i + .5) * hours / n))} units left`)}"></i>`).join('');
+  const told = Number.isFinite(u.unused), line = path(points), diff = was ? Math.round(u.unused - was.unused) : 0, by = new Date(now + u.by * H).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   const third = !told ? '' : was ? (diff ? `${n0(Math.abs(diff))} ${diff < 0 ? 'fewer' : 'more'} go unused than before your change` : 'Same as before your change') : `Room for ${n0(u.unused / UNITS_PER_HOUR)} more agent-hours`;
-  return `<div class="hx-row hx-units hx-use"><span></span><span class="hx-name"><span class="hx-uname">Usage units</span><span class="hx-uleft"><b>${n0(D.units.left)}</b> of ${total} left${sourceWhen('units')}</span>${told ? `<strong title="What is left on each account just before its next refill, after the planned work">${n0(u.unused)} will go unused by ${by}</strong>` : ''}<span class="hx-uleft hx-third">${third}</span></span><span class="hx-track hx-plot" data-top="${total}" role="img" aria-label="${esc(`${n0(D.units.left)} of ${total} usage units left${told ? `, ${n0(u.unused)} will go unused by ${by}` : ''}`)}"><span class="hx-pan"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="area" d="${line}L100 100L0 100Z"/>${was ? `<path class="was" d="${path(was)}"/>` : ''}<path class="line" d="${line}"/></svg>${marks}${hits}</span></span><span class="hx-work hx-scale" aria-hidden="true"><i>${total}</i><i>0</i></span></div>`;
+  return `<div class="hx-row hx-units hx-use"><span></span><span class="hx-name"><span class="hx-uname">Usage units</span><span class="hx-uleft"><b>${n0(D.units.left)}</b> of ${total} left${sourceWhen('units')}</span>${told ? `<strong title="What is left on each account just before its next refill, after the planned work">${n0(u.unused)} will go unused by ${by}</strong>` : ''}<span class="hx-uleft hx-third">${third}</span></span><span class="hx-track hx-plot" data-top="${total}" role="img" aria-label="${esc(`${n0(D.units.left)} of ${total} usage units left${told ? `, ${n0(u.unused)} will go unused by ${by}` : ''}`)}"><span class="hx-pan"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="area" d="${line}L100 100L0 100Z"/>${was ? `<path class="was" d="${path(stepped(was))}"/>` : ''}<path class="line" d="${line}"/></svg>${marks}${hits}</span></span><span class="hx-work hx-scale" aria-hidden="true"><i>${total}</i><i>0</i></span></div>`;
 }
 // The last rows of the time line, on its hours. What comes after its end (credit moves by the month) is named at the right, all of it on hover.
 function usageRows(D, now, hours) {
@@ -180,7 +179,7 @@ function usageRows(D, now, hours) {
   const row = (id, name, left, plan, unit, when, gone = []) => {
     const all = [...plan.refills.map(r => [r.at, `+${unit(r.add)}`]), ...gone.map(r => [r.at, `−${unit(r.lost)} expires`])].sort((a, b) => a[0] - b[0]), next = all.find(([h]) => h > hours);
     const list = all.map(([h, t]) => `${t} ${when(h)}`).join(' • ');
-    return `<div class="hx-row hx-units"><span></span><span class="hx-name"><span class="hx-uname">${name}</span><span class="hx-uleft">${left}${sourceWhen(id)}</span></span><span class="hx-track hx-plot" role="img" aria-label="${esc(`${name}: ${list}`)}"><span class="hx-pan">${lineHtml(plan, { hours, say: h => `${hour(h)} • ${unit(at0(plan.points, h))}` })}</span></span><span class="hx-work" title="${esc(list)}">${next ? `${next[1].replace(' expires', '')}<em>${when(next[0])}</em>` : ''}</span></div>`;
+    return `<div class="hx-row hx-units"><span></span><span class="hx-name"><span class="hx-uname">${name}</span><span class="hx-uleft">${left}${sourceWhen(id)}</span></span><span class="hx-track hx-plot" role="img" aria-label="${esc(`${name}: ${list}`)}"><span class="hx-pan">${lineHtml(plan, { hours, say: (h, v) => `${hour(h)} • ${unit(v)}` })}</span></span><span class="hx-work" title="${esc(list)}">${next ? `${next[1].replace(' expires', '')}<em>${when(next[0])}</em>` : ''}</span></div>`;
   };
   const u = D.unitsPlan, c = D.creditPlan;
   return (u && D.units ? unitsRow(D, now, hours, hour) : '') + (c && D.credit ? row('credit', 'API credit', `<b>${usd(D.credit.usd)}</b>`, c, usd, date, c.expires) : '');

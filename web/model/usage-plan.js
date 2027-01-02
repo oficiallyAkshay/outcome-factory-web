@@ -48,6 +48,27 @@ export function creditAhead(credit, now = Date.now(), hours = 30 * DAY) {
   return { points, refills, expires, day, hours };
 }
 
+// The plan's line with each refill (and each credit that expires) as a jump at its own hour. The engine sends a point every few hours, so the line between two of
+// them would climb for hours before a refill that arrives at once. A plan that holds its jumps already comes back as it is.
+export function stepped(plan) {
+  const jumps = [...(plan.refills ?? []).map(r => [r.at, r.add]), ...(plan.expires ?? []).map(r => [r.at, -r.lost])].sort((a, b) => a[0] - b[0]), out = [], near = 1e-6;
+  plan.points.forEach(([h1, v1], i) => {
+    const [h0, v0] = plan.points[i - 1] ?? [h1, v1], mid = jumps.filter(([at]) => at > h0 + near && at < h1 - near);
+    if (mid.length) {
+      const rate = (v1 - v0 - mid.reduce((n, [, add]) => n + add, 0)) / (h1 - h0); let got = 0;
+      for (const [at, add] of mid) { const v = v0 + got + rate * (at - h0); out.push([at, v], [at, v + add]); got += add; }
+    }
+    out.push([h1, v1]);
+  });
+  return out;
+}
+// What is left at hour h on a line of points: what the line shows there, so a hover never says another number. At a jump: the value after it.
+export function leftAt(points, h) {
+  let i = 0; while (i + 1 < points.length && points[i + 1][0] <= h + 1e-6) i++;
+  const [h0, v0] = points[i], next = points[i + 1];
+  return !next || h <= h0 ? v0 : v0 + (next[1] - v0) * (h - h0) / (next[0] - h0);
+}
+
 // The labels of the refills on the chart: each names the units that refill wipes unused. Refills too close to label apart are added into one label.
 // refills: unitsAhead's, hours: the hours the chart spans, px: the width of the chart, ch: the width of one character. A label stands right of its line;
 // one that would pass the right edge stands left of it. Answers [{ at, lost, add, left (true: stands left), text }], none overlapping.

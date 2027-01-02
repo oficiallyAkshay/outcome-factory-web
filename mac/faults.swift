@@ -213,7 +213,8 @@ enum AppFaults {
   /// (an element with role="alert"), by its class. Never a message.
   static let pageScript = """
     (()=>{const h=globalThis.webkit?.messageHandlers?.fault;if(!h)return;
-    const top=s=>{for(const l of String(s||'').split('\\n')){const m=/^(?:([^@]*)@)?((?:of-app|of-guide):\\/\\/app\\/[^\\s?#]*?):(\\d+):\\d+$/.exec(l.trim());if(m)return{function:m[1]||'',url:m[2],line:+m[3]}}return{}};
+    const name=(u,n)=>{try{const x=new XMLHttpRequest();x.open('GET',u,false);x.send();const t=String(x.responseText||'').split('\\n')[n-1]||'';const m=/function\\s+([A-Za-z_$][\\w$]*)|([A-Za-z_$][\\w$]*)\\s*[:=]\\s*(?:async\\s*)?(?:function\\b|\\([^)]*\\)\\s*=>|[A-Za-z_$][\\w$]*\\s*=>)|\\.([A-Za-z_$][\\w$]*)\\(/.exec(t);return m?(m[1]||m[2]||m[3]):'line'+n}catch{return'line'+n}};
+    const top=s=>{for(const l of String(s||'').split('\\n')){const m=/^(?:([^@]*)@)?((?:of-app|of-guide):\\/\\/app\\/[^\\s?#]*?):(\\d+):\\d+$/.exec(l.trim());if(m)return{function:m[1]||name(m[2],+m[3]),url:m[2],line:+m[3]}}return{}};
     const NAMES=['typeerror','rangeerror','referenceerror','syntaxerror'],
     info=(x,t)=>{if(!(x&&typeof x==='object'))return{origin:'none'};const n=String(x.name).toLowerCase();return{error_name:NAMES.includes(n)?n:'other',origin:t.url?'ours':/:\\d+:\\d+/.test(String(x.stack||''))?'outside':'unplaced'}};
     addEventListener('error',e=>{const t=top(e.error&&e.error.stack);h.postMessage({kind:'uncaught',...(t.url?t:{url:e.filename,line:e.lineno}),...info(e.error,t)})});

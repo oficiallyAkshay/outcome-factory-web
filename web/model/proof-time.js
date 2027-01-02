@@ -16,9 +16,9 @@ function nextCheck(t, last, now) {
 // building: the outcome still has open tickets.
 export function lineProof(l, now, building) {
   if (l.state === 'met' || l.mark?.state === 'met' || !l.proof) return { after: 0 }; // with no proof the review closes the line
+  const hold = l.proof.window ? l.proof.window.count * MS[l.proof.window.unit] / H : 0;
+  if (hold >= 24 * 365) return { after: 0 }; // it must hold a year or more: it never ends, so no plan waits for it, also once its hold runs
   const until = engineTime(l.mark?.reason, 'until ', now);
   if (until != null) return { at: Math.max(0, (until - now) / H) };
-  const hold = l.proof.window ? l.proof.window.count * MS[l.proof.window.unit] / H : 0;
-  if (hold >= 24 * 365) return { after: 0 }; // it must hold a year or more: it never ends, so no plan waits for it
   return building && l.mark?.state !== 'waiting' ? { after: hold } : { at: nextCheck(l.proof.trigger, l.at, now) + hold };
 }

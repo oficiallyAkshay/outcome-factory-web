@@ -206,7 +206,7 @@ final class Updater {
     Update.log("failed: \(why)")
     guard UpdateText.shouldReportFailure(why, last: lastFailure) else { return }
     lastFailure = why
-    AppFaults.shared.report("update", .swift(#fileID, #line, #function, type: "Updater"))
+    AppFaults.shared.report("update", .swift(#fileID, #line, #function, type: "Updater"), ["reason": UpdateText.failureReason(why).rawValue])
     show(UpdateShow(phase: .failed, version: Updater.running, from: Updater.running, error: why))
     guard Settings.notify(.update) else { return }
     post(Note(kind: .update, id: "update-failed", title: "Update failed", body: why, route: Updater.installRoute))

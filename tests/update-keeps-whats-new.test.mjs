@@ -28,7 +28,7 @@ test('with What\'s new showing, the update window is docked: no scrim, not modal
   const dock = css.match(/\.upd-dock \{([^}]*)\}/)?.[1] ?? '';
   assert.match(dock, /position:fixed/);
   assert.match(dock, /top:/, 'it sits at the top');
-  assert.match(dock, /right:/, 'on the right, away from the card at the bottom left');
+  assert.match(dock, /right:/, 'on the right, below the card in the tab row');
   assert.doesNotMatch(dock, /bottom:|left:/);
   assert.match(read('web/draw.js'), /updateHtml\(S\.upd, S\.updNotes\?\.lines, \{ docked: !!S\.wn \}\)/, 'the draw docks it whenever What\'s new shows');
 });

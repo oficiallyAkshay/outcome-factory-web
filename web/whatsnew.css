@@ -3,22 +3,17 @@
    note's drawn picture is the feed's .svg, on the card's picture area (16 by 9.6). */
 
 /* ---- corner card ---- */
-.wn-corner { position:fixed; left:var(--s4); bottom:var(--s4); z-index:var(--z-menu); display:flex; align-items:center; gap:var(--s3); max-width:min(560px, calc(100vw - 2 * var(--s4))); padding:var(--s2); background:var(--surf2); border:1px solid var(--line2); border-radius:var(--r-lg); box-shadow:var(--elev2); animation:wn-up var(--dur2) var(--ease) }
+.wn-corner { position:fixed; right:var(--s4); top:calc(var(--bar) + (var(--vbar) - var(--h-lg)) / 2); z-index:var(--z-menu); display:flex; align-items:center; gap:var(--s2); height:var(--h-lg); box-sizing:border-box; max-width:calc(100vw - 2 * var(--s4)); padding:0 var(--s1) 0 var(--s3); background:var(--surf2); border:1px solid var(--line2); border-radius:var(--r-pill); box-shadow:var(--elev2); animation:wn-up var(--dur2) var(--ease) }
 @keyframes wn-up { from { opacity:0; transform:translateY(8px) } }
-.wn-thumb { flex:none; width:112px; aspect-ratio:16 / 10 } /* the picture has a transparent background, so no box shows around it */
 .wn-thumb .wn-pic { width:100%; height:100%; object-fit:contain; display:block }
-.wn-cw { display:grid; gap:var(--s0); min-width:0; padding-left:var(--s1) }
-.wn-cw b { font-size:var(--t2); font-weight:var(--w-semi) }
-.wn-cw span { color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
-.wn-corner .btn.acc { flex:none; height:var(--h-lg); font-size:var(--t3); padding:0 var(--s4) }
-.wn-corner .wn-x { flex:none; font-size:var(--t2); width:32px; height:32px; padding:0; justify-content:center } /* a close target of at least 32 px */
-/* While the card shows, the page ends above it (its height: the 70 px picture, its padding and border, then a gap above and
-   below), so no button, row or card of Home, Graph or the questions page is ever under it; closing it gives the room back. A
-   narrow window, whose whole page scrolls, keeps the window's height meanwhile, so the page scrolls above the card, not under it. */
-.app:has(~ #wn > .wn-corner) { height:100vh }
-.app:has(~ #wn > .wn-corner) #main { margin-bottom:calc(112px * 10 / 16 + 2 * var(--s2) + 2px + 2 * var(--s4)) }
-/* A control scrolled into view by a key or a focus stops above the card, never under it: the page and the main column keep the card's height clear at their bottom edge. */
-:root:has(#wn > .wn-corner), .app:has(~ #wn > .wn-corner) #main { scroll-padding-bottom:calc(112px * 10 / 16 + 2 * var(--s2) + 2px + 2 * var(--s4)) }
+.wn-thumb { display:none } /* the picture shows on the What's new page, not in the small card */
+.wn-cw { display:flex; gap:var(--s2); align-items:baseline; min-width:0 }
+.wn-cw b { font-size:var(--t3); font-weight:var(--w-semi); white-space:nowrap }
+.wn-cw span { display:none }
+.wn-corner .btn.acc { flex:none; height:var(--h-btn); font-size:var(--t3); padding:0 var(--s3) }
+.wn-corner .wn-x { flex:none; font-size:var(--t2); width:32px; height:32px; padding:0; justify-content:center; border-radius:var(--r-pill) } /* a close target of at least 32 px */
+/* The card sits in the tab row, right of the tabs, so it lies over no part of a page and takes no room from it. A phone shows only New, See them and the close. */
+@media (max-width:600px) { .wn-cw b { display:none } .wn-corner::before { content:'New'; color:var(--muted); font-size:var(--t3) } }
 
 /* ---- the page ---- */
 .wn-page { position:fixed; inset:var(--bar) 0 0 0; z-index:var(--z-pane); display:flex; flex-direction:column; background:var(--win); overflow:auto; scrollbar-width:thin; animation:wn-in var(--dur2) var(--ease) }
@@ -61,8 +56,3 @@
 
 @media (max-width: 600px) { .wn-head, .wn-body { padding-left:var(--s4); padding-right:var(--s4) } .wn-thumb { display:none } }
 @media (prefers-reduced-motion:reduce) { .wn-corner, .wn-page, .wn-detail { animation:none } }
-/* A phone on Learning: the sheet's Keep, Change and Retire row sits low in the stacked page, so the card would lie over it until the page is scrolled. The card goes into the page flow after the app there, and the main column keeps no room for it. */
-@media (max-width:720px) {
-  html[data-view="learning"] .wn-corner { position:static; margin:var(--s3) var(--s4) var(--s4); max-width:none }
-  html[data-view="learning"] .app:has(~ #wn > .wn-corner) #main { margin-bottom:0 }
-}

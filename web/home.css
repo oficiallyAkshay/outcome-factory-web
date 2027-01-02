@@ -14,7 +14,11 @@
 @media (prefers-reduced-motion:reduce) { .hglow { animation:none } }
 .hhero { width:100%; max-width:880px; margin:0 auto; padding:0 0 var(--s6); display:grid; justify-items:center; text-align:center; gap:var(--s4) }
 .htitle { margin:0; font-size:clamp(36px, 5.2vw, 60px); line-height:1.05; font-weight:var(--w-semi); letter-spacing:-.035em; text-wrap:balance;
-  background:linear-gradient(180deg, var(--text) 30%, var(--text-fade)); -webkit-background-clip:text; background-clip:text; color:transparent }
+  color:var(--text) }
+/* The fade is a fill over the solid text colour, so the colour stays plain text on the page (a reader and a contrast check see var(--text), 15:1 on the window); a browser with no text clip keeps the plain text. */
+@supports (background-clip:text) or (-webkit-background-clip:text) {
+  .htitle { background:linear-gradient(180deg, var(--text) 30%, var(--text-fade)); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent }
+}
 .hsub { display:flex; align-items:center; gap:var(--s2); font-size:var(--t2); color:var(--text); letter-spacing:-.005em; text-shadow:0 1px 12px var(--shade-600) }
 .hpulse { position:relative; width:8px; height:8px; border-radius:50%; background:var(--acc) }
 @media (prefers-reduced-motion:reduce) { .hpulse::after { animation:none } }

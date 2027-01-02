@@ -1,7 +1,7 @@
 // The New version available card sits clear of the page: the real app (web/index.html on the ?demo engine) in headless Chrome,
 // with an older version kept so the corner card shows, on Home, Graph and the questions page at 1440, 1000 and 700 px wide.
 // No button, link, text, row or card of the page is drawn under the card (each part is cut to what its scroll boxes show), and
-// the card keeps its place (bottom left) and its parts (the infinity picture, See them, close). The test skips where no Chrome is installed.
+// the card sits in the tab row at the top right (it takes no room from the page) and keeps its parts (See them, close). The test skips where no Chrome is installed.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -34,7 +34,7 @@ const MEASURE = `(() => {
     if (b.l < c.right && b.r > c.left && b.t < c.bottom && b.b > c.top) hits.push((el.className && String(el.className) || el.tagName) + ': ' + (el.textContent || '').trim().slice(0, 30));
   }
   return { card: [c.left, c.top, c.right, c.bottom], hits, view: [innerWidth, innerHeight], hash: location.hash,
-    parts: { pic: !!card.querySelector('.wn-thumb img[src$="whats-new.webp"]'), see: card.querySelector('[data-act="wn:open"]')?.textContent.trim(), close: !!card.querySelector('[data-act="wn:close"]') } };
+    parts: { see: card.querySelector('[data-act="wn:open"]')?.textContent.trim(), close: !!card.querySelector('[data-act="wn:close"]') } };
 })()`;
 
 async function measureAll(views, widths) {
@@ -90,8 +90,8 @@ test('the New version available card covers no button, row name or card on Home,
   const all = await measureAll([['Home', '#/home'], ['Home with ten rows', '#/home', moreRows], ['Graph', '#/graph/@games'], ['Questions', '#/needs'], ['Learning', '#/learning']], [390, 768, 1500]);
   for (const [at, d] of Object.entries(all)) {
     assert.ok(d?.card, `${at}: the corner card shows (${JSON.stringify(d)})`);
-    assert.deepEqual(d.parts, { pic: true, see: 'See them', close: true }, `${at}: the card keeps its picture, See them and close`);
-    assert.ok(d.card[0] <= 24 && d.view[1] - d.card[3] <= 24, `${at}: the card keeps its place at the bottom left (${d.card})`);
+    assert.deepEqual(d.parts, { see: 'See them', close: true }, `${at}: the card keeps See them and close`);
+    assert.ok(d.view[0] - d.card[2] <= 24 && d.card[1] >= 40 && d.card[3] <= 84, `${at}: the card sits in the tab row at the top right (${d.card})`);
     assert.deepEqual(d.hits, [], `${at} (${d.hash}): parts of the page under the card`);
   }
 });

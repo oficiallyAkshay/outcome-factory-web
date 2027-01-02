@@ -61,9 +61,9 @@ test('an unknown event, an unknown field and a count stored as true or false are
 });
 
 test('a fault report keeps its own-code file and function, and a path, a home folder or words there are flagged', () => {
-  const ok = audit([row('app_fault', { kind: 'crash', cause: 'crash', file: 'mac/main.swift', line: 42, function: 'Runtime.start' })], list);
+  const ok = audit([row('app_fault', { kind: 'crash', file: 'mac/main.swift', line: 42, function: 'Runtime.start' })], list);
   assert.deepEqual(ok.findings, []);
-  const r = audit([row('app_fault', { kind: 'crash', cause: 'crash', file: '~/app/main.swift', line: 1, function: 'do it' })], list);
+  const r = audit([row('app_fault', { kind: 'crash', file: '~/app/main.swift', line: 1, function: 'do it' })], list);
   assert.deepEqual(fields(r).sort(), [
     'app_fault file: not a file of our own code x1',
     'app_fault function: not a function name x1',

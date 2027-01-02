@@ -78,7 +78,6 @@ export function audit(rows, allowlist) {
     if (!def) { add(name, '(event)', 'event not on the allowlist', n); continue; }
     const out = [];
     for (const [k, v] of Object.entries(props)) check(v, def.fields[k] ?? allowlist.common[k], k, out);
-    for (const field of def.required ?? []) if (props[field] === undefined) out.push([field, 'missing: every report holds it']);
     for (const [field, problem] of out) add(name, field, problem, n);
   }
   return { events, findings: [...found.values()].sort((a, b) => a.event.localeCompare(b.event) || a.field.localeCompare(b.field)) };

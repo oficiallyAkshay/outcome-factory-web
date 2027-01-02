@@ -86,8 +86,12 @@ export const waitsTip = c => (c.waits?.length ? `<span class="wts">${c.waits.map
 // A running one whose end comes to him holds a blue question mark inside its light: the question cell it turns into.
 const own = c => !!c.fy && c.c === 'n';
 // It is the page's one cell (cells.js) made a link: .oc-tk is the card's hook for its hover and layout, never a look.
+// A cell's hover is a node tree in its markup by default. The graph holds thousands of cells, so it draws them with the hover as one text
+// attribute (data-tip) and card/hover.js builds the nodes when the pointer reaches the cell: the same words, about ten times fewer nodes.
+let lazyTips = false;
+export function withLazyTips(draw) { const was = lazyTips; lazyTips = true; try { return draw(); } finally { lazyTips = was; } }
 export const tkHtml = (c, now) => cellHtml(c.c, { tag: 'a', asked: c.asked, holder: c.holder, cls: `oc-tk${own(c) ? ' own' : ''}${c.fy && c.c === 'r' ? ' to-you' : ''}${c.waits?.length ? ' wait' : ''}${c.c === 'n' && c.place >= 100 && !c.fy ? ' n3' : ''}`,
-  attrs: `href="${makeHash({ view: 'ticket', ticket: c.id })}" data-tk="${esc(c.id)}"${c.waits?.length ? ` data-waits="${esc(c.waits.map(w => w.id).join(' '))}"` : ''} data-oc-go aria-label="${esc(c.title ? `${c.id}: ${c.title}` : c.id)}"`, num: own(c) ? '<i class="od"></i>' : c.c === 'n' && c.place ? c.place : '', inner: tip(c, now) });
+  attrs: `href="${makeHash({ view: 'ticket', ticket: c.id })}" data-tk="${esc(c.id)}"${c.waits?.length ? ` data-waits="${esc(c.waits.map(w => w.id).join(' '))}"` : ''} data-oc-go aria-label="${esc(c.title ? `${c.id}: ${c.title}` : c.id)}"${lazyTips ? ` data-tip="${esc(tip(c, now))}"` : ''}`, num: own(c) ? '<i class="od"></i>' : c.c === 'n' && c.place ? c.place : '', inner: lazyTips ? '' : tip(c, now) });
 // At most 5 cells a line; past that, a sixth cell says +N and its hover shows every cell of the line.
 const MAXC = 5;
 // What is not done comes first (running, waits on you, failed, then to do); done cells fold into one "N done" chip that opens the full list.

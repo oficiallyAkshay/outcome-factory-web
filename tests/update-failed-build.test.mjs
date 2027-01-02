@@ -19,3 +19,11 @@ test('Install now tries the failed build again, and the failure still shows one 
   assert.match(swift, /checkAndInstall\(progress: progress, retryFailed: true\)/);
   assert.match(swift, /UpdateText\.shouldReportFailure\(why, last: lastFailure\)/);
 });
+
+test('a failed download keeps its real cause and a passing fault is retried', () => {
+  assert.doesNotMatch(swift, /\.failed\("The download failed\."\)/);
+  assert.match(swift, /UpdateText\.downloadFailure\(status: got\.status, error: got\.error\)/);
+  assert.match(swift, /UpdateText\.retriesDownload\(status: got\.status\)/);
+  assert.match(core, /static func downloadFailure\(status: Int\?, error: String\?\) -> String/);
+  assert.match(swift, /status = \(r as\? HTTPURLResponse\)\?\.statusCode/);
+});

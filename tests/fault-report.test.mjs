@@ -61,3 +61,17 @@ test('the reference says what a fault report holds and how often', () => {
   const ref = read('docs/reference.md');
   assert.ok(ref.includes('`diag_schema`') && ref.includes('code place') && ref.includes('`diag_schema`') && ref.includes('at most one for each cause class in an hour'));
 });
+
+test('every fault report carries a cause from its kind\'s row, never unknown, and the app refuses one without', () => {
+  const cause = LIST.events.app_fault.fields.cause;
+  assert.equal(cause.required, true);
+  const table = SWIFT.match(/static let causes = \[([^\]]*)\]/s)[1];
+  const kinds = SWIFT.match(/static let kinds = \[([^\]]*)\]/)[1].match(/"(\w+)"/g).map(s => s.slice(1, -1));
+  assert.ok(kinds.length > 0);
+  for (const k of kinds) {
+    const w = new RegExp(`"${k}":\\s*"([a-z-]+)"`).exec(table)?.[1];
+    assert.ok(w && w !== 'unknown' && cause.values.includes(w), `${k} has a cause row`);
+  }
+  assert.match(SWIFT, /if p\["cause"\] == nil \{ p\["cause"\] = Faults\.causes\[kind\] \}/);
+  assert.match(SWIFT, /is required and missing/);
+});

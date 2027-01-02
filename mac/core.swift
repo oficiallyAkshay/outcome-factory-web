@@ -602,10 +602,11 @@ struct Allowlist {
     return nil
   }
 
-  /// Why this event may not be sent, or nil when every field of it is on the list. `properties` is the whole set that
-  /// leaves, the common fields included.
+  /// Why this event may not be sent, or nil when every field of it is on the list and every required field is there.
+  /// `properties` is the whole set that leaves, the common fields included.
   func problem(_ name: String, _ properties: [String: Any]) -> String? {
     guard let fields = events[name] else { return "\(name) is not on the telemetry allowlist" }
+    for k in fields.keys.sorted() where (fields[k] as? [String: Any])?["required"] as? Bool == true && properties[k] == nil { return "\(name).\(k) is required and missing" }
     return Allowlist.group(properties, fields.merging(common) { a, _ in a }, at: name)
   }
 
@@ -817,6 +818,9 @@ struct FaultLimits {
 /// `sharing` says whether usage sharing is on now. Not thread safe: call it on one queue (the main one).
 final class Faults {
   static let kinds = ["crash", "engine_crash", "uncaught", "shown", "onboarding", "slow", "update"]
+  /// The cause of each kind of fault, a word of the allowlist's cause list: used when the fault names none of its own.
+  static let causes = ["crash": "app-crash", "engine_crash": "engine-restart", "uncaught": "page-error", "shown": "error-shown",
+                       "onboarding": "setup-stuck", "slow": "main-slow", "update": "update-failed"]
   let limits: FaultLimits
   var sharing: () -> Bool
   var make: (String, [String: Any]) -> [String: Any]?
@@ -849,6 +853,7 @@ final class Faults {
     guard on || (!told && FaultNotice.seen.contains(kind)) else { return nil }
     var p = extra
     p["kind"] = kind
+    if p["cause"] == nil { p["cause"] = Faults.causes[kind] }
     if p["origin"] == nil { p["origin"] = place == nil ? "none" : "ours" }
     if let place { p["file"] = place.file; p["line"] = place.line; if let f = place.function { p["function"] = f } }
     let key = Faults.faultClass(kind, place)

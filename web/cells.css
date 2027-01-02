@@ -19,7 +19,7 @@
 /* The running cell's light: the cell's own outline, traced by one dash (pathLength makes the pace steady on every edge and corner). The same
    way as the card's border spinner. The earlier 100-frame masked strip drew broken in the app's WebKit view. */
 .c > .trace { position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none }
-.c > .trace rect { x:1px; y:1px; width:calc(100% - 2px); height:calc(100% - 2px); rx:calc(var(--r-cell) - 1px); fill:none; stroke:var(--cell-light, var(--acc)); stroke-width:2px; stroke-dasharray:25 75; animation:lap 4s linear infinite }
+.c > .trace rect { x:1px; y:1px; width:calc(100% - 2px); height:calc(100% - 2px); rx:calc(var(--r-cell) - 1px); fill:none; stroke:var(--cell-light, var(--acc)); stroke-width:2px; stroke-dasharray:25 75; animation:lap 2.67s linear infinite }
 @keyframes lap { to { stroke-dashoffset:-100 } }
 @media (prefers-reduced-motion:reduce) { .c > .trace rect { animation:none } .c.a > .trace { display:none } }
 

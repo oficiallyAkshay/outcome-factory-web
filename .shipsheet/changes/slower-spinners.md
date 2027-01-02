@@ -2,4 +2,4 @@
 kind: fix
 ---
 
-Every running light turns at half its speed.
+Every running light turns at three quarters of its speed.

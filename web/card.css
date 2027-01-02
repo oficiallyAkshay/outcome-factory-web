@@ -15,7 +15,7 @@
 .gn.ocn.sel .oc-card { border-color:var(--edge) }
 .oc.run .oc-card { border-color:color-mix(in srgb, var(--acc) 45%, transparent) }
 .oc-revring { position:absolute; inset:-1px; width:calc(100% + 2px); height:calc(100% + 2px); overflow:visible; pointer-events:none; z-index:var(--z-lift) } /* under the badges, which sit on the same edge */
-.oc-revring rect { x:.75px; y:.75px; width:calc(100% - 1.5px); height:calc(100% - 1.5px); rx:var(--c-r); fill:none; stroke-width:1.5px; stroke:var(--acc); stroke-dasharray:28 72; animation:oc-trace 6.4s linear infinite }
+.oc-revring rect { x:.75px; y:.75px; width:calc(100% - 1.5px); height:calc(100% - 1.5px); rx:var(--c-r); fill:none; stroke-width:1.5px; stroke:var(--acc); stroke-dasharray:28 72; animation:oc-trace 4.27s linear infinite }
 @keyframes oc-trace { from { stroke-dashoffset:0 } to { stroke-dashoffset:-100 } }
 @media (prefers-reduced-motion:reduce) { .oc-revring { display:none } }
 .oc .oc-hd { padding:var(--c-pt) var(--c-px); background:var(--lift-35); border-radius:calc(var(--c-r) - 1px) }

@@ -50,7 +50,7 @@
 /* the ring round the fingerprint */
 .lx-ring { position:absolute; left:-4px; top:-4px; width:26px; height:26px; overflow:visible; pointer-events:none; transform:rotate(-90deg) } .lx-ring circle { fill:none; stroke-width:1.5 }
 .lx-ring .t { stroke:var(--line3) } .oc-fp.queue .lx-ring .p { display:none }
-.lx-ring .p { stroke:var(--acc); stroke-linecap:round; stroke-dasharray:28 72; animation:lap 3.2s linear infinite }
+.lx-ring .p { stroke:var(--acc); stroke-linecap:round; stroke-dasharray:28 72; animation:lap 2.13s linear infinite }
 @media (prefers-reduced-motion:reduce) { .lx-ring .p { animation:none } }
 
 /* Edits: everything 12 px and muted. Rank comes from strength of text and space only: no boxes, no badge, no colour but one word. */

@@ -627,9 +627,9 @@ header.tb { border:1px solid var(--line2); border-radius:var(--r); box-shadow:va
 /* A figure keeps its 24 px hover pill, but the pill takes no room: the icon stands under the name and the padding is measured from what is seen. */
 .foot .tb-cells-g:has(.tb-cells-fig) { grid-template-rows:var(--cell) 14px; row-gap:var(--s2) } .foot .tb-cells-fig { height:14px; align-items:center; margin-left:calc(-1 * var(--s2)) }
 
-/* A square is 18 px at most, no larger than a card's cell on the canvas at its usual zoom, so a fingerprint and an infinity sign read at a glance; squares stand 8 px apart. First the gap gives way (to 4 px), then the square (to 12 px), before the squares would push the limits out of the window
+/* A square is 18 px at most, no larger than a card's cell on the canvas at its usual zoom, so a fingerprint and an infinity sign read at a glance; squares stand 5 px apart. First the gap gives way (to 4 px), then the square (to 12 px), before the squares would push the limits out of the window
    (--n and --n2: how many share the width, slot-cells.js; 680 px is the names, figures, limits and gaps). Row 1 is as tall as a square. */
-.foot .tb-cells { --share:calc((100vw - 680px) / var(--n, 1)); --cell:clamp(12px, calc(var(--share) - var(--s1)), 18px); --cell-min:var(--cell); --sq-gap:clamp(var(--s1), calc(var(--share) - 18px), var(--s2)) }
+.foot .tb-cells { --share:calc((100vw - 680px) / var(--n, 1)); --cell:clamp(12px, calc(var(--share) - var(--s1)), 18px); --cell-min:var(--cell); --sq-gap:clamp(var(--s1), calc(var(--share) - 18px), 5px) }
 .foot .tb-cells-pop { --cell:18px }
 .tb-cell.was { position:absolute; pointer-events:none } /* the old look of a square, while it fades out */
 /* Under 1300 px Railway's squares stand in two rows, in the room its missing figures leave. */

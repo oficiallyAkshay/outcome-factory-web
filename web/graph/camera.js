@@ -25,8 +25,10 @@ export const graphState = {
 
 // A page that is not the graph holds no card of it: the camera and the last click keep the world they drew, and with it every node of it,
 // until the next graph replaces them. On a 6,400-ticket board that is about 50,000 nodes kept for a page that shows 100.
+// Each level also keeps the glide it last aimed (`flown.aim`). That function closes over the whole draw that made it, with every card
+// node of the canvas, so it is dropped with the canvas: a view aimed at a canvas that is gone is aimed again by the next glide.
 export function releaseGraph() {
-  if (graphState.cam && !graphState.cam.box?.isConnected) graphState.cam = null;
+  if (graphState.cam && !graphState.cam.box?.isConnected) { graphState.cam = null; for (const st of graphState.scopes.values()) st.flown = null; }
   if (graphState.lastClick.el && !graphState.lastClick.el.isConnected) graphState.lastClick = { id: null, t: 0, el: null };
 }
 

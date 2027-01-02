@@ -34,15 +34,22 @@ for (const [type, on] of [['mouseover', true], ['focusin', true], ['mouseout', f
 
 // A time with data-tip opens a small table of what is known about it, beside the pointer's element.
 let tip = null;
-const closeTip = () => { tip?.remove(); tip = null; };
-const openTip = e => {
+export const closeTip = () => { tip?.remove(); tip = null; };
+// A tip is a table only when it holds a list of [name, value] pairs; any other data-tip is plain words and opens no table.
+export const tipRows = text => {
+  if (typeof text !== 'string' || text[0] !== '[') return null;
+  try { const rows = JSON.parse(text); return Array.isArray(rows) && rows.every(r => Array.isArray(r) && r.length === 2) ? rows : null; } catch { return null; }
+};
+export const openTip = e => {
   const at = e.target.closest?.('[data-tip]');
   if (!at) return;
   closeTip();
+  const rows = tipRows(at.dataset.tip);
+  if (!rows) return;
   tip = document.createElement('div');
   tip.className = 'lx-tip';
   tip.setAttribute('role', 'tooltip');
-  for (const [k, v] of JSON.parse(at.dataset.tip)) for (const [tag, text] of [['em', k], ['b', v]]) { const el = document.createElement(tag); el.textContent = text; tip.append(el); }
+  for (const [k, v] of rows) for (const [tag, text] of [['em', k], ['b', v]]) { const el = document.createElement(tag); el.textContent = text; tip.append(el); }
   document.body.append(tip);
   const r = at.getBoundingClientRect(), t = tip.getBoundingClientRect(), left = r.left - t.width - 10;
   tip.style.left = `${Math.max(8, left > 8 ? left : Math.min(r.right + 10, innerWidth - t.width - 8))}px`;

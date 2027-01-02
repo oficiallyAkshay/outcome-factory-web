@@ -2,6 +2,8 @@
 // An engine with its `changes` memory change on sends a `ticket` message for each row of the full list that moved, so a window that
 // applies them holds the full list. Pure: no state, no DOM.
 
+import { mergeFresh } from './tickets.js';
+
 // The lowest engine API that can send moved rows: an older engine sends a raw row and a `board` signal, and the window reads in full.
 export const HELD_API = '0.13.0';
 const parts = v => String(v ?? '').split('.').map(n => Number.parseInt(n, 10) || 0);
@@ -51,6 +53,13 @@ export function heldBoard() {
     whole: () => rows !== null,
     // A row that comes while the board is gapped is not applied, but it still counts as a row that came: a read already running may not hold it.
     apply(row) { if (!isRow(row)) return false; seq++; if (rows === null) return false; rows = applyRow(rows, row); tally.changes++; return true; },
+    // Tickets read on their own (`details`, by id) put right each held row they are newer than. A full read cut from an older list holds such a
+    // row, and the engine sends it no more: each rebuild put the old stage back, and a question came and went (2026-12-31).
+    newer(details) {
+      const old = (rows ?? []).filter(t => details[t.id]?.updated > t.updated);
+      for (const t of mergeFresh(old, details)) { rows = applyRow(rows, t); seq++; }
+      return old.length > 0;
+    },
     // A gap also counts as a change of the board: a read that began before it is not the held board.
     gap() { rows = null; seq++; },
     begin: () => seq,

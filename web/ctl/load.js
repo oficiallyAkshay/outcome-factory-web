@@ -1,19 +1,20 @@
 // Reading the engine: the full read (load), the per-ticket reads (details, checks, why), the live stream's wiring and the
 // saved snapshot. The only place that reads the engine for the page, and it changes S and asks for a redraw; it never draws.
 import { get, optional, allTickets, noteEngine, base, streamUrl, dataGen } from '../core/api.js';
+import { trimReports } from './reports.js';
 import { S, invalidate, asleep, pressed, touch } from '../core/store.js';
 import { derive } from '../core/model.js';
 import { send as toApp, TYPES } from '../core/bridge.js';
-import { createLive } from '../core/live.js';
+import { createLive } from '../core/live.js'; import { watchAway } from '../core/awayflag.js';
 import { settleRoute } from '../core/router.js';
 import { KEYS, kept, set as keep, remove as unkeep } from '../core/persist.js';
-import { START_TIMEOUT_MS, RUNNING_DRAW_MS, METRICS_TTL_MS } from '../core/timing.js';
-import { slimDetail } from './slim.js';
+import { RUNNING_DRAW_MS, METRICS_TTL_MS } from '../core/timing.js';
+import { slimDetail } from './slim.js'; import { armStartWait, stopStartWait } from './start-wait.js';
 import { asCancelled, withLineReads } from '../model/tickets.js';
 import { finished } from '../model/report.js';
 import { splitWaits, withOpenQuestions, openQuestion } from '../model/questions.js';
 import { snapPack, snapUnpack, snapFits, snapSmall, madeUp } from '../model/status.js';
-import { normalizeLanes, inOrder } from '../model/lanes.js';
+import { normalizeLanes, inOrder } from '../model/lanes.js'; import { nameStreams } from '../model/words.js';
 import { lanesDirty } from '../model/setup.js';
 import { viewModel } from '../core/vm.js';
 import { deepKids } from '../model/tree.js';
@@ -35,7 +36,7 @@ export function begin(key) { const n = (seqs.get(key) ?? 0) + 1; seqs.set(key, n
 // ---- The connection state ---------------------------------------------------------------------------------------------
 export function setLive(state) {
   const was = S.live; S.live = state;
-  if (state !== 'loading' && startWait) { clearTimeout(startWait); startWait = null; }
+  if (state !== 'loading') stopStartWait();
   invalidate('bar');
   if (was !== state && (S.r.view === 'setup' || was === 'offline' || state === 'offline')) invalidate();
 }
@@ -55,11 +56,12 @@ const saveSnap = () => {
   if (snapAt === 0 || wait <= 0) { clearTimeout(snapTimer); writeSnap(); return; }
   if (!snapTimer) { snapTimer = setTimeout(writeSnap, wait); snapTimer.unref?.(); }
 };
+const takeLanes = v => { S.lanesRaw = v; const { legacy, cfg } = normalizeLanes(v); S.lanes = legacy; S.laneCfg = S.lorder ? inOrder(cfg, S.lorder) : cfg; nameStreams(cfg?.lanes); }; // S.lorder: a Home reorder the engine has not kept yet stays drawn
 export function restoreSnapshot() {
   const snap = snapUnpack(kept(KEYS.snapshot));
   if (!snap) return false;
   if (madeUp(snap.tickets)) { unkeep(KEYS.snapshot); return false; } // a demo or samples board an older page saved is never the real board
-  S.tickets = snap.tickets.map(asCancelled); S.lanesRaw = snap.lanes; ({ legacy: S.lanes, cfg: S.laneCfg } = normalizeLanes(snap.lanes));
+  S.tickets = snap.tickets.map(asCancelled); takeLanes(snap.lanes);
   S.next = snap.next ?? []; S.runs = snap.runs ?? []; S.stats = snap.stats ?? null; S.lastOk = snap.at;
   derive();
   return true;
@@ -115,9 +117,7 @@ async function run() {
   }
   if (!kept) S.cut = t.value?.cut === true;
   if (kept) { placeRows(board.rows); fillShort(); } else { board.full(t.value, seq, holding() && (!live || live.connected())); placeRows(t.value); }
-  S.lanesRaw = l.value;
-  ({ legacy: S.lanes, cfg: S.laneCfg } = normalizeLanes(l.value));
-  if (S.lorder) S.laneCfg = inOrder(S.laneCfg, S.lorder); // a Home reorder the engine has not kept yet (ctl/lanes.js) stays drawn
+  takeLanes(l.value);
   if (!S.ldraft || !lanesDirty(S.ldraft, S.laneCfg)) S.ldraft = null; // an edit in progress stays; a saved or untouched one follows the engine
   S.next = n.status === 'fulfilled' ? n.value : [];
   // A failed read of the runs keeps the last ones and says they are old; it never draws them as none (a running review has no ticket cell).
@@ -183,7 +183,7 @@ function placeRows(raw) {
 // row that differs from its database) puts a missed row right, so the window checks nothing itself. The tickets are read in full again
 // at the start, when the engine starts again, when the window wakes, and after a gap (a `board` or `reset` event, a stream that drops or
 // opens again): the held board is then not whole. Runs, stats, questions and lanes are read as before. An older engine uses the full read alone.
-const board = heldBoard();
+const board = heldBoard(); export const holdReads = board.newer;
 const holding = () => canHold(S.engine);
 const holdsWhole = () => holding() && board.whole() && (!live || live.connected()) && S.tickets !== null;
 export function applyHeld(row) {
@@ -305,9 +305,11 @@ export async function loadDetails() {
   // Only a ticket whose row changed (or that has no read yet) is read; the ticket on screen is read every time. A long list is read a few at a time.
   const reads = [...want].filter(id => id === r.ticket || stale(id, whole));
   for (let i = 0; i < reads.length; i += SHORT_BATCH) await Promise.all(reads.slice(i, i + SHORT_BATCH).map(readDetail));
+  if (reads.length && holdReads(Object.fromEntries(reads.map(id => [id, S.detail[id]])))) { placeRows(board.rows); derive(); }
   for (const id of shut) if (S.detail[id] && id !== r.ticket) S.detail[id] = slimDetail(S.detail[id]);
   fillShort();
-  pruneDetail(want);
+  // A closed outcome filled from its read is no longer short, so it is not in `want`: its slim read stays too, or the next load finds the row short and reads it again.
+  pruneDetail(new Set([...want, ...Object.keys(S.detail).filter(id => S.detail[id]?.slim)]));
   // Its pull request and checks, read from GitHub through the engine: the ticket in view, and the waiting cards drawn on the graph. Home and the other pages ask for none.
   const ciWant = [r.ticket, ...(r.view !== 'graph' ? [] : S.tickets.filter(t => (t.stage === 'waiting' || t.stage === 'held') && !(S.asking?.has(t.id))).slice(0, 40).map(t => t.id))].filter(Boolean);
   // Read again only when older than a minute, as the metrics below are: two full reads close together ask once (the ticket on screen is read every time).
@@ -349,7 +351,7 @@ export async function loadDetails() {
 // the last report it had. The last report stays on screen while a new read runs.
 export async function readReport(id) {
   const current = begin(`report:${id}`), had = S.reports[id]?.data ?? null;
-  S.reports[id] = { state: 'loading', data: had }; invalidate();
+  delete S.reports[id]; S.reports[id] = { state: 'loading', data: had }; trimReports(id); invalidate(); // the newest read goes last, so the oldest go first
   let next;
   try { next = { state: 'ok', data: await get(`reports/${encodeURIComponent(id)}`) }; } catch (e) {
     next = e.status === 404 ? { state: 'none', data: null } : { state: 'error', data: had, error: e.message };
@@ -366,6 +368,9 @@ export function noteStep(st) {
   const id = String(st?.run ?? '').split('#')[0];
   if (st?.state === 'waiting' && id) { S.waitWhy[id] = { step: String(st.id ?? '').split('/').pop(), error: st.output?.error ?? null, retryAt: st.output?.retryAt ?? null }; delete S.why[id]; }
 }
+// The bar names an engine that is away at once, and drops the line when it is back. It is wired when this file loads, not in startLive: the
+// page starts live only after its first full read, and on a big board that read is long (an engine that left in that time was named late).
+watchAway(() => invalidate('bar'));
 export function startLive(params = new URLSearchParams(globalThis.location?.search ?? '')) {
   live = createLive({
     url: streamUrl, onRefresh: load, onStep: noteStep, onRow: applyHeld, onGap: heldGap,
@@ -389,12 +394,7 @@ export function syncClock() {
   if (need && clock === null) clock = setInterval(() => { if (S.r.view !== 'new' && S.runs.some(r => r.state === 'running')) invalidate(); else syncClock(); }, RUNNING_DRAW_MS);
   else if (!need && clock !== null) { clearInterval(clock); clock = null; }
 }
-let startWait = null;
-export function startClocks() {
-  syncClock();
-  // A read that never answers: after 10 seconds the page says so instead of showing a skeleton forever. The wait ends with the first answer.
-  startWait = setTimeout(() => { startWait = null; if (S.live === 'loading') { S.error = `Outcome Factory did not answer in ${START_TIMEOUT_MS / 1000} seconds.`; setLive('offline'); invalidate(); } }, START_TIMEOUT_MS);
-}
+export function startClocks() { syncClock(); armStartWait(setLive); }
 
 // The set of ticket ids that ask you: the same Set object when a read brought the same ids, so what is built from it (the cards) is kept.
 export const sameSet = (was, ids) => (!ids ? null : was && was.size === new Set(ids).size && ids.every(id => was.has(id)) ? was : new Set(ids));

@@ -1,4 +1,5 @@
-// The chart's marks, checked in headless Chrome with the page's own styles: red only where a reading failed and it shows at rest, an
+// The chart's marks, checked in headless Chrome with the page's own styles: red only where a reading failed (a reading past a limit
+// failed, work on the way or not) and it shows at rest, an
 // unread check is a plain question mark that is not the red of a miss, no line is dashed, and the chart never tells the next check.
 // Skips where no Chrome is installed.
 import test from 'node:test';
@@ -9,7 +10,7 @@ import { FORMS, chart, pt, unread } from './helpers/charts.mjs';
 
 const CASES = {
   ...FORMS,
-  waiting: chart('limit', [pt(18, 40, true), pt(19, 73, false, { kind: 'wait' })], { goal: { comparison: '<=', number: 60, unit: 'seconds' }, unit: 'seconds' }), // over, work on the way
+  waiting: chart('limit', [pt(18, 40, true), pt(19, 73, false, { kind: 'wait' })], { goal: { comparison: '<=', number: 60, unit: 'seconds' }, unit: 'seconds' }), // over its limit while work is on the way: red all the same
   clean: chart('fall', [pt(18, 9), pt(19, 5), unread(20), pt(21, 3)]), // falling, none of them a failure
   late: chart('fall', [pt(18, 9), pt(19, 5), unread(21)]) // the newest was not read
 };
@@ -32,8 +33,8 @@ for (const b of document.querySelectorAll('.oc-lt')) {
 
 test('red only on the failed stretch and shown at rest; an unread check is a plain question mark; no dashes', { skip: !chrome && 'no Chrome here' }, async () => {
   const res = await inChrome(Object.entries(CASES).map(([k, c]) => panel(k, chartHtml(c, 'A step'))).join(''), script);
-  for (const k of ['fall', 'limit', 'streak', 'list', 'yesno']) assert.ok(res[k].red > 0, `${k}: its miss shows in red without a pointer`);
-  for (const k of ['climb', 'share', 'change', 'waiting', 'clean', 'late']) assert.equal(res[k].red, 0, `${k}: nothing failed, nothing is red`);
+  for (const k of ['fall', 'limit', 'waiting', 'streak', 'list', 'yesno']) assert.ok(res[k].red > 0, `${k}: its miss shows in red without a pointer`);
+  for (const k of ['climb', 'share', 'change', 'clean', 'late']) assert.equal(res[k].red, 0, `${k}: nothing failed, nothing is red`);
   for (const k of ['fall', 'limit', 'yesno', 'clean', 'late']) {
     assert.ok(res[k].unread.length, `${k}: the unread check is a question mark`);
     for (const c of res[k].unread) assert.ok(!res[k].bad.includes(c), `${k}: not the red of a miss`);

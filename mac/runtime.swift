@@ -10,13 +10,22 @@ enum Runtime {
   }
   static var ownNode: String { (nodeHome as NSString).appendingPathComponent("bin/node") }
 
+  /// The shell's Node, once found: a restart of the engine asks no command for it again while the file is there.
+  private final class Found: @unchecked Sendable {
+    private let lock = NSLock(); private var p: String?
+    var path: String? { get { lock.lock(); defer { lock.unlock() }; return p } set { lock.lock(); p = newValue; lock.unlock() } }
+  }
+  private static let found = Found()
+
   /// A usable Node: the app's own copy, else the login shell's node when it is version 22 or newer. Nil when there is none.
   static func node() async -> String? {
     if FileManager.default.isExecutableFile(atPath: ownNode) { return ownNode }
+    if let f = found.path, FileManager.default.isExecutableFile(atPath: f) { return f }
     let r = await Shell.argv(["node", "-p", "process.version + ' ' + process.execPath"])
     guard r.code == 0 else { return nil }
     let parts = r.out.trimmingCharacters(in: .whitespacesAndNewlines).split(separator: " ", maxSplits: 1).map(String.init)
     guard parts.count == 2, NodeDist.isNewEnough(parts[0]) else { return nil }
+    found.path = parts[1]
     return parts[1]
   }
 

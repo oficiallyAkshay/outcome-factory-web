@@ -65,11 +65,17 @@ export async function pauseAll(how) { // how: 'pause' | 'resume'
   if (how === 'pause') { ids = all.filter(l => l.mode !== 'off').map(l => l.id); if (ids.length) keepStopped(ids); }
   else { const was = stopped().filter(id => ids.includes(id)); if (was.length) ids = was; }
   let first = null;
+  // The new state shows on the click, as for one workstream; a lane the engine refuses goes back to what it was.
+  const was = new Map(all.map(l => [l.id, l.mode])), setModes = f => { S.laneCfg = { ...S.laneCfg, lanes: S.laneCfg.lanes.map(f) }; };
+  if (S.laneCfg?.lanes) setModes(l => (ids.includes(l.id) ? { ...l, mode } : l));
   S.pending.pause = true; S.hmsg = null; invalidate();
   if (mode === 'live' && S.config?.paused) { try { await send('config', { paused: false }, 'POST'); } catch (err) { first ??= err; failed.push('the factory pause'); } }
   for (const l of ids) { try { await send(`lanes/${enc(l)}`, { mode }, 'POST'); } catch (err) { first ??= err; failed.push(l); } }
   if (failed.length) S.hmsg = `Could not ${how} all: ${reason(first)}. Not ${how === 'pause' ? 'paused' : 'resumed'}: ${failed.join(', ')}.`;
-  delete S.pending.pause; S.config = await optional('config').catch(() => S.config); await load(); invalidate();
+  // The button is free once the engine has answered; the full read that follows can take long on a big board.
+  if (S.laneCfg?.lanes) setModes(l => (failed.includes(l.id) ? { ...l, mode: was.get(l.id) } : l));
+  delete S.pending.pause; invalidate();
+  S.config = await optional('config').catch(() => S.config); await load(); invalidate();
 }
 
 // Pause or resume one workstream through its lane mode (POST /api/lanes/:id { mode }), which changes that lane alone; a whole-lanes
@@ -82,9 +88,12 @@ export async function pauseLane(how, id) {
   setMode(mode); S.pending[key] = true; S.hmsg = null; invalidate(); // the new state shows on the click, before the engine answers
   try { await send(`lanes/${enc(id)}`, { mode }, 'POST'); }
   catch (err) { if (S.laneCfg?.lanes?.find(l => l.id === id)?.mode === mode) setMode(was); S.hmsg = `Could not ${how} ${id}: ${reason(err)}`; }
-  delete S.pending[`ws:${id}`]; await load(); invalidate();
+  delete S.pending[`ws:${id}`]; invalidate(); // free the button before the full read, as Pause all does
+  await load(); invalidate();
 }
 
 register('opause', ({ e, args: [id, how] }) => { e.preventDefault(); e.stopPropagation(); return outcomePause(id, how); });
 register('gsign', ({ e }) => { e.preventDefault(); signMode(); });
+// The plus a card shows under the pointer puts its sign on at once; the click opens nothing (justSigned says so to the graph's pick and open).
+register('gsignadd', ({ e, args: [id] }) => { e.preventDefault(); e.stopPropagation(); signedAt = performance.now(); return outcomePause(id, 'on'); });
 register('ws', ({ e, args: [how, id] }) => { e.preventDefault(); return how === 'all' ? pauseAll(id) : pauseLane(how, id); });

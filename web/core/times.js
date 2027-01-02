@@ -4,7 +4,7 @@
 // A row: { at, kind: read | poll | save | restart | draw, ms, jobs, ok, what } and no other field. `what` is the route with its ids as {id}, or a page name
 // with no space (`page/home`, `graph/first-card`): the engine refuses a `what` that holds a space after anything but a method;
 // `jobs` is the number of jobs running when the call or click was made. No ticket id, text or name is ever kept.
-import { TIMES_SEND_MS, TIMES_READ_LIMIT_MS, TIMES_STOPPED_MS, TIMES_AWAY_MS, TIMES_CLICK_STALE_MS, TIMES_CLICK_IDLE_MS } from './timing.js';
+import { TIMES_SEND_MS, TIMES_READ_LIMIT_MS, TIMES_STOPPED_MS, TIMES_CLICK_STALE_MS, TIMES_CLICK_IDLE_MS } from './timing.js';
 import { isAway } from './awayflag.js';
 import { KEYS, local, kept, set, remove } from './persist.js';
 
@@ -67,6 +67,7 @@ const load = () => {
   return r;
 };
 const save = rows => { // storage full or off: the rows stay in the window's memory until sent, the page is never hurt
+  pendingRows = null; // what is written is the whole list: an older copy waiting to be written must never come back over it, or a row sent once is sent again
   const kept_ = trim(rows), raw = JSON.stringify(kept_);
   if (set(KEYS.windowTimes, raw, env.store())) { last = { raw, rows: kept_ }; memoryRows = null; } else memoryRows = kept_.length ? kept_ : null;
 };
@@ -97,22 +98,23 @@ export function timeCall(method, path, { poll = false, since } = {}) {
   // `since`: a save sent again after the engine was away keeps the time of the click, so its row is the whole wait to the confirmation
   const route = routeOf(method, path), t0 = since ?? env.now(), hidden0 = env.hidden(), jobs0 = jobsNow();
   const c = { settled: false, t0 };
-  const kindOf = (away) => (method === 'GET' ? (poll ? 'poll' : 'read') : away ? 'restart' : 'save');
-  const finish = (ok, away, ms = env.now() - t0) => {
+  // A save the engine could not take while it was away is still a save (held, kept or put back): only the window's span (core/away.js) writes a restart row.
+  const kindOf = () => (method === 'GET' ? (poll ? 'poll' : 'read') : 'save');
+  const finish = (ok, ms = env.now() - t0) => {
     if (c.settled) return; c.settled = true; pending.delete(c); clearTimeout(c.timer);
-    if (!hidden0 && (method !== 'GET' || !env.hidden())) record(kindOf(away), route, ms, ok, jobs0); // a time taken while the window is hidden is never sent; a save made awake still counts when the window falls asleep before the engine confirms it
+    if (!hidden0 && (method !== 'GET' || !env.hidden())) record(kindOf(), route, ms, ok, jobs0); // a time taken while the window is hidden is never sent; a save made awake still counts when the window falls asleep before the engine confirms it
   };
-  c.stop = () => { if (env.now() - t0 >= TIMES_STOPPED_MS) finish(false, false); else { c.settled = true; pending.delete(c); clearTimeout(c.timer); } };
+  c.stop = () => { if (env.now() - t0 >= TIMES_STOPPED_MS) finish(false); else { c.settled = true; pending.delete(c); clearTimeout(c.timer); } };
   // A read that waits while the engine is away is no timeout: the window holds its page and the span's restart row says how long it took.
-  const watch = () => { c.timer = env.after(() => { if (method === 'GET' && isAway()) watch(); else finish(false, false, TIMES_READ_LIMIT_MS); }, TIMES_READ_LIMIT_MS); c.timer?.unref?.(); };
+  const watch = () => { c.timer = env.after(() => { if (method === 'GET' && isAway()) watch(); else finish(false, TIMES_READ_LIMIT_MS); }, TIMES_READ_LIMIT_MS); c.timer?.unref?.(); };
   watch();
   pending.add(c);
   return ({ error, status } = {}) => {
-    if (!error) return finish(true, false); // a read that rightly says no (a not found) is the engine answering; a save the engine refuses is not saved: ok false
+    if (!error) return finish(true); // a read that rightly says no (a not found) is the engine answering; a save the engine refuses is not saved: ok false
     if (error.name === 'AbortError') return c.stop(); // stopped by a page change
     const ms = env.now() - t0;
-    if (status == null) return finish(false, ms < TIMES_AWAY_MS); // never answered: a quick refusal means the engine process is gone or restarting
-    return finish(method === 'GET' && status < 500, status === 502 || status === 503 ? true : false); // 502 and 503: a restarting engine; a 5xx is a failed read
+    if (status == null) return finish(false, ms); // never answered: a read that fails is ok false; a save is a save row, whether the engine was gone, restarting or hung
+    return finish(method === 'GET' && status < 500, ms); // a 5xx read is a failed read
   };
 }
 // ---- A click that draws a page: from the click to the first full frame -------------------------------------------
@@ -174,34 +176,57 @@ export const sendFaults = () => ({ ...seen });
 const answer = a => (a && typeof a === 'object' ? a : { ok: !!a });
 // `send(rows)` answers true, or false, or { ok, status, reason }. A refused batch (400, 413, 422) is split in halves until the refused row stands
 // alone; that row is dropped and counted, the others go. Any other failure (the engine away, a token, a route not there yet) keeps every unsent row.
-async function deliver(batch, send, drop) {
-  const res = answer(await send(batch));
-  if (res.ok) { drop(batch.length); return true; }
+const SEND_LIMIT_MS = 20000; // an engine that has not answered a batch by now is slow or hung: the rows stay, and the next send is free to go
+async function ask(send, batch, limitMs) {
+  let timer;
+  try { return answer(await Promise.race([send(batch), new Promise(r => { timer = realTimeout(() => r({ ok: false }), limitMs); timer?.unref?.(); })])); } finally { clearTimeout(timer); }
+}
+async function deliver(batch, send, drop, limitMs) {
+  const res = await ask(send, batch, limitMs);
+  if (res.ok) { drop(batch); return true; }
   if (!REFUSED.has(res.status)) return false;
   if (batch.length === 1) {
     seen.refused++; seen.last = { status: res.status, reason: res.reason ?? null, what: batch[0].what, kind: batch[0].kind };
     globalThis.console?.warn?.(`window times: the engine refused one row (HTTP ${res.status}${res.reason ? `: ${res.reason}` : ''}); it was dropped: ${batch[0].kind} ${batch[0].what}`);
-    drop(1); return true;
+    drop(batch); return true;
   }
   const mid = batch.length >> 1;
-  return (await deliver(batch.slice(0, mid), send, drop)) && (await deliver(batch.slice(mid), send, drop));
+  return (await deliver(batch.slice(0, mid), send, drop, limitMs)) && (await deliver(batch.slice(mid), send, drop, limitMs));
 }
-export async function flushTimes(send) {
+// A page change makes hundreds of read rows in a minute, and the engine's file keeps only its last 1000 rows: at 12 jobs they pushed every save
+// out in about 90 seconds, so a reader of the file saw reads and polls and no save. A send keeps every save, restart and draw row, and of the
+// reads and polls at most READ_ROWS_SENT: the slowest half, and the rest spread evenly over the time they were made.
+export const READ_ROWS_SENT = 30;
+export function thin(rows, max = READ_ROWS_SENT) {
+  const reads = rows.filter(r => r.kind === 'read' || r.kind === 'poll');
+  if (reads.length <= max) return rows;
+  const keep = new Set(reads.slice().sort((a, b) => b.ms - a.ms).slice(0, max >> 1));
+  const rest = reads.filter(r => !keep.has(r)), take = max - keep.size;
+  for (let i = 0; i < take; i++) keep.add(rest[Math.floor(((i + 0.5) * rest.length) / take)]);
+  return rows.filter(r => (r.kind !== 'read' && r.kind !== 'poll') || keep.has(r));
+}
+export async function flushTimes(send, { limitMs = SEND_LIMIT_MS } = {}) {
   if (sending) return false;
   flushRows();
   if (!load().length) return true;
   sending = true;
   try {
     const seenRestart = new Set(); // a restart row sent twice (an answer lost, a retry) is one row
-    const all = load(), mended = all.map(cleanRow).filter(Boolean).filter(r => { if (r.kind !== 'restart') return true; const k = `${r.at}|${r.ms}|${r.what}`; if (seenRestart.has(k)) return false; seenRestart.add(k); return true; });
+    const all = load(), mended = thin(all.map(cleanRow).filter(Boolean)).filter(r => { if (r.kind !== 'restart') return true; const k = `${r.at}|${r.ms}|${r.what}`; if (seenRestart.has(k)) return false; seenRestart.add(k); return true; });
     if (mended.length !== all.length || all.some((r, i) => JSON.stringify(r) !== JSON.stringify(mended[i]))) {
       seen.malformed += all.length - mended.length;
       if (all.length !== mended.length) globalThis.console?.warn?.(`window times: ${all.length - mended.length} malformed row(s) dropped before sending`);
       save(mended);
     }
-    const drop = n => save(load().slice(n));
+    // The rows that went are taken out by what they say, never by their count: rows written while the batch was on its way can push the
+    // oldest reads out of the list, and a count would then cut the unsent rows behind them, saves among them.
+    const drop = batch => {
+      const gone = new Map();
+      for (const r of batch) { const k = JSON.stringify(r); gone.set(k, (gone.get(k) ?? 0) + 1); }
+      save(load().filter(r => { const k = JSON.stringify(r), n = gone.get(k); if (!n) return true; gone.set(k, n - 1); return false; }));
+    };
     while (load().length) {
-      if (!(await deliver(load().slice(0, BATCH_ROWS), send, drop))) return false;
+      if (!(await deliver(load().slice(0, BATCH_ROWS), send, drop, limitMs))) return false;
     }
     return true;
   } catch { return false; } finally { sending = false; }

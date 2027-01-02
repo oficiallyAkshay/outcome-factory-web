@@ -35,7 +35,8 @@ export async function whatsNewBoot({ wait } = {}) {
   const now = S.engine?.version;
   if (!parseVersion(now)) return null; // an engine older than the version route, or none: nothing to compare
   await appSettings(wait);
-  await loadSettings(); // the copy's own values (the older-releases site); none: neutral defaults
+  await loadSettings(); // the copy's own values (the older-releases site, cards.npm); none: neutral defaults
+  invalidate(); // a question already on screen draws again with them (the npm card shows only while cards.npm is on)
   let last = lastOpened();
   if (!parseVersion(last)) {
     if (!S.tickets?.length) { keep(now); return null; } // a fresh install (an empty board) shows nothing

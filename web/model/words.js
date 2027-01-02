@@ -2,8 +2,11 @@
 // or a run in one word. Pure: no DOM, no clock (the time comes in as `now`).
 import { cellWord, cellOf } from './cells.js';
 
-// A workstream id as a name: "open-source" becomes "Open Source".
-export const wsName = id => String(id ?? '').split(/[-_\s]+/).filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join(' ');
+// The names the owner gave the work streams (GET /api/lanes `name`), by id. ctl/load.js sets them on every read of the lanes.
+let given = new Map();
+export const nameStreams = lanes => { given = new Map((lanes ?? []).filter(l => l.name).map(l => [l.id, l.name])); };
+// A work stream's name: the one the owner gave it, else one made from its id ("open-source" becomes "Open Source").
+export const wsName = id => given.get(id) ?? String(id ?? '').split(/[-_\s]+/).filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join(' ');
 
 // "1 answer", "2 answers"; give the plural when it is not just an s ("1 reply", "2 replies").
 export const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -116,3 +119,8 @@ export function trimShared(titles) {
 
 // A ticket's stage in words: the word of the cell it draws as (CELL_WORD), so no surface says the same state two ways. A cancelled ticket has no cell.
 export const stageWord = s => s === 'cancelled' ? 'Cancelled' : s ? cellWord(cellOf({ stage: s })) : 'Unknown';
+
+// A measured number is cut to three figures (158.754989 is 159); one with two decimals or fewer stays as it was written, so a goal of
+// 99.95 is never 100. `briefText` does it to a value that is text: a number, alone or with its unit ("7.780043 h").
+export const brief = v => (typeof v !== 'number' || Number(v.toFixed(2)) === v ? v : Math.abs(v) >= 1000 ? Math.round(v) : Number(v.toPrecision(3)));
+export const briefText = s => (s == null ? s : String(s).replace(/^-?\d+\.\d{3,}(?=$|\s|%)/, n => brief(Number(n))));

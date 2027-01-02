@@ -8,6 +8,7 @@
 // Each object's chat lives in the store by its key. A reply on its way writes into the chat of the object that asked, so after the panel
 // moves to another object it shows only that object's chat; the first object's reply is there when the panel comes back.
 import { chatPanelHtml } from './views/chatpanel.js';
+import { inApp } from './core/bridge.js';
 import { localHtml } from './model/local-time.js';
 import { PANEL_VERSION, contractOf, makePresses, makeStore, stateOf } from './model/chatpanel.js';
 
@@ -22,15 +23,23 @@ export const panelLib = (doc = globalThis.document) => loading ??= (async () => 
 export const store = makeStore();
 export const presses = makePresses();
 
-const report = (contract, kind, id, event, extra) => {
-  const body = { event, kind, id, version: PANEL_VERSION, ...extra };
+const report = (contract, kind, id, event, extra, place) => {
+  const body = { event, kind, id, version: PANEL_VERSION, ...(place ? { place } : {}), ...extra };
   try { Promise.resolve(contract?.press?.(body)).catch(() => {}); } catch { /* a press that cannot be reported stays in the log */ }
 };
 
-export function mountPanel(el, kind, id, { now = Date.now } = {}) {
-  if (!lib) { let off = () => {}, gone = false; panelLib().then(() => { if (!gone) off = mountPanel(el, kind, id, { now }); }).catch(() => { if (!gone) el.innerHTML = '<p class="cp-status" role="alert">The chat could not load. Open it again to retry.</p>'; }); return () => { gone = true; off(); }; }
+export function mountPanel(el, kind, id, { now = Date.now, place } = {}) {
+  if (!lib) {
+    let off = () => {}, gone = false;
+    panelLib().then(() => { if (!gone) off = mountPanel(el, kind, id, { now, place }); })
+      .catch(() => { if (!gone) el.innerHTML = '<p class="cp-status" role="alert">The chat could not load. Open it again to retry.</p>'; });
+    return () => { gone = true; off(); };
+  }
   const contract = contractOf(kind, id);
   if (!contract) { el.innerHTML = '<p class="cp-status" role="alert">This chat has no contract.</p>'; return () => {}; }
+  // A contract that lacks a route says so when the chat opens, in plain words, never as a code error after the owner typed.
+  const lacks = ['history', 'send'].filter(r => typeof contract[r] !== 'function');
+  if (lacks.length) { el.innerHTML = `<p class="cp-status" role="alert">This chat cannot ${lacks.includes('send') ? 'send messages' : 'show its history'} yet. The app did not set it up.</p>`; return () => {}; }
   const chat = store.get(kind, id);
   let live = true;
   // The field keeps its focus and its caret through a redraw (the history arriving, a reply, a quick action's box).
@@ -42,8 +51,8 @@ export function mountPanel(el, kind, id, { now = Date.now } = {}) {
   };
   const redraw = () => draw();
   // The press starts at the open and ends when the field takes text (or, closed, when the history reads).
-  presses.start(kind, id, now()); report(contract, kind, id, 'start');
-  const ended = ready => { presses.end(kind, id, now(), { ready }); report(contract, kind, id, 'end', { ready }); };
+  presses.start(kind, id, now()); report(contract, kind, id, 'start', undefined, inApp() ? 'mac' : place);
+  const ended = ready => { presses.end(kind, id, now(), { ready }); report(contract, kind, id, 'end', { ready }, inApp() ? 'mac' : place); };
 
   const run = async (text, again) => {
     chat.phase = 'reading'; chat.error = '';
@@ -82,6 +91,8 @@ export function mountPanel(el, kind, id, { now = Date.now } = {}) {
     }
   };
   el.oninput = ev => { if (ev.target?.hasAttribute?.('data-cp-text')) chat.draft = ev.target.value; };
+  // Enter sends; Shift+Enter breaks the line.
+  el.onkeydown = ev => { if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing && ev.target?.hasAttribute?.('data-cp-text')) { ev.preventDefault?.(); el.onsubmit({ preventDefault() {} }); } };
   el.onsubmit = ev => {
     ev.preventDefault?.();
     const text = (el.querySelector('[data-cp-text]')?.value ?? '').trim();
@@ -95,7 +106,7 @@ export function mountPanel(el, kind, id, { now = Date.now } = {}) {
     redraw();
     ended(stateOf({ ...chat }) !== 'closed' ? !!el.querySelector('[data-cp-text]') : true);
   })();
-  const off = () => { live = false; el.onclick = null; el.onsubmit = null; el.oninput = null; };
+  const off = () => { live = false; el.onclick = null; el.onsubmit = null; el.oninput = null; el.onkeydown = null; };
   off.redraw = redraw; // the owner of a panel draws it again when what its contract puts above the box changes
   return off;
 }

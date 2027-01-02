@@ -4,6 +4,8 @@
 set -eu
 cd "$(dirname "$0")"
 mkdir -p build
+# Foundation's own wait for a program can miss its end and never return: Process.waitForEnd (core.swift) is the one wait.
+if grep -n "\.waitUntilExit()" ./*.swift; then echo "FAIL: use waitForEnd() (core.swift), waitUntilExit() can hang" >&2; exit 1; fi
 swiftc -o build/core-tests core.swift tests/main.swift
 swiftc -o build/notice-tests notice.swift tests/notice/main.swift -framework Cocoa
 build/notice-tests

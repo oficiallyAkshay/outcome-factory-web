@@ -12,6 +12,7 @@ export const KEYS = Object.freeze({
   accent: 'of.accent', // the owner's accent colour, when not the default
   name: 'of.name', // the owner's name for their factory
   cellNums: 'of.cellnums', // '0' hides the numbers in the cells
+  cardShort: 'of.cardshort', // '1' draws the cards with shorter ticket rows
   light: 'of.light',
   meters: 'of.meters', // '0' hides the machine meters on the graph
   meterRemote: 'of.meterremote', // the other machine's name, when the last read of the meters had one: its row is held before the first read
@@ -21,6 +22,7 @@ export const KEYS = Object.freeze({
   lastWs: 'of.lastws', // the work stream whose graph was opened last, for a graph address with none
   tourFrom: 'of.tour.from', // where a tour started from a real page goes back to: the page's search and hash (session store)
   pauseAll: 'of.pauseall', // [lane ids] the workstreams Pause all stopped, so Resume all brings back only those (ctl/pause.js)
+  kept: 'of.kept', // { draft, noteOpen } kept just before the app reloads an unused page to free its memory, read once (ctl/recycle.js; session store)
   saveQueue: 'of.savequeue', // [{ id, path, body, method }] the saves that wait for the engine, sent once when it is back (core/save.js)
   windowTimes: 'of.window-times', // the timing rows not yet sent to the engine (core/times.js)
   seen: id => `${SEEN}${id}`, // when an outcome was last opened, one key each (pruned, see pruneSeen)

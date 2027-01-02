@@ -40,6 +40,11 @@ export function popSpot(card, w, vw) {
   const x = popLeft(card, w, vw);
   return x < card.right && x + w > card.left ? null : x;
 }
+// The child card at full width when it has room, else 420 px wide (w), so a tight window still opens it. x null: no room at either.
+export function popFit(card, full, vw) {
+  const x = popSpot(card, full, vw);
+  return x != null || full <= 420 ? { x, w: null } : { x: popSpot(card, 420, vw), w: 420 };
+}
 // A cell's tip is one box for the whole page, set beside the card (never on it), so it never covers the hovered row, its title or the cells
 // next to it, and two never show at once. It goes to the right of the card, else to the left, level with the cell, kept inside the window.
 // When neither side holds its width, it narrows to the wider side (down to min) and stays beside the card. When no side holds even that
@@ -264,13 +269,14 @@ export function attachCards(getModel) {
   const tips = cellTips(), fillTip = tips.fill; tipsNow = tips;
   close = () => { tips.hide(); keepTo(-1); };
   let t = null;
-  const open = (kid, d) => { clearTimeout(t); keepTo(d); const p = popAt(d); if (p._kid === kid && p.classList.contains('on')) return;
+  const open = (kid, d) => { clearTimeout(t); keepTo(d); const p = popAt(d); if (p._kid === kid && p.classList.contains('on')) { if (kid.closest('.oc-keep')) document.body.classList.add('oc-focus'); return; }
     const m = models().get(kid.dataset.kidId); if (!m) return;
     { const c0 = kid.closest(HOST)?.getBoundingClientRect(); if (!kid.isConnected || !c0 || !c0.width || !c0.height) return; } // a card with no box (hidden or just redrawn) has nowhere to open beside
     unfocus(p); p._kid = kid; kid.classList.add('focus'); kid.parentElement.classList.add('focusing');
     if (!d) { document.querySelectorAll('.oc-keep').forEach(n => n.classList.remove('oc-keep')); kid.closest('.gn')?.classList.add('oc-keep'); document.body.classList.add('oc-focus'); }
     p.innerHTML = localHtml(cardHtml(m)); fillTimes(p); const card = kid.closest(HOST).getBoundingClientRect(), r = kid.getBoundingClientRect();
-    const x = popSpot(card, p.offsetWidth || 420, innerWidth);
+    p.style.width = ''; const { x, w } = popFit(card, p.offsetWidth || 630, innerWidth);
+    if (w) p.style.width = `${w}px`;
     if (x == null) return keepTo(d - 1);
     p.style.left = `${x}px`; p.style.top = `${Math.max(12, Math.min(r.top - 10, innerHeight - p.offsetHeight - 12))}px`;
     p.classList.add('on'); drawLinks(); drawWires(p); wakeScribble(); syncTracesSoon(); ticker.wake(); };
@@ -290,6 +296,9 @@ export function attachCards(getModel) {
     if (kid && !e.target.closest('.oc-tk')) return open(kid, d); // a row's cell shows its own tip, not the child's card
     clearTimeout(t); t = setTimeout(() => keepTo(inPop ? d - 1 : -1), POP_CLOSE_MS); });
   on('wheel', () => { if (!document.querySelector('.oc-pop:hover')) keepTo(-1); });
+  // The pointer or the focus went to another window: no mouseover comes to close the card, so the graph behind it is no longer muted.
+  const unmute = () => document.body.classList.remove('oc-focus');
+  globalThis.window?.addEventListener?.('blur', unmute); document.documentElement.addEventListener('mouseleave', unmute);
   // A card shows its lines only while it runs or on hover: the hover draws their wires, once the lines have a box.
   const wireCard = e => { const c = e.target.closest?.('.oc'); if (c) drawWires(c); };
   on('mouseover', wireCard); on('focusin', wireCard);

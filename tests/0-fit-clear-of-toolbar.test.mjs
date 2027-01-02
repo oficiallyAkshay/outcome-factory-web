@@ -28,7 +28,8 @@ const STILL = `(async () => {
     for (let y = r.top + 12; y < r.bottom - 4; y += 12) { const x = (r.left + r.right) / 2; if (document.elementFromPoint(x, y)?.closest('.gn.outcome') === e) return { x, y }; } }
   return null;
 })()`;
-const SIGN_ON = `document.querySelector('[data-act="gsign"]').click()`;
+// The plus a card shows on hover, at the sign's place, puts the sign on it (there is no Stop sign tool in the bar).
+const SIGN_ON = `document.querySelector('.gn.outcome .oc-ghost')?.click()`;
 const HELD = `(async () => { for (let i = 0; i < 40 && !document.querySelector('.gsignz b'); i++) await ${nap(100)}; return !!document.querySelector('.gsignz b'); })()`;
 // Press Fit (key 0) and read every rectangle that must stay clear of the panels.
 const FIT = `(async () => {
@@ -65,13 +66,8 @@ async function read(width, height, sign) {
     const evalIn = async expression => (await s('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })).result?.result?.value;
     await evalIn(STILL);
     if (sign) await evalIn(SIGN_ON);
-    // A press that lands while the card still moves misses it: the place is read again and pressed again, until the sign holds.
-    for (let k = 0, held = !sign; k < 5 && !held; k++) {
-      const at = await evalIn(STILL);
-      assert.ok(at, 'a card can be pressed');
-      for (const type of ['mousePressed', 'mouseReleased']) { await s('Input.dispatchMouseEvent', { type, x: at.x, y: at.y, button: 'left', clickCount: 1 }); await new Promise(r => setTimeout(r, 50)); }
-      held = await evalIn(HELD);
-    }
+    // The press can land while a card still moves: it is made again until the sign holds.
+    for (let k = 0, held = !sign; k < 5 && !held; k++) { held = await evalIn(HELD); if (!held) { await evalIn(STILL); await evalIn(SIGN_ON); } }
     return await evalIn(FIT);
   } finally { proc.kill(); srv.close(); try { rmSync(prof, { recursive: true, force: true, maxRetries: 5 }); } catch { /* the profile is left to the temp folder */ } }
 }

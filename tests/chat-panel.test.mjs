@@ -5,9 +5,11 @@ import assert from 'node:assert/strict';
 import { mountPanel, presses, store, panelLib } from '../web/chatpanel.js';
 import { registerContract, stateOf, STATES, PANEL_VERSION } from '../web/model/chatpanel.js';
 import { chatPanelHtml } from '../web/views/chatpanel.js';
-import { registerContracts } from '../web/chat-contracts.js';
+import { startApp } from './helpers/app-start.mjs';
 import { configure } from '../web/core/api.js';
 import { makeDom } from './helpers/dom.mjs';
+
+await startApp(); // the app's own start registers the chat contracts; no test registers one by hand
 
 // The panel draws with the vendored AI SDK and AI Elements parts, which need a document when they load.
 const dom0 = makeDom('<main></main>');
@@ -22,7 +24,7 @@ const m = (from, text, extra = {}) => ({ id: `${from}${text}`, from, text, ...ex
 test('the panel mounts for a proof, a question and the sample object from a contract alone', async () => {
   const calls = [];
   configure({ base: 'http://engine', token: 'made-up', fetch: async url => { calls.push(String(url)); return { ok: true, json: async () => ({ messages: [] }) }; } });
-  registerContracts();
+ 
   registerContract('sample', sample());
   for (const [kind, id] of [['proof', 'P-1'], ['question', 'Q-1'], ['sample', 'S-1']]) {
     const { el } = host();
@@ -32,7 +34,7 @@ test('the panel mounts for a proof, a question and the sample object from a cont
     assert.ok(el.querySelector('textarea'), `${kind} has a field`);
     off();
   }
-  assert.ok(calls.some(u => u.endsWith('/api/proofs/P-1/chat')) && calls.some(u => u.endsWith('/api/questions/Q-1/chat')));
+  assert.ok(calls.some(u => u.endsWith('/api/chats/proof/P-1')) && calls.some(u => u.endsWith('/api/chats/question/Q-1')));
   configure({ base: undefined, token: undefined, fetch: undefined });
 });
 

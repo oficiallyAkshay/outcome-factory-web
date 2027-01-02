@@ -334,6 +334,22 @@ do {
   eq(Set(tw.keys), ["done_when_lines", "graph", "workstreams", "errors"], "the engine's counts are sent, free text is not")
   check(Metrics.payload(Snapshot(up: true), installId: "i", appVersion: "0.3.0", osVersion: "15.1")["totals"] == nil, "an older engine gives no totals")
 
+  func pulls(_ j: String) -> Snapshot {
+    var s = Snapshot(up: true)
+    s.pullRequests = ((try? JSONSerialization.jsonObject(with: Data(j.utf8))) as? [String: Any])?["pull_requests"] as? NSDictionary
+    return s
+  }
+  func sentPulls(_ j: String) -> [String: Int]? {
+    let p = Metrics.payload(pulls(j), installId: "i", appVersion: "0.3.0", osVersion: "15.1")
+    var sent = p; for k in ["install_id", "app_version", "os_version"] { sent[k] = nil }
+    return (Telemetry.event("daily_usage", L.trim("daily_usage", sent), installId: ID, appVersion: "0.3.0", osVersion: "15.1", list: L)?["properties"] as? [String: Any])?["pull_requests"] as? [String: Int]
+  }
+  eq(sentPulls(#"{"pull_requests":{"opened":12,"merged":1,"open":0}}"#), ["opened": 12, "merged": 1, "open": 0], "the pull request counts are sent, a real 0 and 1 too")
+  eq(sentPulls(#"{"pull_requests":{"opened":12,"merged":10}}"#), ["opened": 12, "merged": 10], "an unknown open count is left out, never sent as 0")
+  eq(sentPulls(#"{"pull_requests":{"opened":1.5,"merged":true,"open":"2"}}"#), nil, "what is not a whole number is not sent")
+  eq(sentPulls(#"{"pull_requests":{"opened":-1,"title":"Private words"}}"#), nil, "no negative count and no other key")
+  eq(sentPulls("{}"), nil, "an older engine gives no pull request counts")
+
   eq(Metrics.median([3, 1, 2]), 2, "odd median"); eq(Metrics.median([1, 2, 3, 4]), 2.5, "even median")
 
   let imp = SetupImport.parse("cloned\nPASS link \(UD)/x/.zshrc: linked\nFAIL tool gh (fix: install it: brew install gh)\nFAIL port: in use (fix: stop the other app)\nnoise")
@@ -463,6 +479,8 @@ do {
   check(!Health.shouldRevive(up: false, downFor: 3, running: false, lastExit: 1, startError: nil, startEngine: true), "a crash wait owns it")
   check(!Health.shouldStartOnConnect(processAlive: true, handingOver: false, lastExit: nil, startError: nil, startEngine: true), "connect starts no engine while a taken-over engine is alive but slow to answer")
   check(Health.shouldStartOnConnect(processAlive: false, handingOver: false, lastExit: nil, startError: nil, startEngine: true), "connect starts an engine when no engine process is alive")
+  check(Health.leavesEngineOnQuit(startEngine: true), "a quit with Keep running on leaves the engine for the next app")
+  check(!Health.leavesEngineOnQuit(startEngine: false), "a quit with Keep running off stops the engine")
   check(!Health.shouldStartOnConnect(processAlive: false, handingOver: true, lastExit: nil, startError: nil, startEngine: true), "connect waits while a hand-over owns it")
   check(!Health.shouldRevive(up: false, downFor: 3, running: false, lastExit: nil, startError: "x", startEngine: true), "a problem screen owns it")
   check(!Health.shouldRevive(up: false, downFor: 3, running: false, lastExit: nil, startError: nil, startEngine: false), "the person runs the engine themselves")
@@ -499,8 +517,10 @@ do {
     var gone = Health.Revival()
     check(!gone.read(up: false, processAlive: false, ownerStopped: true, busy: true, now: t0) && !gone.read(up: false, processAlive: false, ownerStopped: true, busy: true, now: t0.addingTimeInterval(600)), "a user stop is never overridden by the bound")
     // a start that hangs does not block the next try for more than 90 seconds
-    check(Health.startBlocked(starting: true, since: t0, now: t0.addingTimeInterval(60)), "a start in its first 90 seconds blocks another")
-    check(!Health.startBlocked(starting: true, since: t0, now: t0.addingTimeInterval(91)), "a start that hangs for 91 seconds does not block the next try")
+    check(Health.startBlocked(starting: true, since: t0, now: t0.addingTimeInterval(15)), "a start in its first 20 seconds blocks another")
+    check(!Health.startBlocked(starting: true, since: t0, now: t0.addingTimeInterval(21)), "a start that hangs for 21 seconds does not block the next try")
+    check(Health.startBlocked(starting: true, since: t0, fetching: true, now: t0.addingTimeInterval(60)), "a start that fetches the engine has 90 seconds")
+    check(!Health.startBlocked(starting: true, since: t0, fetching: true, now: t0.addingTimeInterval(91)), "and no more")
     check(!Health.startBlocked(starting: false, since: nil, now: t0), "no start under way blocks nothing")
     // the engine ends after SIGTERM (adopted or started by the app): started again within 30 seconds, one log line for each end
     let term = Health.endDecision(code: 15, signal: true, stopping: false, leaveRunning: false, crashes: [], now: t0)
@@ -1264,6 +1284,7 @@ do {
                       runs: [Run(id: "r1", state: "done", started: ms - 1000, ended: ms), Run(id: "r2", state: "failed", started: ms - 3000, ended: ms)],
                       slotsUsed: 1, slotsTotal: 2, avgClaimToDoneMs: 1234)
   var fullT = full
+  fullT.pullRequests = ["opened": 3, "merged": 2, "open": 1]
   fullT.totals = ["tickets": ["filed": 3, "done": 1, "stopped": 0], "outcomes": ["filed": 1, "completed": 1], "workstreams": 2, "alarms": 0]
   var daily = Metrics.payload(fullT, installId: ID, appVersion: "0.3.0", osVersion: "15.1", now: now, installAgeDays: 4,
                               setup: Metrics.setup(Data(#"{"adapters":{"tracker":{"kind":"linear"},"repos":{"a/b":{}}}}"#.utf8), memoryBytes: 8 * 1_073_741_824))
@@ -1709,6 +1730,47 @@ do {
   eq(e?.event ?? "", "ticket", "the event name"); eq(e?.data ?? "", "{\"id\":\"A-1\"}", "the event data")
   check(p.feed(": keep-alive") == nil && p.feed("") == nil, "a comment line and an empty event give nothing")
   _ = p.feed("data: x"); eq(p.feed("")?.event ?? "", "message", "an event with no name is a message")
+}
+
+// ---- Chat probe test mode ----
+do {
+  let script = FileManager.default.temporaryDirectory.appendingPathComponent("chat-probe-\(UUID().uuidString).js")
+  try? "return '[]'".write(to: script, atomically: true, encoding: .utf8)
+  check(ChatProbe.load([:]) == nil, "chat probe mode is off by default")
+  check(ChatProbe.load(["OF_CHAT_PROBE": script.path]) == nil, "a script with no out file leaves it off")
+  check(ChatProbe.load(["OF_CHAT_PROBE": script.path + ".missing", "OF_CHAT_PROBE_OUT": "/tmp/x"]) == nil, "a missing script leaves it off")
+  let on = ChatProbe.load(["OF_CHAT_PROBE": script.path, "OF_CHAT_PROBE_OUT": "/tmp/x"])
+  eq(on?.out ?? "", "/tmp/x", "the out file is the one named"); check(on?.script.contains("return") == true, "the script is read")
+  check(ChatProbe.failure("it threw").contains("\"attempt\":\"fail\""), "a thrown script is a failed case with its reason")
+  try? FileManager.default.removeItem(at: script)
+}
+
+// ---- Page memory recycle ----
+check(PageMemory.due(age: 4000, footprint: nil, keyWindow: false, idle: 0), "an hour-old page nobody has focused is reloaded")
+check(!PageMemory.due(age: 4000, footprint: 10 << 20, keyWindow: true, idle: 10), "a small page in use is left")
+check(PageMemory.due(age: 600, footprint: 400 << 20, keyWindow: true, idle: 400), "a big page the person left alone is reloaded")
+check(!PageMemory.due(age: 600, footprint: 400 << 20, keyWindow: true, idle: 5), "a big page in use is left")
+check(PageMemory.due(age: 600, footprint: 700 << 20, keyWindow: true, idle: 5), "a page past the hard ceiling is reloaded in use")
+check(!PageMemory.due(age: 60, footprint: 400 << 20, keyWindow: false, idle: 0), "a page just loaded is left")
+check(!PageMemory.due(age: 600, footprint: nil, keyWindow: false, idle: 0), "no reading, no reload before the hour")
+
+// ---- Commands ----
+// Foundation's own wait for a program missed its end once in a few hundred commands and then never returned (2026-12-30).
+do {
+  final class Tally: @unchecked Sendable { let lock = NSLock(); var good = 0; func add() { lock.lock(); good += 1; lock.unlock() } }
+  let tally = Tally(), group = DispatchGroup()
+  for _ in 0..<4 { group.enter(); Task.detached { for _ in 0..<500 { let r = await Command.run("/bin/echo", ["hi"], in: "/", timeout: 20); if r.code == 0 && r.out == "hi\n" { tally.add() } }; group.leave() } }
+  check(group.wait(timeout: .now() + 90) == .success, "2,000 short commands all answer"); eq(tally.good, 2000, "each with its output")
+  func one(_ args: [String], timeout: Double) -> (r: (code: Int32, out: String, timedOut: Bool)?, took: Double) {
+    let sem = DispatchSemaphore(value: 0), t0 = Date(); nonisolated(unsafe) var r: (code: Int32, out: String, timedOut: Bool)?
+    Task.detached { r = await Command.run("/bin/sh", args, in: "/", timeout: timeout, grace: 1); sem.signal() }
+    _ = sem.wait(timeout: .now() + 12); return (r, Date().timeIntervalSince(t0))
+  }
+  let left = one(["-c", "sleep 15 & exit 0"], timeout: 1)
+  check(left.r?.timedOut == true && left.took < 4, "a program left behind that holds the output open delays no answer past the limit")
+  let deaf = one(["-c", "trap '' TERM; while :; do sleep 0.2; done"], timeout: 1)
+  check(deaf.r?.timedOut == true && deaf.took < 4, "a command that ignores the end signal is killed")
+  eq(one(["-c", "exit 7"], timeout: 5).r?.code ?? -1, 7, "the exit code is the command's own")
 }
 
 print("\(passed) passed, \(failed) failed")

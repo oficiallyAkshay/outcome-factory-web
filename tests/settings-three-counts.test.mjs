@@ -57,9 +57,9 @@ test('a set sends one count and reads the cells again', async () => {
 
 test('the strip names the three groups and draws no total', () => {
   const rows = cellRows(each(4, 6, 2), 0, null, null);
-  assert.deepEqual(rows.groups.map(g => g.name), ['This Mac', 'Production Mac']);
+  assert.deepEqual(rows.groups.map(g => g.name), ['Dev Mac', 'Prod Mac']);
   const rail = cellRows({ ...each(4, 6, 2), burstCells: [{ cell: 'c1', state: 'up', run: null }], burst: { id: 'B', state: 'open' } }, 0, null, null);
-  assert.deepEqual(rail.groups.map(g => g.name), ['This Mac', 'Production Mac', 'Railway']);
+  assert.deepEqual(rail.groups.map(g => g.name), ['Dev Mac', 'Prod Mac', 'Railway']);
   assert.equal('total' in rail, false);
 });
 
@@ -69,7 +69,7 @@ test('an older engine that answers with a total draws and sends as before', () =
   assert.equal(row.querySelector('.st-t span').textContent, 'Total 10');
   assert.deepEqual(setupAct('set:cells:local:-1', null, { cells: older(4, 6) }).body, { total: 9, remote: 6 });
   assert.equal(setupAct('set:cells:local:-1', null, { cells: older(4, 6) }).path, '/api/config/slots');
-  assert.deepEqual(cellRows(older(4, 6), 0, null, null).groups.map(g => g.name), ['Local', 'Remote']);
+  assert.deepEqual(cellRows(older(4, 6), 0, null, null).groups.map(g => g.name), ['Dev Mac', 'Prod Mac']);
 });
 
 test('the machine total row is gone with an engine that counts each machine, and stays with an older one', () => {

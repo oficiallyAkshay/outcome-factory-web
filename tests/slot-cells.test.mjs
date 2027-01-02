@@ -21,8 +21,8 @@ test('each local and remote cell is free or holds a run, with its ticket, the st
   }, NOW);
   assert.deepEqual(rows.groups.map(g => [g.id, g.used, g.total, g.held]), [['local', 1, 2, false], ['remote', 2, 3, false]]);
   assert.deepEqual(rows.groups.map(g => g.meter), ['', '']);
-  assert.deepEqual(rows.groups[0].cells, [{ label: 'Local 1', state: 'busy', ticket: 'A-1', mark: 'r', what: 'A-1 Fix the login', info: 'Build · 12 min', line: 'A-1 Fix the login · Build · 12 min' }, { label: 'Local 2', state: 'free', line: 'Free' }]);
-  assert.deepEqual(rows.groups[1].cells[0], { label: 'Remote 1', state: 'busy', ticket: 'B-2', mark: 'r', what: 'B-2', info: 'Between steps · 1 h 35 min', line: 'B-2 · Between steps · 1 h 35 min' });
+  assert.deepEqual(rows.groups[0].cells, [{ label: 'Dev Mac 1', state: 'busy', ticket: 'A-1', mark: 'r', what: 'A-1 Fix the login', info: 'Build · 12 min', line: 'A-1 Fix the login · Build · 12 min' }, { label: 'Dev Mac 2', state: 'free', line: 'Free' }]);
+  assert.deepEqual(rows.groups[1].cells[0], { label: 'Prod Mac 1', state: 'busy', ticket: 'B-2', mark: 'r', what: 'B-2', info: 'Between steps · 1 h 35 min', line: 'B-2 · Between steps · 1 h 35 min' });
   assert.equal(rows.groups[1].cells[1].line, 'C-3 Add a file named proof/batch-3.txt that holds o… · Making the change · 0 s', 'the hover cuts a long title, and the step is in plain words');
 });
 
@@ -44,7 +44,7 @@ test("each machine's meters are one line under its heading: this machine, and th
 test('the Railway cells that are up or starting are a third group; with none, or no burst block, the strip has two', () => {
   const base = { local: [null], remote: [null] };
   const rows = cellRows({ ...base, burstCells: [{ cell: 'c1', state: 'up', run: { run: 'D#1', ticket: 'D-4', title: 'Add a page', step: 'build/make', since: NOW } }, { cell: 'c2', state: 'up', run: null }, { cell: 'c3', state: 'starting', run: null }] }, NOW);
-  assert.deepEqual(rows.groups.map(g => [g.id, g.name, g.used, g.total]), [['local', 'Local', 0, 1], ['remote', 'Remote', 0, 1], ['burst', 'Railway', 1, 3]]);
+  assert.deepEqual(rows.groups.map(g => [g.id, g.name, g.used, g.total]), [['local', 'Dev Mac', 0, 1], ['remote', 'Prod Mac', 0, 1], ['burst', 'Railway', 1, 3]]);
   assert.deepEqual(rows.groups[2].cells, [{ label: 'Railway 1', state: 'busy', ticket: 'D-4', mark: 'r', what: 'D-4 Add a page', info: 'Making the change · 0 s', line: 'D-4 Add a page · Making the change · 0 s' }, { label: 'Railway 2', state: 'free', line: 'Free' }, { label: 'Railway 3', state: 'starting', line: 'Starting' }]);
   assert.equal(cellRows({ ...base, burstCells: [] }, NOW).groups.length, 2);
   assert.equal(cellRows(base, NOW).groups.length, 2);
@@ -105,7 +105,7 @@ test('a running cell names its worker and what it does now, only while the board
   const now = { step: 'build/land', holder: 'agent', agent: 'claude-code', act: 'reading the red check' };
   assert.deepEqual([cell(now).info, cell(now).act], ['Getting the change merged · 1 min · Claude', 'Reading the red check']);
   assert.equal(cell({ ...now, label: 'Landing it' }).info, 'Landing it · 1 min · Claude', "the engine's own label comes first");
-  for (const act of ['Bash: grep -n "x" a.js', 'Running git status --short', 'Running on the other machine (job 94191cf28e36)', null]) assert.equal(cell({ ...now, act }).act, undefined, String(act));
+  for (const [act, want] of [['Bash: grep -n "x" a.js', 'Searching the files'], ['Running git status --short', 'Reading the change history'], ['Running on the other machine (job 94191cf28e36)', undefined], [null, undefined]]) assert.equal(cell({ ...now, act }).act, want, String(act));
   const old = cell({ ...now, step: 'build/make' });
   assert.deepEqual([old.info, old.act], ['Getting the change merged · 1 min', undefined], 'an older copy names no worker');
 });
@@ -114,12 +114,12 @@ test('the strip and its list draw the one shared cell with that mark, and the ma
   const dom = makeDom('<span id="cells"></span>'), undo = dom.install();
   try {
     const host = dom.document.getElementById('cells');
-    const marks = () => [...host.querySelectorAll('.tb-cells-g .tb-cell')].map(n => n.className);
+    const marks = () => [...host.querySelectorAll('.tb-cells-sq .tb-cell')].map(n => n.className);
     drawCells(host, cellRows(CELLS, NOW, null, id => ticketCell(id, board(), ctx)));
     assert.deepEqual(marks(), ['c r tb-cell busy', 'c g tb-cell busy', 'c q tb-cell busy', 'c r tb-cell busy', 'tb-cell free']);
-    assert.equal(host.querySelectorAll('.tb-cells-g .c.r .trace').length, 2, 'a running cell holds the running light (spinner)');
+    assert.equal(host.querySelectorAll('.tb-cells-sq .c.r .trace').length, 2, 'a running cell holds the running light (spinner)');
     assert.deepEqual([...host.querySelectorAll('.tb-cells-r .tb-cell')].map(n => n.className), marks(), 'the list shows the same marks');
-    assert.match(host.querySelector('.tb-cells-g .c.q').getAttribute('aria-label'), /^Needs you$/);
+    assert.match(host.querySelector('.tb-cells-sq .c.q').getAttribute('aria-label'), /^Needs you$/);
     // R-1's run ends and it waits on its checks; Q-3 is answered and runs again.
     const later = board({ 'R-1': { stage: 'held', why: 'waits on pull request 13 to merge' }, 'Q-3': { stage: 'running' } });
     drawCells(host, cellRows(CELLS, NOW, null, id => ticketCell(id, later, ctx)));
@@ -200,4 +200,30 @@ test("a free slot shows the engine's sentence, a waiting ticket is listed with i
     assert.deepEqual(cellRows(base, NOW).groups[0].cells.map(c => c.line).slice(-1), ['Free']);
     assert.equal(cellRows({ ...base, free: [], waiting: [] }, NOW).waiting, undefined, 'empty lists show nothing extra');
   } finally { undo(); }
+});
+
+test('a redraw keeps each cell node, so its light turns on: a minute passing, a mark that changes and a third group replace no cell', () => {
+  const dom = makeDom('<span id="cells"></span>'), undo = dom.install();
+  try {
+    const host = dom.document.getElementById('cells'), lights = () => [...host.querySelectorAll('.tb-cells-sq .trace')], cells = () => [...host.querySelectorAll('.tb-cells-sq .tb-cell')];
+    const at = (now, extra = {}) => cellRows({ local: [{ ticket: 'A-1', step: 'build', since: NOW }, null], remote: [{ ticket: 'B-2', step: 'build', since: NOW }], ...extra }, now);
+    drawCells(host, at(NOW));
+    const was = lights(), wasCells = cells(), list = host.querySelector('.tb-cells-pop'), title = wasCells[0].title;
+    assert.equal(was.length, 2);
+    drawCells(host, at(NOW + 120000));
+    assert.notEqual(cells()[0].title, title, 'the hover has the new time');
+    assert.ok(lights().every((n, i) => n === was[i]) && lights().length === 2, 'the lights are the same nodes');
+    drawCells(host, at(NOW + 180000, { burstCells: [{ state: 'up', run: { ticket: 'C-3', step: 'build', since: NOW } }], limits: { burst: 1 }, burst: {} }));
+    assert.equal(host.querySelectorAll('.tb-cells-g').length, 3);
+    assert.ok(wasCells.every((n, i) => n === cells()[i]), 'a Railway group leaves the other cells alone');
+    assert.equal(host.querySelector('.tb-cells-pop'), list, 'the open list stays');
+    drawCells(host, null);
+    assert.equal(host.hidden, true); assert.equal(host.children.length, 0);
+  } finally { undo(); }
+});
+
+test('what comes and goes in the top bar sits left of the cell strip, so the strip holds still', () => {
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8'), at = id => html.indexOf(`id="${id}"`);
+  for (const id of ['miss', 'live', 'slots']) assert.ok(at(id) > 0 && at(id) < at('cells'), id);
+  assert.ok(html.indexOf('class="sp"') < at('miss'), 'the bar\'s space takes up the change');
 });

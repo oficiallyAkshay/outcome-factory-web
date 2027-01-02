@@ -26,9 +26,9 @@ test('a 3-level tree: each child sits 22 px in under its parent, joined by guide
   assert.deepEqual(m.lines.map(l => [l.text, l.tree.d]), [['Root', 0], ['Mid', 1], ['Leaf', 2], ['Twin', 1], ['Other', 0]], 'a child follows its parent; a line with no parent keeps its order at the top level');
   assert.deepEqual(m.lines.map(l => l.cells.map(c => c.id)), [['a'], [], ['c'], [], []], 'each line keeps its own tickets');
   // The indent: 22 px a level, set on the row.
-  assert.match(rowOf(html, 'Root'), /^ tree" style="--d:0" data-line tabindex="0">/);
-  assert.match(rowOf(html, 'Mid'), /^ tree" style="--d:1" data-line tabindex="0">/);
-  assert.match(rowOf(html, 'Leaf'), /^ tree" style="--d:2" data-line tabindex="0">/);
+  assert.match(rowOf(html, 'Root'), /^ tree" style="--d:0" data-line(?: data-proof="[^"]*")? tabindex="0">/);
+  assert.match(rowOf(html, 'Mid'), /^ tree" style="--d:1" data-line(?: data-proof="[^"]*")? tabindex="0">/);
+  assert.match(rowOf(html, 'Leaf'), /^ tree" style="--d:2" data-line(?: data-proof="[^"]*")? tabindex="0">/);
   const css = readFileSync(new URL('../web/card.css', import.meta.url), 'utf8');
   assert.match(css, /\.oc-row\.tree \{[^}]*padding-left:calc\(var\(--c-px\) \+ var\(--d\) \* 22px\)/, 'the indent is 22 px a level');
   assert.match(css, /\.oc-row \.gd \{[^}]*var\(--line3\)/, 'a guide is a thin --line3 line');
@@ -51,7 +51,7 @@ test('a line with two parents sits under its first parent only, and its hover li
   assert.equal((html.match(/<span class="lb">Import<\/span>/g) ?? []).length, 1, 'drawn once');
   assert.deepEqual(m.lines[2].needs, ['Schema']);
   const row = rowOf(html, 'Import');
-  assert.match(row, /^ tree"[^>]*data-why data-line tabindex="0">/, 'its row takes a hover');
+  assert.match(row, /^ tree"[^>]*data-why data-line(?: data-proof="[^"]*")? tabindex="0">/, 'its row takes a hover');
   assert.match(row, /<span class="oc-tip"><span class="n">Needs<\/span><span class="wt">Schema<\/span><\/span>/);
   assert.doesNotMatch(rowOf(html, 'Schema'), /gd|data-why/, 'the other parent draws no guide to it');
   assert.match(rowOf(html, 'Data'), /<i class="gd dn" style="--k:1"><\/i>/);

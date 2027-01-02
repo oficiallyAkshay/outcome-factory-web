@@ -12,7 +12,7 @@ import { railHtml } from '../web/views/rail.js';
 import { sheetHtml, ticketPageHtml } from '../web/views/sheet.js';
 import { answerFooterHtml } from '../web/views/question.js';
 import { slotCells } from '../web/graph/lanes.js';
-import { popSpot } from '../web/card/hover.js';
+import { popSpot, popFit } from '../web/card/hover.js';
 import { cardHtml } from '../web/card/view.js';
 import { attachInput } from '../web/graph/input.js';
 import { attachZoom } from '../web/ui/zoom.js';
@@ -91,6 +91,7 @@ const CLICKS = {
   '.ep-chip span': 'the label of a choice of the Edit proof drawer (ctl/proof)', '.ep-btn': 'data-act pedit:save, pedit:close, pedit:keep or pedit:discard (ctl/proof)',
   '.hx-sign': 'data-act opause: remove the sign (views/home.js, ctl/pause)', '.hx-idea': 'a link to the workstream\'s ideas', '.tabs [role=tab]': 'data-act rtab: a question round tab (ctl/answer)', '.hx-panel [role=tab]': 'data-act hxtab: the Timeline and Slots tabs (ctl/home)', '.hx-wstep': 'data-act lslot or dslot: one fewer or one more slot (ctl/lanes, ctl/home)',
   '.hx-tryn': 'data-act ptry:now: the pace figure goes back to the slots on now (ctl/home)',
+  '.oc-ghost': 'data-act gsignadd: a hover + puts a stop sign under the outcome (graph/render signGhost, ctl/pause)',
   '.oc-sign': 'data-act opause: the sign comes off (ctl/pause)', '.gcanvas.signing .gn.ocn': 'canvas pick in the Stop sign mode puts the sign there (ctl/pause signPick)',
 };
 test('every selector with a pointer cursor is a known control', () => {
@@ -208,6 +209,9 @@ test('no draw happens between a press and its release, so a redraw cannot eat th
 test('a child card with no room beside its card is not opened over it, and its bridge is no wider than the gap', () => {
   assert.equal(popSpot({ left: 100, right: 520 }, 420, 1700), 534);
   assert.equal(popSpot({ left: 20, right: 440 }, 420, 600), null);
+  assert.deepEqual(popFit({ left: 100, right: 730 }, 630, 1700), { x: 744, w: null }, 'room at full width');
+  assert.deepEqual(popFit({ left: 100, right: 730 }, 630, 1200), { x: 744, w: 420 }, 'a tight window: narrower, still open');
+  assert.equal(popFit({ left: 20, right: 650 }, 630, 900).x, null, 'no room at either width');
   const width = +read('card.css').match(/\.oc-pop\.on::before, \.oc-pop\.on::after \{[^}]*width:(\d+)px/)[1];
   const gap = +read('card/hover.js').match(/function popLeft\(card, w, vw, gap = (\d+)/)[1];
   assert.ok(width <= gap, `the bridge (${width}px) must not reach onto the card (gap ${gap}px)`);

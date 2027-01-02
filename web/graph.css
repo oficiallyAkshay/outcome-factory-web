@@ -246,6 +246,7 @@
 .gfloat.gbar { height:auto }
 .gfloat.gbar { padding-block:calc((var(--bar-h) - 2px - var(--h-btn)) / 2) } /* rows of --h-btn fill --bar-h with no slack, so a second row (the Move cards hint) never moves the first */
 .gfloat .tbtn kbd { font:var(--t4) var(--mono); color:var(--faint); margin-left:var(--s1) }
+.gtitle.one .wssw, .gtitle.one .wset { display:contents } /* the stream's title with no picker: one row of name, pause, slots, as before */
 .gt-row { display:flex; flex-wrap:wrap; align-items:center; gap:var(--s2); min-width:0 } /* a held stream's words can make the slots wider than the float: they go under the name, never past its edge */
 .gt { font-size:var(--t2, 15px); font-weight:var(--w-semi); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 /* The title column, top left: the title card, and under it the beacon on its own float (the approved mock), so the beacon sits in the
@@ -656,10 +657,14 @@
 .gcanvas.signing .gn.ocn:not(.signed) .oc-card { outline:1.5px dashed var(--bad-line); outline-offset:10px; outline-color:color-mix(in srgb, var(--bad-line) 45%, transparent) }
 .gcanvas.signing .gn.ocn:not(.signed):hover .oc-card { outline-color:var(--bad-line) }
 .gcanvas.signing .oc:not(.run):not(.ci):not(.review) .oc-rows:not(.kids), .gcanvas.signing .oc.done .oc-rows { display:none !important }
-.oc-ghost { display:none; position:absolute; left:18px; top:-52px; z-index:var(--z-raised); flex-direction:column; align-items:center; opacity:.7; pointer-events:none }
-.oc-ghost .sign-oct { width:40px; height:40px } .oc-ghost i { width:2px; height:12px; background:var(--edge) }
-.oc-ghost b { position:absolute; left:52px; top:8px; white-space:nowrap; font-size:var(--t4); font-weight:var(--w-med); color:var(--text); background:var(--float-bg-solid); border:1px solid var(--line2); border-radius:var(--r-sm); padding:4px 8px; box-shadow:var(--shadow) }
-.gcanvas.signing .gn.ocn:hover > .oc-ghost { display:flex }
+/* The stop sign a card would get: the real octagon on its post, faded, with its words beside it. It shows under the pointer (or focus) on a card with no sign, stays while the pointer travels up to it, and one click puts the sign on. */
+.oc-ghost { position:absolute; left:18px; top:-52px; z-index:var(--z-raised); display:flex; flex-direction:column; align-items:center; padding:0; border:0; background:none; cursor:pointer; opacity:0; pointer-events:none; transition:opacity .12s .35s, pointer-events 0s .35s }
+.oc-ghost::before { content:""; position:absolute; left:-14px; right:-14px; top:-6px; bottom:-14px }
+.gn.ocn:hover > .oc-ghost, .gn.ocn:focus-within > .oc-ghost { opacity:.55; pointer-events:auto; transition-delay:0s } .gn.ocn > .oc-ghost:hover, .gn.ocn > .oc-ghost:focus-visible { opacity:1 }
+.oc-ghost .sign-oct { width:40px; height:40px } .oc-ghost .sign-oct path { fill:color-mix(in srgb, var(--bad) 22%, transparent); stroke:var(--bad-line); stroke-width:1.2 } .oc-ghost .sign-oct .ring { display:none } .oc-ghost i { width:2px; height:12px; background:var(--edge) }
+.oc-ghost:hover .sign-oct path { fill:color-mix(in srgb, var(--bad) 40%, transparent) } .oc-ghost:focus-visible .sign-oct { outline:2px solid var(--text); outline-offset:2px; border-radius:6px }
+.oc-ghost::after { content:attr(data-tip); position:absolute; left:52px; top:8px; white-space:nowrap; font-size:var(--t4); font-weight:var(--w-med); color:var(--text); background:var(--float-bg-solid); border:1px solid var(--line2); border-radius:var(--r-sm); padding:4px 8px; box-shadow:var(--shadow) }
+.gmeasure .gn.ocn > .oc-ghost, .arranging .gn.ocn > .oc-ghost { display:none }
 /* A held zone: red stripes behind the signed card and the cards it holds, named in its top-left corner. */
 .gsignz { position:absolute; z-index:var(--z-back); border-radius:16px; background:repeating-linear-gradient(135deg, var(--bad-wash) 0 10px, transparent 10px 20px); border:1px solid var(--bad-line); pointer-events:none }
 .gsignz b { position:absolute; left:12px; top:8px; font-size:var(--t4); font-weight:var(--w-med); color:var(--bad-text) }
@@ -713,8 +718,83 @@
 button.sn:hover { color:var(--text) } button.sn:focus-visible { outline:2px solid var(--text); outline-offset:-2px }
 .sn.edit { padding:0; border:1px solid var(--acc); border-radius:var(--r-sm) } .sn-in { display:block; box-sizing:border-box; width:100%; min-height:48px; padding:var(--s1) var(--s2); resize:none; border:0; outline:0; background:transparent; color:var(--muted); font:inherit; font-size:var(--t3); line-height:1.4 }
 .sn-err { margin:0; padding:var(--s1) var(--s2); border-top:1px solid var(--line2); color:var(--text); font-size:var(--t4); line-height:1.4; overflow-wrap:anywhere }
-/* The npm setup card (model/npm-card.js): its steps are a row list marked with the ticket cell; the rest are the question's own parts. */
-.qnpm { display:grid; gap:var(--s3); margin-top:var(--s3) } .qnpm .qd, .qnpm .qcmds, .qnpm .st-card { margin:0 }
-.qsteps { margin:0; padding:0; list-style:none; display:grid; gap:var(--s2) }
-.qstep { display:grid; grid-template-columns:18px minmax(0,1fr) auto; gap:var(--s2); align-items:center; font-size:var(--t4) } .qstep span:last-child { color:var(--muted) }
-.qwhere { color:var(--dim) } .qft .qghost { visibility:hidden; min-width:var(--h-btn) }
+/* The npm setup card (model/npm-card.js): the steps are a row list marked with the ticket cell; the rest are the question's own parts. */
+.dq.qcardw .qtext { max-width:none }
+/* The card is one panel with a footer bar under it, as the approved picture draws it: the question's head and steps above, the buttons in the bar. */
+.body > .dq.qcardw { box-sizing:border-box; background:var(--surf); border:1px solid var(--line2); border-bottom:0; border-radius:var(--r) var(--r) 0 0; padding:var(--s5) var(--s6) var(--s4) }
+.qnpm { display:grid; gap:var(--s3); margin-top:var(--s3) } .qnpm .qd, .qnpm .qcmds { margin:0 }
+.qnpm .qd > summary { display:list-item; min-height:var(--h-btn); line-height:var(--h-btn) }
+.qsteps { margin:0; padding:0; list-style:none; display:grid } .qsteps .qstep { display:grid; grid-template-columns:18px minmax(0,1fr) auto; column-gap:var(--s2); align-items:center; padding:var(--s2) 0; border-top:1px solid var(--line2); font-size:var(--t3) } .qsteps .qstep:first-child { border-top:0 }
+.qsteps .qstep > span:last-of-type { color:var(--muted) } .qsteps .qstep[data-step="done"] > span:last-of-type, .qsteps .qstep[data-step="running"] > span:last-of-type, .qsteps .qstep[data-step="failed"] > span:last-of-type { color:var(--text) } .qsteps .qstep[data-step="running"] > span:first-of-type { font-weight:var(--w-med) }
+.qsteps .qstep .qwhy { grid-column:2 / -1; margin:var(--s0) 0 0; font-size:var(--t4); color:var(--muted) } .qsteps .qstep[data-step="failed"] .qwhy { color:var(--bad-text) }
+.dq .qtext.qaway, .dq .qtext.qwhere { color:var(--muted) } .qname { display:inline-block; max-width:100%; overflow-wrap:anywhere; vertical-align:bottom; font-variant-numeric:normal } /* tabular figures draw a hyphen wide: names and commands use the plain ones */
+.qnpm .qcode { white-space:pre-wrap; overflow-wrap:normal; font-family:ui-monospace, Monaco, "SF Mono", Consolas, monospace; font-size:var(--t3); font-variant-numeric:normal; font-variant-ligatures:none; font-feature-settings:normal } .qtok { white-space:nowrap }
+/* The footer follows the card, so the main button stays beside its content. */
+.qans.qansc { position:static } .body:has(.qansc) { display:block } .body:has(.qansc) .qscroll { overflow:visible; flex:0 0 auto; min-height:0 }
+.dec .pane > .body:has(.qansc) { row-gap:0 !important }
+.body .qans.qansc { max-width:960px; margin:0; box-sizing:border-box; padding:var(--s3) var(--s6); background:var(--surf2); border:1px solid var(--line2); border-radius:0 0 var(--r) var(--r) } .qnode .qans.qansc { max-width:none; margin:0; padding:var(--s3) 0; background:none; border:0; border-radius:0 }
+.qft .qadd[data-act="npmwait"] { opacity:1; background:var(--lift-70); color:var(--text); cursor:default }
+.qft .qadd[data-act="npmwait"] { animation:qpulse 1.6s ease-in-out infinite } .qft .qadd[data-act="npmwait"]::after { content:none } @keyframes qpulse { 50% { opacity:.6 } }
+@media (prefers-reduced-motion:reduce) { .qft .qadd[data-act="npmwait"] { animation:none } }
+@media (hover:none) { .qnn button { min-height:44px; min-width:44px } .qftc .qstep { min-width:44px } .qftc button, .qnpm .qcmd button, .qnpm .qd > summary { min-height:44px } .qnpm .qd > summary { line-height:44px } }
+.qft .qsec.qlast { margin-left:auto }
+.qnode:has(.qnpm) { width:min(460px, calc(100vw - var(--s4))) } /* a phone: the box fits the screen at full size */
+.full > .dec > .pane .qans.qansc { margin-left:0; margin-right:0; padding-left:var(--s6); padding-right:var(--s6) } /* the narrow page's full-bleed bar would push the footer in from the card's edge */
+@media (max-width:700px) { .body > .dq.qcardw { padding:var(--s4) var(--s4) var(--s3) } .full > .dec > .pane .qans.qansc, .body .qans.qansc { padding-left:var(--s4); padding-right:var(--s4) } }
+@media (max-width:480px) { .full > .dec > .pane .qans.qansc, .body .qans.qansc { padding-left:var(--s3); padding-right:var(--s3) } .qft { gap:var(--s1) } .qftc .qsec[data-act="npmopen"] { flex:1 0 100% } }
+.qnpm .qcmd { align-items:stretch } .qnpm .qcmd .qcopy { height:auto }
+@media (max-width:480px) { .qftc .qadd { flex:1 0 100% } } .qnode .qftc .qadd { flex:1 0 100% } /* the main button takes a full row of its own when the footer is narrow */
+
+.qd.qnn { margin:var(--s4) var(--s6) 0 } /* the Not now fold keeps the page's side margin */
+.center.calm.qshort { min-height:0; padding-bottom:var(--s4) } /* the quiet row sits right under the empty state, never over its button */
+/* Edit layout: one split button, top right. Its right half opens the view options. */
+.gsplit { position:relative; display:inline-flex; align-items:stretch }
+.gsplit > .tbtn.garr-m { border-top-right-radius:0; border-bottom-right-radius:0 } .gsplit > .gopt > .tbtn { border-top-left-radius:0; border-bottom-left-radius:0; margin-left:-1px; padding:0 var(--s2); list-style:none }
+.gsplit > .garr-m:only-child { border-radius:var(--r-sm) }
+.gopt { display:inline-flex } .gopt > summary::-webkit-details-marker { display:none } .gopt[open] > .tbtn { background:var(--surf2); border-color:var(--muted); color:var(--text) } .gopt > .tbtn .ico { transition:none }
+.gopt-m { position:absolute; right:0; top:calc(100% + var(--s2)); z-index:var(--z-menu); display:flex; flex-direction:column; align-items:stretch; gap:var(--s1); min-width:190px; padding:var(--s1); background:var(--surf2); border:1px solid var(--line2); border-radius:var(--r); box-shadow:var(--shadow) }
+.gopt-m .gsw { justify-content:flex-start; width:100% } .gopt-m .gsw i { margin-left:auto; order:2 }
+/* The layout controls are loose buttons on the canvas: the bar has no card of its own (the meters under it keep theirs). */
+.gfloat.gbar { background:none; border-color:transparent; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; padding-inline:0; justify-content:flex-end }
+.gbar .gframe-btn { display:none; color:var(--text); font-weight:var(--w-med); border-color:var(--muted) } .gbody.multi .gbar .gframe-btn { display:inline-flex }
+.gbar .garr-m.on { background:var(--acc); border-color:var(--acc); color:var(--acc-ink); font-weight:var(--w-med) }
+.gbar:has(.gopt[open]) { z-index:var(--z-menu) }
+.mtr-flame { flex:none; color:var(--acc) }
+/* The ribbon (his Figma V1): the app header's surface, one line under it. Left: pause, then the workstream picker. Right: the slot cells and - / +. Edit layout floats over the canvas, top right. Wide windows, a pane open or not: the ribbon and Edit layout keep their places, and nothing moves when a state changes. */
+@media (min-width:761px) {
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gbody { padding-top:var(--bar-h) }
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gbody::before { content:""; position:absolute; left:0; right:0; top:0; height:var(--bar-h); box-sizing:border-box; background:var(--chrome); border-bottom:1px solid var(--line2); z-index:var(--z-ribbon); pointer-events:none }
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gleft { position:absolute; left:0; right:0; top:0; width:auto; max-width:none; margin:0; flex-direction:row }
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gtitle:is(.ws, .one) { width:100%; height:var(--bar-h); min-height:var(--bar-h); box-sizing:border-box; flex-direction:row; align-items:center; gap:var(--s2); padding:0 var(--s4); background:none; border:0; border-radius:0; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; justify-content:flex-start }
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gtitle:is(.ws, .one) .wset, .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gtitle.one > .gt-row { display:contents }
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gtitle:is(.ws, .one) .hstate { order:1 } .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gtitle:is(.ws, .one) .wssw { order:2; width:auto; flex:none; height:var(--h-btn); padding:0 var(--s2); background:var(--lift-70); border:1px solid var(--line2); border-radius:var(--r-sm) }
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gtitle:is(.ws, .one) .wssw:hover { background:var(--lift-120); border-color:var(--line3) }
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gtitle:is(.ws, .one) .wscells { order:3; margin-left:auto; flex:none; min-width:0 } .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gtitle:is(.ws, .one) .slstep { order:4; width:18px; height:18px; min-width:0; padding:0; background:var(--lift-90); border:1px solid var(--line2); border-radius:var(--r-xs); color:var(--text) }
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gtitle:is(.ws, .one) .sn-add, .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gtitle:is(.ws, .one) .gh, .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gtitle:is(.ws, .one) .ghtip { order:5 }
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gtitle:is(.ws, .one) .sn-add { left:0; right:0 } /* the ribbon row has no border, so the strip is as wide as the row, not wider */
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gfloat.gbar { position:absolute; margin:0; width:max-content; max-width:none; display:flex; flex-wrap:nowrap; top:calc(var(--bar-h) + var(--s3)); right:var(--s4); left:auto; background:none; border-color:transparent; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; padding:0 }
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gbar .gsplit { border:1px solid var(--line2); border-radius:var(--r-sm); background:var(--lift-70) } .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gbar .gsplit button { font-size:var(--t4); color:var(--text) }
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gleft { overflow:hidden } /* the workstream's drag handles sit past the ribbon's edge: open item */
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gleft:has(.wsdd[open]) { overflow:visible } /* the open list hangs below the ribbon */
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gtitle:is(.ws, .one) .wslist { right:auto; width:296px } /* the picker is only as wide as its name: the list keeps the card's width */
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gtitle:is(.ws, .one) .wslist .hstate { order:0 } /* the ribbon's order is for its own pause: a row keeps pause, name, questions */
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gleft:has(> .gtitle:is(.ws, .one)) { translate:none }
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gbody::before { left:var(--s2); right:var(--s2); border:1px solid var(--line2); border-top:0; border-radius:0 0 var(--r) var(--r); box-shadow:var(--shadow) }
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gleft { left:var(--s2); right:var(--s2) }
+  .tb:has(+ #main .graph.home) { border-radius:var(--r) var(--r) 0 0; border-bottom:0 }
+  .tb:has(+ #main .graph.home ~ .gside) { border-radius:var(--r); border-bottom:1px solid var(--line2) }
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gtitle:is(.ws, .one) .slstep { width:28px; height:28px; padding:0; display:inline-flex; align-items:center; justify-content:center }
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gtitle:is(.ws, .one) .wscells { height:28px; display:flex; align-items:center }
+  .in-app .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gbody::before { left:0; right:0; border:0; border-bottom:1px solid var(--line2); border-radius:0; box-shadow:none }
+  .in-app .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gleft { left:0; right:0 }
+  .in-app .tb:has(+ #main .graph.home) { border-radius:0 }
+  .in-app .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gtitle:is(.ws, .one) { padding-inline:var(--bar-end) }
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gtitle:is(.ws, .one) .wset { gap:var(--s2) }
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gtitle:is(.ws, .one) .wscells, .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gtitle:is(.ws, .one) .wslots { padding:0 }
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gtitle:is(.ws, .one) .wslots { gap:var(--s1) } .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gtitle:is(.ws, .one) .wslots em { margin:0 0 0 var(--s1); padding:0 }
+  .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gtitle:is(.ws, .one) .wscells, .graph.home:is(:has(~ .gside), :not(:has(~ .gside))) .gtitle:is(.ws, .one) .wslots { width:auto; max-width:none; flex:none; overflow:visible }
+  /* A pane opens under the ribbon, never over it; the canvas still starts right under the ribbon; the pane's own first row is clear of Edit layout. */
+  .graph.home ~ .gside { top:var(--bar-h); padding-top:calc(var(--h-btn) + var(--s4)) } .graph.home ~ .gside .gside-tools { top:calc(var(--h-btn) + var(--s4) + var(--s3)) }
+  .graph.home:has(~ .gside) .gcanvas { inset:var(--bar-h) 0 0 0 }
+  .graph.home:has(~ .gside) .gfloat.gbar { z-index:var(--z-panetools) } /* Edit layout keeps its place over an open pane */
+}

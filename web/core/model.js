@@ -7,6 +7,7 @@ import { streamOf, viewOf, looseOf, nodeScope } from '../model/stream-layout.js'
 import { S, touch } from './store.js';
 import { splitWaits, openQuestion } from '../model/questions.js';
 import { outcomes } from '../model/outcomes.js';
+import { planted } from '../model/chat-plant.js';
 import { stickHolders } from '../model/cells.js';
 import { makeHash } from '../model/route.js';
 import { factoryName } from '../model/status.js';
@@ -18,7 +19,9 @@ const logoMem = new Map(); // what logo each running cell shows since when (mode
 // ---- Derived once per load --------------------------------------------------------------------------------------
 export function derive(s = S) {
   counts.derives++;
-  s.tv = s.tickets ? splitWaits(stickHolders(s.tickets.filter(t => t.stage !== 'cancelled'), logoMem, Date.now()), s.detail, s.asking) : null;
+  const plant = planted(!!s.chatPlant); // the chat press's two questions, only on a page opened for the press
+  for (const id of Object.keys(plant.detail)) { s.detail[id] = plant.detail[id]; s.detailAt[id] = null; s.asking?.add(id); } // detailAt null: the engine is never asked for them
+  s.tv = s.tickets ? splitWaits(stickHolders([...s.tickets, ...plant.tickets].filter(t => t.stage !== 'cancelled'), logoMem, Date.now()), s.detail, s.asking) : null;
   s.outs = s.tv ? outcomes(s.tv, { now: Date.now(), avgMs: (s.stats?.claim_to_done?.last5?.ms?.length ?? 5) >= 3 ? s.stats?.claim_to_done?.last5?.avg_ms ?? null : null, slots: s.stats?.slots?.total ?? 1, runs: s.runs, cancelled: new Set(s.tickets.filter(t => t.stage === 'cancelled').map(t => t.id)) }) : null;
   touch(); // the model changed: the view model is built again
 }

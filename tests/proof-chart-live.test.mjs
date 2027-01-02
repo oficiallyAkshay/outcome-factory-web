@@ -93,7 +93,7 @@ test('each form draws its readings; a reading is marked by pointer and arrow key
   assert.match(res.one.text, /One reading so far/);
   assert.match(res.one.text, /Dec 18/, 'one reading is dated by itself');
   assert.deepEqual([res.none.lines, res.none.ends], [0, 0]);
-  assert.match(res.none.text, /No reading yet/);
+  assert.match(res.none.text, /Goal 0/);
   assert.match(res.cut.text, /Earlier readings are not shown/);
   assert.match(res.fall.text, /Now/, 'the time axis ends when it is drawn');
   assert.deepEqual([res.again.same, res.again.redrawn], [true, true], 'drawn again only when the JSON changes');

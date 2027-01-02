@@ -1,10 +1,12 @@
 // The Not now list: what you put off with Not now (the npm card's row), kept in the page's preview state as `npm:<ticket>` = { later, at }.
-// It shows under the open questions of Needs you only while the setting cards.commands is on; it ships off. It adds nothing to the Needs you
-// number: that number counts open questions (vm.asks) and never reads this list. Pure: the state and the details come in, the rows go out.
+// It shows under the open questions of Needs you only while the setting cards.commands is on; it ships off. A put-off question leaves the open questions (vm.asks)
+// while the list is on, so Needs you counts only what still waits for an answer, as the approved card draws it. Pure: the state and the details come in, the rows go out.
 import { openQuestion } from './questions.js';
 import { npmRaw } from './npm-card.js';
 
 const KEY = /^npm:(.+)$/;
+// A question put off with Not now, while the list is on.
+export const isPutOff = (preview, id, q, on) => on === true && !!preview?.[`npm:${id}`]?.later && !!npmRaw(q);
 // One entry for each put-off thing, the newest first: { id, title, at, start } (start: the button that starts it).
 export function notNowList(preview = {}, detail = {}, { on = false } = {}) {
   if (!on) return [];

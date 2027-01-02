@@ -11,14 +11,14 @@ const data = { nodes: [o], links: [], columns: [], lanes: true, streams: [{ id: 
 const bar = h => h.match(/<div class="gfloat gcam gbar"[^]*$/)[0];
 const rule = sel => [...css.matchAll(new RegExp(`(?:^|\\n|\\} )${sel.replace(/[.*()~>:]/g, '\\$&')} \\{([^}]*)\\}`, 'g'))].map(m => m[1]).join(';');
 
-test('the bar holds its switches as one row and its tools as another, so its box is the wider row', () => {
+test('the bar holds one control: Edit layout with its small menu, and no switches row, Find, Fit or zoom readout', () => {
   const h = graphHtml(data, { ws: 'outcome-factory', nums: true, meters: true });
-  assert.match(bar(h), /^<div class="gfloat gcam gbar" role="toolbar" aria-label="Graph tools"><span class="gsws"><button[^]*?<\/span><span class="gnav">/);
+  const b = bar(h);
+  assert.match(b, /^<div class="gfloat gcam gbar" role="toolbar" aria-label="Graph tools"><span class="gnav"><span class="garr" data-garr>/);
+  assert.match(b, /Edit layout[^]*Order numbers/, 'the menu holds the order numbers');
+  assert.doesNotMatch(b, /gsws|gfind|data-act="gfit"|class="gz"|Find|Meters/, 'nothing else is in the bar');
   assert.match(rule('.gbar'), /display:grid/);
-  assert.match(rule('.gbar'), /width:max-content/);
-  assert.match(rule('.gbar'), /max-width:calc\(100% - min\(40%, 560px\)/, 'still bounded by the title column');
   assert.match(css, /\.graph:has\(~ \.gside\) \.gbar \{ display:flex; flex-wrap:wrap/, 'beside a pane the bar is one packed row again');
-  assert.match(css, /\.graph:has\(~ \.gside\) \.gsws \{ display:contents \}/);
 });
 
 test('at 1100 px or less the separators and the 100% readout are hidden', () => {

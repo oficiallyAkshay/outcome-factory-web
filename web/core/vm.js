@@ -9,6 +9,9 @@
 // Rules: pure of the DOM, the clock (vm.now is the one time of the build) and storage. Only S in, a plain object out.
 import { S, version } from './store.js';
 import { asks, openQuestion, askShown } from '../model/questions.js';
+import { PLANTED_OUTCOME } from '../model/chat-plant.js';
+import { isPutOff } from '../model/not-now.js';
+import { settings } from '../model/owner-settings.js';
 import { ownedIds } from '../model/tree.js';
 import { graphData } from '../model/graph-data.js';
 import { posOf } from '../model/lists.js';
@@ -131,7 +134,8 @@ export function buildViewModel(s) {
     asks: () => {
       counts.asks++; if (!s.tv || !s.outs) return [];
       const h = s.sending, tv = h ? [...s.tv.filter(t => t.id !== h.t.id), h.t] : s.tv;
-      return asks(tv, vm.detail, s.outs).filter(a => a.q || !s.answered.some(x => x.id === a.t.id));
+      const cmds = settings()['cards.commands'] === true;
+      return asks(tv, vm.detail, s.outs).filter(a => (a.q || !s.answered.some(x => x.id === a.t.id)) && !isPutOff(s.preview, a.t.id, a.q, cmds));
     },
     // What you answered on this page: 'pending' until the engine has read the answer and the question closed.
     answered: () => s.answered.map(x => {
@@ -170,6 +174,7 @@ export function buildViewModel(s) {
       let n = s.r.ticket && gn.find(x => x.key === s.r.ticket);
       // A child outcome is a row inside its compound card, not a card: its own question opens beside the card that holds it, and only its own tickets' questions list.
       if (!n && s.r.ticket && vm.outById[s.r.ticket]) { const host = gn.find(x => x.kind === 'outcome' && vm.outById[x.key] && ownedIds(vm.outById[x.key], vm.outById).has(s.r.ticket)); n = host && { ...host, key: s.r.ticket }; }
+      if (!n && !s.r.ticket && s.chatPlant) n = gn.find(x => x.key === PLANTED_OUTCOME); // the chat press opens the graph with no card picked: its planted question opens beside its card
       if (!n) return null;
       const owned = n.kind === 'outcome' ? new Set([...ownedIds(vm.outById[n.key] ?? { id: n.key, kids: [] }, vm.outById), n.key]) : null;
       const line = owned ? vm.asks.filter(x => owned.has(x.t.id)) : n.stage === 'waiting' ? vm.asks.filter(x => x.t.id === n.key) : [];

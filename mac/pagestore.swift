@@ -95,7 +95,7 @@ enum PageStore {
     let tar = Process()
     tar.executableURL = URL(fileURLWithPath: "/usr/bin/tar")
     tar.arguments = ["-xzf", tgz, "-C", staging]
-    try tar.run(); tar.waitUntilExit()
+    try tar.run(); tar.waitForEnd()
     guard tar.terminationStatus == 0, info(staging)?.build == v else { throw Bad(errorDescription: "it did not unpack to a page with index.html") }
     // A link could point the page server outside its folder.
     for f in try fm.subpathsOfDirectory(atPath: staging) where (try? fm.destinationOfSymbolicLink(atPath: staging + "/" + f)) != nil {

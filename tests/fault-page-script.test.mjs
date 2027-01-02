@@ -50,3 +50,14 @@ test('no error object sends origin none and no class', () => {
   const [q] = run(l => l.unhandledrejection({ reason: 'plain private text' }));
   assert.deepEqual([q.origin, q.error_name], ['none', undefined]);
 });
+
+test('an anonymous or arrow frame still posts a function and a line', () => {
+  const [p] = run(l => l.error({ error: err('TypeError', '@of-app://app/graph/input.js:10:3') }));
+  assert.equal(p.line, 10);
+  assert.equal(p.function, 'anonymous');
+  assert.equal(p.origin, 'ours');
+  const [q] = run(l => l.error({ error: err('TypeError', 'onMove/<@of-app://app/graph/input.js:22:9') }));
+  assert.deepEqual([q.function, q.line], ['onMove', 22]);
+  const [r] = run(l => l.unhandledrejection({ reason: err('TypeError', '@of-app://app/ui/marks.js:5:1') }));
+  assert.deepEqual([r.function, r.line], ['anonymous', 5]);
+});

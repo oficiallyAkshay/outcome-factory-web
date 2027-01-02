@@ -113,5 +113,7 @@ test('a proof that must hold a year or more is no part of the plan', async () =>
   const { lineProof } = await import('../web/model/proof-time.js');
   const line = count => ({ proof: { window: { count, unit: 'days' }, trigger: { type: 'clock', at: '09:00' } } });
   assert.deepEqual(lineProof(line(3650), Date.now(), false), { after: 0 });
+  const held = { ...line(3650), mark: { state: 'waiting', reason: 'held since 4:10 PM on 1 Jan, until 4:10 PM on 29 Dec 2036' } };
+  assert.deepEqual(lineProof(held, Date.now(), false), { after: 0 }, 'also while its hold runs');
   assert.ok(lineProof(line(3), Date.now(), false).at > 72, 'a short window still counts');
 });

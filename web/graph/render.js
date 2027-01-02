@@ -8,7 +8,8 @@ import { ENTER_MS } from '../core/timing.js';
 import { firstCard } from '../core/times.js';
 import { makeHash } from '../model/route.js';
 import { cellOf, holderOf, segOf, forYou, stateWords, cellWord } from '../model/cells.js';
-import { cardHtml as outcomeCard, waitsTip } from '../card/view.js';
+import { cardHtml, waitsTip, withLazyTips } from '../card/view.js';
+const outcomeCard = card => withLazyTips(() => cardHtml(card)); // the graph holds thousands of cells: their hovers are built when the pointer reaches one
 import { FY } from '../ui/fy.js';
 import { cellHtml, cells } from '../ui/cells.js';
 import { rel } from '../ui/time.js';

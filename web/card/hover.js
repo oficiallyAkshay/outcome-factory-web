@@ -13,7 +13,7 @@ import { morph } from '../core/morph.js';
 import { fillTimes } from '../core/mount.js';
 import { localHtml } from '../model/local-time.js';
 import { ticker } from './tick.js';
-import { rotateSteps } from './steps.js';
+import { rotateSteps, showTurn } from './steps.js';
 import { wakeScribble } from './scribble.js';
 import { syncTracesSoon } from '../ui/cells.js';
 import { drawWires, lightBlockers } from './wires.js';
@@ -157,9 +157,10 @@ function cellTips() {
       const c = lineCard(of, models().get(of)?.lines?.[rows.indexOf(tk)]);
       if (c) return c;
     }
-    const t = tk.querySelector(':scope > .oc-tip');
+    let t = tk.querySelector(':scope > .oc-tip');
+    if (!t && tk.dataset.tip) { const w = document.createElement('div'); w.innerHTML = tk.dataset.tip; t = w.firstElementChild; if (t) showTurn(t); } // the graph's cells carry the hover as text (card/view.js withLazyTips)
     if (!t) return null;
-    const html = tipLinks((fillTimes(tk), t.innerHTML));
+    const html = tipLinks((fillTimes(tk), fillTimes(t), t.innerHTML));
     return { html, lt: false, go: html.includes('class="tip-go"') };
   };
   // The tick shuts a card nothing holds, but not inside a pause the pointer is given: on its way from the line to the card (to Check

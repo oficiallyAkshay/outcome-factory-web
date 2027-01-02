@@ -2,7 +2,8 @@
 // Heap table of the window page in a real headless Chrome over a made-up engine with a 6,400-ticket board: the page is opened, its pages are
 // visited, and rows, steps and runs arrive on the live stream. Clock time is moved forward (page.clock) so hours of timers run in minutes.
 // Prints one row at open and after each simulated hour: JS heap, DOM nodes, listeners, documents, and the largest holders of a heap snapshot.
-// Run: node scripts/window-heap.mjs [hours=8] [jobs=8] [--snapshots]      Chrome: $CHROME_BIN or Chrome for Testing in ~/.cache/puppeteer.
+// Run: node scripts/window-heap.mjs [hours=8] [jobs=8] [--snapshots] [--hold=#/outcomes/OF-1]   --hold keeps that page open all the time, with no visits, and reads it as it is.
+//           Chrome: $CHROME_BIN or Chrome for Testing in ~/.cache/puppeteer.
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { join, extname, normalize } from 'node:path';
@@ -56,7 +57,7 @@ export function holders(snapshotJson, top = 12) {
 }
 
 async function main() {
-  const hours = Number(process.argv[2] ?? 8), jobs = Number(process.argv[3] ?? 8), snaps = process.argv.includes('--snapshots');
+  const hours = Number(process.argv[2] ?? 8), jobs = Number(process.argv[3] ?? 8), snaps = process.argv.includes('--snapshots'), hold = process.argv.find(a => a.startsWith('--hold='))?.slice(7);
   const exe = chromePath(); if (!exe) { console.error('no Chrome for Testing on this machine'); process.exit(2); }
   const { chromium } = await import('playwright');
   const { bigBoard } = await import('../tests/helpers/big-board.mjs');
@@ -68,10 +69,10 @@ async function main() {
   await cdp.send('Performance.enable');
   await page.clock.install();
   const errors = []; page.on('pageerror', e => errors.push(String(e))); page.on('crash', () => console.error('PAGE CRASHED'));
-  await page.goto(`${eng.url}/#/`);
+  await page.goto(`${eng.url}/${hold ?? '#/'}`);
   await page.waitForSelector('#main *', { timeout: 30000 });
   const read = async (label) => {
-    await page.evaluate(() => { location.hash = '#/learning'; }); await page.clock.runFor(3000); // the same resting page at each reading
+    if (!hold) await page.evaluate(() => { location.hash = '#/learning'; }); await page.clock.runFor(3000); // the same resting page at each reading
     await cdp.send('HeapProfiler.collectGarbage'); await cdp.send('HeapProfiler.collectGarbage');
     const m = Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(x => [x.name, x.value]));
     const row = { at: label, heapMb: +(m.JSHeapUsedSize / 1048576).toFixed(1), nodes: m.Nodes, listeners: m.JSEventListeners, docs: m.Documents, layouts: m.LayoutCount };
@@ -88,7 +89,7 @@ async function main() {
         eng.push('ticket', row); if (i === 0) eng.push('step', { ticket: running[sent % running.length]?.id, step: `check ${sent}` }); eng.push('run', { ticket: t.id });
       }
       await page.clock.runFor(60000);
-      if (step % 6 === 0) { await page.evaluate(h => { location.hash = h; }, HASHES[(step / 6 + sent) % HASHES.length | 0]); await page.clock.runFor(2000); }
+      if (!hold && step % 6 === 0) { await page.evaluate(h => { location.hash = h; }, HASHES[(step / 6 + sent) % HASHES.length | 0]); await page.clock.runFor(2000); }
     }
   };
   for (let h = 1; h <= hours; h++) { await hour(); rows.push(await read(`${h} h`)); console.error(`[${new Date().toISOString()}]`, JSON.stringify(rows.at(-1))); }

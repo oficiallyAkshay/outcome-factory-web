@@ -25,8 +25,12 @@ export function flipCheck(root = document) {
   if (seen.size > SEEN_MAX) seen.clear(); // a key of a card that left the page is never seen again; a first sight after the clear only records
 }
 // The next step of every rotating text; a redraw keeps the same turn because the turn is counted here, not in the markup.
+// Put the current turn's step text on every rotating text under root (a hover built just now starts on the turn the page is on).
+export function showTurn(root) {
+  for (const sp of root.querySelectorAll(ROT)) { try { const all = JSON.parse(sp.dataset.all); if (all.length > 1) sp.textContent = all[turn % all.length]; } catch {} }
+}
 export function rotateSteps(root = document) {
   flipCheck(root); turn++;
-  for (const sp of root.querySelectorAll(ROT)) { try { const all = JSON.parse(sp.dataset.all); if (all.length > 1) sp.textContent = all[turn % all.length]; } catch {} }
+  showTurn(root);
   flipCheck(root);
 }

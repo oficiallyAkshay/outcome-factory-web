@@ -173,7 +173,7 @@ function warmGraph() {
 // The engine's rows as the page shows them: a sign write on its way stays (ctl/pause.js), a line keeps its proof read, and so does a
 // line or order change on the graph (ctl/graph.js).
 function placeRows(raw) {
-  const rows = withLineReads(raw.map(x => (S.signs[x.id] ? { ...asCancelled(x), ...S.signs[x.id] } : asCancelled(x))), S.detail, S.tickets ?? []);
+  const rows = withLineReads((Array.isArray(raw) ? raw : []).filter(x => x && typeof x === 'object').map(x => (S.signs[x.id] ? { ...asCancelled(x), ...S.signs[x.id] } : asCancelled(x))), S.detail, S.tickets ?? []);
   ({ tickets: S.tickets, held: S.gheld } = holdEdits(rows, S.gheld));
 }
 

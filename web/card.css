@@ -246,9 +246,9 @@ body.no-nums .oc-tk.n { font-size:0 } body.no-nums .oc-tk.n .oc-tip { font-size:
 .fy.f { display:inline-flex; align-items:center; gap:4px; color:var(--text); border-color:var(--line3) }
 .fy .fyi { flex:none }
 .id .fy { margin-left:8px; vertical-align:middle }
-/* No browser focus ring on a card, a cell, a row or a badge: the hover and the picked edge already say where you are. */
+/* No browser ring on a card itself (its picked edge says where you are); a cell, a badge and a row show a 2 px ring when focused by key, 3:1 on the card. */
 .oc, .oc a, .oc-tk, .oc-kid, .oc-badge, .oc-card, .gn { outline:none }
-.oc-tk:focus-visible, .oc-kid:has(.kl:focus-visible), .oc-badge:focus-visible { outline:none; border-color:var(--line3) }
+.oc-tk:focus-visible, .oc-kid:has(.kl:focus-visible), .oc-badge:focus-visible, .wslots .c:focus-visible, .wslots a:focus-visible { outline:2px solid var(--text); outline-offset:1px; border-color:var(--line3) }
 
 /* A tip you can move into: an invisible bridge on both sides, so the pointer never crosses a gap that closes it. */
 .oc-pop.on::before, .oc-pop.on::after { content:""; position:absolute; top:0; bottom:0; width:14px /* the gap popLeft leaves, so the bridge never lies on the card's cells */ } .oc-pop.on::before { right:100% } .oc-pop.on::after { left:100% }

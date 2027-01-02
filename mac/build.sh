@@ -85,6 +85,9 @@ fi
 cp telemetry-allowlist.json "$APP/Contents/Resources/telemetry-allowlist.json"
 # The fault thresholds, the same way: the engine's copy first, then this one for the app's own kinds.
 cp fault-thresholds.json "$APP/Contents/Resources/fault-thresholds.json"
+# Nothing private goes in the disk image: no picture metadata, machine leftovers or home paths in what the app carries (scripts/release-clean.mjs).
+# It runs before the signing below, so the signature covers the cleaned files. With OF_PRIVATE_WORDS_FILE set it also stops the build on a private word.
+node ../scripts/release-clean.mjs "$APP/Contents/Resources"
 
 # PostHog project key for anonymous metrics (a public, write-only key). Empty: the app sends nothing.
 # The public keys that accept a front-end release (scripts/page-pack.mjs --keygen): the current one and, when a key change is under

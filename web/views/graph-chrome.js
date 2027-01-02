@@ -133,11 +133,17 @@ function findBox(search, hits, at = 0) {
 const skelCard = () => `<div class="gsk-c unread" data-reading="an outcome" aria-hidden="true"></div>`;
 export const graphSkeletonHtml = () => `<div class="gskel" role="status" aria-busy="true" aria-label="Reading the graph"><div class="gsk-cards">${skelCard()}${skelCard()}${skelCard()}</div></div>`;
 // The whole graph page while no outcome is read yet: the same page as the drawn one, so the first cards take its place with no move.
-export const graphLoadingHtml = () => `<div class="graph home"><h1 class="vh">Graph</h1>
+export const graphLoadingHtml = () => {
+  // The same title card and tools as the drawn page, so each keeps its size and place; the bar is inert until the read lands.
+  const switches = sw('ghidedone', false, 'Hide done') + sw('gnums', true, 'Order numbers');
+  const tools = `${toolButton('gsign', 'data-act="gsign" aria-pressed="false"', `${signSvg()}Stop sign`)}${toolBtn('gfind', 'Find', '/')}${toolBtn('gfit', 'Fit', '0')}<span class="gz" data-zoom></span>`;
+  const bar = `<span class="gsws">${switches}</span><span class="gnav">${sep}${tools}${sep}<span class="garr" data-garr>${arrangeHtml({ scope: 'all', on: false, has: false, framing: true })}</span></span>`;
+  return `<div class="graph home"><h1 class="vh">Graph</h1>
     <div class="gbody"><div class="gcanvas" id="graph-canvas" data-own aria-label="Outcomes"></div>
-      <div class="gleft"><div class="gfloat gtools gtitle"><div class="gt-row"><span class="skel gsk-title" aria-hidden="true"></span></div></div></div>
-      <div class="gfloat gcam gbar" role="toolbar" aria-label="Graph tools"><span class="gnav">${toolButton('', 'disabled', 'Find <kbd>/</kbd>')}${toolButton('', 'disabled', 'Fit <kbd>0</kbd>')}</span></div>
+      <div class="gleft"><div class="gfloat gtools gtitle ws unread" data-reading="the workstream" aria-hidden="true"></div></div>
+      <div class="gfloat gcam gbar" role="toolbar" aria-label="Graph tools" inert>${bar}</div>
       ${graphSkeletonHtml()}</div></div>`;
+};
 // Why a graph with no card is empty: one line and the one action there is. Only after a read has finished (the caller says `read`).
 export function zeroHtml({ ws, hideDone, anyDone, ownDone }) {
   if (hideDone && (ws ? ownDone : anyDone)) return `<div class="gempty center calm" role="status"><h2>Hide done is hiding every outcome</h2><p>${ws ? 'Every outcome in this workstream is done.' : 'Every outcome is done.'} Turn Hide done off to see them.</p>${button('acc', 'data-act="ghidedone"', 'Show done outcomes')}</div>`;

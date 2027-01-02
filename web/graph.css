@@ -689,11 +689,12 @@
    graph/layout.js), under the real tools. A drawn canvas (.painted) takes its place. Still under reduced motion (app.css .skel). */
 .gskel { position:absolute; inset:0; overflow:hidden; padding-top:calc(var(--bar-h) + 96px); display:grid; align-content:start; background:var(--win); z-index:var(--z-raised); pointer-events:none }
 .gcanvas.painted ~ .gskel { display:none }
-.gsk-cards { display:flex; flex-wrap:wrap; gap:var(--s5); min-width:0; box-sizing:border-box; padding:var(--s4) }
+.gsk-cards { display:flex; flex-direction:column; align-items:center; gap:26px; min-width:0; box-sizing:border-box; padding:2px var(--s3) 0 } /* held boxes the size of the drawn cards (an outcome 630 wide, then two done cards), one column */
 .gsk-c { box-sizing:border-box; width:420px; max-width:100%; height:132px; padding:var(--s3); display:grid; align-content:start; gap:var(--s2); border:1px solid var(--line); border-radius:var(--r); background-color:var(--bg) }
 .gsk-t { width:46%; height:14px } .gsk-l { width:84%; height:10px } .gsk-l.s { width:56% } .gsk-title { width:140px; height:18px; display:block }
 
-@media (max-width:900px) { .gsk-c { width:100% } }
+.gsk-c { width:630px; min-height:0 } .gsk-c:nth-child(1) { height:283px } .gsk-c:nth-child(2) { height:90px } .gsk-c:nth-child(3) { height:70px }
+@media (max-width:900px) { .gsk-c { width:100% } .gsk-c:nth-child(1) { height:362px } .gsk-c:nth-child(3) { height:91px } }
 .gempty h2 { margin:0 0 var(--s2); font-size:var(--t2); color:var(--text); font-weight:var(--w-med) } .gempty p { margin:0 0 var(--s3); max-width:46ch }
 .gempty .btn + .btn { margin-left:var(--s2) }
 /* Notes about the open work stream, under its name in the title card. Reading only. Long text wraps; past a few lines the list scrolls inside the card. */
@@ -744,3 +745,4 @@ button.sn:hover { color:var(--text) } button.sn:focus-visible { outline:2px soli
 .sn-add:focus-visible { outline:2px solid var(--text); outline-offset:-2px; opacity:1; pointer-events:auto }
 .oc-tk.more:focus-within > .oc-all .oc-tk:focus-visible, .oc-all a:focus-visible { outline:2px solid var(--text); outline-offset:1px }
 .gn[data-off], .gn[data-off] * { visibility:hidden } /* a phone: a card wholly outside the canvas is not drawn, so its text does not lie behind the docked tools (camera.js apply) */
+.gsk-c:nth-child(2) { background-image:linear-gradient(to bottom, transparent 0 34px, var(--lift-160) 34px 46px, transparent 46px 60px, var(--lift-160) 60px 72px, transparent 72px) } .gsk-c:nth-child(3) { background-image:linear-gradient(to bottom, transparent 0 34px, var(--lift-160) 34px 46px, transparent 46px) } /* the short boxes keep the bars whole */

@@ -170,4 +170,5 @@ small.hx-when { display:block; margin:0; text-align:left; white-space:normal; co
 .hx-hold:is(:hover, :focus-visible) { border-color:var(--acc) } .hx-hold:focus-visible { outline:2px solid var(--text); outline-offset:1px } .hx-hold:is(:hover, :focus-visible) + .hx-tip { display:grid; z-index:var(--z-tip) }
 /* The figures read over a moving glow: the glow fades out under the heading and stays dim, so the small lines keep 4.5:1 or more; a figure still being read keeps its box. */
 .hbg { opacity:.5; -webkit-mask-image:linear-gradient(var(--text) 0, var(--text) 60px, transparent 200px); mask-image:linear-gradient(var(--text) 0, var(--text) 60px, transparent 200px) }
-.hx-figure.unread { min-height:var(--s6) }
+.hx-figure.unread { min-height:143px } .hx-panel.unread { min-height:650px } .hhero:has(.hx-figure.unread) { min-height:328px } .hhero:has(.hx-figure.unread) .hx-figures { flex:none; align-self:flex-start; height:auto } .hhero:has(.hx-figure.unread) { align-content:start } /* the boxes hold the height the drawn figures and panel take, so nothing moves when the read lands */
+@media (max-width:760px) { .hx-figure.unread:nth-child(-n+2) { min-height:87px } .hx-figure.unread:nth-child(n+3) { min-height:170px } .hx-panel.unread { min-height:667px } .hhero:has(.hx-figure.unread) { min-height:459px } }

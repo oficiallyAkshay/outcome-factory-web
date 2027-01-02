@@ -21,7 +21,7 @@ const SK = (w, h = '') => `<div class="skel" style="width:${w}${h ? `;height:${h
 export const learningPlaceHtml = () => `<div class="lrn" aria-busy="true" data-state="loading" role="status" aria-label="Reading the lessons">
     <header class="vhead"><h1>Learnings</h1><div class="lacts lchips">${Object.values(LESSON_TABS).map(l => chip('disabled', l)).join('')}</div></header>
     <nav class="ltree unread" data-reading="the list" aria-hidden="true">${[70, 50, 60, 45, 55, 40].map(w => `<div class="ltn" style="padding-block:0">${SK(w + '%')}</div>`).join('')}</nav>
-    <div class="lmain" aria-hidden="true">${[0, 1].map(() => `<section class="lgrp unread" data-reading="the lessons"><h2>${SK('90px', '10px')}</h2>${[85, 70, 78].map(w => `<div class="lrow"><span class="tx">${SK(w + '%')}</span></div>`).join('')}</section>`).join('')}</div>
+    <div class="lmain" aria-hidden="true">${[0].map(() => `<section class="lgrp unread" data-reading="the lessons"><h2>${SK('90px', '10px')}</h2>${[85, 70, 78].map(w => `<div class="lrow"><span class="tx">${SK(w + '%')}</span></div>`).join('')}</section>`).join('')}</div>
     <aside class="sheet lsheet unread" data-reading="the sheet" aria-hidden="true"><div class="lcrumb">${SK('40%', '10px')}</div>${SK('85%', '18px')}${SK('70%')}${SK('55%')}</aside>
   </div>`;
 

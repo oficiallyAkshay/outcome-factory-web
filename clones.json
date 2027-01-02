@@ -1,0 +1,18 @@
+{
+  "badge": "18.9k (7d) \u2022 22.3k (all-time)",
+  "last7": 18859,
+  "last7_short": "18.9k",
+  "metric": "clones",
+[removed]
+  "schema": 1,
+  "since": "2026-12-12",
+  "total": 22340,
+  "total_short": "22.3k",
+  "updated": "2027-01-02",
+  "window": {
+    "count": 22340,
+    "days": 14,
+    "uniques": 2074
+  },
+  "window_short": "22.3k"
+}
